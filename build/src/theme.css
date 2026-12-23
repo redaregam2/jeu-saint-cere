@@ -572,3 +572,6 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .tvs{position:absolute;top:8px;right:8px;z-index:2;box-shadow:0 2px 0 rgba(0,0,0,.4);border:2px solid var(--ink)}
 .tvvs{position:absolute;left:50%;top:22px;transform:translateX(-50%) rotate(-6deg);z-index:3;background:var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:1px 8px;font:400 18px "Lilita One";box-shadow:0 3px 0 var(--ink)}
 .tvz .viz{zoom:2;min-height:120px;padding:6px;overflow:hidden}
+/* une photo de profil reste toujours ronde, quelle que soit la ligne où elle se trouve (classements…) */
+span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
+.arcb .ar .avt{width:28px;height:28px}
