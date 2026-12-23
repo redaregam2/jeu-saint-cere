@@ -575,3 +575,9 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 /* une photo de profil reste toujours ronde, quelle que soit la ligne où elle se trouve (classements…) */
 span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .arcb .ar .avt{width:28px;height:28px}
+/* une fois : comment regarder le plateau en 3D */
+.camhint{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;width:max-content;max-width:min(92vw,560px);padding:10px 16px;border-radius:16px;
+  background:#2a160cee;color:#f6ecd6;font-size:14px;line-height:1.4;font-weight:700;text-align:center;box-shadow:0 6px 18px #0007;border:2px solid #ffd16655;pointer-events:none;animation:camhin .35s ease-out}
+.camhint b{color:#ffd166}
+.camhint.out{opacity:0;transition:opacity .7s}
+@keyframes camhin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translateX(-50%)}}

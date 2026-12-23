@@ -205,7 +205,10 @@ function updateCamera(dt) {
   const s = Math.sin(cam.pol) * cam.dist;
   const ty = (TER ? hW(cam.tx, cam.tz) * .8 : 0) + camY;
   camera.position.set(cam.tx + s * Math.sin(cam.az), ty + Math.cos(cam.pol) * cam.dist, cam.tz + s * Math.cos(cam.az));
+  const gy = TOP + (TER ? hW(camera.position.x, camera.position.z) : 0) + .05 + .08 * clamp(1.6 - cam.dist, 0, 1);
+  if (camera.position.y < gy) camera.position.y = gy;
   camera.lookAt(cam.tx, ty, cam.tz);
+  const nr = cam.dist < 1.6 ? .03 : .1; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); }
   if (shakeAmp > .0005) {
     const a = shakeAmp * cam.dist * .012;
     camera.position.x += (Math.random() - .5) * a; camera.position.y += (Math.random() - .5) * a; camera.position.z += (Math.random() - .5) * a;
@@ -213,41 +216,80 @@ function updateCamera(dt) {
   }
   return moving;
 }
+// zoom très rapproché permis (pour regarder les maisons) ; de près, on peut aussi baisser la caméra vers l'horizon
+const DMIN = 1, DMAX = 30;
+const polMax = d => 1.12 + .16 * clamp((3.4 - d) / 2.2, 0, 1);
 function setupGestures() {
   const pts = new Map();
+  let gest = null, lastTap = null, hinted = false;
   const groundPerPx = () => 2 * cam.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / canvas.clientHeight;
-  const touch = () => { userUntil = performance.now() + 6000; mode = 'free'; camSpeed = 5.5; showRecenter(true); };
+  const touch = () => { userUntil = performance.now() + 9000; mode = 'free'; camSpeed = 7; showRecenter(true); };
   const pan = (dx, dy) => {
     const g = groundPerPx(), c = Math.cos(goal.az), s = Math.sin(goal.az);
     const wx = -dx * g, wz = -dy * g / Math.max(.45, Math.cos(goal.pol));
     goal.tx = clamp(goal.tx + wx * c + wz * s, -9, 9); goal.tz = clamp(goal.tz - wx * s + wz * c, -9, 10);
   };
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, b: e.button}); touch(); });
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  const groundAt = (cx, cy) => {                     // le point du plateau sous le doigt (ou la souris)
+    const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+    camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
+    plane.constant = -(TOP + (TER ? hW(cam.tx, cam.tz) : 0));
+    return ray.ray.intersectPlane(plane, hit) ? hit : null;
+  };
+  const zoomAt = (f, cx, cy) => {                    // zoomer vers le point visé, pas vers le centre de l'écran
+    const old = goal.dist, nd = clamp(old * f, DMIN, DMAX), r = nd / old; goal.dist = nd;
+    const h = cx != null && groundAt(cx, cy);
+    if (h && Math.hypot(h.x - goal.tx, h.z - goal.tz) < 12) { goal.tx = clamp(goal.tx + (h.x - goal.tx) * (1 - r), -9, 9); goal.tz = clamp(goal.tz + (h.z - goal.tz) * (1 - r), -9, 10); }
+    goal.pol = Math.min(goal.pol, polMax(goal.dist));
+  };
+  const hint = () => {                               // une seule fois : comment regarder le plateau
+    if (hinted) return; hinted = true;
+    try { if (localStorage.getItem('maury-cam-hint')) return; localStorage.setItem('maury-cam-hint', '1'); } catch (e) { return; }
+    const d = document.createElement('div'); d.className = 'camhint';
+    d.innerHTML = isTouch ? '<b>Pince</b> pour zoomer · <b>tourne 2 doigts</b> pour pivoter · <b>glisse 2 doigts</b> vers le haut pour incliner · <b>double-tape</b> pour zoomer ici'
+      : '<b>Molette</b> pour zoomer · <b>clic droit</b> (ou Maj) + glisser pour tourner et incliner · <b>double-clic</b> pour zoomer ici';
+    document.body.appendChild(d); setTimeout(() => d.classList.add('out'), 6500); setTimeout(() => d.remove(), 7300);
+  };
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY, b: e.button});
+    if (pts.size === 1) gest = {x: e.clientX, y: e.clientY, t: e.timeStamp, multi: false, moved: 0};
+    else if (gest) gest.multi = true;               // deux doigts : jamais un « tap »
+    touch(); hint();
+  });
   canvas.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     const p = pts.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (gest && pts.size === 1) gest.moved = Math.max(gest.moved, Math.hypot(e.clientX - gest.x, e.clientY - gest.y));
     if (pts.size === 1) {
-      if (p.b === 2 || e.shiftKey) { goal.az -= dx * .006; goal.pol = clamp(goal.pol - dy * .004, .18, 1.12); }
+      if (p.b === 2 || e.shiftKey) { goal.az -= dx * .006; goal.pol = clamp(goal.pol - dy * .004, .18, polMax(goal.dist)); }
       else pan(dx, dy);
     } else if (pts.size === 2) {
       const [a, b] = [...pts.values()];
       const before = {d: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), my: (a.y + b.y) / 2};
       p.x = e.clientX; p.y = e.clientY;
       const [a2, b2] = [...pts.values()];
-      const after = {d: Math.hypot(a2.x - b2.x, a2.y - b2.y), ang: Math.atan2(b2.y - a2.y, b2.x - a2.x), my: (a2.y + b2.y) / 2};
-      if (before.d > 10) goal.dist = clamp(goal.dist * before.d / Math.max(10, after.d), 1.8, 30);
+      const after = {d: Math.hypot(a2.x - b2.x, a2.y - b2.y), ang: Math.atan2(b2.y - a2.y, b2.x - a2.x), mx: (a2.x + b2.x) / 2, my: (a2.y + b2.y) / 2};
+      if (before.d > 10 && after.d > 10) zoomAt(before.d / after.d, after.mx, after.my);
       let da = after.ang - before.ang; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
-      goal.az -= da; goal.pol = clamp(goal.pol - (after.my - before.my) * .003, .18, 1.12);
+      goal.az -= da; goal.pol = clamp(goal.pol - (after.my - before.my) * .003, .18, polMax(goal.dist));
       touch(); request(); return;
     }
     p.x = e.clientX; p.y = e.clientY; touch(); request();
   });
-  const up = e => { pts.delete(e.pointerId); };
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size || !gest) return;
+    const n = e.timeStamp, g = gest; gest = null;
+    if (e.type !== 'pointerup' || g.multi || g.moved > 12 || n - g.t > 320) { lastTap = null; return; }
+    if (lastTap && n - lastTap.t < 340 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 45) {   // double-tape : on se rapproche de ce point
+      lastTap = null; zoomAt(.45, e.clientX, e.clientY); touch(); request();
+    } else lastTap = {x: e.clientX, y: e.clientY, t: n};
+  };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { e.preventDefault(); goal.dist = clamp(goal.dist * Math.exp(e.deltaY * .0012), 1.8, 30); touch(); request(); }, {passive: false});
+  canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(clamp(e.deltaY, -120, 120) * .0016), e.clientX, e.clientY); touch(); request(); }, {passive: false});
   canvas.addEventListener('contextmenu', e => e.preventDefault());
-  let lastTap = 0;
-  canvas.addEventListener('pointerup', e => { const n = performance.now(); if (n - lastTap < 300) B3.overview(); lastTap = n; });
+  B3._gest = {zoomAt, groundAt};
 }
 function showRecenter(on) { const b = document.getElementById('recenter'); if (b) b.hidden = !on; }
 
@@ -1350,7 +1392,7 @@ B3.roll = async (vals, faces, name) => {
   const dur = k === 0 ? 0 : 1.15 * clamp(k, .45, 1.4);
   const pw = clamp(B3.power || 1, .6, 1.7); B3.power = 1;
   dice.forEach(d => { d.start.y = 1.3 + .45 * pw; d.A1 *= pw; d.A2 *= pw; });
-  if (k > 0 && p) { followName = p.n; if (performance.now() > userUntil) { followGoal(p); goal.dist *= 1.08; } }
+  if (k > 0 && p) { followName = p.n; if (performance.now() > userUntil) { mode = 'follow'; showRecenter(false); followGoal(p); goal.dist *= 1.08; } }
   const bounces = [[.42, .7, .55], [.7, .87, .18], [.87, 1, .05]];
   await animate(dur, t => {
     for (const d of dice) {
@@ -1387,7 +1429,7 @@ B3.coin = async (full, name) => {
   const qEnd = new THREE.Quaternion().setFromEuler(new THREE.Euler(full ? 0 : Math.PI, jit(+full, 21) * 3, 0));
   const spins = 8 + Math.round(jit(+full, 22) * 3) * 2;      // nombre pair de demi-tours : on finit pile sur la bonne face
   const dur = k === 0 ? 0 : 1.2 * clamp(k, .45, 1.4);
-  if (k > 0 && p && performance.now() > userUntil) { followGoal(p); }
+  if (k > 0 && p && performance.now() > userUntil) { mode = 'follow'; showRecenter(false); followGoal(p); }
   let landed = false;
   if (k > 0 && window.SND) SND.coinSpin();
   await animate(dur, t => {
@@ -2401,7 +2443,7 @@ function updateTilt(dt) {                          // la bande nette suit le pio
   if (!tilt.length) return;
   const P = mode === 'follow' && followName && pawns[followName];
   if (P) { const v = P.g.position.clone(); v.y += .45; v.project(camera); TILT.goalF = THREE.MathUtils.clamp((v.y + 1) / 2, .2, .8); TILT.goalBand = camera.aspect < .9 ? .1 : .12; }
-  else { TILT.goalF = camera.aspect < .9 ? .5 : .47; TILT.goalBand = camera.aspect < .9 ? .2 : .24; }
+  else { TILT.goalF = camera.aspect < .9 ? .5 : .47; TILT.goalBand = (camera.aspect < .9 ? .2 : .24) + (mode === 'free' ? .14 * clamp((3 - cam.dist) / 2, 0, 1) : 0); }   // de près, on voit net plus large
   const k = 1 - Math.exp(-dt * 4); TILT.f += (TILT.goalF - TILT.f) * k; TILT.band += (TILT.goalBand - TILT.band) * k;
   for (const t of tilt) { t.uniforms.uFocus.value = TILT.f; t.uniforms.uBand.value = TILT.band; }
 }
@@ -2545,7 +2587,7 @@ B3.snapshot = () => {
   return c;
 };
 B3._acc = (n, q, c) => { const P = pawns[n]; if (!P) return; P.forceQ = q; P.forceC = c; const l = q ? .2 : 0; P.quad.visible = q; P.crates.visible = c; P.body.position.y = l; P.lift = l; P.sp.position.y = P.hy + l; P.crates.position.y = l; request(); };
-B3._dbg = {state: () => ({key: key.intensity, hemi: hemi.intensity, env: scene.environmentIntensity, n: U_NIGHT.value, exp: renderer.toneMappingExposure, goal: nightGoal}), night: n => { applyNight(n); request(); }, cam: o => { Object.assign(goal, o); Object.assign(cam, o); mode = 'free'; userUntil = performance.now() + 1e9; request(); }, frame: (n, dist, pol, az, y) => { const P = pawns[n]; if (!P) return; camY = y || 0; const o = {tx: P.g.position.x, tz: P.g.position.z, dist, pol, az}; Object.assign(goal, o); Object.assign(cam, o); mode = 'free'; userUntil = performance.now() + 1e9; request(); }, figState: n => { const P = pawns[n]; return P && {vis: P.g.visible, pos: P.g.position.toArray().map(v => +v.toFixed(2)), sc: +P.g.scale.x.toFixed(2), tsc: P.tsc, fig3d: P.fig3d, runW: P.runW, acts: P.acts ? Object.keys(P.acts) : null, runUntil: (P.runUntil || 0) - performance.now()}; }, introAt: u => { if (introRun) { introRun.manual = true; introRun.t = u; request(); } }, pos: n => pawns[n] && pawns[n].g.position.toArray(), lineup: (x0, z0, gap, sc) => { B3._freeze = true; NAMES.filter(n => pawns[n] && pawns[n].g.visible).forEach((n, i) => { const P = pawns[n]; P.g.position.set(x0 + i * gap, 0, z0); P.g.position.y = gY(P.g.position); P.g.rotation.y = 0; P.tsc = sc || 1.1; P.g.scale.setScalar(P.tsc); P.at = P.g.position.clone(); }); request(); }, look: (n, dist, pol, az) => { const P = pawns[n]; if (!P) return; const o = {tx: P.g.position.x, tz: P.g.position.z, dist: dist || 1.6, pol: pol || 1.15, az: az || 0}; Object.assign(goal, o); Object.assign(cam, o); mode = 'free'; userUntil = performance.now() + 1e9; request(); }};
+B3._dbg = {state: () => ({key: key.intensity, hemi: hemi.intensity, env: scene.environmentIntensity, n: U_NIGHT.value, exp: renderer.toneMappingExposure, goal: nightGoal}), night: n => { applyNight(n); request(); }, cam: o => { Object.assign(goal, o); Object.assign(cam, o); mode = 'free'; userUntil = performance.now() + 1e9; request(); }, camGet: () => ({cam: {...cam}, goal: {...goal}, mode, near: camera.near, y: camera.position.y}), frame: (n, dist, pol, az, y) => { const P = pawns[n]; if (!P) return; camY = y || 0; const o = {tx: P.g.position.x, tz: P.g.position.z, dist, pol, az}; Object.assign(goal, o); Object.assign(cam, o); mode = 'free'; userUntil = performance.now() + 1e9; request(); }, figState: n => { const P = pawns[n]; return P && {vis: P.g.visible, pos: P.g.position.toArray().map(v => +v.toFixed(2)), sc: +P.g.scale.x.toFixed(2), tsc: P.tsc, fig3d: P.fig3d, runW: P.runW, acts: P.acts ? Object.keys(P.acts) : null, runUntil: (P.runUntil || 0) - performance.now()}; }, introAt: u => { if (introRun) { introRun.manual = true; introRun.t = u; request(); } }, pos: n => pawns[n] && pawns[n].g.position.toArray(), lineup: (x0, z0, gap, sc) => { B3._freeze = true; NAMES.filter(n => pawns[n] && pawns[n].g.visible).forEach((n, i) => { const P = pawns[n]; P.g.position.set(x0 + i * gap, 0, z0); P.g.position.y = gY(P.g.position); P.g.rotation.y = 0; P.tsc = sc || 1.1; P.g.scale.setScalar(P.tsc); P.at = P.g.position.clone(); }); request(); }, look: (n, dist, pol, az) => { const P = pawns[n]; if (!P) return; const o = {tx: P.g.position.x, tz: P.g.position.z, dist: dist || 1.6, pol: pol || 1.15, az: az || 0}; Object.assign(goal, o); Object.assign(cam, o); mode = 'free'; userUntil = performance.now() + 1e9; request(); }};
 // tout ce que le moteur change sur le plateau peut déplacer des ombres : on les recalcule à la prochaine image
 for (const k of ['sync', 'event', 'houses', 'gold', 'target', 'roll', 'coin', 'podium', 'endPodium', 'reset', 'setMe', 'intro', 'follow', 'overview']) {
   const f = B3[k]; if (typeof f === 'function') B3[k] = function () { shadowDirty = true; return f.apply(this, arguments); };
