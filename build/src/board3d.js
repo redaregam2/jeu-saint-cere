@@ -2015,7 +2015,7 @@ function buildPlaces() {
     },
     piscine() {
       box(32, .5, 20, '#e9dfc8', 0, -.4, 0);
-      box(36.5, .44, 3.4, '#cfc6b5', 1.6, -.36, -12.3); box(3.4, .44, 27.4, '#cfc6b5', 18.4, -.36, -1.1);   // la petite route entre la piscine et les tennis
+      box(34, .44, 2.8, '#cfc6b5', 0, -.36, 11.5);                                   // la petite allée entre la piscine et les tennis
       box(6, 4, 15, '#f6f6f2', -13, 0, -1); box(6.6, .45, 15.6, '#e4e4de', -13, 4, -1); box(6.05, .7, 15.05, '#c9c4b8', -13, 0, -1);   // le pavillon blanc (au bout)
       win(-9.95, 1.3, -1, 12.5, 2, Math.PI / 2); for (let i = 0; i < 6; i++) box(.2, 2.1, .4, '#f6f6f2', -9.9, 1.25, -7 + i * 2.4, Math.PI / 2);
       sign('piscine', .9, -13, 2.3, 6.55);
@@ -2042,13 +2042,13 @@ function buildPlaces() {
       for (const x of [-6, 1.5, 7, 11]) box(1.7, .3, .7, '#ffffff', x, .2, -8.2, .1);
       tree(-8.5, 8, .75); tree(13.4, 8.2, .7, '#3f7a35');
     },
-    tennis(signed = true) {
-      // un groupe de 3 courts collés par la longueur (le club en a deux, assez éloignés l'un de l'autre)
-      const GL = 14.6, GD = 22, CW = GD / 3, L = 11.6, Wd = 5.4;
+    tennis(n = 3, signed = true) {
+      // n courts collés par la longueur (le club : 3 courts près de la rue, le parking, puis 2 courts plus loin)
+      const GL = 14.6, CW = 22 / 3, GD = CW * n, L = 11.6, Wd = 5.4;
       box(GL, .4, GD, '#3f8a57', 0, -.3, 0);
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < n; k++) {
         const z = -GD / 2 + CW * (k + .5);
-        box(L, .42, Wd, '#2f6fb3', 0, -.3, z);
+        box(L, .42, Wd, '#c4583f', 0, -.3, z);                                         // terre battue
         const line = (w, d, x, zz) => box(w, .06, d, '#ffffff', x, .12, z + zz);
         for (const dz of [-Wd / 2, Wd / 2]) line(L, .14, 0, dz);
         for (const dz of [-Wd * .37, Wd * .37]) line(L, .1, 0, dz);
@@ -2058,11 +2058,15 @@ function buildPlaces() {
         box(.12, .9, Wd + .8, '#1f1f1f', 0, 0, z); for (const s2 of [-1, 1]) box(.22, 1.05, .22, '#e8e8e8', 0, 0, z + s2 * (Wd / 2 + .4));
       }
       for (let i = 0; i <= 4; i++) for (const z of [-GD / 2, GD / 2]) box(.2, 3, .2, '#2d5a3a', -GL / 2 + i * GL / 4, 0, z);   // grillage
-      for (let i = 0; i <= 5; i++) for (const x of [-GL / 2, GL / 2]) box(.2, 3, .2, '#2d5a3a', x, 0, -GD / 2 + i * GD / 5);
+      for (let i = 0; i <= n + 1; i++) for (const x of [-GL / 2, GL / 2]) box(.2, 3, .2, '#2d5a3a', x, 0, -GD / 2 + i * GD / (n + 1));
       for (const z of [-GD / 2, GD / 2]) box(GL, .15, .15, '#2d5a3a', 0, 2.9, z); for (const x of [-GL / 2, GL / 2]) box(.15, .15, GD, '#2d5a3a', x, 2.9, 0);
-      if (signed) { box(4.6, 1.2, .2, '#2d5a3a', 0, 1.4, GD / 2); sign('tennis', .8, 0, 2, GD / 2 + .15); }
+      if (signed) { box(.2, 1.2, 4.6, '#2d5a3a', -GL / 2, 1.4, 0); sign('tennis', .8, -GL / 2 - .15, 2, 0, -Math.PI / 2); }
     },
-    tennis2() { B.tennis(false); },
+    tennis2() { B.tennis(2, false); },
+    parking() {                                                                          // le parking entre les deux groupes de courts
+      box(10, .42, 18, '#6f7478', 0, -.3, 0);
+      for (let k = 0; k < 6; k++) for (const x of [-2.6, 2.6]) box(2.4, .05, .12, '#f2f2f2', x, .13, -7.5 + k * 3);
+    },
     stade() {
       box(46, .4, 30, '#4f9a45', 0, -.3, 0);
       const pz = 3.2;
@@ -2103,32 +2107,22 @@ function buildPlaces() {
       box(.3, 3.6, .3, '#cfcfcf', 9.5, 0, 6.6); box(1.6, 1.1, .12, '#ffffff', 9.5, 3, 6.4); cyl(.45, .45, .1, 10, '#ff7a1a', 9.5, 3, 5.9);
     },
     ngym() {
-      box(26, .4, 18, '#d3d0c8', 0, -.3, 0);
-      box(22, 7.4, 13.5, '#f2efe8', 0, 0, -1.8); box(22.6, .6, 14.1, '#6f757d', 0, 7.4, -1.8);
-      win(-3, .3, 5, 9, 5.4); box(9.4, .4, .5, '#6f757d', -3, 5.8, 5);
-      for (const [x, c] of [[4.8, '#f08a3c'], [6.6, '#ffd166'], [8.4, '#5bbf6a'], [10.2, '#4cc3ff']]) box(1.5, 7, .4, c, x, 0, 5.05);
-      sign('ngym', 1.1, -3, 6.2, 5.3);
-      box(6, .25, 3, '#6f757d', -3, 3.2, 6.6);
-      win(0, 4.4, -8.6, 19, 1.6); for (const x of [-11.05, 11.05]) win(x, 4.4, -1.8, 11, 1.6, Math.PI / 2);
-      for (const x of [-8, -4, 0, 4, 8]) box(1.6, 7, .4, '#d9d4ca', x, 0, -8.75);
-    },
-    ecole(name, wallC = '#efe6d2') {
-      box(28, .4, 16, '#d6cfc0', 0, -.3, 0);
-      box(24, 9.5, 6.5, wallC, 0, 0, -4.5); box(24.4, .5, 6.9, '#8d8f93', 0, 9.5, -4.5);
-      box(6.5, 9.5, 8, wallC, -8.75, 0, 2.75); box(6.9, .5, 8.4, '#8d8f93', -8.75, 9.5, 2.75);
-      for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) win(-4.5 + i * 2.6, 1.1 + j * 2.9, -1.2, 1.6, 1.6);
-      for (let j = 0; j < 3; j++) for (const z of [.6, 3.4]) win(-5.45, 1.1 + j * 2.9, z, 1.6, 1.6, Math.PI / 2);
-      for (let j = 0; j < 3; j++) {
-        for (let i = 0; i < 9; i++) win(-10.4 + i * 2.6, 1.1 + j * 2.9, -7.8, 1.6, 1.6);
-        for (const z of [-6, -3]) win(12.05, 1.1 + j * 2.9, z, 1.6, 1.6, Math.PI / 2);
-        for (const z of [0, 2.8, 5.4]) win(-12.05, 1.1 + j * 2.9, z, 1.6, 1.6, Math.PI / 2);
-        for (const x of [-10.3, -7.2]) win(x, 1.1 + j * 2.9, 6.8, 1.6, 1.6);
-      }
-      box(2.6, .3, 2.2, '#8d8f93', 4.2, 3, .1); box(2, 2.8, .3, '#3d4a57', 4.2, 0, -1.2);
-      sign(name, 1.1, 3, 8.2, -1.08);
-      cyl(.13, .13, 7, 6, '#e8e8e8', 11, 0, 5.5); box(.05, 1.2, .9, '#1d4fa3', 11, 5.6, 6); box(.05, 1.2, .9, '#f4f4f4', 11, 5.6, 6.9); box(.05, 1.2, .9, '#d8343a', 11, 5.6, 7.8);
-      box(.3, 3.6, .3, '#cfcfcf', 4, 0, 6.6); box(1.6, 1.1, .12, '#ffffff', 4, 3, 6.4); cyl(.45, .45, .1, 10, '#ff7a1a', 4, 3, 5.9);
-      tree(-2, 6, .85); tree(8, 3, .85);
+      // la halle des sports : grand volume au toit clair + aile basse en retour (le L), cour gravillonnée dans l'angle
+      box(26, .4, 18, '#d8ccb0', 0, -.3, 0);                                                   // cour
+      const hz = -4, HD = 10, fz = hz + HD / 2;                                                // la halle (fond), sa façade côté cour en fz
+      box(26, 3.2, HD, '#d9cfba', 0, 0, hz);                                                   // soubassement en pierre
+      for (let i = 0; i < 9; i++) { const x = -11.4 + i * 2.85; win(x, .7, fz + .02, 1.5, 1.9); box(.5, 3.2, .3, '#eee8dc', x + 1.42, 0, fz + .05); }
+      box(26, 4.2, HD - .6, '#8f3b2a', 0, 3.2, hz - .3);                                       // bardage rouge
+      win(0, 6.1, fz - .5, 25.4, 1.2);                                                         // bandeau vitré sous le toit
+      put('solid', new THREE.BoxGeometry(27.6, .5, HD + 3.4), '#c3c6c6', 0, 7.65, hz + 1.2, 0, -.05);   // grand toit en débord
+      box(27.4, .15, 3, '#b07a4a', 0, 7.25, fz + 1.2);                                         // sous-face bois de l'auvent
+      for (let i = 0; i < 9; i++) cyl(.12, .12, 7.3, 6, '#f2f2f2', -12 + i * 3, 0, fz + 2.5);   // fins poteaux blancs
+      box(1.2, 3.2, .1, '#f3efe6', -6.5, 3.6, fz + 2.6); box(1, 1, .12, '#e0392f', -6.5, 5.6, fz + 2.62);   // la bannière
+      sign('ngym', 1, 4, 4.8, fz + .25);
+      box(7, 4.6, 8.5, '#cfc6b3', -9.5, 0, 4.75); box(7.4, .4, 8.9, '#5d6268', -9.5, 4.6, 4.75);   // l'aile basse du L
+      for (let i = 0; i < 3; i++) win(-5.95, 1.2, 2 + i * 2.6, 1.6, 1.8, Math.PI / 2);
+      box(3, 2.6, .3, '#2e3a44', -9.5, 0, 9.05);
+      tree(11, 7.2, .8); tree(5, 8, .7, '#3f7a35');
     },
     lycee() {
       // le grand bâtiment (fond, côté rue derrière) et la grande cour devant
@@ -2162,7 +2156,26 @@ function buildPlaces() {
       for (const x of [-7.5, 7.5]) { box(2.4, .15, 1.2, '#b58a5a', x, 1, 5); box(2.4, .12, .4, '#a07548', x, .55, 4.1); box(2.4, .12, .4, '#a07548', x, .55, 5.9); }   // tables de pique-nique
       box(.25, 1.6, .25, '#5c6a72', -2.6, 0, 13.4); box(.25, 1.6, .25, '#5c6a72', 2.6, 0, 13.4); sign('lycee', 1, 0, 1.9, 13.55);   // le panneau à l'entrée de la cour
     },
-    college() { B.ecole('college', '#f2dcc2'); },
+    college() {
+      // le collège Jean-Lurçat : un grand bâtiment au nord, la cour avec sa rangée d'arbres, un bâtiment en L au sud
+      box(36, .4, 30, '#d6c9a8', 0, -.3, 0);                                                    // la cour (gravier)
+      const WA = '#e8e2d6', WB = '#d5d0c6', RF = '#9fa4a8';
+      const band = (x0, x1, z, y, ry = 0, step = 2.3) => { for (let x = x0; x <= x1 + .01; x += step) win(x, y, z, 1.5, 1.3, ry); };
+      box(26, 6.5, 11, WA, -1, 0, -9.5); box(26.4, .4, 11.4, RF, -1, 6.5, -9.5);              // bâtiment nord
+      box(4, .2, 4, '#7d8a6a', -8, 6.75, -10); box(5, .2, 4, '#7d8a6a', 4, 6.75, -9);          // ses deux patios
+      for (const y of [1, 4]) { band(-12.5, 10.5, -3.95, y); band(-12.5, 10.5, -15.05, y); band(-13, -6, -6.5 + 0 * y, y, Math.PI / 2, 9); }
+      for (const y of [1, 4]) for (const z of [-13, -10.5, -8, -5.5]) { win(-14.05, y, z, 1.5, 1.3, Math.PI / 2); win(12.05, y, z, 1.5, 1.3, Math.PI / 2); }
+      box(14, .3, 2.6, '#f4f4f0', 1, 3, -2.7); for (const x of [-5.6, -1, 3, 7.6]) box(.15, 3, .15, '#d9d9d9', x, 0, -1.6);   // le préau vitré
+      for (let i = 0; i < 9; i++) { const x = -12 + i * 2.6; box(.4, 1.8, .4, '#6b4a2f', x, 0, 1.4); ball(1.7, i % 3 ? '#3f7d36' : '#4a8a3c', x, 3, 1.4); ball(1.2, '#4a8a3c', x + .8, 2.4, 1.9); }   // la rangée d'arbres
+      for (const z of [-1.5, 2.5]) { box(3.6, .25, 3, '#f2f2ee', -14.5, 2.6, z); for (const dx of [-1.6, 1.6]) box(.12, 2.6, .12, '#cfcfcf', -14.5 + dx, 0, z - 1.3); }   // abris de la cour
+      box(34, 6, 7, WB, 0, 0, 11.5); box(34.4, .4, 7.4, RF, 0, 6, 11.5);                        // bâtiment sud, en L
+      box(8, 7, 12, WB, 13, 0, 2); box(8.4, .4, 12.4, RF, 13, 7, 2);
+      for (const y of [1, 3.8]) { band(-15.5, 15.5, 15.05, y, 0, 2.2); band(-15.5, 8, 7.95, y, 0, 2.2); }
+      for (const y of [1, 3.8, 5.6]) for (const z of [-2.5, 0, 2.5, 5]) { win(8.95, y, z, 1.4, 1.2, Math.PI / 2); win(17.05, y, z, 1.4, 1.2, Math.PI / 2); }
+      for (const x of [-3, 9]) cyl(1.1, 1.1, 7.4, 10, '#8a5a44', x, 0, 15.3);                    // les deux cages d'escalier rondes
+      sign('college', 1, -9, 4.4, 15.25);
+      cyl(.13, .13, 7, 6, '#e8e8e8', -16.5, 0, 14); box(.05, 1.1, .85, '#1d4fa3', -16.5, 5.7, 14.45); box(.05, 1.1, .85, '#f4f4f4', -16.5, 5.7, 15.3); box(.05, 1.1, .85, '#d8343a', -16.5, 5.7, 16.15);
+    },
     shopi(name = 'shopi') {
       box(16, .4, 11, '#9b9b98', 0, -.3, 0);
       for (let i = 0; i < 5; i++) box(.15, .05, 2.4, '#ffffff', -6 + i * 3, .11, 3.8);
@@ -2978,7 +2991,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=5').then(r => r.json()), fetch('data/tiles.json?v=5').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=11').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=13').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
