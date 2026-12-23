@@ -2007,17 +2007,18 @@ function buildPlaces() {
       box(6, 4, 15, '#f6f6f2', -13, 0, -1); box(6.6, .45, 15.6, '#e4e4de', -13, 4, -1); box(6.05, .7, 15.05, '#c9c4b8', -13, 0, -1);   // le pavillon blanc
       win(-9.95, 1.3, -1, 12.5, 2, Math.PI / 2); for (let i = 0; i < 6; i++) box(.2, 2.1, .4, '#f6f6f2', -9.9, 1.25, -7 + i * 2.4, Math.PI / 2);
       sign('piscine', .9, -13, 2.3, 6.55);
-      const bx = 3.4, L = 21;
-      const basin = (z0, z1, col) => {                                             // un bassin : l'eau, puis la margelle autour
-        const d = z1 - z0, zc = (z0 + z1) / 2; put('water', new THREE.BoxGeometry(L, .3, d), col, bx, .05, zc);
-        for (const [w, dd, x, z] of [[L + 1.2, .6, bx, z0 - .3], [L + 1.2, .6, bx, z1 + .3], [.6, d, bx - L / 2 - .3, zc], [.6, d, bx + L / 2 + .3, zc]]) box(w, .55, dd, '#f4efe2', x, 0, z);
+      const z0 = -6.2, z1 = 4, zc = (z0 + z1) / 2, BWd = z1 - z0;
+      const basin = (x0, x1, col) => {                                             // un bassin : l'eau, puis la margelle autour
+        const L = x1 - x0, xc = (x0 + x1) / 2; put('water', new THREE.BoxGeometry(L, .3, BWd), col, xc, .05, zc);
+        for (const [w, dd, x, z] of [[L + 1.2, .6, xc, z0 - .3], [L + 1.2, .6, xc, z1 + .3], [.6, BWd, x0 - .3, zc], [.6, BWd, x1 + .3, zc]]) box(w, .55, dd, '#f4efe2', x, 0, z);
       };
-      basin(-8, -1.4, '#3cc0ee'); basin(1.4, 6.6, '#8fe3f2');                     // grand bassin (fond) et petit bassin (devant)
-      box(L + 1.2, .56, 2.2, '#eee6d3', bx, 0, 0);                                 // la plage qui les sépare
-      for (let i = 0; i < 5; i++) { box(1.1, .9, 1.1, '#f1e9d6', bx - 8 + i * 4, .5, -.6); }   // plots de départ
-      for (let i = 1; i < 4; i++) box(L - .4, .1, .16, i % 2 ? '#e04848' : '#fafafa', bx, .38, -8 + i * 6.6 / 4);
+      basin(-8.4, -2.2, '#8fe3f2');                                                // petit bassin
+      box(2.4, .56, BWd + 1.2, '#eee6d3', -.9, 0, zc);                             // la plage qui les sépare
+      basin(.4, 15, '#3cc0ee');                                                    // grand bassin, dans le prolongement
+      for (let i = 0; i < 5; i++) box(1.1, .9, 1.1, '#f1e9d6', -.3, .5, z0 + 1 + i * (BWd - 2) / 4);   // plots de départ, face au grand bassin
+      for (let i = 1; i < 5; i++) box(14.2, .1, .16, i % 2 ? '#e04848' : '#fafafa', 7.7, .38, z0 + i * BWd / 5);   // lignes d'eau dans la longueur
       const ladder = (x, z, ry) => { for (const s of [-.45, .45]) { box(.12, 1.6, .12, '#e8e8e8', x + s, .5, z, ry); } box(1, .12, .12, '#e8e8e8', x, 2, z, ry); };
-      ladder(bx + 8.5, 6.9, 0); ladder(bx - 8.5, 6.9, 0); ladder(bx + 9.5, -1.1, 0);
+      ladder(-6.8, z1 + .7, 0); ladder(-3.8, z1 + .7, 0); ladder(13.6, z1 + .7, 0); ladder(13.6, z0 - .7, 0);
       for (let i = 0; i <= 10; i++) box(.18, 2.1, .18, '#f4f4f4', -9.6 + i * 2.55, 0, 8.6);   // barrières blanches
       box(25.5, .16, .16, '#f4f4f4', 3.15, 2, 8.6); box(25.5, .12, .12, '#f4f4f4', 3.15, 1.1, 8.6);
       for (let i = 0; i <= 6; i++) box(.18, 2.1, .18, '#f4f4f4', 15.6, 0, -8.4 + i * 2.83); box(.16, .16, 17, '#f4f4f4', 15.6, 2, 0);
@@ -2055,15 +2056,16 @@ function buildPlaces() {
         for (const dz of [-1.1, 1.1]) { box(.22, 8.2, .22, '#ffffff', s * 19, 0, pz + dz); box(.55, 1.2, .55, s < 0 ? '#2f6fb3' : '#d84a3a', s * 19, 0, pz + dz); }   // poteaux en H
         box(.2, .2, 2.4, '#ffffff', s * 19, 1.75, pz);
       }
-      // la grande tribune couverte, sur toute une longueur (au fond : la caméra voit le terrain devant)
+      // la grande tribune couverte, sur les deux tiers d'une longueur (le terrain dépasse de chaque côté)
+      const TL = 28;
       for (let k = 0; k < 6; k++) {
-        box(40, 1, 1.05, '#b9b9b9', 0, k * .9, -9 - k * 1.05);
-        for (let i = 0; i < 20; i++) box(1.8, .35, .55, (i + k) % 5 === 0 ? '#ffd23a' : k % 2 ? '#d84a3a' : '#2f6fb3', -19 + i * 2, k * .9 + 1, -8.85 - k * 1.05);
+        box(TL, 1, 1.05, '#b9b9b9', 0, k * .9, -9 - k * 1.05);
+        for (let i = 0; i < 14; i++) box(1.8, .35, .55, (i + k) % 5 === 0 ? '#ffd23a' : k % 2 ? '#d84a3a' : '#2f6fb3', -13 + i * 2, k * .9 + 1, -8.85 - k * 1.05);
       }
-      box(40.6, 7.8, .6, '#a9a9a9', 0, 0, -15.6); box(.6, 7.8, 7, '#a9a9a9', -20.3, 0, -12.3); box(.6, 7.8, 7, '#a9a9a9', 20.3, 0, -12.3);
-      for (const x of [-20, -10, 0, 10, 20]) box(.4, 9, .4, '#8f8f8f', x, 0, -15.2);
-      put('solid', new THREE.BoxGeometry(42, .35, 9), '#e6e6e6', 0, 9.2, -11.6, 0, -.12);         // le toit en porte-à-faux
-      box(42, .9, .3, '#c8343a', 0, 8.2, -7.2);
+      box(TL + .6, 7.8, .6, '#a9a9a9', 0, 0, -15.6); box(.6, 7.8, 7, '#a9a9a9', -TL / 2 - .3, 0, -12.3); box(.6, 7.8, 7, '#a9a9a9', TL / 2 + .3, 0, -12.3);
+      for (const x of [-14, -7, 0, 7, 14]) box(.4, 9, .4, '#8f8f8f', x, 0, -15.2);
+      put('solid', new THREE.BoxGeometry(TL + 2, .35, 9), '#e6e6e6', 0, 9.2, -11.6, 0, -.12);       // le toit en porte-à-faux
+      box(TL + 2, .9, .3, '#c8343a', 0, 8.2, -7.2);
       sign('stade', .85, 0, 8.65, -7.0);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {                                        // projecteurs (ils s'allument le soir)
         cyl(.22, .3, 13, 6, '#9a9a9a', sx * 22.6, 0, sz * 14);
@@ -2950,7 +2952,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json').then(r => r.json()), fetch('data/tiles.json').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=6').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=7').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
