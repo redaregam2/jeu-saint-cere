@@ -2646,7 +2646,7 @@ B3.sync = (S, hopName) => {
   for (const p of S.players) {
     movePawn(p, hopName === p.n);
     const P = pawns[p.n];
-    P.g.visible = true;
+    P.g.visible = !flyHide.has(p.n);
     P.mau.visible = !!p.maurice;
     const onQuad = P.forceQ != null ? P.forceQ : p.mission === 'Quad' && !p.hosp && !p.jail, lift = onQuad ? .2 : 0;
     P.quad.visible = onQuad; P.crates.visible = P.forceC != null ? P.forceC : p.mission === 'M2';
@@ -2686,6 +2686,41 @@ B3.follow = name => {
 B3.overview = () => { if (!B3.ok) return; mode = 'overview'; userUntil = 0; followName = null; overviewGoal(); showRecenter(false); request(); };
 B3.recenter = () => { userUntil = 0; mode = 'follow'; showRecenter(false); if (followName && lastS) { const p = lastS.players.find(q => q.n === followName); if (p) { followGoal(p); request(); return; } } B3.overview(); };
 B3.setMe = (me, order) => { if (B3.ok) { makePlates(me, order); if (lastS) B3.sync(lastS); } };
+// la cinématique des mini-jeux : la caméra s'envole jusqu'au bâtiment du jeu tiré, tourne lentement autour, puis revient au joueur
+let flySpin = null; const flyHide = new Set();
+function flyTarget(t) {
+  if (!t) return null;
+  const PL = (RELIEF && RELIEF.places) || [], SP = (RELIEF && RELIEF.spots) || {};
+  if (t.place) { const p = PL.find(q => q[0] === t.place); if (p) return {x: p[1], y: p[2], r: Math.max(p[4], p[5])}; }
+  if (t.spot && SP[t.spot]) return {x: SP[t.spot][0], y: SP[t.spot][1], r: t.spot === 'tours' ? 34 : 24};
+  if (t.tile != null && BOARD && BOARD.pos[t.tile]) return {x: BOARD.pos[t.tile][0], y: BOARD.pos[t.tile][1], r: 18};
+  return null;
+}
+B3.flyTo = t => {
+  if (!B3.ok) return false;
+  const f = flyTarget(t); if (!f) return false;
+  const v = bw(f.x, f.y), portrait = camera.aspect < .9;
+  if (flySpin) anims.delete(flySpin);
+  mode = 'free'; userUntil = performance.now() + 1e9; showRecenter(false); camSpeed = 2.3;
+  Object.assign(goal, {tx: v.x, tz: v.z, pol: t.pol || .96, az: homeAz() + (t.az != null ? t.az : -.32), dist: clamp(fitDist(f.r * U * (portrait ? 1.25 : 1.05)) * (t.zoom || 1), 1.25, 4)});
+  flySpin = dt => { goal.az += dt * .06; return true; };
+  anims.add(flySpin);
+  // les figurines plantées juste devant le bâtiment cacheraient tout : on les range le temps du plan
+  flyHide.clear();
+  for (const n in pawns) { const P = pawns[n]; if (P.g.visible && P.g.position.distanceTo(v) < Math.max(.55, goal.dist * .55)) { flyHide.add(n); P.g.visible = false; } }
+  request();
+  return true;
+};
+B3.flyEnd = () => {
+  if (!flySpin) return;
+  anims.delete(flySpin); flySpin = null;
+  for (const n of flyHide) if (pawns[n] && (!lastS || lastS.players.some(p => p.n === n))) pawns[n].g.visible = true;
+  flyHide.clear();
+  if (!B3.ok) return;
+  userUntil = 0; camSpeed = 2.8; later(1.6, () => { camSpeed = 5.5; });
+  if (followName && lastS) { const p = lastS.players.find(q => q.n === followName); if (p) { mode = 'follow'; followGoal(p); request(); return; } }
+  B3.overview();
+};
 
 // ---------------------------------------------------------------- la cérémonie de fin en 3D : une scène sort du plateau devant le café Maury,
 // les figurines montent sur le podium, la nuit tombe, feu d'artifice, la caméra tourne autour

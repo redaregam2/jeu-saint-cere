@@ -168,7 +168,7 @@ function openArcade() {
   if (NET && S && !S.over) { toast('Termine d’abord ta partie en ligne.', 2200); return; }
   const recOf = g => (ACCT && ACCT.ar && ACCT.ar[g]) || ARCREC[g];
   const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
-    <div class="arcg">${arcIds().map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`, 'arcp');
+    ${[['Les lieux du village', g => PLACE_GAMES[g] || g === 'chrono'], ['Au comptoir', g => !PLACE_GAMES[g] && g !== 'chrono']].map(([h, f]) => `<h4 class="arch">${esc(h)}</h4><div class="arcg">${arcIds().filter(f).map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small class="aw">${esc(mgWhere(g))}</small><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`).join('')}`, 'arcp');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
 }
 async function playArcade(id) {
@@ -177,7 +177,7 @@ async function playArcade(id) {
   const r0 = rec();
   // la règle, puis « Jouer »
   const go = await new Promise(res => {
-    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3><p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button><div class="btns"><button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
+    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button><div class="btns"><button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
     m.querySelector('.mg-go').addEventListener('click', () => res(true), {once: true});
     m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
   });
@@ -185,7 +185,7 @@ async function playArcade(id) {
   const R0 = R; R = Math.random; const cfg = g.cfg ? g.cfg() : {}; R = R0;           // n'abîme pas le tirage d'une partie en cours
   const head = mgHead(g, 'Salle d’arcade', r0 ? 'record : ' + r0.txt : '');
   await mgCount(g, 'Salle d’arcade', '');
-  const v = g.ok(await g.play(cfg, () => {}, head), cfg);
+  const v = g.ok(await g.play(cfg, () => {}, head, {n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}), cfg);
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
   if (!ARCREC[id] || k > ARCREC[id].k) { ARCREC[id] = {k, txt}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }

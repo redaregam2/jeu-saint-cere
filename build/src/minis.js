@@ -71,8 +71,9 @@ function mgEl() {
   if (!el) { el = document.createElement('div'); el.id = 'mini'; document.body.appendChild(el); }
   return el;
 }
-function mgShow(html, cls) { const el = mgEl(); cancelAnimationFrame(mgRaf); el.className = 'on ' + (cls || ''); el.innerHTML = html; return el; }
-function mgClose() { const el = $('mini'); cancelAnimationFrame(mgRaf); if (el) { el.className = ''; el.innerHTML = ''; } }
+function mg3d(hide) { window.__mgHide = hide; if (typeof HAS3D !== 'undefined' && HAS3D && typeof pause3D === 'function') pause3D(); }
+function mgShow(html, cls) { const el = mgEl(); cancelAnimationFrame(mgRaf); el.className = 'on ' + (cls || ''); el.innerHTML = html; mg3d(!/\bfly\b/.test(cls || '')); return el; }
+function mgClose() { const el = $('mini'); cancelAnimationFrame(mgRaf); if (el) { el.className = ''; el.innerHTML = ''; } mg3d(false); if (typeof mgFlyEnd === 'function') mgFlyEnd(); }
 const mgHead = (g, title, sub) => `<div class="mg-head"><span class="mg-ico">${g.ico}</span><div><b>${esc(g.name)}</b><small>${esc(title || '')}${sub ? ' · ' + esc(sub) : ''}</small></div></div>`;
 const mgFace = q => `<span class="mg-f" style="--pc:${PERSO[q.n].c}">${faceHTML(q.n)}<b>${esc(q.n)}</b></span>`;
 const mgWho = q => esc(q.n) + (mgMine(q) ? ' (toi)' : q.bot ? ' (bot)' : '');
@@ -313,21 +314,34 @@ function playRps(cfg, send, head) {
 
 // ---------------------------------------------------------------- roulette, préparation, paris, compte à rebours
 async function mgRoulette(id, title, sub, pool) {
-  const ids = pool || MINI_IDS, end = ids.indexOf(id);
+  const ids = pool || MINI_IDS, n = ids.length, end = Math.max(0, ids.indexOf(id)), tgt = 3 * n + end;
+  const strip = []; for (let i = 0; i <= tgt + 2; i++) strip.push(ids[(i + n) % n]);
   const el = mgShow(`<div class="mg-head"><span class="mg-ico">${bdg('sparkle', 'ye')}</span><div><b>Mini-jeu !</b><small>${esc(title)}${sub ? ' · ' + esc(sub) : ''}</small></div></div>
-    <div class="mg-roul">${ids.map(x => `<div class="rt"><span>${MINI[x].ico}</span><b>${esc(MINI[x].name)}</b></div>`).join('')}</div>`, 'roul');
-  const tiles = [...el.querySelectorAll('.rt')], steps = 2 * ids.length + end + 1;
-  for (let s = 0; s < steps; s++) {
-    tiles.forEach(t => t.classList.remove('on')); tiles[s % ids.length].classList.add('on'); SND.tick();
-    await sleep(50 + 170 * Math.pow(s / steps, 2.4));
-  }
-  tiles[end].classList.add('mg-sel'); SND.stamp(); vib(30);
-  await sleep(800);
+    <div class="mg-slot"><div class="mg-reel"><div class="mg-strip">${strip.map(x => `<div class="ri"><span class="ri-i">${MINI[x].ico}</span><div class="ri-t"><b>${esc(MINI[x].name)}</b><small>${mgWhere(x) ? ic('map-pin') + ' ' + esc(mgWhere(x)) : 'mini-jeu'}</small></div></div>`).join('')}</div></div><i class="mg-slot-l"></i><i class="mg-slot-r"></i></div>
+    <div class="mg-dest"></div>`, 'roul');
+  const reel = el.querySelector('.mg-reel'), stripEl = el.querySelector('.mg-strip'), items = [...stripEl.children];
+  const ih = items[1] ? items[1].offsetTop - items[0].offsetTop : 88, off = (reel.clientHeight - ih) / 2;
+  const T = fac() === 0 ? 0 : 2900, t0 = performance.now();
+  let lastI = -1, lastTk = 0;
+  await new Promise(res => {
+    const step = now => {
+      const k = T ? Math.min(1, (now - t0) / T) : 1, e = 1 - Math.pow(1 - k, 3.4), pos = e * tgt;
+      stripEl.style.transform = `translate3d(0,${(off - pos * ih).toFixed(1)}px,0)`;
+      const ci = Math.round(pos);
+      if (ci !== lastI) { if (lastI >= 0 && items[lastI]) items[lastI].classList.remove('on'); if (items[ci]) items[ci].classList.add('on'); lastI = ci; if (now - lastTk > 38) { SND.tick(); lastTk = now; } }
+      if (k < 1) mgRaf = requestAnimationFrame(step); else res();
+    };
+    mgRaf = requestAnimationFrame(step);
+  });
+  items[tgt].classList.add('sel'); el.querySelector('.mg-slot').classList.add('done'); SND.stamp(); vib(30);
+  const w = mgWhere(id);
+  if (w) { const d = el.querySelector('.mg-dest'); d.innerHTML = `${ic('map-pin')} Direction : <b>${esc(w)}</b>`; d.classList.add('on'); }
+  await sleep(w ? 1100 : 800);
 }
 function mgReady(g, pl, sub) {
   return new Promise(res => {
     const vs = pl.length === 2 ? `<div class="mg-vs">${mgFace(pl[0])}<em>VS</em>${mgFace(pl[1])}</div>` : `<div class="mg-vs many">${pl.map(mgFace).join('')}</div>`;
-    const el = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3><p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}${vs}${sub ? `<p class="cap">${esc(sub)}</p>` : ''}<button type="button" class="main mg-go">Prêt !</button><small class="mg-auto">Ça part tout seul dans <b>15</b> s</small></div>`, 'ready');
+    const el = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(g.id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(g.id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}${vs}${sub ? `<p class="cap">${esc(sub)}</p>` : ''}<button type="button" class="main mg-go">Prêt !</button><small class="mg-auto">Ça part tout seul dans <b>15</b> s</small></div>`, 'ready');
     let n = 15, tm = 0;
     const done = () => { clearInterval(tm); res(1); };
     tm = setInterval(() => { n--; const b = el.querySelector('.mg-auto b'); if (b) b.textContent = Math.max(0, n); if (n <= 0) done(); }, 1000);
@@ -392,7 +406,7 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
   if (vis) await mgCount(g, title, sub);
   const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
   const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun
-  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f, s) => liveOut(st.gk, v, f, s), st.head)})), hk);
+  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f, s) => liveOut(st.gk, v, f, s), st.head, q)})), hk);
   if (vis && !behind() && fac() !== 0) {                // on laisse les bots finir leur course à l'écran
     const need = Math.max(0, ...pl.map((q, i) => q.bot ? g.dur(botV[i], cfg) : 0)) - (performance.now() - st.t0);
     if (need > 0) await sleep(Math.min(9000, need) + 250);
@@ -484,7 +498,7 @@ async function duelRun(p, tgt, bet, force) {
   const duo = [p, tgt], title = `${p.n} contre ${tgt.n}`, sub = `${mgPl(bet)} chacun`;
   log(p, `${p.n} défie ${tgt.n} à « ${g.name} » : ${mgPl(bet)} chacun.`);
   const vis = () => !auto && !behind();
-  if (vis()) await mgRoulette(id, title, sub);
+  if (vis()) { await mgRoulette(id, title, sub); await mgFly(id); }
   // 1. préparation : les deux joueurs lisent la règle, les autres parient — tout le monde en même temps
   const fans = S.players.filter(q => !duo.includes(q) && q.pintes > 0);
   const list = [...duo.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, duo, sub)})),
@@ -521,7 +535,7 @@ async function duelRun(p, tgt, bet, force) {
   }
   render();
   if (vis()) await mgResult(g, cfg, duo, vals, w ? [w] : [], title, sub, banner, lines);
-  mgClose();
+  mgClose(); mgFlyEnd();
   if (w) vfx('defi', w);
   render(); closeT();
 }
@@ -532,7 +546,7 @@ async function miniAll(force) {
   S.lastMini = id;
   const pl = S.players.slice(), title = 'Tout le monde joue', sub = '1er +5 · 2e +2';
   const vis = () => !auto && !behind();
-  if (vis()) await mgRoulette(id, title, sub, pool);
+  if (vis()) { await mgRoulette(id, title, sub, pool); await mgFly(id); }
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
   await askMany(list, mgWaitHk(list, g, title, sub));
   const cfg = g.cfg ? g.cfg() : {};
@@ -546,7 +560,7 @@ async function miniAll(force) {
   log(null, `Mini-jeu pour tous (${g.name}) : ${first.map(q => q.n).join(' et ')} +5${second.length ? ', ' + second.map(q => q.n).join(' et ') + ' +2' : ''}.`);
   render();
   if (vis()) await mgResult(g, cfg, pl, vals, first, title, sub, `<b>${esc(first.map(q => q.n).join(' et '))} ${first.length > 1 ? 'gagnent' : 'gagne'} !</b>`, lines, medals);
-  mgClose(); render();
+  mgClose(); mgFlyEnd(); render();
 }
 
 // ---------------------------------------------------------------- événements de manche (au hasard, ~1 manche sur 4)

@@ -156,6 +156,26 @@ const SND = (() => {
     crash: play(() => { nz({type: 'highpass', f: 3500, a: .002, d: 1.6, v: .26, rev: .5}); osc({f: 92, f2: 45, d: .4, v: .28}); }),
     dun: play(() => [0, .3, .6].forEach((dt, i) => brass([55, 54, 50][i], now() + dt, i === 2 ? 1 : .25, .06))),
     tick: play(() => osc({type: 'square', f: 1800, d: .02, v: .02, lp: 4000})),
+    // ---- les bruitages des mini-jeux des lieux
+    whistle: play((long = 1) => {                    // le sifflet du maître-nageur (roulement de la bille)
+      const t0 = now(), n = Math.round(10 * long);
+      for (let i = 0; i < n; i++) osc({type: 'sine', f: i % 2 ? 3150 : 2860, t: t0 + i * .032, a: .004, d: .045, v: .07});
+      osc({type: 'sine', f: 3000, t: t0, a: .01, d: .05 + n * .032, v: .05, rev: .2});
+    }),
+    splash: play((s = 1) => { nz({type: 'lowpass', f: 2400, f2: 260, a: .01, d: .55 * s, v: .34 * s, rev: .25}); nz({type: 'highpass', f: 3800, a: .004, d: .32 * s, v: .16 * s}); osc({f: 190, f2: 60, d: .18, v: .2 * s}); }),
+    stroke: play(() => nz({type: 'bandpass', f: 900, f2: 500, q: 1.4, a: .03, d: .16, v: .07})),
+    tok: play((s = 1) => { osc({type: 'triangle', f: 980, f2: 420, d: .06, v: .2 * s}); nz({f: 2600, q: 2, a: .001, d: .035, v: .2 * s}); }),
+    bounce: play(() => osc({f: 260, f2: 140, d: .07, v: .14})),
+    swish: play(() => { nz({type: 'highpass', f: 5200, f2: 1900, a: .02, d: .24, v: .14}); nz({f: 1300, q: 1.2, a: .01, d: .12, v: .06}); }),
+    boing: play(() => { osc({type: 'triangle', f: 330, f2: 190, d: .32, v: .16}); bell({f: 700, d: .35, v: .05, ratio: 1.3, idx: 3}); }),
+    thump: play(() => { osc({f: 110, f2: 48, d: .2, v: .34}); nz({type: 'lowpass', f: 700, d: .07, v: .2}); }),
+    cheer: play((d = 1.6, v = .22) => crowd(now(), d, v)),
+    ooh: play(() => { const t = now(); for (const f of [330, 392, 466]) osc({type: 'sawtooth', f, f2: f * .8, t, a: .12, d: .55, v: .018, lp: 1100, rev: .3}); }),
+    ding: play((k = 0) => { bell({f: midi(84 + k), d: .45, v: .07, ratio: 2, idx: 1.2}); bell({f: midi(91 + k), t: now() + .06, d: .5, v: .05, ratio: 2, idx: 1, rev: .25}); }),
+    buzz: play(() => { osc({type: 'square', f: 150, d: .26, v: .06, lp: 1400}); osc({type: 'square', f: 142, d: .26, v: .06, lp: 1400}); }),
+    kick: play(() => { osc({f: 140, f2: 55, d: .14, v: .38}); nz({type: 'lowpass', f: 1600, d: .05, v: .3}); }),
+    scale: play(() => { nz({type: 'lowpass', f: 600, d: .09, v: .22}); bell({f: 1900, t: now() + .03, d: .22, v: .025, ratio: 1.6, idx: 1}); }),
+    chalk: play(() => nz({type: 'bandpass', f: 3400, q: 3, a: .005, d: .09, v: .05})),
   };
 
   // ---------------------------------------------------------------- 2. la musique : valse musette de jour, jazz-valse la nuit

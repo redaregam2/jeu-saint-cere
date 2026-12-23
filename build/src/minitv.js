@@ -9,7 +9,7 @@ function mgTv(st) {
   let el = null, lastNow = 0;
   const tiles = [];
   function sceneFor(q, i) {
-    const sc = mk(st.cfg), pp = [];
+    const sc = mk(st.cfg, q), pp = [];
     const keep = pops; pops = pp; sc.init(TVW, TVH); pops = keep;
     const T = {sc, pp, mode: null, lastL: null, clock0: 0, tFix: null};
     if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }

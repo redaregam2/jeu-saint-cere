@@ -20,7 +20,11 @@ const emoHTML = e => stk((EMO_STK[e] || EMO_STK['🍻'])[0], 'emo-s');
 const bdg = (n, c, cls) => `<span class="bdg bdg-${c || 'pu'}${cls ? ' ' + cls : ''}" aria-hidden="true">${ic(n)}</span>`;
 // les mini-jeux, les événements et les titres de fin de soirée : une icône et une couleur chacun
 const MG_IC = {chrono: ['timer', 'bl'], tireuse: ['beer-stein', 'ye'], quad: ['quad', 'wh'], degaine: ['crosshair', 're'], commande: ['martini', 'pu'],
-  attrape: ['basket', 'or'], pong: ['ping-pong', 'gr'], tape: ['hammer', 're'], pyramide: ['stack', 'ye'], chifoumi: ['hand-fist', 'pu']};
+  attrape: ['basket', 'or'], pong: ['ping-pong', 'gr'], tape: ['hammer', 're'], pyramide: ['stack', 'ye'], chifoumi: ['hand-fist', 'pu'],
+  // les mini-jeux des lieux (un par bâtiment en 3D)
+  chaises: ['chair', 'ye'], moussette: ['person-simple-swim', 'bl'], tennis: ['tennis-ball', 'gr'], courses: ['shopping-cart-simple', 're'],
+  basket: ['basketball', 'or'], salto: ['waves', 'bl'], transfo: ['football', 'gr'], tampon: ['stamp', 're'], balance: ['scales', 'ye'],
+  prisonnier: ['volleyball', 'pu'], controle: ['exam', 'bl'], guetteur: ['binoculars', 'pu']};
 const mgIco = id => { const [n, c] = MG_IC[id] || ['game-controller', 'pu']; return n === 'quad' ? `<span class="bdg bdg-wh bdg-quad" aria-hidden="true"><img src="img/ui/quad.svg" alt=""></span>` : bdg(n, c); };
 const EV_IC = {happy: ['beer-stein', 'ye'], marche: ['shopping-cart', 'gr'], patrouille: ['siren', 'bl'], patron: ['hand-coins', 'or'], tous: ['game-controller', 'pu'], or: ['star', 'ye']};
 const evIco = k => { const [n, c] = EV_IC[k] || ['sparkle', 'pu']; return bdg(n, c); };

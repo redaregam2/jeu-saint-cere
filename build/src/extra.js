@@ -131,7 +131,7 @@ function openViewer(ref, noAns) {
   v.hidden = false; draw(); pause3D();
 }
 // la table 3D se met en pause sous la galerie et le zoom (plus rien ne rame derrière)
-function pause3D() { if (HAS3D) B3.pause(!$('gallery').hidden || !$('viewer').hidden); }
+function pause3D() { if (HAS3D) B3.pause(!$('gallery').hidden || !$('viewer').hidden || !!window.__mgHide); }
 function zoomable(stage, el) {
   let s = 1, x = 0, y = 0; const pts = new Map(); let lastTap = 0;
   const apply = () => { el.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
