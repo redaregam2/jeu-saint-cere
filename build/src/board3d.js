@@ -512,7 +512,7 @@ function buildRelief() {
 
   // ---------------------------------------------------------------- arbres (2 maillages instanciés : feuillage + tronc), qui ondulent au vent
   const SPt = RELIEF.spots || {};
-  const T = RELIEF.t.filter(([x, y]) => !(SPt.tours && Math.hypot(x / 10 - SPt.tours[0], y / 10 - SPt.tours[1]) < 30)), n = T.length;
+  const T = RELIEF.t.filter(([x, y]) => !(SPt.tours && Math.hypot(x / 10 - SPt.tours[0], y / 10 - SPt.tours[1]) < 30) && placeKeep(x / 10, y / 10, 1)), n = T.length;   // pas d'arbre dans un lieu important
   const crownG = new THREE.IcosahedronGeometry(1, TIER === 0 ? 0 : 1); crownG.scale(1, .82, 1);
   const trunkG = new THREE.CylinderGeometry(.2, .26, 1, 6, 1); trunkG.translate(0, .5, 0);
   const crownM = new THREE.MeshStandardMaterial({roughness: .72, metalness: 0, flatShading: TIER === 0});
@@ -1885,13 +1885,14 @@ function placeSignAtlas(keys) {
 }
 function buildPlaces() {
   const PL = RELIEF && RELIEF.places; if (!PL || !PL.length) return;
-  const lists = {solid: [], glass: [], water: [], sign: []};
+  const lists = {solid: [], glass: [], water: [], sign: [], fall: [], pool: []};
+  let here = null;                                   // le lieu en cours : {x, y, ar, h0}
   const atlas = placeSignAtlas(PL.map(p => p[0]).filter(k => PLACE_SIGNS[k]));
   const base = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
   const paint = (g, color) => { const c = col3(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const put = (kind, g0, color, x, y, z, ry = 0, rx = 0, rz = 0) => {
     const g = g0.index ? g0.toNonIndexed() : g0; if (g !== g0) g0.dispose();
-    if (kind !== 'sign') g.deleteAttribute('uv');
+    if (kind !== 'sign' && kind !== 'fall' && kind !== 'pool') g.deleteAttribute('uv');
     M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), ONE); M.premultiply(base); g.applyMatrix4(M);
     if (color) paint(g, color);
     lists[kind].push(g); return g;
@@ -1921,6 +1922,24 @@ function buildPlaces() {
   };
   const tree = (x, z, s = 1, c = '#4a8a3c') => { box(.5 * s, 2 * s, .5 * s, '#6b4a2f', x, 0, z); ball(1.9 * s, c, x, 2.9 * s, z); ball(1.2 * s, c, x + .9 * s, 2.3 * s, z + .4 * s); };
   const win = (x, y0, z, w, h, ry = 0) => box(w, h, .35, null, x, y0, z, ry, 'glass');
+  // un rocher irrégulier (calcaire du Quercy) : icosaèdre déformé de façon stable (les sommets partagés bougent ensemble)
+  const rock = (rx, ry, rz, color, x, y, z, seed) => {
+    const g0 = new THREE.IcosahedronGeometry(1, 1), P = g0.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const px = P.getX(i), py = P.getY(i), pz = P.getZ(i), k = 1 + .22 * Math.sin(px * 3.1 + seed) * Math.cos(py * 2.7 + seed * 1.3) + .12 * Math.sin(pz * 4.3 + seed * 2.1);
+      P.setXYZ(i, px * rx * k, py * ry * k, pz * rz * k);
+    }
+    g0.computeVertexNormals(); return put('solid', g0, color, x, y, z, seed * .7);
+  };
+  // toit à la Mansart : brisis raide puis terrasson à faible pente
+  const mansard = (w, d, h1, ins, h2, color, x, y0, z) => {
+    const a = w / 2, b = d / 2, a2 = a - ins, b2 = b - ins, P = [];
+    const q = (p0, p1, p2, p3) => P.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+    q([-a, 0, b], [a, 0, b], [a2, h1, b2], [-a2, h1, b2]); q([a, 0, -b], [-a, 0, -b], [-a2, h1, -b2], [a2, h1, -b2]);
+    q([a, 0, b], [a, 0, -b], [a2, h1, -b2], [a2, h1, b2]); q([-a, 0, -b], [-a, 0, b], [-a2, h1, b2], [-a2, h1, -b2]);
+    const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.computeVertexNormals(); put('solid', g0, color, x, y0, z);
+    roof(w - 2 * ins, d - 2 * ins, h2, color, x, y0 + h1, z, 'hip');
+  };
   const arch = (r, dep, color, x, y, z, ry = 0, kind = 'solid') => put(kind, new THREE.CylinderGeometry(r, r, dep, 8, 1, false, Math.PI / 2, Math.PI), color, x, y, z, ry, Math.PI / 2);
   const B = {
     eglise() {
@@ -1984,20 +2003,29 @@ function buildPlaces() {
       tree(-12, 3.8, 1);
     },
     piscine() {
-      box(32, .5, 18, '#ebe5d9', 0, -.4, 0);
-      box(32, 1.3, 1, '#4f8f3a', 0, 0, -8.5);                                      // haie
-      box(5.5, 3.8, 11, '#f4f4f0', -13, 0, -2.5); box(6.3, .4, 11.8, '#2f7fc1', -13, 3.8, -2.5);   // vestiaires
-      win(-13, 1.2, 3.05, 3.4, 1.2); box(1.2, 2.4, .3, '#2f7fc1', -11.2, 0, 3.05);
-      sign('piscine', 1, -13, 2.6, 3.2);
-      const bx = 3.2, bz = -1.5, BW2 = 24, BD = 10.5;
-      put('water', new THREE.BoxGeometry(BW2, .3, BD), null, bx, .2, bz);
-      for (const [w, d, x, z] of [[BW2 + 1.2, .6, bx, bz - BD / 2 - .3], [BW2 + 1.2, .6, bx, bz + BD / 2 + .3], [.6, BD, bx - BW2 / 2 - .3, bz], [.6, BD, bx + BW2 / 2 + .3, bz]]) box(w, .55, d, '#fbfbf8', x, 0, z);
-      for (let i = 1; i < 5; i++) box(BW2 - .4, .1, .16, i % 2 ? '#e04848' : '#fafafa', bx, .38, bz - BD / 2 + i * BD / 5);
-      box(.9, 1, .9, '#3b82c4', bx + BW2 / 2 + .9, 0, bz + 2); box(3, .22, .9, '#f2f2f2', bx + BW2 / 2 - .4, 1, bz + 2);
-      for (const [x, c] of [[-4, '#ff6b5a'], [3, '#ffd166'], [10, '#4cc3ff']]) {
-        box(.14, 2.5, .14, '#eeeeee', x, 0, 6.6); put('solid', new THREE.ConeGeometry(1.7, .75, 8), c, x, 2.7, 6.6);
-        box(1.7, .3, .7, '#ffffff', x + 1.4, .2, 6.9, .3);
-      }
+      box(32, .5, 18, '#e9dfc8', 0, -.4, 0);
+      box(6, 4, 15, '#f6f6f2', -13, 0, -1); box(6.6, .45, 15.6, '#e4e4de', -13, 4, -1); box(6.05, .7, 15.05, '#c9c4b8', -13, 0, -1);   // le pavillon blanc
+      win(-9.95, 1.3, -1, 12.5, 2, Math.PI / 2); for (let i = 0; i < 6; i++) box(.2, 2.1, .4, '#f6f6f2', -9.9, 1.25, -7 + i * 2.4, Math.PI / 2);
+      sign('piscine', .9, -13, 2.3, 6.55);
+      const bx = 3.4, L = 21;
+      const basin = (z0, z1, col) => {                                             // un bassin : l'eau, puis la margelle autour
+        const d = z1 - z0, zc = (z0 + z1) / 2; put('water', new THREE.BoxGeometry(L, .3, d), col, bx, .05, zc);
+        for (const [w, dd, x, z] of [[L + 1.2, .6, bx, z0 - .3], [L + 1.2, .6, bx, z1 + .3], [.6, d, bx - L / 2 - .3, zc], [.6, d, bx + L / 2 + .3, zc]]) box(w, .55, dd, '#f4efe2', x, 0, z);
+      };
+      basin(-8, -1.4, '#3cc0ee'); basin(1.4, 6.6, '#8fe3f2');                     // grand bassin (fond) et petit bassin (devant)
+      box(L + 1.2, .56, 2.2, '#eee6d3', bx, 0, 0);                                 // la plage qui les sépare
+      for (let i = 0; i < 5; i++) { box(1.1, .9, 1.1, '#f1e9d6', bx - 8 + i * 4, .5, -.6); }   // plots de départ
+      for (let i = 1; i < 4; i++) box(L - .4, .1, .16, i % 2 ? '#e04848' : '#fafafa', bx, .38, -8 + i * 6.6 / 4);
+      const ladder = (x, z, ry) => { for (const s of [-.45, .45]) { box(.12, 1.6, .12, '#e8e8e8', x + s, .5, z, ry); } box(1, .12, .12, '#e8e8e8', x, 2, z, ry); };
+      ladder(bx + 8.5, 6.9, 0); ladder(bx - 8.5, 6.9, 0); ladder(bx + 9.5, -1.1, 0);
+      for (let i = 0; i <= 10; i++) box(.18, 2.1, .18, '#f4f4f4', -9.6 + i * 2.55, 0, 8.6);   // barrières blanches
+      box(25.5, .16, .16, '#f4f4f4', 3.15, 2, 8.6); box(25.5, .12, .12, '#f4f4f4', 3.15, 1.1, 8.6);
+      for (let i = 0; i <= 6; i++) box(.18, 2.1, .18, '#f4f4f4', 15.6, 0, -8.4 + i * 2.83); box(.16, .16, 17, '#f4f4f4', 15.6, 2, 0);
+      put('solid', new THREE.TorusGeometry(.55, .16, 6, 12), '#ff6a2b', -6.5, 1.4, 8.75);   // bouée
+      cyl(.12, .12, 9, 6, '#e8e8e8', 14.2, 0, -8.2); box(.06, 1.2, 1.2, '#e2342f', 14.2, 7.7, -7.5); box(.06, 1.2, 1.2, '#ffd23a', 14.2, 7.7, -6.3);   // le drapeau
+      box(.14, 2.6, .14, '#eeeeee', -7.2, 0, 7.4); put('solid', new THREE.ConeGeometry(1.7, .75, 8), '#ffcf3a', -7.2, 2.8, 7.4); put('solid', new THREE.ConeGeometry(1.05, .5, 8), '#e2342f', -7.2, 3.05, 7.4);
+      box(1.7, .3, .7, '#ffffff', -5, .2, 7.6, .3); box(1.7, .3, .7, '#ffffff', 11, .2, 7.8, -.2);
+      tree(12.5, -8.6, .8); tree(-3, -8.8, .7, '#3f7a35');
     },
     tennis() {
       box(21, .4, 19, '#3f8a57', 0, -.3, 0);
@@ -2015,25 +2043,31 @@ function buildPlaces() {
     },
     stade() {
       box(46, .4, 30, '#4f9a45', 0, -.3, 0);
-      const pz = 1.5;
+      const pz = 3.2;
       for (let i = 0; i < 8; i++) box(5.25, .42, 22, i % 2 ? '#5fae4f' : '#53a045', -18.375 + i * 5.25, -.3, pz);
-      const line = (w, d, x, z) => box(w, .06, d, '#ffffff', x, .13, z);
-      line(42, .25, 0, pz - 11); line(42, .25, 0, pz + 11); line(.25, 22, -21, pz); line(.25, 22, 21, pz); line(.25, 22, 0, pz);
-      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; box(1.1, .06, .25, '#ffffff', Math.sin(a) * 3.5, .13, pz + Math.cos(a) * 3.5, a + Math.PI / 2); }
+      for (const s of [-1, 1]) box(2.3, .43, 22, '#4c9842', s * 20.15, -.3, pz);                  // en-but
+      const line = (w, d, x, z) => box(w, .06, d, '#ffffff', x, .14, z);
+      line(42.2, .25, 0, pz - 11); line(42.2, .25, 0, pz + 11); line(.3, 22, 0, pz);
       for (const s of [-1, 1]) {
-        line(.25, 11, s * 15.5, pz); line(5.5, .25, s * 18.25, pz - 5.5); line(5.5, .25, s * 18.25, pz + 5.5);
-        for (const dz of [-3.6, 3.6]) box(.3, 2.5, .3, '#ffffff', s * 21.2, 0, pz + dz); box(.3, .3, 7.5, '#ffffff', s * 21.2, 2.4, pz);
-        box(.08, 2.3, 7.2, '#d9dde0', s * 22.3, 0, pz); box(1.2, .08, 7.2, '#d9dde0', s * 21.7, 2.3, pz);
+        line(.3, 22, s * 19, pz); line(.25, 22, s * 21.1, pz); line(.25, 22, s * 10.6, pz);         // ligne d'essai, ballon mort, 22 m
+        for (let k = 0; k < 7; k++) line(.25, 1.6, s * 3.8, pz - 9.6 + k * 3.2);                   // 10 m en pointillés
+        for (let k = 0; k < 8; k++) line(1.6, .2, -16.5 + k * 4.7, pz + s * 9.1);                  // 5 m en pointillés
+        for (const dz of [-1.1, 1.1]) { box(.22, 8.2, .22, '#ffffff', s * 19, 0, pz + dz); box(.55, 1.2, .55, s < 0 ? '#2f6fb3' : '#d84a3a', s * 19, 0, pz + dz); }   // poteaux en H
+        box(.2, .2, 2.4, '#ffffff', s * 19, 1.75, pz);
       }
-      for (let k = 0; k < 4; k++) {                                                // tribune au fond (la caméra voit le terrain devant)
-        box(34, 1, 1.2, '#b9b9b9', 0, k, -11.6 - k * 1.2); box(33, .35, .6, k % 2 ? '#d84a3a' : '#2f6fb3', 0, k + 1, -11.4 - k * 1.2);
+      // la grande tribune couverte, sur toute une longueur (au fond : la caméra voit le terrain devant)
+      for (let k = 0; k < 6; k++) {
+        box(40, 1, 1.05, '#b9b9b9', 0, k * .9, -9 - k * 1.05);
+        for (let i = 0; i < 20; i++) box(1.8, .35, .55, (i + k) % 5 === 0 ? '#ffd23a' : k % 2 ? '#d84a3a' : '#2f6fb3', -19 + i * 2, k * .9 + 1, -8.85 - k * 1.05);
       }
-      for (const x of [-16.5, -5.5, 5.5, 16.5]) box(.4, 6.2, .4, '#8f8f8f', x, 0, -15.6);
-      box(35, .35, 5.6, '#e6e6e6', 0, 6.2, -13.4);
-      sign('stade', 1.2, 0, 5.2, -10.55);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {                      // projecteurs (ils s'allument le soir)
-        cyl(.22, .3, 13, 6, '#9a9a9a', sx * 22.4, 0, sz * 13.8);
-        box(2.4, 1.3, .6, null, sx * 22.4 - sx * .5, 13, sz * 13.8 - sz * .5, sx * sz > 0 ? -Math.PI / 4 : Math.PI / 4, 'glass');
+      box(40.6, 7.8, .6, '#a9a9a9', 0, 0, -15.6); box(.6, 7.8, 7, '#a9a9a9', -20.3, 0, -12.3); box(.6, 7.8, 7, '#a9a9a9', 20.3, 0, -12.3);
+      for (const x of [-20, -10, 0, 10, 20]) box(.4, 9, .4, '#8f8f8f', x, 0, -15.2);
+      put('solid', new THREE.BoxGeometry(42, .35, 9), '#e6e6e6', 0, 9.2, -11.6, 0, -.12);         // le toit en porte-à-faux
+      box(42, .9, .3, '#c8343a', 0, 8.2, -7.2);
+      sign('stade', .85, 0, 8.65, -7.0);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {                                        // projecteurs (ils s'allument le soir)
+        cyl(.22, .3, 13, 6, '#9a9a9a', sx * 22.6, 0, sz * 14);
+        box(2.4, 1.3, .6, null, sx * 22.6 - sx * .5, 13, sz * 14 - sz * .5, sx * sz > 0 ? -Math.PI / 4 : Math.PI / 4, 'glass');
       }
     },
     vgym() {
@@ -2055,7 +2089,7 @@ function buildPlaces() {
       win(0, 4.4, -8.6, 19, 1.6); for (const x of [-11.05, 11.05]) win(x, 4.4, -1.8, 11, 1.6, Math.PI / 2);
       for (const x of [-8, -4, 0, 4, 8]) box(1.6, 7, .4, '#d9d4ca', x, 0, -8.75);
     },
-    lycee(name = 'lycee', wallC = '#efe6d2') {
+    ecole(name, wallC = '#efe6d2') {
       box(28, .4, 16, '#d6cfc0', 0, -.3, 0);
       box(24, 9.5, 6.5, wallC, 0, 0, -4.5); box(24.4, .5, 6.9, '#8d8f93', 0, 9.5, -4.5);
       box(6.5, 9.5, 8, wallC, -8.75, 0, 2.75); box(6.9, .5, 8.4, '#8d8f93', -8.75, 9.5, 2.75);
@@ -2073,7 +2107,39 @@ function buildPlaces() {
       box(.3, 3.6, .3, '#cfcfcf', 4, 0, 6.6); box(1.6, 1.1, .12, '#ffffff', 4, 3, 6.4); cyl(.45, .45, .1, 10, '#ff7a1a', 4, 3, 5.9);
       tree(-2, 6, .85); tree(8, 3, .85);
     },
-    college() { B.lycee('college', '#f2dcc2'); },
+    lycee() {
+      // le grand bâtiment (fond, côté rue derrière) et la grande cour devant
+      const ST = '#e6dcc5', ST2 = '#ddd1b6', SL = '#5d6670', W = 36, D = 9, zb = -8.5, H = 10.8;
+      box(38, .5, 28, '#cdc4b0', 0, -.4, 0); box(30, .52, 12, '#6aa84f', 0, -.4, 6); box(2.6, .54, 12, '#d6cdb9', 0, -.4, 6); box(30, .54, 2.4, '#d6cdb9', 0, -.4, 1);
+      box(W, H, D, ST, 0, 0, zb); box(W + .3, .5, D + .3, ST2, 0, 3.4, zb); box(W + .4, .6, D + .4, ST2, 0, H - .3, zb);
+      box(10, H + 1.2, D + 1.6, ST, 0, 0, zb); box(10.4, .6, D + 2, ST2, 0, H + .9, zb);           // avant-corps central
+      for (const zf of [zb + D / 2 + .8, zb - D / 2 - .8]) {                                       // frontons triangulaires (côté cour et côté rue)
+        const P = [-5.2, 0, 0, 5.2, 0, 0, 0, 3.2, 0], g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.computeVertexNormals();
+        put('solid', g0, ST2, 0, H + 1.5, zf);
+      }
+      put('solid', new THREE.CylinderGeometry(.85, .85, .3, 16), '#f7f3ea', 0, H + 2.5, zb - D / 2 - 1, 0, Math.PI / 2);    // l'horloge (côté rue)
+      box(.12, .7, .1, '#2a2a2a', 0, H + 2.45, zb - D / 2 - 1.2); box(.5, .12, .1, '#2a2a2a', .2, H + 2.5, zb - D / 2 - 1.2);
+      mansard(W + .6, D + .6, 3.4, 1.6, 1.4, SL, 0, H, zb);
+      for (let i = 0; i < 10; i++) for (const s of [-1, 1]) {                                      // lucarnes sur le brisis
+        const x = -16 + i * 3.55; if (Math.abs(x) < 5.4) continue;
+        const z = zb + s * (D / 2 - .3); box(1.5, 2, 1.3, '#efe8d8', x, H + .5, z); arch(.75, 1.3, '#efe8d8', x, H + 2.5, z); win(x, H + .9, z + s * .66, .85, 1.3);
+      }
+      for (const [x, zz] of [[-13, -1], [-6.5, 1], [6.5, -1], [13, 1]]) { box(1.2, 5.4, 1.2, ST2, x, H + 1, zb + zz * 2); box(1.3, .9, 1.3, '#a4462f', x, H + 6.4, zb + zz * 2); }
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) for (const s of [-1, 1]) {          // fenêtres à petits carreaux, sur les deux façades
+        const x = -16.3 + i * 2.96; if (j === 0 && Math.abs(x) < 1.5) continue;
+        const z = zb + s * (Math.abs(x) < 5 ? D / 2 + .8 : D / 2), y = .9 + j * 2.6;
+        box(1.45, 2.05, .25, '#f2ece0', x, y - .1, z + s * .02); win(x, y, z + s * .1, 1.1, 1.75);
+      }
+      for (const s of [-1, 1]) for (let j = 0; j < 4; j++) for (const z of [zb - 2, zb + 2]) win(s * (W / 2 + .05), .9 + j * 2.6, z, 1.1, 1.75, Math.PI / 2);
+      box(1.8, 2.6, .3, '#5b3b26', 0, 0, zb + D / 2 + .85); arch(.9, .3, '#5b3b26', 0, 2.6, zb + D / 2 + .85);   // portes
+      box(1.8, 2.6, .3, '#5b3b26', 0, 0, zb - D / 2 - .85); arch(.9, .3, '#5b3b26', 0, 2.6, zb - D / 2 - .85);
+      box(30, .18, 2.6, '#7f939e', 0, 3, zb + D / 2 + 1.3); for (let i = 0; i <= 10; i++) box(.14, 3, .14, '#5c6a72', -15 + i * 3, 0, zb + D / 2 + 2.5);   // la marquise vitrée
+      cyl(.12, .12, 6.5, 6, '#e8e8e8', -12, 0, zb + D / 2 + 3.6); box(.05, 1.1, .85, '#1d4fa3', -12, 5.2, zb + D / 2 + 4.05); box(.05, 1.1, .85, '#f4f4f4', -12, 5.2, zb + D / 2 + 4.9); box(.05, 1.1, .85, '#d8343a', -12, 5.2, zb + D / 2 + 5.75);
+      for (const [x, z] of [[-11, 3.5], [-6, 8], [6, 8], [11, 3.5], [-13, 10.5], [13, 10.5]]) tree(x, z, 1.05);
+      for (const x of [-7.5, 7.5]) { box(2.4, .15, 1.2, '#b58a5a', x, 1, 5); box(2.4, .12, .4, '#a07548', x, .55, 4.1); box(2.4, .12, .4, '#a07548', x, .55, 5.9); }   // tables de pique-nique
+      box(.25, 1.6, .25, '#5c6a72', -2.6, 0, 13.4); box(.25, 1.6, .25, '#5c6a72', 2.6, 0, 13.4); sign('lycee', 1, 0, 1.9, 13.55);   // le panneau à l'entrée de la cour
+    },
+    college() { B.ecole('college', '#f2dcc2'); },
     shopi(name = 'shopi') {
       box(16, .4, 11, '#9b9b98', 0, -.3, 0);
       for (let i = 0; i < 5; i++) box(.15, .05, 2.4, '#ffffff', -6 + i * 3, .11, 3.8);
@@ -2083,6 +2149,58 @@ function buildPlaces() {
       for (const x of [-6.05, 6.05]) win(x, 1.4, -2, 3, 1.2, Math.PI / 2); box(3, 3, .3, '#9aa0a6', 2, 0, -5.3);
     },
     spar() { B.shopi('spar'); },
+    cascade() {
+      // la falaise : des strates de calcaire empilées en U autour de la vasque, l'échancrure au milieu d'où l'eau bascule
+      const RK = ['#bdb6a8', '#aaa397', '#c7c0b2', '#9f988c', '#b3ac9f'], LH = 4, NL = 11, LIP = -2 + 10 * LH;
+      let sd = 7; const r = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+      const slab = (pts, y0, h, color) => {                                                       // un contour irrégulier extrudé vers le haut
+        const sh = new THREE.Shape(), J = [];
+        for (let i = 0; i < pts.length; i++) {                                                    // on casse chaque côté en deux, un peu de travers
+          const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+          J.push([x0 + (r() - .5) * 1.2, z0 + (r() - .5) * 1.2], [(x0 + x1) / 2 + (r() - .5) * 2, (z0 + z1) / 2 + (r() - .5) * 2]);
+        }
+        J.forEach(([x, z], k) => k ? sh.lineTo(x, -z) : sh.moveTo(x, -z));
+        put('solid', new THREE.ExtrudeGeometry(sh, {depth: h, bevelEnabled: false}), color, 0, y0, 0, 0, -Math.PI / 2);
+      };
+      for (let k = 0; k < NL; k++) {
+        const y0 = -2 + k * LH, xf = 5 + k * .3 + (r() - .5), xa = -7 + k * 1.15, c = RK[k % 5], back = 15 - Math.max(0, k - 7) * .8, zl = 23 - Math.max(0, k - 4) * 1.7 - r() * 1.5;
+        const armL = [[xf, -9.5], [xa, -9.5 - r() * 2], [xa + 1, -15], [xf, -16]], armR = [[xf, 16], [xa + 1, 15], [xa, 9.5 + r() * 2], [xf, 9.5]];
+        if (y0 + LH <= LIP) slab([[back, -zl], [back, zl], [xf, zl], ...(zl > 16.5 ? armR : []), [xf + .5, 4.5], [xf + .5, -4.5], ...(zl > 16.5 ? armL : []), [xf, -zl]], y0, LH, c);
+        else {                                                                                    // au-dessus du seuil : deux cornes de chaque côté de l'échancrure
+          const top = k === NL - 1, cc = top ? '#6e9a4a' : c, hh = top ? LH * .6 : LH;
+          slab([[back, 4.5 + (k - 9) * .8], [back, zl], [xf, zl], [xf + 1, 4.5 + (k - 9) * .8]], y0, hh, cc);
+          slab([[back, -zl], [back, -4.5 - (k - 9) * .8], [xf + 1, -4.5 - (k - 9) * .8], [xf, -zl]], y0, hh, cc);
+        }
+      }
+      for (let i = 0; i < 10; i++) {                                                               // des arbres accrochés en haut des deux cornes
+        const z = (i % 2 ? 1 : -1) * (6.5 + (i >> 1) * 1.6 + r()), x = 9 + r() * 4;
+        put('solid', new THREE.DodecahedronGeometry(1.6 + r() * .8, 0), i % 3 ? '#4a8a3c' : '#3f7a35', x, LIP + LH * 1.6 + 1.2 + r(), z, r() * 6);
+      }
+      for (let i = 0; i < 14; i++) { const z = -22 + i * 3.4; tree(16 + r() * 4, z, .8 + r() * .5, i % 3 ? '#4a8a3c' : '#56953f'); }   // la forêt derrière, en contrebas
+      for (const [x, y, z, sc] of [[-7, .5, 8, 1.3], [-10, .3, -6.5, .9], [2, .2, -8.5, .8], [1, .2, 8.5, .7], [-2, LIP * .5, 9.5, .6]]) rock(3 * sc, 1.8 * sc, 2.6 * sc, RK[(r() * 5) | 0], x, y, z, r() * 9);   // rochers au bord de la vasque
+      // l'eau : un ruisseau sur le dessus, la chute (en parabole), le bassin au pied (posé sur le relief)
+      const NX = 6, NY = 14, sheet = (x0, x1, y0, y1, w0, w1, v0, v1, curve) => {
+        const P = [], T = [], I = [];
+        for (let j = 0; j <= NY; j++) {
+          const f = j / NY, x = curve ? x0 - (x0 - x1) * Math.sqrt(f) : x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, w = w0 + (w1 - w0) * f;
+          for (let i = 0; i <= NX; i++) { const u = i / NX; P.push(x, y, (u - .5) * w); T.push(u, v0 + (v1 - v0) * f); }
+        }
+        for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + NX + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g0.setIndex(I); g0.computeVertexNormals();
+        put('fall', g0, null, 0, 0, 0);
+      };
+      sheet(16, 6, LIP + .2, LIP + .2, 6.5, 7.5, 2.6, 1, false);                                    // le ruisseau qui arrive au bord
+      sheet(6, -1.5, LIP + .2, .8, 7.5, 10, 1, 0, true);                                           // la chute
+      sheet(5.6, -1.9, LIP - .6, .8, 5.5, 8.5, 1.3, .2, true);                                         // un second voile devant, pour le volume
+      const pg = new THREE.CircleGeometry(10, 28), pp = pg.attributes.position;                    // le bassin, épousant le relief
+      const ca = Math.cos(here.ar), sa = Math.sin(here.ar);
+      for (let i = 0; i < pp.count; i++) {
+        const lx = pp.getX(i) - 3, lz = -pp.getY(i);
+        const hh = hAt(here.x + lx * ca - lz * sa, here.y + lx * sa + lz * ca);
+        pp.setXYZ(i, lx, (hh - here.h0) / U + .35, lz);
+      }
+      pg.computeVertexNormals(); put('pool', pg, null, 0, 0, 0);
+    },
   };
   for (const [k, x, y, a, w, d] of PL) {
     if (!B[k]) continue;
@@ -2090,7 +2208,8 @@ function buildPlaces() {
     let hmin = 9, hmax = -9;
     for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]]) { const hh = hAt(x + lx * ca - lz * sa, y + lx * sa + lz * ca); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
     base.compose(V.set((x - 500) * U, TOP + hmax, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U, U, U));
-    if (hmax - hmin > .002) box(w, (hmax - hmin) / U + .5, d, '#cbbf9f', 0, -(hmax - hmin) / U - .4, 0);    // socle sur le relief
+    here = {x, y, ar, h0: hmax};
+    if (hmax - hmin > .002 && k !== 'cascade') box(w, (hmax - hmin) / U + .5, d, '#cbbf9f', 0, -(hmax - hmin) / U - .4, 0);    // socle sur le relief
     B[k]();
   }
   const merge = (list, uv) => {
@@ -2110,10 +2229,34 @@ function buildPlaces() {
   mk(lists.solid, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .86, flatShading: true, side: THREE.DoubleSide}));
   const glassM = new THREE.MeshStandardMaterial({color: '#2b3846', roughness: .3, metalness: .25, emissive: '#ffc06a', emissiveIntensity: 0});
   mk(lists.glass, glassM); placeNight.push([glassM, 1.5]);
-  const waterM = new THREE.MeshStandardMaterial({color: '#3cc0ee', roughness: .12, metalness: .05, emissive: '#22d0ff', emissiveIntensity: .05});
+  const waterM = new THREE.MeshStandardMaterial({color: '#ffffff', vertexColors: true, roughness: .12, metalness: .05, emissive: '#22d0ff', emissiveIntensity: .05});
   const wm = mk(lists.water, waterM); if (wm) wm.castShadow = false; placeNight.push([waterM, .85, .05]);
   const signM = new THREE.MeshStandardMaterial({map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .05, roughness: .7});
   const sm = mk(lists.sign, signM, true); if (sm) sm.castShadow = false; placeNight.push([signM, .75, .08]);
+  // la chute d'eau : des filets blancs qui descendent ; le bassin : écume au pied de la chute, eau qui se fond dans la rivière
+  const NOISE = `float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }`;
+  const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
+  const OUT = `#include <tonemapping_fragment>
+#include <colorspace_fragment>`;
+  const fallM = new THREE.ShaderMaterial({uniforms: {uTime: U_TIME, uNight: U_NIGHT}, vertexShader: VS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    fragmentShader: `uniform float uTime, uNight; varying vec2 vUv; ${NOISE}
+      void main(){ vec2 q = vec2(vUv.x * 9., vUv.y * 2.2 + uTime * 1.9); float s = vn(q) * .55 + vn(q * 2.7 + 5.) * .3 + vn(q * 6.1 - 3.) * .15;
+        float st = smoothstep(.32, .8, s), edge = smoothstep(0., .14, vUv.x) * smoothstep(1., .86, vUv.x);
+        vec3 c = mix(vec3(.30, .62, .82), vec3(.95, .99, 1.), .3 + .7 * st) * mix(1., .5, uNight);
+        gl_FragColor = vec4(c, (.62 + .36 * st) * edge);
+        ${OUT} }`});
+  const poolM = new THREE.ShaderMaterial({uniforms: {uTime: U_TIME, uNight: U_NIGHT}, vertexShader: VS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    fragmentShader: `uniform float uTime, uNight; varying vec2 vUv; ${NOISE}
+      void main(){ vec2 d = vUv - vec2(.5, .5); float r = length(d) * 2., a = atan(d.y, d.x);
+        float ripple = .5 + .5 * sin(r * 26. - uTime * 3.2 + vn(vec2(a * 3., r * 4.)) * 3.);
+        float foam = smoothstep(.55, .0, r) * (.55 + .45 * vn(vec2(a * 5. + uTime * .7, r * 9. - uTime * 2.2)));
+        vec3 c = mix(vec3(.18, .55, .78), vec3(.40, .78, .93), ripple * .35 + .2);
+        c = mix(c, vec3(.96, .99, 1.), clamp(foam * 1.25, 0., 1.)) * mix(1., .5, uNight);
+        gl_FragColor = vec4(c, smoothstep(1., .72, r) * .97);
+        ${OUT} }`});
+  const fm = mk(lists.fall, fallM, true); if (fm) { fm.castShadow = false; fm.receiveShadow = false; fm.renderOrder = 4; }
+  const pm = mk(lists.pool, poolM, true); if (pm) { pm.castShadow = false; pm.receiveShadow = false; pm.renderOrder = 3; }
   scene.add(g); landmarks.places = g;
 }
 const placeKeep = (x, y, r = 0) => {                 // les maisons génériques laissent la place aux lieux importants
@@ -2807,7 +2950,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json').then(r => r.json()), fetch('data/tiles.json').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=5').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=6').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
