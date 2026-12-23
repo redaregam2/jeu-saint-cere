@@ -2040,18 +2040,25 @@ function buildPlaces() {
       tree(12.5, -8.6, .8); tree(-3, -8.8, .7, '#3f7a35');
     },
     tennis() {
-      box(21, .4, 19, '#3f8a57', 0, -.3, 0);
-      for (const z of [-4.7, 4.7]) {
-        box(17, .42, 7.4, '#2f6fb3', 0, -.3, z);
-        for (const dz of [-3.6, 3.6, -2.7, 2.7]) box(16.4, .06, .14, '#ffffff', 0, .12, z + dz);
-        for (const x of [-8.2, 8.2]) box(.14, .06, 7.2, '#ffffff', x, .12, z);
-        for (const x of [-4.6, 4.6]) box(.14, .06, 5.4, '#ffffff', x, .12, z); box(9.2, .06, .14, '#ffffff', 0, .12, z);
-        box(.14, .95, 7.6, '#1f1f1f', 0, 0, z); for (const s of [-1, 1]) box(.25, 1.1, .25, '#e8e8e8', 0, 0, z + s * 3.9);
+      // 6 courts : deux rangées de 3 courts collés par la longueur, séparées par une allée
+      box(33, .4, 22, '#3f8a57', 0, -.3, 0);
+      box(2.2, .41, 22, '#cfc6b5', 0, -.3, 0);                                         // l'allée entre les deux rangées
+      const CL = 14.6, CW = 22 / 3, L = 11.6, Wd = 5.4;
+      for (const rx of [-(1.1 + CL / 2), 1.1 + CL / 2]) for (let k = 0; k < 3; k++) {
+        const z = -11 + CW * (k + .5);
+        box(L, .42, Wd, '#2f6fb3', rx, -.3, z);
+        const line = (w, d, x, zz) => box(w, .06, d, '#ffffff', rx + x, .12, z + zz);
+        for (const dz of [-Wd / 2, Wd / 2]) line(L, .14, 0, dz);                          // couloirs (double)
+        for (const dz of [-Wd * .37, Wd * .37]) line(L, .1, 0, dz);                       // simple
+        for (const dx of [-L / 2, L / 2]) line(.14, Wd, dx, 0);                           // lignes de fond
+        for (const dx of [-L * .27, L * .27]) line(.12, Wd * .74, dx, 0);                 // lignes de service
+        line(L * .54, .1, 0, 0);
+        box(.12, .9, Wd + .8, '#1f1f1f', rx, 0, z); for (const s2 of [-1, 1]) box(.22, 1.05, .22, '#e8e8e8', rx, 0, z + s2 * (Wd / 2 + .4));
       }
-      for (let i = 0; i <= 6; i++) for (const z of [-9.3, 9.3]) box(.2, 3, .2, '#2d5a3a', -10.3 + i * 20.6 / 6, 0, z);
-      for (let i = 0; i <= 5; i++) for (const x of [-10.3, 10.3]) box(.2, 3, .2, '#2d5a3a', x, 0, -9.3 + i * 18.6 / 5);
-      box(.2, 1.2, 4.6, '#2d5a3a', -10.3, 1.4, 4.7); sign('tennis', .8, -10.45, 2, 4.7, -Math.PI / 2);
-      box(20.6, .15, .15, '#2d5a3a', 0, 2.9, -9.3); box(20.6, .15, .15, '#2d5a3a', 0, 2.9, 9.3);
+      for (let i = 0; i <= 8; i++) for (const z of [-11, 11]) box(.2, 3, .2, '#2d5a3a', -16.5 + i * 33 / 8, 0, z);   // grillage
+      for (let i = 0; i <= 5; i++) for (const x of [-16.5, 16.5]) box(.2, 3, .2, '#2d5a3a', x, 0, -11 + i * 22 / 5);
+      for (const z of [-11, 11]) box(33, .15, .15, '#2d5a3a', 0, 2.9, z); for (const x of [-16.5, 16.5]) box(.15, .15, 22, '#2d5a3a', x, 2.9, 0);
+      box(.2, 1.2, 5, '#2d5a3a', 16.5, 1.4, 6.5); sign('tennis', .8, 16.65, 2, 6.5, Math.PI / 2);
     },
     stade() {
       box(46, .4, 30, '#4f9a45', 0, -.3, 0);
@@ -2968,7 +2975,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=5').then(r => r.json()), fetch('data/tiles.json?v=5').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=8').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=9').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
