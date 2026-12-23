@@ -8,9 +8,9 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-piscine3">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-college">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
-<link rel="preload" as="fetch" href="data/relief.json?v=11" crossorigin>
+<link rel="preload" as="fetch" href="data/relief.json?v=13" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tous chez Maury !">
 <meta property="og:title" content="Tous chez Maury ! — la soirée à Saint-Céré">
@@ -6248,7 +6248,7 @@ async function playArcade(id) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-23-piscine3';
+const BUILD = 'maury3d-2026-12-23-college';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
