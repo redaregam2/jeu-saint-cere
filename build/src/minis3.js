@@ -20,6 +20,7 @@ let mgFlying = false;
 const mgCanFly = id => !!MG_PLACE[id] && typeof HAS3D !== 'undefined' && HAS3D && !!window.B3 && !!B3.ok && !!B3.flyTo;
 async function mgFly(id) {
   const P = MG_PLACE[id]; mgFlying = false;
+  if (id === 'courses' && typeof coursesPreload === 'function') coursesPreload();      // les photos des produits arrivent pendant le vol
   if (!P || auto || behind() || !mgCanFly(id)) return;
   if (!B3.flyTo(P[1])) return;
   mgFlying = true; document.body.classList.add('mgfly');

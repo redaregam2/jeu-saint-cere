@@ -1,38 +1,22 @@
 // ================================================================ 4. LE SPAR : « La liste de courses »
 // La liste s'affiche quelques secondes, puis le rayon : touche tout ce qui était sur la liste (et rien d'autre !).
-// Les produits de notre enfance : la liste est facile à changer (COURSES), Reda nous enverra la sienne.
+// Les produits de notre enfance (les photos de Reda, détourées) : la liste se change ici (COURSES), les images sont dans img/courses/.
 const COURSES = [
-  ['fraise', 'Bonbons fraise'], ['pot', 'Pâte à tartiner'], ['gourde', 'Compote à boire'], ['flan', 'Flan caramel'],
-  ['barre', 'Barre chocolatée'], ['fromage', 'Petit fromage'], ['brique', 'Jus en brique'], ['glace', 'Glace à l’eau'],
-  ['chips', 'Paquet de chips'], ['biscuit', 'Biscuit fourré'], ['cereales', 'Céréales'], ['croissant', 'Croissant'],
-  ['baguette', 'Baguette'], ['sucette', 'Sucette'], ['banane', 'Banane'], ['saucisson', 'Saucisson'],
+  ['curly', 'Curly cacahuète'], ['3d', '3D’s Bugles'], ['limonade', 'Limonade'], ['sucettes', 'Sucettes Vidal'],
+  ['tetes', 'Têtes Brûlées'], ['croco', 'Haribo Croco'], ['hubba', 'Hubba Bubba'], ['gaufcacao', 'Gaufrettes cacao'],
+  ['gaufvanille', 'Gaufrettes vanille'], ['barqfraise', 'Barquettes fraise'], ['barqchoco', 'Barquettes chocolat'], ['oeufs', 'Œufs au plat'],
+  ['icetea', 'Ice tea pêche'], ['coca', 'Coca-Cola'], ['crevette', 'Chips crevette'], ['bubblizz', 'Bubblizz'],
 ];
-// les dessins des produits (centrés en x, y ; s = la taille de la case)
+const PROD_IMG = {};
+function prodImg(k) { let i = PROD_IMG[k]; if (!i) { i = PROD_IMG[k] = new Image(); i.decoding = 'async'; i.src = `img/courses/${k}.webp?v=1`; } return i; }
+const coursesPreload = () => COURSES.forEach(([k]) => prodImg(k));
+// un produit, centré en x, y, qui tient dans une case de taille s (sans le déformer), avec son ombre
 function food(g, k, x, y, s) {
-  g.save(); g.translate(x, y); const u = s / 100; g.scale(u, u); g.lineJoin = 'round'; g.lineCap = 'round';
-  const P = (pts, col, st) => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = col; g.fill(); if (st) { g.strokeStyle = st; g.lineWidth = 3; g.stroke(); } };
-  const E = (a, b, rx, ry, col, rot = 0) => { g.beginPath(); g.ellipse(a, b, rx, ry, rot, 0, Math.PI * 2); g.fillStyle = col; g.fill(); };
-  const R2 = (a, b, w, h, r, col, st) => rr(g, a, b, w, h, r, col, st, 3);
-  ell(g, 0, 40, 34, 7, '#00000022');
-  switch (k) {
-    case 'fraise': for (const [dx, dy, rot] of [[-14, 6, -.3], [14, 4, .3], [0, -10, 0]]) { g.save(); g.translate(dx, dy); g.rotate(rot); g.beginPath(); g.moveTo(0, 24); g.bezierCurveTo(-26, 4, -20, -22, 0, -16); g.bezierCurveTo(20, -22, 26, 4, 0, 24); g.fillStyle = '#ee3a62'; g.fill(); g.strokeStyle = '#b31d45'; g.lineWidth = 2.5; g.stroke(); for (const [a, b] of [[-8, -4], [6, -6], [-2, 6], [9, 6], [-10, 8]]) circ(g, a, b, 1.8, '#ffd6e0'); g.restore(); } break;
-    case 'pot': R2(-22, -18, 44, 52, 10, '#6b3a1e', '#3f1f0d'); R2(-24, -30, 48, 14, 5, '#f4f4f4', '#9a9a9a'); R2(-22, -4, 44, 22, 3, '#ffffff'); circ(g, -8, 7, 7, '#8a4b22'); circ(g, 6, 7, 6, '#c48a3a'); break;
-    case 'gourde': g.beginPath(); g.moveTo(-20, 34); g.quadraticCurveTo(-26, -6, -10, -18); g.lineTo(10, -18); g.quadraticCurveTo(26, -6, 20, 34); g.closePath(); g.fillStyle = '#7cc243'; g.fill(); g.strokeStyle = '#4d8a22'; g.lineWidth = 3; g.stroke(); R2(-7, -32, 14, 15, 4, '#ffffff', '#999'); circ(g, 0, 12, 10, '#e63946'); line(g, 0, 2, 3, -2, '#5a3a22', 2.5); E(5, 0, 4, 2, '#4d8a22', .4); break;
-    case 'flan': E(0, 30, 36, 9, '#ffffff'); E(0, 30, 36, 9, '#00000010'); P([[-24, 28], [24, 28], [17, -12], [-17, -12]], '#f2c14e', '#c99626'); E(0, -12, 17, 6, '#8a3f12'); P([[-17, -12], [-12, -2], [-8, -11], [-2, 2], [4, -11], [10, 0], [17, -12]], '#8a3f12'); break;
-    case 'barre': g.rotate(-.35); R2(-36, -13, 72, 26, 6, '#d62828', '#8f1515'); R2(-36, -13, 16, 26, 5, '#5a2d12'); for (const a of [-30, -24]) line(g, a, -10, a, 10, '#3d1d0a', 2); R2(-10, -7, 34, 14, 4, '#ffd23f'); line(g, -4, 0, 18, 0, '#d62828', 3); break;
-    case 'fromage': circ(g, 0, 4, 28, '#e63946'); g.beginPath(); g.moveTo(0, 4); g.arc(0, 4, 28, -.9, -.2); g.closePath(); g.fillStyle = '#fff3c4'; g.fill(); circ(g, 0, 4, 28, '#00000000'); g.strokeStyle = '#a4161a'; g.lineWidth = 3; g.beginPath(); g.arc(0, 4, 28, 0, Math.PI * 2); g.stroke(); line(g, 18, -18, 30, -26, '#a4161a', 4); break;
-    case 'brique': P([[-18, -22], [18, -22], [18, 36], [-18, 36]], '#ff9f1c', '#c46b00'); P([[-18, -22], [0, -32], [18, -22]], '#ffbf5a', '#c46b00'); line(g, 8, -24, 16, -44, '#ffffff', 5); line(g, 8, -24, 16, -44, '#e63946', 2); circ(g, 0, 8, 11, '#ffd23f'); E(6, -4, 6, 3, '#2d9a4a', -.5); break;
-    case 'glace': g.rotate(.55); R2(-10, -40, 20, 80, 10, '#4cc9f0aa', '#2a8fb8'); R2(-7, -34, 14, 62, 7, '#4895ef'); R2(-7, -34, 14, 30, 7, '#f72585'); g.fillStyle = '#ffffff66'; g.fillRect(-5, -32, 3, 58); break;
-    case 'chips': g.beginPath(); g.moveTo(-26, -30); for (let i = 0; i <= 8; i++) g.lineTo(-26 + i * 6.5, -30 + (i % 2) * 4); g.quadraticCurveTo(32, 2, 26, 34); for (let i = 8; i >= 0; i--) g.lineTo(-26 + i * 6.5, 34 - (i % 2) * 4); g.quadraticCurveTo(-32, 2, -26, -30); g.fillStyle = '#ffd60a'; g.fill(); g.strokeStyle = '#c99a00'; g.lineWidth = 3; g.stroke(); circ(g, 0, 4, 14, '#e63946'); E(-3, 4, 7, 5, '#f6c453', .3); E(5, 6, 6, 4, '#f6c453', -.4); break;
-    case 'biscuit': for (const [dy, col] of [[10, '#8a4b22'], [0, '#f5ebe0'], [-10, '#8a4b22']]) { E(0, dy + 4, 30, 11, shade(col, -.2)); E(0, dy, 30, 11, col); } for (const [a, b] of [[-14, -12], [0, -8], [14, -12], [-6, -14], [8, -14]]) circ(g, a, b, 1.6, '#5a2d12'); break;
-    case 'cereales': P([[-24, -36], [22, -36], [24, 36], [-22, 36]], '#3a86ff', '#1d4fb8'); R2(-18, -30, 40, 12, 3, '#ffd23f'); E(0, 14, 16, 9, '#ffffff'); for (const [a, b] of [[-6, 10], [3, 8], [9, 13], [-2, 15]]) circ(g, a, b, 3.5, '#e9a23b'); break;
-    case 'croissant': { const segs = [[-28, 8, 11], [-16, -4, 14], [0, -10, 17], [16, -4, 14], [28, 8, 11]]; for (const [a, b, r] of segs) { E(a, b + 3, r, r * .8, '#b8741f'); E(a, b, r, r * .78, '#e9a23b'); } for (const [a, b] of segs) line(g, a - 3, b - 6, a + 3, b + 6, '#b8741f', 2); } break;
-    case 'baguette': g.rotate(-.5); R2(-46, -11, 92, 22, 11, '#d4a35a', '#9a6b25'); for (const a of [-28, -10, 8, 26]) { g.beginPath(); g.ellipse(a, -1, 8, 3, -.5, 0, Math.PI * 2); g.fillStyle = '#f3d79a'; g.fill(); } break;
-    case 'sucette': line(g, 0, 10, 0, 44, '#f4f4f4', 5); circ(g, 0, -6, 24, '#ff5ca8'); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.beginPath(); for (let a = 0; a < 12; a += .25) { const r = a * 1.9; g.lineTo(Math.cos(a) * r, -6 + Math.sin(a) * r); } g.stroke(); break;
-    case 'banane': g.beginPath(); g.moveTo(-34, -14); g.quadraticCurveTo(-8, 34, 34, -6); g.quadraticCurveTo(-4, 14, -30, -20); g.closePath(); g.fillStyle = '#ffd23f'; g.fill(); g.strokeStyle = '#c9a100'; g.lineWidth = 3; g.stroke(); line(g, -34, -14, -38, -20, '#5a3a22', 4); break;
-    case 'saucisson': g.rotate(.3); R2(-40, -14, 80, 28, 14, '#8b2e2e', '#5a1717'); for (const [a, b] of [[-26, -4], [-12, 5], [2, -5], [16, 4], [28, -3], [-4, 2]]) circ(g, a, b, 2.4, '#f6e3e3'); line(g, 40, 0, 48, -8, '#e8d6b0', 3); break;
-  }
-  g.restore();
+  const im = prodImg(k);
+  if (!im.complete || !im.naturalWidth) { rr(g, x - s * .3, y - s * .38, s * .6, s * .76, 8, '#00000014'); return; }
+  const f = Math.min(s / im.naturalWidth, s / im.naturalHeight), w = im.naturalWidth * f, h = im.naturalHeight * f;
+  ell(g, x, y + h / 2 + 2, w * .42, Math.max(2, s * .05), '#00000026');
+  g.drawImage(im, x - w / 2, y - h / 2, w, h);
 }
 const CO_SIZES = [3, 4, 5], CO_SHOW = [3, 3.5, 4], CO_SHOP = 7, CO_IN = .8, CO_REV = 1;
 function coursesPlan(seed) {
@@ -65,7 +49,12 @@ function coursesScene(cfg, q) {
     line(g, x + W * .1, y + 6, x + W * .1, y + h - 6, '#f2a0a0', 1.5);
     circ(g, W / 2, y + 8, 7, '#e63946'); circ(g, W / 2 - 2, y + 6, 2.5, '#ffffff99');
     txf(g, 'Liste de courses', W / 2, y + H * .055, W * .062, '#1d4fb8', {w: 700});
-    P.list.forEach((it, i) => { const ly = y + H * (.135 + i * .09); food(g, COURSES[it][0], x + W * .17, ly, W * .13); txf(g, COURSES[it][1], x + W * .27, ly + 2, W * .052, '#22305e', {a: 'left', w: 600}); });
+    P.list.forEach((it, i) => {
+      const ly = y + H * (.135 + i * .09), nm = COURSES[it][1], room = w - W * .27 - 12;
+      food(g, COURSES[it][0], x + W * .155, ly, W * .15);
+      let fs = W * .052; g.font = `600 ${fs}px Fredoka`; const tw = g.measureText(nm).width; if (tw > room) fs *= room / tw;
+      txf(g, nm, x + W * .26, ly + 2, fs, '#22305e', {a: 'left', w: 600});
+    });
     g.restore();
   }
   function drawShelf(g, t) {
@@ -80,7 +69,7 @@ function coursesScene(cfg, q) {
     P.shelf.forEach((it, i) => {
       const c = cell(i), got = S.got & 1 << i, bad = S.bad & 1 << i;
       let dx = 0; if (bad && t - S.shake < .35) dx = Math.sin((t - S.shake) * 60) * 5;
-      if (!got) food(g, COURSES[it][0], c.x + dx, c.y, Math.min(c.w, c.h) * .8);
+      if (!got) food(g, COURSES[it][0], c.x + dx, c.y + c.h * .04, Math.min(c.w * .92, c.h * .9));
       if (bad) { g.globalAlpha = .9; line(g, c.x - 22, c.y - 22, c.x + 22, c.y + 22, MBAD, 7); line(g, c.x + 22, c.y - 22, c.x - 22, c.y + 22, MBAD, 7); g.globalAlpha = 1; }
     });
     // le caddie en bas, avec ce qui est déjà dedans
@@ -91,7 +80,7 @@ function coursesScene(cfg, q) {
   }
   return {
     dur: 3 * (CO_IN + CO_SHOP + CO_REV) + CO_SHOW.reduce((a, b) => a + b) + .5, hint: 'Retiens la liste, puis touche les bons produits',
-    init(w, h) { W = w; H = h; plan = coursesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, got: 0, bad: 0, pts: 0, wrong: 0, ms: 0, fly: [], shake: -9}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { coursesPreload(); W = w; H = h; plan = coursesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, got: 0, bad: 0, pts: 0, wrong: 0, ms: 0, fly: [], shake: -9}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) {
       if (this.mode || S.ph !== 'shop') return;
       for (let i = 0; i < 9; i++) { const c = cell(i); if (Math.abs(x - c.x) < c.w / 2 && Math.abs(y - c.y) < c.h / 2) { pick(i, t); return; } }
