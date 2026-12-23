@@ -443,7 +443,7 @@ function buildRelief() {
   };
   const quad = (a, b, c, d, ca, cb) => { tri(a, b, c, ca, ca, cb); tri(a, c, d, ca, cb, cb); };
   const bb = [];
-  const SP = RELIEF.spots || {}, keep = (x, y) => !((SP.cafe && Math.abs(x - SP.cafe[0]) < 32 && y > SP.cafe[1] - 18 && y < SP.cafe[1] + 30) || (SP.tours && Math.hypot(x - SP.tours[0], y - SP.tours[1]) < 34));
+  const SP = RELIEF.spots || {}, keep = (x, y, r = 0) => !((SP.cafe && Math.abs(x - SP.cafe[0]) < 32 && y > SP.cafe[1] - 18 && y < SP.cafe[1] + 30) || (SP.tours && Math.hypot(x - SP.tours[0], y - SP.tours[1]) < 34)) && placeKeep(x, y, r);
   if (RELIEF.h && RELIEF.h.length) buildTown(keep);              // les vraies maisons de Saint-Céré (cadastre)
   else RELIEF.b.forEach((b, bi) => {
     let pts = []; for (let i = 1; i < b.length; i += 2) pts.push(tP(b[i], b[i + 1]));
@@ -654,6 +654,7 @@ function applyNight(n) {
   renderer.toneMappingExposure = lerp(A.exp, B.exp, t);
   scene.background.lerpColors(A.bg, B.bg, t); scene.fog.color.copy(scene.background);
   for (const s of signs) s.userData.glow = lerp(1.05, 2.8, smooth(.35, 1, n));
+  for (const [m, k, b0] of placeNight) m.emissiveIntensity = (b0 || 0) + k * smooth(.3, .9, n);
   if (grade) grade.uniforms.uNight.value = n;
 }
 function setNight(target, force) {
@@ -1860,11 +1861,275 @@ function buildCafe(sx, sy, rotDeg) {
   landmarks.cafeGlass = [glass, vs.material];
   return g;
 }
+// ---------------------------------------------------------------- les lieux importants, à côté de leur case : église Sainte-Spérie, halle,
+// mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
+const placeNight = [];                               // [matière, intensité la nuit]
+const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
+  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE'};
+const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
+  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6']};
+function placeSignAtlas(keys) {
+  const RH = 64, rows = {};
+  const tex = canvasTex(1024, 1024, (g, w) => {
+    g.font = '400 40px "Lilita One", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    keys.forEach((k, i) => {
+      const t = PLACE_SIGNS[k], [bg, fg] = SIGN_COL[k] || ['#333', '#fff'], tw = Math.min(w - 8, g.measureText(t).width + 44), y = i * RH;
+      g.fillStyle = bg; g.fillRect(0, y + 2, tw, RH - 4);
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(2, y + 4, tw - 4, RH - 8);
+      g.fillStyle = fg; g.fillText(t, tw / 2, y + RH / 2 + 2, tw - 30);
+      rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y + RH) / 1024, v1: 1 - y / 1024, ar: tw / RH};
+    });
+  });
+  tex.anisotropy = maxAniso || 4;
+  return {tex, rows};
+}
+function buildPlaces() {
+  const PL = RELIEF && RELIEF.places; if (!PL || !PL.length) return;
+  const lists = {solid: [], glass: [], water: [], sign: []};
+  const atlas = placeSignAtlas(PL.map(p => p[0]).filter(k => PLACE_SIGNS[k]));
+  const base = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
+  const paint = (g, color) => { const c = col3(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const put = (kind, g0, color, x, y, z, ry = 0, rx = 0, rz = 0) => {
+    const g = g0.index ? g0.toNonIndexed() : g0; if (g !== g0) g0.dispose();
+    if (kind !== 'sign') g.deleteAttribute('uv');
+    M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), ONE); M.premultiply(base); g.applyMatrix4(M);
+    if (color) paint(g, color);
+    lists[kind].push(g); return g;
+  };
+  // briques de base (en unités de plateau ; y = hauteur au-dessus du sol du lieu)
+  const box = (w, h, d, color, x, y0, z, ry = 0, kind = 'solid') => put(kind, new THREE.BoxGeometry(w, h, d), color, x, y0 + h / 2, z, ry);
+  const cyl = (r0, r1, h, n, color, x, y0, z, kind = 'solid', a0 = 0, al = Math.PI * 2, ry = 0) => put(kind, new THREE.CylinderGeometry(r0, r1, h, n, 1, false, a0, al), color, x, y0 + h / 2, z, ry);
+  const ball = (r, color, x, y, z) => put('solid', new THREE.DodecahedronGeometry(r, 0), color, x, y, z, x * 1.7 + z);
+  const tri = (P, color) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return put('solid', g, color, 0, 0, 0); };
+  // toit à deux pans (faîtage le long de x) ; à quatre pans si hip ; appentis si shed
+  const roof = (w, d, h, color, x, y0, z, kind = 'gable', ry = 0) => {
+    const a = w / 2, b = d / 2, r = kind === 'hip' ? Math.max(0, a - b * .9) : a, P = [];
+    const q = (p0, p1, p2, p3) => P.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+    if (kind === 'shed') { q([-a, 0, b], [a, 0, b], [a, h, -b], [-a, h, -b]); P.push(-a, 0, b, -a, h, -b, -a, 0, -b, a, 0, b, a, 0, -b, a, h, -b); q([-a, 0, -b], [a, 0, -b], [a, h, -b], [-a, h, -b].slice()); }
+    else {
+      q([-a, 0, b], [a, 0, b], [r, h, 0], [-r, h, 0]); q([a, 0, -b], [-a, 0, -b], [-r, h, 0], [r, h, 0]);
+      P.push(a, 0, b, a, 0, -b, r, h, 0, -a, 0, -b, -a, 0, b, -r, h, 0);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+    return put('solid', g, color, x, y0, z, ry);
+  };
+  const sign = (k, h, x, y, z, ry = 0) => {
+    const R = atlas.rows[k]; if (!R) return;
+    const g = new THREE.PlaneGeometry(h * R.ar, h), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? R.u1 : R.u0, uv.getY(i) ? R.v1 : R.v0);
+    put('sign', g, null, x, y, z, ry);
+  };
+  const tree = (x, z, s = 1, c = '#4a8a3c') => { box(.5 * s, 2 * s, .5 * s, '#6b4a2f', x, 0, z); ball(1.9 * s, c, x, 2.9 * s, z); ball(1.2 * s, c, x + .9 * s, 2.3 * s, z + .4 * s); };
+  const win = (x, y0, z, w, h, ry = 0) => box(w, h, .35, null, x, y0, z, ry, 'glass');
+  const arch = (r, dep, color, x, y, z, ry = 0, kind = 'solid') => put(kind, new THREE.CylinderGeometry(r, r, dep, 8, 1, false, Math.PI / 2, Math.PI), color, x, y, z, ry, Math.PI / 2);
+  const B = {
+    eglise() {
+      const ST = '#dcbc85', ST2 = '#cdaa73', TL = '#8a4b35', SL = '#5f6964';
+      box(30, .5, 20, '#d9cdb3', 0, -.4, 0);                                       // la place de l'Église
+      box(20, 8.5, 9.5, ST, -2, 0, -2);                                            // nef
+      roof(20.8, 10.4, 3.4, TL, -2, 8.5, -2);
+      box(17, 4.6, 4, ST2, -3.5, 0, 4.75);                                         // bas-côté et son appentis
+      roof(17.6, 4.6, 1.9, '#9a5638', -3.5, 4.6, 4.85, 'shed');
+      cyl(4.4, 4.4, 7, 10, ST2, -12, 0, -2, 'solid', Math.PI, Math.PI);           // abside (vers l'ouest)
+      put('solid', new THREE.ConeGeometry(4.9, 2.8, 10, 1, false, Math.PI, Math.PI), TL, -12, 8.4, -2);
+      const tx = 11.8, tz = -2;                                                    // le clocher-porche
+      box(7.6, 19, 7.6, ST, tx, 0, tz);
+      box(8.2, .6, 8.2, ST2, tx, 12.6, tz); box(8.6, .9, 8.6, '#e6cfa0', tx, 19, tz);
+      for (const [dx, dz, ry] of [[3.85, 0, Math.PI / 2], [-3.85, 0, Math.PI / 2], [0, 3.85, 0], [0, -3.85, 0]]) {   // baies du clocher
+        box(2.4, 3.2, .3, '#2b2420', tx + dx, 14.4, tz + dz, ry); arch(1.2, .3, '#2b2420', tx + dx, 17.6, tz + dz, ry);
+      }
+      box(.3, 5.2, 3.2, '#2b2420', tx + 3.85, 0, tz); arch(1.6, .32, '#2b2420', tx + 3.86, 5.2, tz, Math.PI / 2);   // le porche sous le clocher
+      put('solid', new THREE.ConeGeometry(4.3, 10.5, 8), SL, tx, 19.9 + 5.25, tz, Math.PI / 8);          // flèche octogonale
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) put('solid', new THREE.ConeGeometry(.75, 2.6, 6), SL, tx + sx * 3.5, 19.9 + 1.3, tz + sz * 3.5);
+      box(.35, 2.4, .35, '#3a3330', tx, 30.4, tz); box(1.4, .32, .32, '#3a3330', tx, 31.8, tz);         // la croix
+      for (const x of [-10.5, -6, -1.5, 3]) { win(x, 1.3, 6.8, 1.1, 2.3); arch(.55, .35, null, x, 3.6, 6.8, 0, 'glass'); }
+      for (const x of [-9.5, -4, 1.5, 6]) { win(x, 6.8, 2.8, 1, 1.2); win(x, 3.4, -6.8, 1.2, 3.2); arch(.6, .35, null, x, 6.6, -6.8, 0, 'glass'); }
+      tree(-10, 8.6, .9, '#6b3a4a'); tree(-3, 8.8, .9); tree(4, 8.6, .9, '#6b3a4a');
+    },
+    halle() {
+      box(17, .5, 13, '#cdbf9f', 0, -.4, 0);
+      for (const x of [-7, -3.5, 0, 3.5, 7]) for (const z of [-5.2, 5.2]) box(1.2, 4.8, 1.2, '#d8c7a2', x, 0, z);
+      for (const x of [-7, 7]) box(1.2, 4.8, 1.2, '#d8c7a2', x, 0, 0);
+      box(15.4, .7, .8, '#6b4a2f', 0, 4.8, -5.2); box(15.4, .7, .8, '#6b4a2f', 0, 4.8, 5.2); box(.8, .7, 11.2, '#6b4a2f', -7, 4.8, 0); box(.8, .7, 11.2, '#6b4a2f', 7, 4.8, 0);
+      box(16.4, .3, 12.4, '#5d4129', 0, 5.4, 0);
+      roof(19, 15, 5.6, '#a35a3a', 0, 5.5, 0, 'hip');
+      const st = [['#d9463b', -4, -1.6], ['#3f9a56', .6, 1.8], ['#e8b931', 4.6, -1.4]];
+      for (const [c, x, z] of st) {                                                // les étals du marché du dimanche
+        box(3, 1.1, 1.6, '#8a6a46', x, 0, z); for (const s of [-1, 1]) box(.15, 2.6, .15, '#5c4330', x + s * 1.4, 0, z - .7);
+        box(3.4, .2, 2.2, c, x, 2.6, z); box(3.4, .2, .5, '#f6f0e6', x, 2.4, z + 1.1);
+        for (let i = 0; i < 4; i++) ball(.32, ['#e0662b', '#9cc23c', '#d93a3a', '#f0c43a'][(i + Math.round(x)) & 3], x - 1 + i * .66, 1.35, z);
+      }
+      sign('halle', 1.1, 0, 4.85, 5.65);
+    },
+    mairie() {
+      box(27, .5, 12, '#6aa84f', 0, -.4, 0); box(3, .52, 4.5, '#d8ccb0', -3, -.4, 3.8);
+      box(20, 6.8, 7.5, '#e9e0cc', -3, 0, -2); roof(20.8, 8.3, 4.2, '#8c4a33', -3, 6.8, -2, 'hip');
+      for (const x of [-10.5, -6, -.5, 4]) { box(1.6, 1.7, 1.6, '#eee6d4', x, 7, .9); roof(1.9, 1.9, .9, '#7e4330', x, 8.7, .9, 'gable', Math.PI / 2); win(x, 7.4, 1.65, .8, .9); }
+      box(6.5, 8.6, 8.5, '#e4cfa8', 10, 0, -1.8); roof(7.1, 9.1, 3.6, '#7f4530', 10, 8.6, -1.8, 'hip');
+      for (const x of [-11.5, -8, -4.8, 1.2, 4.4]) for (const y of [1.2, 4.2]) { win(x, y, 1.8, 1.1, 1.9); box(.45, 2, .25, '#a9b0b3', x - .85, y - .05, 1.85); box(.45, 2, .25, '#a9b0b3', x + .85, y - .05, 1.85); }
+      win(-1.8, 4.2, 1.8, 1.1, 1.9);
+      for (const x of [-11.5, -8, -4.8, -1.6, 1.6, 4.4]) for (const y of [1.2, 4.2]) win(x, y, -5.8, 1.1, 1.9);
+      for (const z of [-4, -.2]) for (const y of [1.2, 4.2]) win(-13.05, y, z, 1.1, 1.9, Math.PI / 2);
+      for (const x of [8.5, 11.5]) for (const y of [1.2, 4.2, 6.6]) win(x, y, -6.1, 1, 1.6);
+      box(1.8, 3.1, .35, '#6b4528', -3, 0, 1.8);
+      for (const x of [8.5, 11.5]) for (const y of [1.2, 4.2, 6.6]) win(x, y, 2.5, 1, 1.6);
+      for (const [px, flag] of [[-4.6, 'fr'], [-1.4, 'eu']]) {
+        cyl(.13, .13, 6.6, 6, '#e8e8e8', px, 0, 2.6);
+        if (flag === 'fr') { box(.05, 1.3, .95, '#1d4fa3', px, 5.1, 3.1); box(.05, 1.3, .95, '#f4f4f4', px, 5.1, 4.05); box(.05, 1.3, .95, '#d8343a', px, 5.1, 5); }
+        else { box(.05, 1.3, 2.85, '#2a4ea3', px, 5.1, 4.05); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; box(.08, .14, .14, '#ffd23f', px + .05, 5.68 + Math.sin(a) * .42, 4.05 + Math.cos(a) * .42); } }
+      }
+      sign('mairie', .9, -3, 3.45, 1.98);
+      box(27, 1, .6, '#cbb894', 0, 0, 5.7);
+      cyl(.25, .32, 5.2, 6, '#7a5a3a', 12, 0, 4); for (let i = 0; i < 7; i++) put('solid', new THREE.BoxGeometry(3.2, .12, .7), '#3f8a3a', 12 + Math.cos(i / 7 * 6.28) * 1.4, 5.3, 4 + Math.sin(i / 7 * 6.28) * 1.4, -i / 7 * 6.28, 0, -.35);
+      tree(-12, 3.8, 1);
+    },
+    piscine() {
+      box(32, .5, 18, '#ebe5d9', 0, -.4, 0);
+      box(32, 1.3, 1, '#4f8f3a', 0, 0, -8.5);                                      // haie
+      box(5.5, 3.8, 11, '#f4f4f0', -13, 0, -2.5); box(6.3, .4, 11.8, '#2f7fc1', -13, 3.8, -2.5);   // vestiaires
+      win(-13, 1.2, 3.05, 3.4, 1.2); box(1.2, 2.4, .3, '#2f7fc1', -11.2, 0, 3.05);
+      sign('piscine', 1, -13, 2.6, 3.2);
+      const bx = 3.2, bz = -1.5, BW2 = 24, BD = 10.5;
+      put('water', new THREE.BoxGeometry(BW2, .3, BD), null, bx, .2, bz);
+      for (const [w, d, x, z] of [[BW2 + 1.2, .6, bx, bz - BD / 2 - .3], [BW2 + 1.2, .6, bx, bz + BD / 2 + .3], [.6, BD, bx - BW2 / 2 - .3, bz], [.6, BD, bx + BW2 / 2 + .3, bz]]) box(w, .55, d, '#fbfbf8', x, 0, z);
+      for (let i = 1; i < 5; i++) box(BW2 - .4, .1, .16, i % 2 ? '#e04848' : '#fafafa', bx, .38, bz - BD / 2 + i * BD / 5);
+      box(.9, 1, .9, '#3b82c4', bx + BW2 / 2 + .9, 0, bz + 2); box(3, .22, .9, '#f2f2f2', bx + BW2 / 2 - .4, 1, bz + 2);
+      for (const [x, c] of [[-4, '#ff6b5a'], [3, '#ffd166'], [10, '#4cc3ff']]) {
+        box(.14, 2.5, .14, '#eeeeee', x, 0, 6.6); put('solid', new THREE.ConeGeometry(1.7, .75, 8), c, x, 2.7, 6.6);
+        box(1.7, .3, .7, '#ffffff', x + 1.4, .2, 6.9, .3);
+      }
+    },
+    tennis() {
+      box(21, .4, 19, '#3f8a57', 0, -.3, 0);
+      for (const z of [-4.7, 4.7]) {
+        box(17, .42, 7.4, '#2f6fb3', 0, -.3, z);
+        for (const dz of [-3.6, 3.6, -2.7, 2.7]) box(16.4, .06, .14, '#ffffff', 0, .12, z + dz);
+        for (const x of [-8.2, 8.2]) box(.14, .06, 7.2, '#ffffff', x, .12, z);
+        for (const x of [-4.6, 4.6]) box(.14, .06, 5.4, '#ffffff', x, .12, z); box(9.2, .06, .14, '#ffffff', 0, .12, z);
+        box(.14, .95, 7.6, '#1f1f1f', 0, 0, z); for (const s of [-1, 1]) box(.25, 1.1, .25, '#e8e8e8', 0, 0, z + s * 3.9);
+      }
+      for (let i = 0; i <= 6; i++) for (const z of [-9.3, 9.3]) box(.2, 3, .2, '#2d5a3a', -10.3 + i * 20.6 / 6, 0, z);
+      for (let i = 0; i <= 5; i++) for (const x of [-10.3, 10.3]) box(.2, 3, .2, '#2d5a3a', x, 0, -9.3 + i * 18.6 / 5);
+      box(.2, 1.2, 4.6, '#2d5a3a', -10.3, 1.4, 4.7); sign('tennis', .8, -10.45, 2, 4.7, -Math.PI / 2);
+      box(20.6, .15, .15, '#2d5a3a', 0, 2.9, -9.3); box(20.6, .15, .15, '#2d5a3a', 0, 2.9, 9.3);
+    },
+    stade() {
+      box(46, .4, 30, '#4f9a45', 0, -.3, 0);
+      const pz = 1.5;
+      for (let i = 0; i < 8; i++) box(5.25, .42, 22, i % 2 ? '#5fae4f' : '#53a045', -18.375 + i * 5.25, -.3, pz);
+      const line = (w, d, x, z) => box(w, .06, d, '#ffffff', x, .13, z);
+      line(42, .25, 0, pz - 11); line(42, .25, 0, pz + 11); line(.25, 22, -21, pz); line(.25, 22, 21, pz); line(.25, 22, 0, pz);
+      for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; box(1.1, .06, .25, '#ffffff', Math.sin(a) * 3.5, .13, pz + Math.cos(a) * 3.5, a + Math.PI / 2); }
+      for (const s of [-1, 1]) {
+        line(.25, 11, s * 15.5, pz); line(5.5, .25, s * 18.25, pz - 5.5); line(5.5, .25, s * 18.25, pz + 5.5);
+        for (const dz of [-3.6, 3.6]) box(.3, 2.5, .3, '#ffffff', s * 21.2, 0, pz + dz); box(.3, .3, 7.5, '#ffffff', s * 21.2, 2.4, pz);
+        box(.08, 2.3, 7.2, '#d9dde0', s * 22.3, 0, pz); box(1.2, .08, 7.2, '#d9dde0', s * 21.7, 2.3, pz);
+      }
+      for (let k = 0; k < 4; k++) {                                                // tribune au fond (la caméra voit le terrain devant)
+        box(34, 1, 1.2, '#b9b9b9', 0, k, -11.6 - k * 1.2); box(33, .35, .6, k % 2 ? '#d84a3a' : '#2f6fb3', 0, k + 1, -11.4 - k * 1.2);
+      }
+      for (const x of [-16.5, -5.5, 5.5, 16.5]) box(.4, 6.2, .4, '#8f8f8f', x, 0, -15.6);
+      box(35, .35, 5.6, '#e6e6e6', 0, 6.2, -13.4);
+      sign('stade', 1.2, 0, 5.2, -10.55);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {                      // projecteurs (ils s'allument le soir)
+        cyl(.22, .3, 13, 6, '#9a9a9a', sx * 22.4, 0, sz * 13.8);
+        box(2.4, 1.3, .6, null, sx * 22.4 - sx * .5, 13, sz * 13.8 - sz * .5, sx * sz > 0 ? -Math.PI / 4 : Math.PI / 4, 'glass');
+      }
+    },
+    vgym() {
+      box(24, .4, 17, '#cfc8bb', 0, -.3, 0);
+      box(20, 6.4, 12.5, '#ece7dc', 0, 0, -1.5); box(20.1, 1.1, 12.6, '#2f6fb3', 0, 4.4, -1.5);
+      roof(21, 13.4, 2.2, '#9aa2aa', 0, 6.4, -1.5);
+      box(3.2, 3, .35, '#3d4a57', -5, 0, 4.8); win(3, 1.2, 4.8, 9, 1.6);
+      win(0, 2.6, -7.8, 17, 1.4); for (const x of [-10.05, 10.05]) win(x, 2.6, -1.5, 10, 1.4, Math.PI / 2);
+      sign('vgym', 1, 0, 3.2, 4.98);
+      box(.3, 3.6, .3, '#cfcfcf', 9.5, 0, 6.6); box(1.6, 1.1, .12, '#ffffff', 9.5, 3, 6.4); cyl(.45, .45, .1, 10, '#ff7a1a', 9.5, 3, 5.9);
+    },
+    ngym() {
+      box(26, .4, 18, '#d3d0c8', 0, -.3, 0);
+      box(22, 7.4, 13.5, '#f2efe8', 0, 0, -1.8); box(22.6, .6, 14.1, '#6f757d', 0, 7.4, -1.8);
+      win(-3, .3, 5, 9, 5.4); box(9.4, .4, .5, '#6f757d', -3, 5.8, 5);
+      for (const [x, c] of [[4.8, '#f08a3c'], [6.6, '#ffd166'], [8.4, '#5bbf6a'], [10.2, '#4cc3ff']]) box(1.5, 7, .4, c, x, 0, 5.05);
+      sign('ngym', 1.1, -3, 6.2, 5.3);
+      box(6, .25, 3, '#6f757d', -3, 3.2, 6.6);
+      win(0, 4.4, -8.6, 19, 1.6); for (const x of [-11.05, 11.05]) win(x, 4.4, -1.8, 11, 1.6, Math.PI / 2);
+      for (const x of [-8, -4, 0, 4, 8]) box(1.6, 7, .4, '#d9d4ca', x, 0, -8.75);
+    },
+    lycee(name = 'lycee', wallC = '#efe6d2') {
+      box(28, .4, 16, '#d6cfc0', 0, -.3, 0);
+      box(24, 9.5, 6.5, wallC, 0, 0, -4.5); box(24.4, .5, 6.9, '#8d8f93', 0, 9.5, -4.5);
+      box(6.5, 9.5, 8, wallC, -8.75, 0, 2.75); box(6.9, .5, 8.4, '#8d8f93', -8.75, 9.5, 2.75);
+      for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) win(-4.5 + i * 2.6, 1.1 + j * 2.9, -1.2, 1.6, 1.6);
+      for (let j = 0; j < 3; j++) for (const z of [.6, 3.4]) win(-5.45, 1.1 + j * 2.9, z, 1.6, 1.6, Math.PI / 2);
+      for (let j = 0; j < 3; j++) {
+        for (let i = 0; i < 9; i++) win(-10.4 + i * 2.6, 1.1 + j * 2.9, -7.8, 1.6, 1.6);
+        for (const z of [-6, -3]) win(12.05, 1.1 + j * 2.9, z, 1.6, 1.6, Math.PI / 2);
+        for (const z of [0, 2.8, 5.4]) win(-12.05, 1.1 + j * 2.9, z, 1.6, 1.6, Math.PI / 2);
+        for (const x of [-10.3, -7.2]) win(x, 1.1 + j * 2.9, 6.8, 1.6, 1.6);
+      }
+      box(2.6, .3, 2.2, '#8d8f93', 4.2, 3, .1); box(2, 2.8, .3, '#3d4a57', 4.2, 0, -1.2);
+      sign(name, 1.1, 3, 8.2, -1.08);
+      cyl(.13, .13, 7, 6, '#e8e8e8', 11, 0, 5.5); box(.05, 1.2, .9, '#1d4fa3', 11, 5.6, 6); box(.05, 1.2, .9, '#f4f4f4', 11, 5.6, 6.9); box(.05, 1.2, .9, '#d8343a', 11, 5.6, 7.8);
+      box(.3, 3.6, .3, '#cfcfcf', 4, 0, 6.6); box(1.6, 1.1, .12, '#ffffff', 4, 3, 6.4); cyl(.45, .45, .1, 10, '#ff7a1a', 4, 3, 5.9);
+      tree(-2, 6, .85); tree(8, 3, .85);
+    },
+    college() { B.lycee('college', '#f2dcc2'); },
+    shopi(name = 'shopi') {
+      box(16, .4, 11, '#9b9b98', 0, -.3, 0);
+      for (let i = 0; i < 5; i++) box(.15, .05, 2.4, '#ffffff', -6 + i * 3, .11, 3.8);
+      box(12, 4.2, 6.5, '#f3f1ec', 0, 0, -2); box(12.4, .4, 6.9, '#6f7378', 0, 4.2, -2);
+      win(0, .1, 1.3, 7.6, 2.7); box(12.2, 1.1, .3, '#dcdcdc', 0, 2.95, 1.3);
+      sign(name, 1, 0, 3.5, 1.5);
+      for (const x of [-6.05, 6.05]) win(x, 1.4, -2, 3, 1.2, Math.PI / 2); box(3, 3, .3, '#9aa0a6', 2, 0, -5.3);
+    },
+    spar() { B.shopi('spar'); },
+  };
+  for (const [k, x, y, a, w, d] of PL) {
+    if (!B[k]) continue;
+    const ar = a * Math.PI / 180, ca = Math.cos(ar), sa = Math.sin(ar);
+    let hmin = 9, hmax = -9;
+    for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]]) { const hh = hAt(x + lx * ca - lz * sa, y + lx * sa + lz * ca); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
+    base.compose(V.set((x - 500) * U, TOP + hmax, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U, U, U));
+    if (hmax - hmin > .002) box(w, (hmax - hmin) / U + .5, d, '#cbbf9f', 0, -(hmax - hmin) / U - .4, 0);    // socle sur le relief
+    B[k]();
+  }
+  const merge = (list, uv) => {
+    let n = 0; for (const g of list) n += g.attributes.position.count;
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), T = uv ? new Float32Array(n * 2) : null; let o = 0;
+    for (const g of list) {
+      const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3);
+      if (g.attributes.color) C.set(g.attributes.color.array, o * 3); else C.fill(1, o * 3, (o + c) * 3);
+      if (T) T.set(g.attributes.uv.array, o * 2); o += c; g.dispose();
+    }
+    const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(P, 3)); out.setAttribute('normal', new THREE.BufferAttribute(N, 3)); out.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    if (T) out.setAttribute('uv', new THREE.BufferAttribute(T, 2));
+    out.computeBoundingSphere(); return out;
+  };
+  const g = new THREE.Group(); g.name = 'lieux';
+  const mk = (list, mat, uv) => { if (!list.length) return; const m = new THREE.Mesh(merge(list, uv), mat); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  mk(lists.solid, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .86, flatShading: true, side: THREE.DoubleSide}));
+  const glassM = new THREE.MeshStandardMaterial({color: '#2b3846', roughness: .3, metalness: .25, emissive: '#ffc06a', emissiveIntensity: 0});
+  mk(lists.glass, glassM); placeNight.push([glassM, 1.5]);
+  const waterM = new THREE.MeshStandardMaterial({color: '#3cc0ee', roughness: .12, metalness: .05, emissive: '#22d0ff', emissiveIntensity: .05});
+  const wm = mk(lists.water, waterM); if (wm) wm.castShadow = false; placeNight.push([waterM, .85, .05]);
+  const signM = new THREE.MeshStandardMaterial({map: atlas.tex, emissiveMap: atlas.tex, emissive: '#ffffff', emissiveIntensity: .05, roughness: .7});
+  const sm = mk(lists.sign, signM, true); if (sm) sm.castShadow = false; placeNight.push([signM, .75, .08]);
+  scene.add(g); landmarks.places = g;
+}
+const placeKeep = (x, y, r = 0) => {                 // les maisons génériques laissent la place aux lieux importants
+  const PL = RELIEF && RELIEF.places; if (!PL) return true;
+  for (const [k, px, py, a, w, d] of PL) {
+    const ar = a * Math.PI / 180, dx = x - px, dy = y - py, lx = dx * Math.cos(ar) + dy * Math.sin(ar), lz = -dx * Math.sin(ar) + dy * Math.cos(ar);
+    if (Math.abs(lx) < w / 2 + 2 + r && Math.abs(lz) < d / 2 + 2 + r) return false;
+  }
+  return true;
+};
 const landmarks = {};
 function buildLandmarks() {
   const SP = RELIEF && RELIEF.spots; if (!SP) return;
   if (SP.tours) landmarks.tours = buildTowers(SP.tours[0], SP.tours[1]);
   if (SP.cafe) { landmarks.cafe = buildCafe(SP.cafe[0], SP.cafe[1], SP.cafe[2] || 0); landmarks.cafePos = bw(SP.cafe[0], SP.cafe[1], TOP + .32); }
+  try { buildPlaces(); } catch (e) { console.warn('lieux', e); }
 }
 // feu d'artifice au-dessus du Grand Hôtel Maury
 function fireworks(n) {
@@ -1941,7 +2206,7 @@ function buildTown(keep) {
   for (const q of RELIEF.h) {
     const [qx, qy, qw, qd, qa, qwall, qroof, form, sty, rs, qst, id] = q;
     const bx = qx / 10, by = qy / 10;
-    if (!keep(bx, by)) continue;
+    if (!keep(bx, by, Math.max(qw, qd) / 20)) continue;
     const c = tP(qx, qy), w = qw / 10 * U, d = qd / 10 * U, ang = qa / 10 * Math.PI / 180;
     const ux = Math.cos(ang), uz = Math.sin(ang), vx = -uz, vz = ux;             // u : sens du faîtage, v : en travers
     const P = (a, b) => [c[0] + ux * a + vx * b, c[1] + uz * a + vz * b];        // a le long, b en travers (monde x, z)
@@ -2075,7 +2340,7 @@ function buildTown(keep) {
 let life = null;
 // petites briques géométriques : boîte arrondie placée (et teinte facultative), fusion de géométries
 function rbox(w, h, d, r, x, y, z, col) {
-  const g = new RoundedBoxGeometry(w, h, d, 2, r).toNonIndexed(); g.translate(x, y, z);
+  const g0 = new RoundedBoxGeometry(w, h, d, 2, r), g = g0.index ? g0.toNonIndexed() : g0; g.translate(x, y, z);
   if (col) { const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
   return g;
 }
@@ -2542,7 +2807,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json').then(r => r.json()), fetch('data/tiles.json').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=4').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=5').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
