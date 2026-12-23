@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jeu de Saint-Céré</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion : un jeu de l'oie maison entre potes, au comptoir
+   IDEA le plateau imprimé posé sur une table de bar, avec devant chacun son plateau perso (façon Terraforming Mars)
+   PICTURE le plateau lui-même : la boucle des 60 cases dans Saint-Céré, les figurines qui sautent de case en case
+   COLOUR table malbec #4a1426, plateau pierre du Lot #efe3c8, or de la bière #f0a81c, bleu de la Bave #2b7bb9
+   TYPE Lilita One (titres, chiffres) + Nunito (texte)
+   LAYOUT ordi : plateau carré à gauche, plateaux perso à droite ; téléphone : plateau en haut, plateaux perso dessous */
+:root{color-scheme:dark;--table:#4a1426;--table2:#5e1b31;--paper:#fbf6ea;--mat:#f4ead3;--ink:#2a1a14;--gold:#f0a81c;--bave:#2b7bb9;--muted:#7a6a5c;--good:#1d7a33;--bad:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 30% 20%,var(--table2),var(--table) 70%);color:#f7ecdc;font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{margin:0}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(2vw,16px)}
+header h1{font-size:clamp(24px,3vw,34px);line-height:1.05}
+header .tools{display:flex;gap:8px;flex-wrap:wrap}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);gap:18px;padding:0 max(2vw,16px) 24px;align-items:start}
+.wrap{position:sticky;top:8px;aspect-ratio:1;width:100%;max-width:calc(100vh - 80px);justify-self:center;border-radius:18px;box-shadow:0 18px 40px #0007,0 0 0 6px #3a0f1e,0 0 0 8px #8a5a2b}
+.scroller{position:absolute;inset:0;border-radius:18px;overflow:hidden}
+#board{width:100%;height:100%;display:block}
+.wrap::after{content:"";position:absolute;inset:0;border-radius:18px;background:#2a0b16;opacity:0;pointer-events:none;transition:opacity .25s;z-index:2}
+.wrap.dim::after{opacity:.38}
+.banner{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4;background:var(--paper);color:var(--ink);border-radius:99px;padding:5px 14px 5px 6px;display:flex;align-items:center;gap:8px;font-weight:800;box-shadow:0 6px 14px #0005;white-space:nowrap;font-size:15px}
+.banner .face{width:30px;height:30px;font-size:15px;border-width:2px}
+.table{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) scale(.9);width:min(440px,92%);max-height:86%;overflow:auto;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:3}
+.table.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.sheet{background:var(--paper);color:var(--ink);border-radius:18px;padding:14px 16px;box-shadow:0 22px 50px #000b,0 0 0 4px #ffffff40}
+.sheet h3{font-size:22px;line-height:1.15;margin-bottom:6px}
+.sheet p{margin:0 0 10px}
+.cap{color:var(--muted);font-weight:800;text-align:center}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{font:800 16px Nunito,sans-serif;min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid #2a1a14;background:#fff;color:#2a1a14;cursor:pointer}
+button.main{background:var(--gold);border-color:#8a5a08;font-size:18px}
+button:hover{filter:brightness(1.06)}
+button:focus-visible{outline:3px solid var(--bave);outline-offset:2px}
+header button{background:#ffffff14;color:#f7ecdc;border-color:#ffffff40;min-height:38px;font-size:14px}
+input[type=number]{font:700 18px Nunito;padding:8px 10px;border-radius:10px;border:2px solid #2a1a14;width:10em;min-height:44px;background:#fff;color:#2a1a14;color-scheme:light}
+/* dés */
+.dice{display:flex;gap:16px;justify-content:center;margin:8px 0 12px}
+.die{width:68px;height:68px;border-radius:15px;background:#fff;border:3px solid #2a1a14;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;box-shadow:0 6px 0 #c9b48c}
+.die i{width:13px;height:13px;border-radius:50%;place-self:center}
+.die i.on{background:#2a1a14}
+.die.num{display:grid;place-items:center;font-family:"Lilita One";font-size:36px;grid-template:1fr/1fr}
+.die.gold{background:#ffe3a3}
+.dice.rolling .die{animation:tumble .42s linear infinite}
+.dice.landed .die{animation:land .35s ease-out}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(80deg) translateY(-8px)}50%{transform:rotate(180deg) translateY(0)}75%{transform:rotate(260deg) translateY(-5px)}100%{transform:rotate(360deg) translateY(0)}}
+@keyframes land{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+/* cartes */
+.lcard{border-radius:14px;border:3px solid var(--c,#2b5c8a);background:#fff;overflow:hidden;margin-bottom:10px}
+.lcard .band{background:var(--c,#2b5c8a);color:#fff;font-family:"Lilita One";font-size:22px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.1}
+.lcard .band small{font:800 13px Nunito;opacity:.9;white-space:nowrap}
+.lcard .body{padding:12px;font-size:17px}
+.lcard .pic{padding:0 12px 12px;font-weight:800;color:var(--c,#2b5c8a)}
+.lcard .res{font-family:"Lilita One";font-size:21px;padding:8px 12px;display:flex;align-items:center;gap:8px}
+.lcard .res svg{width:30px;height:30px;flex:none}
+.res.good{background:#e1f3dc;color:var(--good)}.res.bad{background:#f8dcd7;color:var(--bad)}
+.reveal{animation:reveal .45s ease-out}
+@keyframes reveal{from{transform:perspective(600px) rotateY(90deg);opacity:.3}to{transform:perspective(600px) rotateY(0);opacity:1}}
+.coin{width:104px;height:104px;margin:6px auto 10px;position:relative;transform-style:preserve-3d}
+.coin .f{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;align-content:center;gap:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid #8a5a08;font:800 13px Nunito;color:#4a2a05}
+.coin .f svg{width:46px;height:46px}
+.coin .full{background:radial-gradient(circle at 35% 30%,#ffe08a,#f0a81c)}
+.coin .empty{background:radial-gradient(circle at 35% 30%,#f2eee8,#b7ad9f);border-color:#6d6458;color:#4a4038;transform:rotateY(180deg)}
+.stamp{font-family:"Lilita One";font-size:34px;text-align:center;margin:6px 0 10px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
+.stamp.good{color:var(--good)}.stamp.bad{color:var(--bad)}
+@keyframes stamp{from{transform:scale(2.3);opacity:0}to{transform:scale(1);opacity:1}}
+.shop{display:grid;gap:8px;margin-bottom:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;border:2px solid #d9c9a8;border-radius:12px;padding:8px 10px;background:#fff}
+.item b{font-family:"Lilita One";font-weight:400;font-size:18px}
+.item span{font-size:14px;color:#5b4a3d;grid-column:1}
+.item button{grid-row:1/span 2;grid-column:2}
+.tro{padding:10px 12px}
+.tro h3{font-family:"Lilita One";font-size:17px;font-weight:400;color:#7a4a05;margin-bottom:6px}
+.tro .tsub{font-size:12px;color:#7a6a5c;margin:-4px 0 6px}
+.hands{display:flex;align-items:center;justify-content:center;gap:18px;padding:14px 8px 4px}
+.hands div{display:flex;flex-direction:column;align-items:center;gap:4px}.hands span{font-size:46px;line-height:1}.hands b{font-size:14px}.hands em{font-style:normal;font-weight:800;color:#7a6a5c}
+.tro .tr{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #eadfca;font-size:13px}
+.tro .tr svg{width:24px;height:24px}
+.tro .tr b{font-weight:800}.tro .tr small{display:block;color:#7a6a5c;font-size:11.5px}
+.tro .who{display:flex;gap:3px;align-items:center;font-weight:800}.tro .who .face{width:24px;height:24px;font-size:11px}
+.tcount{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:800;font-size:15px}
+.tcount span{display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:#efe3c8}
+.tcount span.lead{background:#fbe3b0;box-shadow:0 0 0 2px var(--gold) inset}
+.tcount svg{width:20px;height:20px}
+.stand{display:grid;gap:4px;margin:10px 0 12px}
+.srow{display:grid;grid-template-columns:30px 1fr auto auto;gap:8px;align-items:center;padding:4px 8px;border-radius:10px;background:#fffaf0;border:1px solid #eadfca;font-size:14px}
+.srow .face{width:28px;height:28px}.srow span{color:#7a6a5c;font-size:12.5px}.srow em{font-style:normal;font-family:"Lilita One";font-size:20px;min-width:36px;text-align:right}
+.srow.top{border:2px solid var(--gold);background:#fff3d6}
+.lcard.trophy .tico{display:flex;justify-content:center;padding:10px 0 0}.lcard.trophy .tico svg{width:54px;height:54px}
+.lcard.trophy .counts span{font-weight:700;color:#7a6a5c}.lcard.trophy .counts span.win{color:var(--good);font-weight:900}
+.cap.twist{color:#9b2318;font-weight:800}
+table.res{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 12px}
+table.res td,table.res th{padding:6px 3px;border-bottom:1px solid #eadfca;text-align:right;white-space:nowrap}
+table.res td:first-child{white-space:normal}
+table.res td:first-child small{display:block;font-size:12px;color:#6b5b45}
+table.res td:first-child,table.res th:first-child{text-align:left}
+/* plateau : animations */
+svg text{font-family:Nunito,sans-serif}
+.pawn{transition:transform .24s ease-in-out}
+.pawn.hop .fig{animation:hop .24s ease-out}
+@keyframes hop{50%{transform:translateY(-16px)}}
+.pawn .ring{animation:pulse 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.35}}
+.float{font-family:"Lilita One",sans-serif;font-size:36px;paint-order:stroke;stroke:#fff;stroke-width:7px;animation:floatup 1.5s ease-out forwards}
+.float.good{fill:var(--good)}.float.bad{fill:var(--bad)}.float.info{fill:#4a1426;font-size:28px}
+@keyframes floatup{0%{transform:translateY(6px);opacity:0}15%{opacity:1}75%{opacity:1}100%{transform:translateY(-64px);opacity:0}}
+/* plateaux perso */
+.panel{display:grid;gap:12px}
+#turnbox{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border-radius:14px;padding:10px 14px}
+#turnbox b{font-family:"Lilita One";font-weight:400;font-size:21px;line-height:1.1}
+#turnbox span{color:var(--muted);font-size:14px;white-space:nowrap}
+#mats{display:grid;gap:10px}
+.mat{background:var(--mat);color:var(--ink);border-radius:16px;padding:10px 12px;border:3px solid var(--pc);box-shadow:0 6px 16px #0005}
+.mat.now{box-shadow:0 0 0 4px var(--gold),0 6px 16px #0005}
+.mhead{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer}
+.face{width:46px;height:46px;border-radius:50%;background:var(--pc);color:#fff;display:grid;place-items:center;font-family:"Lilita One";font-size:22px;border:3px solid #fff;box-shadow:0 0 0 2px var(--pc);overflow:hidden;flex:none}
+.face img{width:100%;height:100%;object-fit:cover}
+.mname{font-family:"Lilita One";font-size:21px;line-height:1.05}
+.mname small{font:800 13px Nunito;color:var(--muted)}
+.pw{font-size:13.5px;color:#5b4a3d;font-weight:700;line-height:1.3}
+.uses{display:inline-flex;gap:3px;vertical-align:-2px;margin-left:4px}
+.uses i{width:13px;height:13px;border-radius:50%;border:2px solid var(--pc);background:var(--pc)}
+.uses i.used{background:transparent}
+.total{font-family:"Lilita One";font-size:30px;line-height:1;text-align:right;white-space:nowrap}
+.total small{display:block;font:800 12px Nunito;color:var(--muted)}
+.total.bump{animation:bump .6s}
+@keyframes bump{30%{transform:scale(1.3)}}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.zone{border:2px solid #d6c39c;border-radius:12px;padding:6px 8px 8px;background:#fffaf0}
+.zone h4{font-size:12.5px;font-weight:800;color:#7a6a5c;margin-bottom:5px}
+.zone.wide{grid-column:1/-1}
+.coins{display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-height:32px}
+.mc{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe08a,#e39b12);border:2px solid #8a5a08;font:800 12px Nunito;display:grid;place-items:center;color:#5a3a05}
+.pc{width:19px;height:19px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff4cc,#f1c04a);border:2px solid #a87810;font:800 10px Nunito;display:grid;place-items:center;color:#5a3a05}
+.slots{display:flex;gap:6px;flex-wrap:wrap}
+.slot{width:48px;height:48px;border-radius:50%;border:2px dashed #c7b38a;display:grid;place-items:center;align-content:center;font-size:9.5px;font-weight:800;color:#a8977a;text-align:center;line-height:1.05;background:#fffdf7}
+.slot.sq{border-radius:11px}
+.slot svg{width:26px;height:26px}
+.slot.on{border:2.5px solid var(--sc,var(--pc));background:#fff;color:var(--ink);animation:pop .45s}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.scale{font-size:12px;color:#7a6a5c;font-weight:700;margin-top:5px}
+.objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.oslot{height:48px;border-radius:11px;border:2px dashed #c7b38a;display:grid;place-items:center;font-size:13px;font-weight:800;text-align:center;line-height:1.1;padding:2px 4px;background:#fffdf7}
+.oslot.on{border:2.5px solid var(--pc);background:#fff;animation:pop .45s}
+.tracks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;font-weight:800;align-items:center}
+.tracks i{display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid #9b2318;margin-left:2px;vertical-align:-2px}
+.tracks i.on{background:#9b2318}
+.tracks .tag{border:2px dashed #c7b38a;border-radius:8px;padding:1px 8px;color:#a8977a}
+.tracks .tag.on{border:2px solid var(--gold);background:#fbe3b0;color:var(--ink)}
+.mat div.more{display:block}
+.mat.closed .more{display:none}
+.mini{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.mat:not(.closed) .mini{display:none}
+.chip{font-size:12.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:#efe3c8;white-space:nowrap}
+.chip.red{background:#f6d5d0}.chip.blue{background:#d6e7f5}.chip.gold{background:#fbe3b0}
+.box{background:var(--paper);color:var(--ink);border-radius:14px;padding:12px 14px}
+details summary{cursor:pointer;font-weight:800}
+#log{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto;font-size:14px}
+#log li{padding:4px 0;border-bottom:1px solid #eadfca;display:flex;gap:8px}
+#log li i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}
+.rules{font-size:14.5px}.rules p{margin:6px 0}
+#setup{position:fixed;inset:0;background:#2a0b16e6;display:grid;place-items:center;padding:16px;z-index:9;overflow:auto}
+#setup .box{max-width:560px;width:100%}
+#setup h2{font-size:34px;line-height:1.05;margin-bottom:4px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.pick button{text-align:left;display:grid;grid-template-columns:46px minmax(0,1fr);gap:2px 10px;align-items:center;font-size:15px}
+.pick button .face{grid-row:span 2}
+.pick button b{font-family:"Lilita One";font-weight:400;font-size:20px}
+.pick button span{font-weight:700;font-size:13px;color:var(--muted)}
+.pick button.on{background:var(--gold);border-color:#8a5a08}
+.pick button.on span{color:#2a1a14}
+.online{border-top:2px dashed #d6c39c;margin-top:16px;padding-top:12px}
+#solo[hidden]+.online{border-top:0;margin-top:0;padding-top:0}
+.online h3{font-family:"Lilita One";font-weight:400;font-size:24px;margin:0 0 6px}
+.online .share{display:flex;gap:8px;margin:8px 0 12px}
+.online .share input{flex:1;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border:2px solid #d6c39c;border-radius:10px;background:#fffaf0;color:#2a1a14}
+.seats{display:grid;gap:8px;margin:8px 0 12px}
+.seat{display:grid;grid-template-columns:40px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border:2px solid #e4d5b4;border-radius:12px;background:#fffaf0}
+.seat.mine{border-color:#8a5a08;background:#fdf1d2}
+.seat b{font-family:"Lilita One";font-weight:400;font-size:19px}
+.seat span{font-size:13px;font-weight:700;color:var(--muted)}
+.seat button{min-height:40px;padding:6px 14px}
+.seat .face{width:40px;height:40px}
+#netbar{position:fixed;top:0;left:0;right:0;z-index:20;background:#9b2318;color:#fff;font-weight:800;text-align:center;padding:8px 12px}
+.waitfor{font-style:italic}
+@media (prefers-reduced-motion:reduce){.pawn{transition:none}.pawn .ring,.float,.dice.rolling .die,.reveal,.stamp,.slot.on,.oslot.on,.total.bump{animation:none}}
+@media(max-width:960px){.game{grid-template-columns:minmax(0,1fr)}.wrap{position:relative;top:0;max-width:680px}}
+@media(max-width:600px){header{flex-wrap:wrap}.pick{grid-template-columns:minmax(0,1fr)}.wrap{aspect-ratio:auto;height:min(118vw,600px);max-width:none}.scroller{overflow:auto}#board{width:820px;height:820px}.table{top:50%;width:94%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-full" viewBox="0 0 32 32"><path d="M7 6h15l-2 22H9z" fill="#f0a81c" stroke="#5a3a05" stroke-width="2"/><path d="M7 6h15l-.6 6H7.6z" fill="#fff8e6" stroke="#5a3a05" stroke-width="2"/><path d="M22 10h3a3 3 0 0 1 0 8h-3.6" fill="none" stroke="#5a3a05" stroke-width="2"/></symbol>
+  <symbol id="i-empty" viewBox="0 0 32 32"><path d="M7 6h15l-2 22H9z" fill="#eef2f4" stroke="#4a4038" stroke-width="2"/><path d="M10 24h9" stroke="#b9c4ca" stroke-width="2"/><path d="M22 10h3a3 3 0 0 1 0 8h-3.6" fill="none" stroke="#4a4038" stroke-width="2"/></symbol>
+  <symbol id="i-coaster" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="currentColor"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 2"/></symbol>
+  <symbol id="i-bexor" viewBox="0 0 32 32"><path d="M13 3h6v6l3 4v15a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V13l3-4z" fill="#2f855a" stroke="#1b4d34" stroke-width="2"/><rect x="11" y="15" width="10" height="7" rx="1" fill="#fff"/></symbol>
+  <symbol id="i-maurice" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="20" rx="2" fill="#b83280" stroke="#6b1c4b" stroke-width="2"/><rect x="9" y="10" width="14" height="10" rx="1" fill="#fff"/><path d="M10 19l4-5 3 3 2-2 3 4" fill="none" stroke="#b83280" stroke-width="2"/></symbol>
+  <symbol id="i-quad" viewBox="0 0 32 32"><circle cx="8" cy="23" r="5" fill="#2a1a14"/><circle cx="24" cy="23" r="5" fill="#2a1a14"/><path d="M5 18l4-7h9l3 4h6l1 3z" fill="#c0392b" stroke="#6e1f17" stroke-width="1.5"/><path d="M14 11l-2-4h-3" fill="none" stroke="#2a1a14" stroke-width="2"/></symbol>
+  <symbol id="i-crate" viewBox="0 0 32 32"><rect x="4" y="13" width="24" height="15" rx="2" fill="#b7793a" stroke="#6b4318" stroke-width="2"/><path d="M4 20h24" stroke="#6b4318" stroke-width="2"/><rect x="8" y="5" width="4" height="9" rx="1" fill="#f0a81c"/><rect x="14" y="4" width="4" height="10" rx="1" fill="#f0a81c"/><rect x="20" y="5" width="4" height="9" rx="1" fill="#f0a81c"/></symbol>
+  <symbol id="i-cabane" viewBox="0 0 32 32"><path d="M4 16L16 5l12 11" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14v13h16V14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 27v-7h4v7" fill="currentColor"/></symbol>
+  <symbol id="i-platre" viewBox="0 0 32 32"><rect x="6" y="11" width="20" height="10" rx="5" transform="rotate(-35 16 16)" fill="#f7f3ea" stroke="#6b7b84" stroke-width="2"/><path d="M11 18.5l3.5 5M14.5 16l3.5 5M18 13.5l3.5 5" stroke="#b9c4ca" stroke-width="1.6" transform="translate(-1.5 -2.5)"/></symbol>
+  <symbol id="i-piston" viewBox="0 0 32 32"><path d="M9 4c-2 0-4 2-4 5 0 9 9 19 18 19 3 0 5-2 5-4l-1-3-5-2-3 3c-3-1-6-4-7-7l3-3-2-5z" fill="#34495e" stroke="#1d2a36" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hosp" viewBox="0 0 32 32"><rect x="2.5" y="2.5" width="27" height="27" rx="6" fill="#fff" stroke="#c0392b" stroke-width="2.5"/><path d="M13 6.5h6v6.5h6.5v6H19v6.5h-6V19H6.5v-6H13z" fill="#d63a2f"/></symbol>
+  <symbol id="i-flic" viewBox="0 0 32 32"><path d="M16 1.5l12.5 4.2v9.3c0 8.3-5.6 13.4-12.5 15.5C9.1 28.4 3.5 23.3 3.5 15V5.7z" fill="#1f3a7a" stroke="#0d1d45" stroke-width="1.5"/><path d="M16 8.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" fill="#f2c418"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.5" fill="#6b5b45"/><rect x="9.5" y="8.5" width="5" height="15" rx="1.2" fill="#fff"/><rect x="17.5" y="8.5" width="5" height="15" rx="1.2" fill="#fff"/></symbol>
+  <symbol id="i-die" viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="6" fill="#fff" stroke="#2a1a14" stroke-width="2.5"/><g fill="#2a1a14"><circle cx="10" cy="10" r="2.4"/><circle cx="22" cy="10" r="2.4"/><circle cx="16" cy="16" r="2.4"/><circle cx="10" cy="22" r="2.4"/><circle cx="22" cy="22" r="2.4"/></g></symbol>
+  <symbol id="i-reroll" viewBox="0 0 32 32"><rect x="2.5" y="10" width="19" height="19" rx="4.5" fill="#fff" stroke="#2a1a14" stroke-width="2.2"/><g fill="#2a1a14"><circle cx="8" cy="15.5" r="2"/><circle cx="16" cy="23.5" r="2"/><circle cx="12" cy="19.5" r="2"/></g><path d="M18 5.5a9 9 0 0 1 10.5 8" fill="none" stroke="#1d7a3a" stroke-width="3" stroke-linecap="round"/><path d="M30.5 11.5l-2.4 6-4.4-4.6z" fill="#1d7a3a"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 32 32"><path d="M2.5 5.5h4.5l3.4 15.5h15.2l3.4-11.5H8.4" fill="none" stroke="#6a4c93" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="26.5" r="2.8" fill="#6a4c93"/><circle cx="23.5" cy="26.5" r="2.8" fill="#6a4c93"/></symbol>
+  <symbol id="i-quiz" viewBox="0 0 32 32"><path d="M5 4h22a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H15l-7 6v-6H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" fill="#2a9d8f"/><path d="M12.5 11a3.6 3.6 0 1 1 5.4 3.1c-1.3.8-1.9 1.5-1.9 3" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="20.6" r="1.7" fill="#fff"/></symbol>
+  <symbol id="i-star" viewBox="0 0 32 32"><path d="M16 2l4.2 8.6 9.4 1.4-6.8 6.6 1.6 9.4L16 23.6 7.6 28l1.6-9.4L2.4 12l9.4-1.4z" fill="#f0a81c" stroke="#7a4a05" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 32 32"><path d="M19 3.5a12.5 12.5 0 1 0 9.5 19.8A10.5 10.5 0 0 1 19 3.5z" fill="#3b3f7a"/><path d="M22 8h4l-4 4h4" fill="none" stroke="#3b3f7a" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shot" viewBox="0 0 32 32"><path d="M8 4h16l-2.6 24H10.6z" fill="#fdf3d2" stroke="#5a3a05" stroke-width="2"/><path d="M9.3 13h13.4l-1.7 13.5h-10z" fill="#e0a21b"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 32 32"><path d="M10.5 2h11L30 10.5v11L21.5 30h-11L2 21.5v-11z" fill="#c0392b" stroke="#fff" stroke-width="1.5"/><rect x="8" y="13.5" width="16" height="5" rx="1" fill="#fff"/></symbol>
+  <symbol id="i-duel" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.5" fill="#d4442e"/><text x="16" y="21" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="14" fill="#fff">VS</text></symbol>
+  <symbol id="i-pawns" viewBox="0 0 32 32"><g fill="#6b5b45"><circle cx="7" cy="11" r="3.8"/><path d="M1.5 25c0-6 2.5-9 5.5-9s5.5 3 5.5 9z"/><circle cx="16" cy="11" r="3.8"/><path d="M10.5 25c0-6 2.5-9 5.5-9s5.5 3 5.5 9z"/><circle cx="25" cy="11" r="3.8"/><path d="M19.5 25c0-6 2.5-9 5.5-9s5.5 3 5.5 9z"/></g></symbol>
+</svg>
+<header>
+  <h1>Le jeu de Saint-Céré</h1>
+  <div class="tools">
+    <button id="speedBtn" type="button">Bots : vitesse normale</button>
+    <button id="newBtn" type="button">Nouvelle partie</button>
+  </div>
+</header>
+<main class="game">
+  <section class="wrap" id="wrap" aria-label="Plateau">
+    <div class="scroller" id="scroller"><svg id="board" viewBox="0 0 1000 1000" role="img" aria-label="Plateau du jeu"></svg></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="table" id="table" aria-live="polite"></div>
+  </section>
+  <aside class="panel">
+    <div id="turnbox"><b>Prépare la partie</b><span></span></div>
+    <div id="trophies" class="box tro"></div>
+    <div id="mats"></div>
+    <div class="box"><details><summary>Journal de la partie</summary><ol id="log"></ol></details></div>
+    <div class="box rules"><details><summary>Règles en bref</summary>
+      <p>Tout le monde part du Collège Jean Lurçat avec 5 pintes (Reda 10). Les pintes sont les points : 1 maté = 5 pintes.</p>
+      <p>Sur un lieu, on tire la pinte : pleine = effet positif, vide = effet négatif. Chez toi : +5 et protégé. Chez un pote : tu lui paies 3. Case Pinte : +3. Quiz (6 cases) : bonne réponse +5, et tu gardes la carte face cachée : elle vaut de 1 à 5 points (en haut à gauche), comptés à la fin. Défi (3 rues) : tu défies un pote au chifoumi, chacun mise la même somme (1 à 10), le gagnant prend tout.</p>
+      <p>Spar et Shopi : on achète en passant devant. Relance 3, Excuse en béton 3 (annule une pinte vide), Dé 8 3, Coup bas 5 (un pote au comico, ou tu lui voles 5), Dé truqué 5 : 2 objets max. Plâtre 2 (évite l'hôpital) et Piston 2 (évite le comico) se rangent à part.</p>
+      <p>Bars : sous-bock à 3 pintes, il en vaut 5 à la fin. Saro's bar et O'sam Pub sont des détours : tu t'y arrêtes (tu perds les cases qui te restaient).</p>
+      <p>Trophées de la soirée : 4 tirés au sort sur 6 au début, 5 pintes chacun (ex aequo : chacun le prend). Le gros client (cartes objets devant soi), l'intello (quiz gagnés), le coursier (missions livrées), le pilier de comptoir (sous-bocks), la crapule (séjours à l'hôpital ou au comico), le caïd (défis gagnés).</p>
+      <p>Missions, une seule à la fois, livrée en passant devant la destination : Mission 2 (mise jusqu'à 15, doublée à la Cabane, au bout du chemin des bois ; si tu t'arrêtes pile sur le contrôle de police, comico et caisse saisie), Bexor (Halle → Château, -1 au dé, +10), quad de Garo (2 dés, un double = hôpital, +10 chez Garo). On vole une mission en s'arrêtant sur la case du porteur. Maurice : celui qui arrive avec lui perd 5.</p>
+      <p>Hôpital : 1 tour. Comico : paie 5 ou fais 5-6, sorti d'office au 3e tour. On joue jusqu’à ce que tout le monde soit arrivé au Café Maury. Bonus d'arrivée 20 / 12 / 6 / 3.</p>
+    </details></div>
+  </aside>
+</main>
+<div id="netbar" role="status" hidden></div>
+<div id="setup">
+  <div class="box">
+    <h2>Le jeu de Saint-Céré</h2>
+    <div id="solo">
+    <p>Partie test contre 3 bots, avec le chemin et les réglages actuels. Choisis ton perso :</p>
+    <div class="pick" id="pick"></div>
+    <div class="btns"><button class="main" id="startBtn" type="button">Lancer la partie</button><button id="resumeBtn" type="button" hidden>Reprendre la partie en cours</button></div>
+    </div>
+    <div id="online" class="online" hidden></div>
+  </div>
+</div>
+<script>
+{
+// ---------- données du plateau
+const POS = [[756,735],[795,646],[722,659],[681,735],[652,652],[695,577],[619,575],[586,683],[552,604],[511,681],[423,733],[357,826],[429,818],[349,741],[263,743],[178,749],[146,845],[128,945],[217,934],[308,918],[401,900],[521,854],[621,855],[708,837],[794,813],[846,713],[896,611],[945,510],[906,428],[833,463],[759,492],[682,486],[599,457],[515,426],[434,370],[376,304],[452,282],[523,322],[599,322],[663,270],[593,232],[553,154],[588,72],[511,79],[434,65],[374,124],[321,55],[273,129],[244,216],[319,234],[262,304],[196,369],[113,353],[55,414],[115,471],[192,461],[270,455],[356,495],[454,553],[382,581],[492,769],[190,280],[473,157],[515,233]];
+const HOSP_XY = [155,176], COMICO_XY = [87,719];
+const SARO = 60, OSAM = 61, CABANE = 62, POLICE = 63, LAST = 59;
+// [type, nom, étiquette, rue]
+const C = [
+ ["depart","Collège Jean Lurçat","Départ : Collège","av. Lucien Darnis"],
+ ["lieu","Vieux gymnase","Vieux gymnase"],
+ ["lieu","Tennis","Tennis","quai Auguste Salesse"],
+ ["lieu","Piscine municipale","Piscine"],
+ ["pinte","Pinte","",""],
+ ["unique","La Bave","La Bave"],
+ ["rue","Rue","","quai Auguste Salesse"],
+ ["quiz","Quiz 1","Quiz"],
+ ["lieu","Jardin public","Jardin public"],
+ ["shop","Spar","Spar"],
+ ["unique","Urbex","Urbex","quai des Récollets"],
+ ["rue","Rue",""],
+ ["lieu","Lycée Jean Lurçat","Lycée"],
+ ["quiz","Quiz 2","Quiz"],
+ ["racc","Raccourci : av. Victor Hugo","av. Victor Hugo"],
+ ["tournee","Tournée (devant la gendarmerie)","Tournée","av. André Boyer"],
+ ["rue","Rue",""],
+ ["house","Chez Reda","Chez Reda"],
+ ["quiz","Quiz 3","Quiz"],
+ ["defi","Défi (rue du 8 Mai 1945)","","rue du 8 Mai 1945"],
+ ["lieu","HLM","HLM"],
+ ["unique","Chez la grand-mère de Réda","Grand-mère","av. des Maquis"],
+ ["lieu","Nouveau gymnase","Nouveau gymnase"],
+ ["pinte","Pinte",""],
+ ["house","Chez Nathan","Chez Nathan","av. de Verdun"],
+ ["racc","Raccourci : av. de Verdun","av. de Verdun"],
+ ["quiz","Quiz 4","Quiz","route du Saut-Grand"],
+ ["lieu","Saut-Grand","Saut-Grand"],
+ ["mission","Départ Mission 2 (le pari)","Mission 2"],
+ ["rue","Rue","","av. Michel Gineste"],
+ ["unique","Couvent","Couvent"],
+ ["house","Chez Quentin","Chez Quentin"],
+ ["defi","Défi (av. François de Maynard)","","av. François de Maynard"],
+ ["lieu","Mairie","Mairie"],
+ ["lieu","Chez Mas","Chez Mas"],
+ ["mission","Place de la Halle (Bexor)","Halle"],
+ ["rue","Rue","","rue des Hortes"],
+ ["lieu","Dyonisos","Dyonisos"],
+ ["lieu","École de musique","École de musique"],
+ ["pinte","Pinte","","la montée"],
+ ["rue","Chemin de la Cabane","","chemin des bois"],
+ ["quiz","Quiz 5","Quiz"],
+ ["rue","Rue",""],
+ ["lieu","Château de Saint-Laurent","Château"],
+ ["racc","Raccourci : chemin dit des Tours","ch. des Tours"],
+ ["pinte","Pinte",""],
+ ["house","Chez Lucas","Chez Lucas"],
+ ["mission","Le quad de Garo","Quad de Garo","av. du Général de Gaulle"],
+ ["tournee","Tournée (devant l'hôpital)","Tournée"],
+ ["shop","Shopi","Shopi"],
+ ["unique","Place du Mercadial","Mercadial"],
+ ["defi","Défi (rue du Stade)","","rue du Stade"],
+ ["unique","Club house","Club house"],
+ ["lieu","Stade municipal","Stade"],
+ ["quiz","Quiz 6","Quiz","av. Anatole de Monzie"],
+ ["trap","Retour au Club house","Retour Club house"],
+ ["lieu","Place de l'Église","Église","rue Faidherbe"],
+ ["dest","Chez Garo","Chez Garo"],
+ ["lieu","Place de la République","République"],
+ ["end","Café Maury","Arrivée : Café Maury"],
+ ["bar","Saro's bar","Saro's bar"],
+ ["bar","O'sam Pub","O'sam Pub"],
+ ["dest","Cabane dans les bois","Cabane"],
+ ["police","Contrôle de police","Contrôle"]];
+// texte des détours (à réécrire par Reda)
+const BTXT = {[SARO]:'On ne fait jamais « juste un verre » au Saro’s : ton déplacement s’arrête ici.',
+  [OSAM]:'Au O’sam Pub, la soirée traîne : ton déplacement s’arrête ici.'};
+const HOUSE = {17:'Reda',24:'Nathan',31:'Quentin',46:'Lucas'};
+const RACC = {14:20,25:30,44:49};
+const SHOPS = {9:'Spar',49:'Shopi'};
+const BARS = {37:'Dyonisos',[SARO]:"Saro's bar",[OSAM]:"O'sam Pub"};
+const MSTART = {28:'M2',35:'Bexor',47:'Quad'}, MDEST = {M2:CABANE,Bexor:43,Quad:57};
+const MNAME = {M2:'Mission 2 : le pari',Bexor:'Bexor',Quad:'Le quad de Garo'};
+const MLORE = {M2:'Tout le monde à la Cabane ! Mise jusqu’à 15 pintes et livre la caisse à la Cabane (détour depuis la case 40) : ta mise est doublée. Mais sur le chemin des bois, il y a un contrôle de police : si tu t’arrêtes pile dessus, direction le comico et la caisse est saisie.',
+  Bexor:'Tu retrouves Bexor bourré sous la halle : ramène-le au château de Saint-Laurent (case 43). Tu avances de 1 de moins tant que tu le portes. +10 pintes à la livraison.',
+  Quad:'Tu voles le quad de Garo. Tu lances 2 dés tant que tu l’as, mais un double = accident et hôpital. Dépose-le chez Garo (case 57) : +10 pintes.'};
+// effets des lieux : [type, valeur, texte de Reda]
+const L = {
+ 1:[['skip',0,'Tu envoies le ballon dans la Bave : saute ton prochain tour.'],['p',3,'Tu mets une rouste à Marlon au basket : +3 pintes.']],
+ 2:[['hosp',0,'Coma éthylique pour fêter le brevet : direction l’hôpital.'],['reroll',0,'Petit joint entre midi et deux : relance le dé.']],
+ 3:[['split',0,'Lance le dé. De 1 à 3 : Patrick touche les seins de ta mère, direction le comico pour plinter. De 4 à 6 : Moussette t’attrape en train de te baigner de nuit, retour au Tennis.'],['p',3,'Bélou te complimente sur ta brasse : +3 pintes.']],
+ 8:[['goto',5,'Ballon à l’eau : direction la Bave !'],['p',3,'Tu t’assois sur un banc et tu profites du beau temps : récupère 3 pintes.']],
+ 12:[['comico',0,'Tu entres par effraction dans la nuit, l’alarme sonne : direction le comico.'],['p',3,'Bac obtenu avec mention ! +3 pintes.']],
+ 20:[['goto',12,'Maxime Musqua et Sismikazot ne sont pas là : retourne au lycée.'],['p',3,'Tu prends un selfie avec Maxime Musqua : +3 pintes.']],
+ 22:[['p',-3,'Tu te prends un petit pont devant ta crush : -3 pintes.'],['p',3,'Futsal contre l’équipe favorite : tu marques le but de la victoire, +3 pintes.']],
+ 27:[['hosp',0,'Micheau se foule la cheville en faisant un salto : direction l’hôpital.'],['p',2,'Super après-midi, aucun problème à l’horizon ! +2 pintes.']],
+ 33:[['skip',0,'Les pompiers te soignent, tu repars en mode cool mais tu perds l’équilibre : saute ton prochain tour.'],['goto',37,'Arthur fait un coma éthylique et tu balances Toufik aux flics : direction le Dyonisos.']],
+ 34:[['skip',0,'Maurice te propose une soirée album photo : saute ton prochain tour, profite du moment !'],['take',3,'Quentin dort devant le Crédit Agricole : tu lui fais les poches, +3 pintes.']],
+ 37:[['goto',35,'Le Dyonisos est fermé : tu redescends à la Halle.'],['p',5,'Le Dyonisos est ouvert : récupère 5 pintes.']],
+ 38:[['p',-3,'Tu te foires complet pendant l’audition de fin d’année : -3 pintes.'],['p',3,'Tu croises Cotillard devant chez Bou : +3 pintes.']],
+ 43:[['p',-3,'Partie de cache-cache : tu es trouvé en premier, -3 pintes.'],['none',0,'Pile à l’heure pour le coucher de soleil : profite ! (rien ne se passe)']],
+ 53:[['half',0,'Gros derby Lacapelle contre RRNQ : le Lacapelle gagne, tes pintes sont divisées par 2 (10 pintes au maximum).'],['x2',0,'Gros derby Lacapelle contre RRNQ : le RRNQ gagne, tes pintes sont doublées (10 pintes au maximum).']],
+ 56:[['p',-3,'Combat d’arène perdu sur Pokémon Go : -3 pintes.'],['p',3,'Céline t’a fait une super coupe : +3 pintes.']],
+ 58:[['hosp',0,'Tu te prends un poing perdu dans une bagarre initiée par David Copez : direction l’hôpital.'],['p',5,'Tu évites un berlingot lancé à pleine vitesse : +5 pintes.']]};
+const UTXT = {5:'Relance le dé. De 1 à 4 : tu te coupes le pied en voulant la traverser, retourne au Tennis. Sur 5 ou 6 : la Bave est gelée, tu files au Jardin public.',
+ 10:'Jet de dé : sur un 6, tu mets le feu à la maison devant le lycée, direction le comico.',
+ 21:'Pause goûter : reprends des forces (+3 pintes), mais passe ton prochain tour.',
+ 30:'L’inquisition veut te brûler vif : lance vite le dé ou réfugie-toi chez Quentin ! De 4 à 6, case suivante. De 1 à 3, case juste avant.',
+ 50:'Tu es d’humeur généreuse : tu paies 2 pintes à chaque pote !',
+ 52:'À toi de choisir : cul sec ou -15 pintes.'};
+const HUES = ['#2b6cb0','#b83280','#2f855a','#c05621','#6b46c1','#c53030','#2c7a7b','#975a16'];
+const TCOL = {defi:'#d4442e',police:'#1f3a7a',house:'#dd8a1f',shop:'#6a4c93',bar:'#8c4a1f',pinte:'#e7a613',rue:'#cdbd9c',quiz:'#2a9d8f',racc:'#3d6b8f',mission:'#c0392b',dest:'#c0392b',tournee:'#8d99ae',trap:'#222',depart:'#7a1d33',end:'#7a1d33'};
+let hi = 0; const LCOL = {};
+C.forEach((c, i) => { if (c[0] === 'lieu' || c[0] === 'unique') LCOL[i] = HUES[hi++ % HUES.length]; });
+const col = i => LCOL[i] || TCOL[C[i][0]];
+// quiz : [type, question, choix, bonne réponse (index ou nombre), réponse affichée]
+const Q = [["qcm", "Quel était le nom du maire de Saint-Céré en 2016 ?", ["Pierre Moustic", "Pierre Destic", "Roche Destic"], 1, "Pierre Destic (maire de 2008 à 2020)", 3], ["open", "Comment s'écrit Saint-Céré en occitan ?", [], null, "Sant Seren", 5], ["qcm", "D'après la légende, quelle sainte est à l'origine de la ville ?", ["Sainte Spérie", "Sainte Fleur", "Sainte Foy"], 0, "Sainte Spérie", 2], ["qcm", "Selon la légende, qui a tranché la tête de sainte Spérie ?", ["Son frère", "Son fiancé", "Le vicomte de Turenne"], 0, "Son frère Clarus, vers 760, parce qu'elle refusait d'épouser un seigneur voisin", 3], ["qcm", "Sous la Révolution, Saint-Céré a porté un autre nom. Lequel ?", ["Franc-Céré", "Céré-la-Libre", "Saint-Céré-la-Républicaine"], 0, "Franc-Céré", 4], ["qcm", "Pendant huit siècles, à quelle famille ont appartenu les Tours de Saint-Laurent ?", ["Les Turenne", "Les Castelnau", "Les Lurçat"], 0, "Les Turenne", 3], ["vf", "Vrai ou faux : pendant la Seconde Guerre mondiale, la Résistance avait une radio secrète aux Tours de Saint-Laurent", ["Vrai", "Faux"], 0, "Vrai", 3], ["qcm", "Qu'y a-t-il sous l'église Sainte-Spérie ?", ["Une crypte", "Un souterrain", "Une ancienne prison"], 0, "Une crypte, avec les reliques de sainte Spérie", 2], ["qcm", "En quelle année Jean Lurçat a-t-il acheté les Tours de Saint-Laurent ?", ["1925", "1945", "1966"], 1, "1945 (certaines sources disent 1943)", 3], ["qcm", "Jean Lurçat est surtout célèbre pour…", ["La tapisserie", "La sculpture", "Le vitrail"], 0, "La tapisserie", 1], ["qcm", "Quelle grande œuvre Lurçat a-t-il créée aux Tours de Saint-Laurent ?", ["Le Chant du monde", "La Dame à la licorne", "Guernica"], 0, "Le Chant du monde", 3], ["open", "Complète ce qu'a crié Lurçat en voyant les Tours : « Nom de Dieu ! Je veux crever si un jour… »", [], null, "« … c'est pas à moi »", 5], ["vf", "Vrai ou faux : c'est Jean Lurçat qui a cédé le château au département du Lot", ["Vrai", "Faux"], 1, "Faux : c'est sa veuve, Simone Lurçat, en 1986", 3], ["qcm", "En quelle année a été créé le Festival de Saint-Céré ?", ["1971", "1981", "1999"], 1, "1981, par Olivier Desbordes (certaines sources disent 1980)", 4], ["qcm", "Le Festival de Saint-Céré, c'est surtout…", ["De l'opéra", "Du théâtre", "De la pop"], 0, "De l'opéra (art lyrique)", 1], ["qcm", "Dans quel château voisin se jouent souvent les opéras du Festival ?", ["Castelnau-Bretenoux", "Château de Montal", "Château de Castelnau"], 0, "Castelnau-Bretenoux", 2], ["qcm", "Combien d'habitants compte Saint-Céré ?", ["Environ 1 500", "Environ 3 500", "Environ 6 000"], 1, "Environ 3 500 (3 429)", 1], ["qcm", "Comment appelle-t-on les habitants de Saint-Céré ?", ["Les Saint-Céréens", "Les Céréliens", "Les Bavois"], 0, "Les Saint-Céréens", 1], ["qcm", "Quel est le code postal de Saint-Céré ?", ["46100", "46400", "46500"], 1, "46400 (46100 c'est Figeac, 46500 Gramat)", 1], ["qcm", "Avec quelle ville Saint-Céré est-elle jumelée ?", ["Allersberg (Allemagne)", "Cardiff (pays de Galles)", "Turin (Italie)"], 0, "Allersberg", 3], ["qcm", "Quel âge avait le maire élu en mars 2026 ?", ["28 ans", "45 ans", "67 ans"], 0, "28 ans (Louis Bontemps)", 2], ["qcm", "Qui a été maire de Saint-Céré pendant 26 ans, de 1982 à 2008 ?", ["André Boyer", "Pierre Destic", "Dominique Bizat"], 0, "André Boyer", 3], ["qcm", "En quelle année la Sermati a-t-elle été créée ?", ["1956", "1986", "2006"], 1, "1986", 4], ["qcm", "Quel marché primé se tient chaque hiver place de la République ?", ["Aux truffes", "Aux huîtres", "Aux fleurs"], 0, "Aux truffes", 2], ["qcm", "L'été, place de la République, le marché des… réunit des artisans de toute la France", ["Potiers", "Ébénistes", "Souffleurs de verre"], 0, "Potiers", 2], ["qcm", "Quelle rivière traverse Saint-Céré ?", ["La Bave", "La Cère", "La Dordogne"], 0, "La Bave", 1], ["qcm", "À combien de kilomètres se trouve le gouffre de Padirac ?", ["Environ 10 km", "Environ 40 km", "Environ 80 km"], 0, "Environ 10 km (11 km)", 1], ["qcm", "À quelle altitude se trouve Saint-Céré ?", ["Environ 150 m", "Environ 500 m", "Environ 900 m"], 0, "Environ 150 m (152 m)", 2], ["qcm", "Quelle est la superficie de la commune de Saint-Céré ?", ["Environ 11 km²", "Environ 50 km²", "Environ 120 km²"], 0, "Environ 11 km² (11,33 km²)", 4], ["qcm", "Comment s'appelle le quai qui longe la Bave ?", ["Quai des Récollets", "Quai Voltaire", "Quai des Tanneurs"], 0, "Quai des Récollets", 2], ["qcm", "De quel siècle date l'église des Récollets ?", ["XIIe siècle", "XVIIe siècle", "XVe siècle"], 1, "XVIIe siècle", 3], ["vf", "Vrai ou faux : l'église Sainte-Spérie a été construite au XVe siècle", ["Vrai", "Faux"], 1, "Faux : elle remonte au Xe siècle", 1], ["qcm", "Sur quelle place se tient le marché de Saint-Céré ?", ["Place de la République", "Place du Mercadial", "Place de l'Église"], 0, "Place de la République", 1], ["qcm", "Combien de potiers viennent environ au marché des potiers ?", ["Environ 35", "Environ 100", "Environ 300"], 0, "Environ 35", 4], ["qcm", "Quel marché aux animaux se tient à Saint-Céré ?", ["Aux veaux", "Aux chevaux", "Aux oies"], 0, "Le marché aux veaux", 3], ["qcm", "Sur quelle avenue se trouve la mairie ?", ["Avenue François-de-Maynard", "Avenue Jean-Jaurès", "Avenue Victor-Hugo"], 0, "Avenue François-de-Maynard (au 43)", 2], ["qcm", "De quelle communauté de communes fait partie Saint-Céré ?", ["Causses et Vallée de la Dordogne", "Grand-Figeac", "Grand Cahors"], 0, "Causses et Vallée de la Dordogne (Cauvaldor)", 2], ["qcm", "Qui était maire juste avant Louis Bontemps ?", ["Dominique Bizat", "André Boyer", "Pierre Destic"], 0, "Dominique Bizat (2020-2026)", 2], ["qcm", "Quel hôtel particulier du XVIIe siècle se trouve boulevard Carnot ?", ["L'hôtel de Miramon", "L'hôtel du Touring", "L'hôtel de ville"], 0, "L'hôtel de Miramon", 4], ["qcm", "De quel arrondissement dépend Saint-Céré ?", ["Figeac", "Cahors", "Gourdon"], 0, "Figeac", 2], ["qcm", "Où est mort Jean Lurçat ?", ["Saint-Paul-de-Vence", "Saint-Céré", "Aubusson"], 0, "Saint-Paul-de-Vence, le 6 janvier 1966", 4], ["qcm", "Où est exposée la grande tenture « Le Chant du monde » de Lurçat ?", ["Angers", "Paris", "Saint-Céré"], 0, "Angers (ancien hôpital Saint-Jean)", 4], ["qcm", "Lurçat a exposé aux côtés de deux géants de la peinture. Lesquels ?", ["Matisse et Picasso", "Monet et Renoir", "Dalí et Magritte"], 0, "Matisse et Picasso", 3], ["qcm", "Quel street-artiste a exposé à l'atelier-musée Lurçat ?", ["Speedy Graphito", "Banksy", "Invader"], 0, "Speedy Graphito", 4], ["qcm", "Combien de cartons de tapisserie Lurçat a-t-il réalisés ?", ["Une centaine", "Près d'un millier", "Plus de 10 000"], 1, "Près d'un millier", 4], ["qcm", "Pendant la Seconde Guerre mondiale, Lurçat a rejoint…", ["Le maquis", "L'armée américaine", "La Légion étrangère"], 0, "Le maquis (la Résistance dans le Lot)", 2], ["qcm", "Combien coûte l'entrée plein tarif à l'atelier-musée Lurçat ?", ["4 €", "12 €", "Gratuit"], 0, "4 €", 3], ["qcm", "Après les Turenne, quel roi a racheté le château des Tours ?", ["Louis XV", "Henri IV", "Louis XIV"], 0, "Louis XV", 4], ["qcm", "Qui a fait construire le château de Montal ?", ["Jeanne de Balsac", "Jean Lurçat", "François Ier"], 0, "Jeanne de Balsac, entre 1519 et 1534", 3], ["vf", "Vrai ou faux : le château de Montal n'a jamais été achevé", ["Vrai", "Faux"], 0, "Vrai", 3], ["qcm", "Depuis quand Montal est-il classé monument historique ?", ["1909", "1959", "2009"], 0, "1909", 5], ["qcm", "De quelle couleur est la pierre du château de Castelnau-Bretenoux ?", ["Rouge", "Blanche", "Noire"], 0, "Rouge (grès rouge)", 1], ["qcm", "Sur quelle commune se trouve le château de Castelnau-Bretenoux ?", ["Prudhomat", "Bretenoux", "Biars-sur-Cère"], 0, "Prudhomat", 3], ["vf", "Vrai ou faux : Castelnau-Bretenoux et Castelnaud (en Dordogne), c'est le même château", ["Vrai", "Faux"], 1, "Faux", 2], ["qcm", "Qui a exploré le gouffre de Padirac en 1889 ?", ["Édouard-Alfred Martel", "Jacques Cousteau", "Jules Verne"], 0, "Édouard-Alfred Martel", 2], ["qcm", "À quelle profondeur descend-on au gouffre de Padirac ?", ["30 m", "103 m", "500 m"], 1, "103 m", 3], ["qcm", "Quelle température fait-il dans le gouffre de Padirac, été comme hiver ?", ["5 °C", "13 °C", "20 °C"], 1, "13 °C", 3], ["qcm", "Comment visite-t-on la rivière souterraine de Padirac ?", ["En barque", "À la nage", "En tyrolienne"], 0, "En barque", 1], ["qcm", "Combien de visiteurs par an accueille le gouffre de Padirac ?", ["Environ 10 000", "Plus de 350 000", "Environ 5 millions"], 1, "Plus de 350 000 (le site souterrain le plus visité de France)", 3], ["qcm", "Quelle grande entreprise de confiture est née à Biars-sur-Cère ?", ["Andros", "St Dalfour", "Lucien Georgelin"], 0, "Andros", 1], ["qcm", "Avec quels fruits invendus Andros a-t-il commencé ?", ["Des prunes", "Des fraises", "Des noix"], 0, "Des prunes (celles du beau-père de Jean Gervoson)", 4], ["qcm", "Quelle marque célèbre Andros a-t-il créée en 1971 ?", ["Bonne Maman", "Nutella", "Danone"], 0, "Bonne Maman", 2], ["qcm", "Quel village voisin est surnommé le « Petit Versailles » ?", ["Autoire", "Loubressac", "Carennac"], 0, "Autoire", 2], ["qcm", "Quelle hauteur fait la cascade d'Autoire ?", ["Environ 5 m", "Environ 30 m", "Environ 100 m"], 1, "Environ 30 m, la plus haute du Lot", 3], ["qcm", "Quel fromage de chèvre du Lot porte le nom d'un village célèbre ?", ["Le Rocamadour", "Le Cantal", "Le Roquefort"], 0, "Le Rocamadour", 1], ["qcm", "Quel célèbre déchiffreur des hiéroglyphes est né à Figeac ?", ["Champollion", "Champlain", "Chateaubriand"], 0, "Champollion", 1], ["qcm", "Avec quel cépage fait-on surtout le vin de Cahors ?", ["Le malbec", "Le pinot noir", "Le merlot"], 0, "Le malbec (appelé aussi côt)", 2], ["qcm", "Combien de temps a duré la construction de l'église des Récollets ?", ["2 ans", "25 ans", "100 ans"], 1, "25 ans (de 1636 à 1661)", 4], ["qcm", "Combien de monuments historiques compte Saint-Céré ?", ["2", "8", "25"], 1, "8", 4], ["qcm", "À quelle place arrive Saint-Céré au classement des communes les plus peuplées du Lot ?", ["3e", "6e", "12e"], 1, "6e aujourd'hui (elle était 5e en 2015, avant d'être dépassée par Pradines)", 5], ["est", "Combien d'habitants compte le Lot ?", null, 174000.0, "Environ 174 000 (173 648 en 2014)", 3], ["est", "Combien d'habitants compte Cahors ?", null, 19600.0, "Environ 19 600 (2014)", 3], ["est", "Combien d'habitants compte Figeac ?", null, 9800.0, "Environ 9 800 (2014)", 3], ["est", "Combien d'habitants compte Biars-sur-Cère ?", null, 2100.0, "Environ 2 100 (2 082 en 2015)", 3], ["est", "Combien d'habitants compte Autoire ?", null, 350.0, "Environ 350", 3], ["est", "Combien d'habitants au km² à Saint-Céré ?", null, 300.0, "Environ 300 (302,6)", 4], ["est", "Quelle est l'altitude du point le plus haut de la commune de Saint-Céré ?", null, 523.0, "523 m (le point le plus bas : 141 m, au bord de la Bave)", 4], ["est", "Quelle hauteur fait la grande tour des Tours de Saint-Laurent ?", null, 22.0, "22 m", 3], ["est", "À combien de kilomètres de Cahors se trouve Saint-Céré ?", null, 58.0, "58 km", 2], ["est", "Combien de personnes travaillent chez Andros à Biars-sur-Cère ?", null, 1000.0, "Plus de 1 000", 3], ["est", "Quel est le chiffre d'affaires annuel de la Sermati ?", null, 58.0, "58 millions d'euros (2024)", 4], ["est", "Combien de conseillers municipaux compte Saint-Céré ?", null, 23.0, "23", 3], ["est", "Avec quel pourcentage des voix Louis Bontemps a-t-il été élu maire en 2026 ?", null, 65.8, "65,8 %", 3], ["est", "Combien de voix a obtenues Louis Bontemps aux municipales de 2026 ?", null, 1116.0, "1 116", 4], ["est", "Combien d'artistes accueille le Festival de Saint-Céré chaque été ?", null, 150.0, "Plus de 150", 3], ["est", "Combien coûte la place la plus chère du Festival de Saint-Céré ?", null, 45.0, "45 € (2026)", 3], ["est", "Combien d'exposants au vide-greniers de la Fête de l'automne ?", null, 100.0, "100", 3], ["est", "Quel est le record de visiteurs au gouffre de Padirac en une année ?", null, 460000.0, "460 000 (en 1991)", 4], ["est", "Combien de chambres compte l'hôtel Victor Hugo de Saint-Céré ?", null, 16.0, "16", 3], ["est", "Combien de communes comptait le Lot en 2016 ?", null, 326.0, "326 (un peu moins aujourd'hui, avec les fusions de communes)", 4]];
+
+
+// ---------- réglages (économie gonflée, sans coup de pouce)
+const K = {start:5,reda:5,pinte:3,house:5,friend:3,quiz:5,comico:5,bar:3,steal:5,rank:[20,12,6,3],scale:[0,5,10,15,20],troph:10,defi:10,
+  bexor:10,quad:10,mise:15,maurice:5,club:15,merca:2,tournee:3,extra:999,hosp:1,W:1.05,f:3};
+const PRICE = {relance:3,excuse:3,de8:3,coupbas:5,truque:5,platre:2,piston:2};
+const STOCK = {relance:4,excuse:3,de8:2,coupbas:3,truque:1,platre:3,piston:3};
+const INAME = {relance:'Relance',excuse:'Excuse en béton',de8:'Dé 8',coupbas:'Coup bas',truque:'Dé truqué',platre:'Plâtre',piston:'Le coup de fil'};
+const IDESC = {relance:'Relance ton dé et garde le nouveau résultat.',excuse:'Annule l’effet d’une pinte vide sur un lieu.',
+  de8:'Lance un dé à 8 faces au lieu du dé normal.',coupbas:'Balance un pote aux flics : il part au comico et lâche sa mission. Ou vole-lui 5 pintes.',
+  truque:'Tu choisis ton chiffre entre 1 et 6.',platre:'T’évite l’hôpital : pas de tour perdu, tu gardes ta mission. Se range à part (ne compte pas dans tes 2 objets).',
+  piston:'T’évite le comico : tu restes sur ta case et tu gardes ta mission. Se range à part (ne compte pas dans tes 2 objets).'};
+const SEC = ['platre', 'piston'];
+const nObj = p => p.items.filter(it => !SEC.includes(it)).length;
+const useItem = (p, it) => { p.items.splice(p.items.indexOf(it), 1); p.used.push(it); };   // la carte utilisée reste devant toi (trophée du gros client)
+// ---------- trophées de fin de soirée : chacun compte une pile posée devant soi
+const TROPH = [
+  {k: 'client', s: 'gros client', name: 'Le gros client', d: 'le plus de cartes objets devant soi (utilisées ou pas)', ic: 'i-cart', n: p => p.items.length + p.used.length, u: 'objet'},
+  {k: 'intello', s: 'intello', name: 'L’intello', d: 'le plus de cartes quiz gagnées', ic: 'i-quiz', n: p => p.quiz, u: 'quiz'},
+  {k: 'coursier', s: 'coursier', name: 'Le coursier', d: 'le plus de missions livrées', ic: 'i-crate', n: p => p.deliv, u: 'mission'},
+  {k: 'pilier', s: 'pilier', name: 'Le pilier de comptoir', d: 'le plus de sous-bocks', ic: 'i-coaster', n: p => p.bars.length, u: 'sous-bock'},
+  {k: 'crapule', s: 'crapule', name: 'La crapule', d: 'le plus de séjours à l’hôpital ou au comico', ic: 'i-flic', n: p => p.stays || 0, u: 'séjour'},
+  {k: 'trouillard', s: 'trouillard', name: 'Le trouillard', d: 'acheté le plus de plâtres et de coups de fil (utilisés ou pas)', ic: 'i-cart', n: p => [...p.items, ...p.used].filter(it => SEC.includes(it)).length, u: 'carte secours'},
+  {k: 'radin', s: 'radin', name: 'Le radin', d: 'le moins de cartes objets devant soi (utilisées ou pas)', ic: 'i-cart', n: p => p.items.length + p.used.length, u: 'objet', low: true},
+  {k: 'cancre', s: 'cancre', name: 'Le cancre', d: 'le moins de cartes quiz gagnées', ic: 'i-quiz', n: p => p.quiz, u: 'quiz', low: true}];
+const inPlay = () => TROPH.filter(t => (S && S.troph ? S.troph : ['client', 'intello', 'coursier', 'pilier']).includes(t.k));
+const trophyWinners = t => { const v = S.players.map(t.n); if (t.low) { const mn = Math.min(...v); return S.players.filter((p, i) => v[i] === mn); } const mx = Math.max(...v); return mx > 0 ? S.players.filter((p, i) => v[i] === mx) : []; };
+const PERSO = {Reda:{c:'#d64534',pw:'Souparis',d:'Commence avec 10 pintes au lieu de 5.'},
+  Lucas:{c:'#2e7dd1',pw:'L’intouchable',d:'Personne ne peut le viser (sauf en défi). Il évite son 1er hôpital, qui compte quand même pour le trophée crapule.'},
+  Quentin:{c:'#ef8a1f',pw:'Le baratineur',d:'2 fois par partie, il baratine : une pinte vide devient pleine, ou un quiz raté lui rapporte quand même les 5 pintes (mais pas la carte).'},
+  Nathan:{c:'#2f9e4f',pw:'Le chanceux',d:'1 fois par partie, il relance son dé. Et à chaque pinte pleine, +1 pinte.'}};
+const PHOTO = {"Reda": "data:image/jpeg;base64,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", "Lucas": "data:image/jpeg;base64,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", "Quentin": "data:image/jpeg;base64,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", "Nathan": "data:image/jpeg;base64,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"}; // photos des potes
+const NAMES = ['Reda','Lucas','Quentin','Nathan'];
+const BARCOL = {37:'#b83280',[SARO]:'#c05621',[OSAM]:'#2c7a7b',[LAST]:'#7a1d33'};
+
+// ---------- état
+let S = null, me = 'Reda', speed = 1, runId = 0;
+const SPEEDS = [['lente',1.7],['normale',1],['rapide',.45],['éclair',0]];
+const auto = location.hash === '#autotest';
+if (auto) speed = 3;
+// hasard du jeu : Math.random en solo, une graine partagée en ligne (tout le monde tire les mêmes dés)
+let R = Math.random;
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const rnd = n => 1 + Math.floor(R() * n);
+const crnd = n => 1 + Math.floor(Math.random() * n); // seulement pour l'animation des dés
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// ---------- en ligne : chacun fait tourner le même moteur, on ne partage que les choix des joueurs
+let NET = null;
+const FAST = /[?&]vite\b/.test(location.search); // pour les tests : pas d'animations
+const behind = () => FAST || (!!NET && NET.k in NET.got);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const actorBot = () => !S || !S.players[S.cur] || S.players[S.cur].bot;
+const fac = () => auto || behind() ? 0 : actorBot() ? SPEEDS[speed][1] : 1;
+const wait = sec => auto || behind() ? Promise.resolve() : sleep(1000 * sec * fac());
+const ord = p => p === SARO ? 9.5 : p === OSAM ? 50.5 : p === CABANE ? 40.6 : p === POLICE ? 40.3 : p;
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const svg = $('board'), tbl = $('table'), wrapEl = $('wrap'), scroller = $('scroller');
+const caseName = c => c === SARO ? "Saro’s bar" : c === OSAM ? "O’sam Pub" : C[c][1];
+const where = c => c === SARO ? 'Saro’s' : c === OSAM ? 'O’sam' : c === CABANE ? 'Cabane' : c === POLICE ? 'contrôle de police' : c;
+const tgtTxt = t => t >= 60 ? caseName(t) : 'case ' + t + ' : ' + caseName(t);
+const destTxt = m => MDEST[m] === CABANE ? 'la Cabane' : 'case ' + MDEST[m];
+
+function newGame(human) {
+  const H = [].concat(human || []), order = shuffle(NAMES.slice());
+  S = {players: order.map(n => ({n, bot: auto || !H.includes(n), pos: 0, pintes: K.start + (n === 'Reda' ? K.reda : 0), items: [], skip: 0, hosp: 0,
+      jail: 0, jailFrom: 0, mission: null, stake: 0, maurice: false, bars: [], rank: 0, qc: n === 'Quentin' ? 2 : 0, qpts: 0, nat: n === 'Nathan' ? 1 : 0,
+      lc: false, lh: n === 'Lucas', untouch: n === 'Lucas', used: [], quiz: 0, deliv: 0, stays: 0, defis: 0, spend: .3 + R() * .7, barfan: R() < .85})),
+    cur: 0, round: 1, endRound: 0, arrived: 0, maurice: rnd(6) + rnd(6), mcard: {M2: 28, Bexor: 35, Quad: 47}, stock: {...STOCK}, log: [], over: false, open: {}};
+  if (me) S.open[me] = true;
+  S.troph = shuffle(TROPH.map(t => t.k)).slice(0, 4);
+  log(null, `Maurice est posé sur la case ${S.maurice}.`);
+  log(null, `Trophées de la soirée : ${inPlay().slice(0, 2).map(t => t.name).join(' et ')}, plus 2 trophées cachés jusqu’au décompte.`);
+}
+const P = n => S.players.find(p => p.n === n);
+const home = p => HOUSE[p.pos] === p.n || p.untouch;
+function log(p, msg) { S.log.unshift([p ? p.n : '', msg]); S.log.length = Math.min(S.log.length, 150); renderLog(); }
+function gain(p, n) { if (n <= 0) return; p.pintes += n; fx(p, '+' + n, 'good'); bump(p); }
+function pay(p, n, to) { n = Math.min(n, p.pintes); if (n <= 0) return 0; p.pintes -= n; fx(p, '-' + n, 'bad'); bump(p); if (to) { to.pintes += n; fx(to, '+' + n, 'good'); bump(to); } return n; }
+
+// ---------- IA des bots (même logique que les simulations)
+function val(p, c) {
+  const W = K.W;
+  if (c === POLICE) return p.mission === 'M2' && !p.items.includes('piston') && !p.lc ? -(2 * p.stake + 1.1 * K.comico + 2) : 0;
+  if (c === CABANE) return 0;
+  if (c >= LAST) return K.rank[Math.min(S.arrived, 3)] * .5 + 6;
+  const t = C[c][0];
+  if (t === 'pinte') return K.pinte;
+  if (t === 'quiz') return K.quiz * .5;
+  if (t === 'house') return HOUSE[c] === p.n ? K.house + 1 : -K.friend;
+  if (t === 'racc') return W * (RACC[c] - c);
+  if (t === 'tournee') return K.tournee * .8;
+  if (t === 'defi') return 0;
+  if (t === 'trap') return -3 * W - .2 * K.club;
+  if (t === 'mission') return !p.mission && S.mcard[MSTART[c]] === c ? 4.5 : 0;
+  if (c === S.maurice) return -.6 * K.maurice;
+  if (t === 'unique') return {5: (4 / 6) * (-3 * W) + (2 / 6) * (3 * W), 10: -K.comico / 6, 21: -3.5 * W, 30: 0, 50: -9, 52: -.2 * Math.min(K.club, p.pintes) - 1}[c];
+  if (L[c]) return .5 * (effVal(p, c, L[c][0]) + effVal(p, c, L[c][1]));
+  return 0;
+}
+function effVal(p, c, e) {
+  const W = K.W, [k, v] = e;
+  if (k === 'p') return v;
+  if (k === 'skip') return -3.5 * W;
+  if (k === 'hosp') return p.items.includes('platre') ? -1 : -3.5 * K.hosp * W - (p.mission ? 6 : 0);
+  if (k === 'comico') return p.items.includes('piston') ? -1 : -1.1 * K.comico - (p.mission ? 6 : 0);
+  if (k === 'goto') return W * (v - c);
+  if (k === 'reroll') return 3.5 * W;
+  if (k === 'pay') return p.n === 'Quentin' ? 0 : -v;
+  if (k === 'take') return p.n === 'Quentin' ? 0 : Math.min(v, P('Quentin').pintes);
+  if (k === 'split') return .5 * effVal(p, c, ['comico']) + .5 * W * (2 - c);
+  if (k === 'half') return -p.pintes / 2;
+  if (k === 'x2') return p.pintes;
+  return 0;
+}
+// case d'arrivée pour k pas : chemin principal, sauf le porteur de la caisse qui prend le chemin des bois
+function target(p, k) {
+  if (p.mission === 'M2') {
+    if (p.pos === POLICE) return CABANE;
+    if (p.pos <= 40) { const d = 40 - p.pos; if (k === d + 1) return POLICE; if (k >= d + 2) return CABANE; }
+  }
+  if (p.pos === POLICE) return k === 1 ? CABANE : Math.min(39 + k, LAST);
+  if (p.pos === CABANE) return Math.min(40 + k, LAST);
+  return Math.min(Math.floor(ord(p.pos)) + k, LAST);
+}
+const rollVal = (p, k) => { const t = target(p, k); return val(p, t) + K.W * (ord(t) - ord(p.pos)); };
+const ev = (p, faces) => { let s = 0; for (let k = 1; k <= faces; k++) s += rollVal(p, k); return s / faces; };
+
+// ---------- la table (la fenêtre posée sur le plateau)
+function openT(html) { if (auto) return; tbl.innerHTML = `<div class="sheet">${html}</div>`; tbl.classList.add('show'); wrapEl.classList.add('dim'); }
+function closeT() { if (auto) return; tbl.classList.remove('show'); wrapEl.classList.remove('dim'); }
+const btnsHTML = b => '<div class="btns">' + b.map((x, i) => `<button type="button" data-i="${i}" class="${x[2] || ''}">${esc(x[0])}</button>`).join('') + '</div>';
+function ask(html, buttons, extra) {
+  if (auto) return Promise.resolve((buttons.find(b => b[2] === 'main') || buttons[0])[1]);
+  return new Promise(res => {
+    openT(html + (extra || '') + btnsHTML(buttons));
+    tbl.querySelectorAll('button[data-i]').forEach(btn => btn.addEventListener('click', () => {
+      const b = buttons[+btn.dataset.i], inp = tbl.querySelector('input');
+      res(b[1] === '#input' ? Number(inp && inp.value) : b[1]);
+    }, {once: true}));
+    const inp = tbl.querySelector('input');
+    if (inp) { inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') tbl.querySelector('button.main')?.click(); }); }
+    else (tbl.querySelector('button.main') || tbl.querySelector('button'))?.focus({preventScroll: true});
+  });
+}
+async function flash(html, sec) { if (auto || behind()) return; openT(html); await wait(sec || 1.2); }
+// le joueur humain lit, les bots enchaînent
+async function seen(p, html, sec) { if (auto) return; if (p.bot || (NET && p.n !== NET.mine)) await flash(html, sec); else await askP(p, html, [['OK', 1, 'main']]); }
+// une question posée au joueur q : chez lui elle s'affiche, chez les autres on attend son choix (en ligne)
+const sameV = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function okVal(v, buttons) {
+  if (buttons.some(b => b[1] === '#input')) return typeof v === 'number' && isFinite(v) ? v : 0;
+  const b = buttons.find(x => sameV(x[1], v)) || buttons.find(x => x[2] === 'main') || buttons[0];
+  return b[1];
+}
+async function askP(q, html, buttons, extra, ui) {
+  if (!NET) return ui ? ui() : ask(html, buttons, extra);
+  // un simple « OK » ne change rien au jeu : pas besoin de l'attendre chez les autres
+  if (buttons.length === 1 && buttons[0][1] !== '#input') {
+    if (q.n !== NET.mine) { openT(html); return buttons[0][1]; }
+    return behind() ? buttons[0][1] : ask(html, buttons, extra);
+  }
+  const k = NET.k;
+  if (k in NET.got) { NET.k++; return okVal(NET.got[k], buttons); }
+  if (q.n === NET.mine) {
+    const v = okVal(ui ? await ui() : await ask(html, buttons, extra), buttons);
+    if (k in NET.got) { NET.k++; return okVal(NET.got[k], buttons); }
+    NET.got[k] = v; NET.k++; NET.send(k, v); return v;
+  }
+  openT(html + `<p class="cap waitfor">${esc(q.n)} ${NET.away(q.n) ? 'n’est plus connecté… on l’attend' : 'réfléchit…'}</p>`);
+  tbl.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const v = await new Promise(res => { NET.wait[k] = res; });
+  NET.k++; return okVal(v, buttons);
+}
+const card = (title, col, body, tag, extra) => `<div class="lcard reveal" style="--c:${col}"><div class="band"><span>${esc(title)}</span>${tag ? `<small>${esc(tag)}</small>` : ''}</div>${extra || ''}${body ? `<div class="body">${body}</div>` : ''}</div>`;
+const who = p => `<p class="cap" style="color:${PERSO[p.n].c}">${esc(p.n)}${p.n === me ? ' (toi)' : p.bot ? '' : ' (en ligne)'}</p>`;
+function pips(v, faces) {
+  if (faces > 6 || v > 6) return `<div class="die num${faces > 6 ? ' gold' : ''}">${v}</div>`;
+  const on = {1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]}[v];
+  return '<div class="die">' + [...Array(9).keys()].map(i => `<i class="${on.includes(i) ? 'on' : ''}"></i>`).join('') + '</div>';
+}
+async function rollAnim(p, vals, caption, faces) {
+  if (auto || behind()) return;
+  faces = faces || 6;
+  openT(who(p) + `<div class="dice rolling">${vals.map(() => pips(crnd(Math.min(faces, 6)), faces)).join('')}</div><p class="cap">${esc(caption)}</p>`);
+  const n = Math.max(3, Math.round(9 * fac()));
+  for (let i = 0; i < n; i++) { await sleep(75); const d = tbl.querySelector('.dice'); if (!d) return; d.innerHTML = vals.map(() => pips(crnd(Math.min(faces, 6)), faces)).join(''); }
+  const d = tbl.querySelector('.dice'); if (d) { d.className = 'dice landed'; d.innerHTML = vals.map(v => pips(v, faces)).join(''); }
+  await wait(.55);
+}
+
+// ---------- plateau
+// ---------- plateau : chaque case porte son effet en pictos, comme sur le vrai plateau
+const TR = 33, GOOD = '#1d7a3a', BAD = '#b3261e', INK = '#2a1a14', PAPER = '#fffaf0';
+const ICON = (id, x, y, s, col) => `<use href="#${id}" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}"${col ? ` color="${col}"` : ''}/>`;
+const TXT = (t, x, y, sz, c, anchor) => `<text x="${x}" y="${y + sz * .36}" text-anchor="${anchor || 'middle'}" font-size="${sz}" font-weight="900" fill="${c}">${t}</text>`;
+const tileR = i => { const t = C[i][0]; return t === 'rue' ? 21 : t === 'depart' ? 41 : t === 'end' ? 43 : TR; };
+function glyph(e, x, y) {            // pictogramme d'un effet de lieu
+  const [k, v] = e;
+  if (k === 'p') return TXT((v > 0 ? '+' : '−') + Math.abs(v), x, y, 17, v > 0 ? GOOD : BAD);
+  if (k === 'skip') return ICON('i-skip', x, y, 19);
+  if (k === 'hosp') return ICON('i-hosp', x, y, 19);
+  if (k === 'comico') return ICON('i-flic', x, y, 21);
+  if (k === 'goto') return TXT('→' + v, x, y, 16, INK);
+  if (k === 'reroll') return ICON('i-reroll', x, y, 21);
+  if (k === 'pay') return TXT('−' + v, x - 4, y, 16, BAD) + `<circle cx="${x + 13}" cy="${y}" r="5.5" fill="${PERSO.Quentin.c}" stroke="#fff" stroke-width="1.5"/>`;
+  if (k === 'take') return TXT('+' + v, x - 4, y, 16, GOOD) + `<circle cx="${x + 13}" cy="${y}" r="5.5" fill="${PERSO.Quentin.c}" stroke="#fff" stroke-width="1.5"/>`;
+  if (k === 'half') return TXT('÷2', x, y, 17, BAD);
+  if (k === 'x2') return TXT('×2', x, y, 17, GOOD);
+  return TXT('—', x, y, 16, '#a8977a');
+}
+function tile(i) {
+  const [x, y] = POS[i], t = C[i][0], c = t === 'house' ? PERSO[HOUSE[i]].c : col(i);
+  const disc = (r, col, w, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill || PAPER}" stroke="${col}" stroke-width="${w || 5}"/>`;
+  const num = i < 60 ? TXT(i, x, y - 22, 10.5, '#8a7656') : '';
+  const badge = col => `<circle cx="${x + 25}" cy="${y - 24}" r="10" fill="${col}" stroke="${PAPER}" stroke-width="2.5"/>` + ICON('i-coaster', x + 25, y - 24, 14, '#fff');
+  const dashed = `<circle cx="${x}" cy="${y}" r="27" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+  const two = (a, b) => `<line x1="${x - 24}" y1="${y + 5}" x2="${x + 24}" y2="${y + 5}" stroke="${c}" stroke-width="1.5" opacity=".55"/>` + a + b;
+  if (t === 'rue') return disc(21, '#b8a67f', 4, '#efe4c8') + TXT(i, x, y, 14, '#5a4a32');
+  if (t === 'depart') return disc(41, c, 6) + TXT('DÉPART', x, y - 10, 12.5, c) + ICON('i-full', x - 10, y + 10, 20) + TXT('5', x + 10, y + 10, 17, GOOD);
+  if (t === 'end') return disc(43, c, 6) + ICON('i-star', x, y - 13, 26) + TXT('20 · 12 · 6 · 3', x, y + 10, 11, INK) + TXT('ARRIVÉE', x, y + 25, 9.5, c) + badge(BARCOL[LAST]);
+  let h = disc(TR, c) + num;
+  if (i === 3) return h + `<line x1="${x - 24}" y1="${y + 9}" x2="${x + 24}" y2="${y + 9}" stroke="${c}" stroke-width="1.5" opacity=".55"/>`
+    + ICON('i-empty', x - 19, y - 6, 13) + TXT('1-3', x - 4, y - 10, 10, BAD) + ICON('i-flic', x + 13, y - 10, 13) + TXT('4-6 →2', x + 3, y + 2, 10, BAD)
+    + ICON('i-full', x - 15, y + 19, 15) + glyph(L[i][1], x + 9, y + 19);
+  if (t === 'defi') return h + TXT('VS', x, y - 2, 19, c) + TXT('1-' + K.defi, x, y + 17, 11, INK);
+  if (L[i]) h += two(ICON('i-empty', x - 15, y - 6, 16) + glyph(L[i][0], x + 9, y - 6), ICON('i-full', x - 15, y + 16, 16) + glyph(L[i][1], x + 9, y + 16)) + (BARS[i] ? badge(BARCOL[i]) : '');
+  else if (t === 'pinte') h += ICON('i-full', x - 10, y + 4, 24) + TXT('+' + K.pinte, x + 12, y + 4, 18, GOOD);
+  else if (t === 'quiz') h += ICON('i-quiz', x - 10, y + 4, 22) + TXT('+' + K.quiz, x + 12, y + 4, 17, GOOD);
+  else if (t === 'shop') h += ICON('i-cart', x, y + 5, 30);
+  else if (t === 'racc') h += TXT('→' + RACC[i], x, y + 5, 19, c);
+  else if (t === 'tournee') h += two((i === 15 ? ICON('i-flic', x - 10, y - 6, 16) : ICON('i-hosp', x - 10, y - 6, 15)) + TXT('−' + K.tournee, x + 12, y - 6, 14, BAD), TXT('Ø', x - 10, y + 16, 14, '#8a7656') + TXT('+' + K.tournee, x + 12, y + 16, 15, GOOD));
+  else if (t === 'house') {
+    const n = HOUSE[i];
+    h += `<circle cx="${x}" cy="${y - 1}" r="12.5" fill="#fff" stroke="${c}" stroke-width="2"/>` + (PHOTO[n] ? `<image href="${PHOTO[n]}" x="${x - 11}" y="${y - 12}" width="22" height="22" clip-path="url(#tc-${n})" preserveAspectRatio="xMidYMid slice"/>` : TXT(n[0], x, y - 1, 13, c))
+      + TXT('+' + K.house, x - 10, y + 20, 12, GOOD) + TXT('−' + K.friend, x + 11, y + 20, 12, BAD);
+  } else if (t === 'mission') {
+    const m = MSTART[i];
+    h += ICON(m === 'M2' ? 'i-crate' : m === 'Bexor' ? 'i-bexor' : 'i-quad', x - 11, y + 4, 25) + TXT(m === 'M2' ? '×2' : '+' + K.bexor, x + 13, y + 4, 15, GOOD);
+  } else if (t === 'dest') h += dashed + (i === CABANE ? ICON('i-cabane', x - 10, y + 2, 22, c) + TXT('×2', x + 12, y + 2, 15, GOOD) + ICON('i-crate', x, y + 19, 13) : ICON('i-quad', x - 10, y + 4, 22) + TXT('+' + K.quad, x + 12, y + 4, 15, GOOD));
+  else if (t === 'police') h += ICON('i-flic', x - 6, y + 4, 30) + ICON('i-crate', x + 15, y + 12, 14) + `<path d="M${x + 8} ${y + 19}L${x + 22} ${y + 5}" stroke="${BAD}" stroke-width="2.5"/>`;
+  else if (t === 'trap') h += TXT('→52', x, y + 5, 18, INK);
+  else if (t === 'bar') h += ICON('i-coaster', x - 11, y + 4, 22, BARCOL[i]) + TXT(K.bar, x - 11, y + 4, 11, '#fff') + ICON('i-stop', x + 12, y + 4, 19);
+  else if (i === 5) h += TXT('1-4 →2', x, y - 4, 12.5, BAD) + TXT('5-6 →8', x, y + 13, 12.5, GOOD);
+  else if (i === 30) h += TXT('1-3 →29', x, y - 4, 12, BAD) + TXT('4-6 →31', x, y + 13, 12, GOOD);
+  else if (i === 10) h += ICON('i-die', x, y - 4, 15) + TXT('6', x - 8, y + 15, 14, BAD) + ICON('i-flic', x + 10, y + 14, 16);
+  else if (i === 21) h += ICON('i-skip', x, y + 5, 27);
+  else if (i === 50) h += ICON('i-pawns', x, y - 2, 30) + TXT('−' + K.merca, x, y + 17, 14, BAD);
+  else if (i === 52) h += ICON('i-shot', x, y - 3, 20) + TXT('ou', x - 11, y + 16, 10, '#8a7656') + TXT('−' + K.club, x + 8, y + 16, 14, BAD);
+  return h;
+}
+function drawBoard() {
+  let h = `<defs><radialGradient id="g" cx="45%" cy="40%" r="75%"><stop offset="0" stop-color="#f6eedb"/><stop offset="1" stop-color="#e4d3ae"/></radialGradient>
+  <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3d6b8f"/></marker>
+  ${NAMES.map(n => `<clipPath id="cp-${n}"><circle cy="-10" r="11"/></clipPath>`).join('')}
+  ${Object.entries(HOUSE).map(([c, n]) => `<clipPath id="tc-${n}"><circle cx="${POS[c][0]}" cy="${POS[c][1] - 1}" r="11"/></clipPath>`).join('')}</defs>
+  <rect width="1000" height="1000" fill="url(#g)"/>`;
+  const pts = POS.slice(0, 60), d = 'M' + pts.map(p => p.join(' ')).join('L');
+  h += `<path d="${d}" fill="none" stroke="#b49e74" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" stroke="#efe2c4" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const [ids, k] of [[[9, SARO, 10], '#8c4a1f'], [[50, OSAM, 51], '#8c4a1f'], [[40, POLICE, CABANE, 41], '#c0392b']])
+    h += `<path d="M${ids.map(n => POS[n].join(' ')).join('L')}" fill="none" stroke="${k}" stroke-width="8" stroke-dasharray="13 9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const [a, b] of Object.entries(RACC)) {
+    const [x1, y1] = POS[a], [x2, y2] = POS[b], sg = +a === 44 ? -1 : 1, mx = (x1 + x2) / 2 + sg * (y2 - y1) * .3, my = (y1 + y2) / 2 - sg * (x2 - x1) * .3;
+    h += `<path d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="#3d6b8f" stroke-width="4" stroke-dasharray="8 7" marker-end="url(#ar)"/>`;
+  }
+  for (const [xy, t, ic, c] of [[HOSP_XY, 'Hôpital', 'i-hosp', '#2a9d8f'], [COMICO_XY, 'Comico', 'i-flic', '#34495e']])
+    h += `<rect x="${xy[0] - 50}" y="${xy[1] - 32}" width="100" height="64" rx="12" fill="${PAPER}" stroke="${c}" stroke-width="5"/>${ICON(ic, xy[0], xy[1] - 9, 26)}${TXT(t, xy[0], xy[1] + 17, 14, c)}`;
+  h += legend() + trophySlots();
+  for (let i = 0; i < POS.length; i++) h += tile(i);
+  h += '<g id="labels"></g><g id="marks"></g><g id="pawns"></g><g id="fx"></g>';
+  svg.innerHTML = h;
+  placeLabels();
+}
+function trophySlots() {
+  const tl = typeof S !== 'undefined' && S && S.troph ? inPlay() : [];
+  let h = `<g transform="translate(662 880)"><rect width="322" height="112" rx="12" fill="${PAPER}" stroke="#c7b38a" stroke-width="3"/>
+    <text x="161" y="19" text-anchor="middle" font-size="13" font-weight="900" fill="#7a4a05">Trophées de la soirée (2 visibles, 2 cachés) · ${K.troph} pintes</text>`;
+  for (let k = 0; k < 4; k++) {
+    const hid = tl[k] && k >= 2 && !S.over, t = hid ? null : tl[k], x = 10 + k * 77;
+    h += `<rect x="${x}" y="27" width="71" height="78" rx="8" fill="${t ? '#fff3d6' : 'none'}" stroke="${t ? '#b8860b' : '#c7b38a'}" stroke-width="2" ${t ? '' : 'stroke-dasharray="5 4"'}/>`;
+    if (t) h += `<use href="#${t.ic}" x="${x + 21}" y="33" width="29" height="29" color="#8c4a1f"/><text x="${x + 35.5}" y="78" text-anchor="middle" font-size="11" font-weight="900" fill="${INK}">${esc(t.s)}</text><text x="${x + 35.5}" y="94" text-anchor="middle" font-size="9" font-weight="700" fill="#7a6a5c">${esc(t.u)}s</text>`;
+    else h += `<text x="${x + 35.5}" y="70" text-anchor="middle" font-size="10" font-weight="700" fill="#a8977a">${hid ? 'caché' : 'trophée'}</text>`;
+  }
+  return h + '</g>';
+}
+function legend() {
+  const rows = [
+    [ICON('i-empty', 16, 0, 18) + ICON('i-full', 36, 0, 18), 'lieu : tire la pinte (vide / pleine)'],
+    [TXT('+3', 16, 0, 15, GOOD) + TXT('−3', 40, 0, 15, BAD), 'pintes gagnées / perdues'],
+    [ICON('i-hosp', 16, 0, 18) + ICON('i-flic', 38, 0, 19), 'hôpital (1 tour) · comico'],
+    [TXT('VS', 26, 0, 15, '#d4442e'), 'défi : chifoumi, mise 1 à ' + K.defi],
+    [ICON('i-skip', 26, 0, 19), 'passe ton prochain tour'],
+    [ICON('i-reroll', 26, 0, 20), 'relance le dé'],
+    [TXT('→12', 26, 0, 15, INK), 'file à la case 12'],
+    [TXT('1-4', 26, 0, 14, INK), 'lance le dé : 1 à 4…'],
+    [ICON('i-cart', 26, 0, 21), 'magasin'],
+    [ICON('i-coaster', 18, 0, 18, '#8c4a1f') + ICON('i-stop', 38, 0, 16), 'bar : sous-bock 3 (vaut 5) · stop'],
+    [TXT('+5', 16, 0, 13, GOOD) + TXT('−3', 40, 0, 13, BAD), 'chez toi / chez un pote'],
+  ];
+  return `<g transform="translate(712 26)"><rect width="262" height="366" rx="16" fill="${PAPER}" stroke="#c7b38a" stroke-width="3"/>
+    <text x="131" y="36" text-anchor="middle" font-family="Lilita One" font-size="30" fill="#4a1426">Saint-Céré</text>
+    <text x="131" y="56" text-anchor="middle" font-size="13" font-weight="800" fill="#7a5a3a">le jeu de l’oie des potes</text>
+    ${rows.map((r, k) => `<g transform="translate(14 ${84 + k * 26})">${r[0]}<text x="60" y="5" font-size="13" font-weight="700" fill="${INK}">${esc(r[1])}</text></g>`).join('')}</g>`;
+}
+function placeLabels() {
+  const tiles = POS.map((p, i) => ({x: p[0], y: p[1], r: tileR(i) + 3}));
+  tiles.push({x: HOSP_XY[0], y: HOSP_XY[1], r: 0, rect: {x: HOSP_XY[0] - 52, y: HOSP_XY[1] - 34, w: 104, h: 68}}, {x: COMICO_XY[0], y: COMICO_XY[1], r: 0, rect: {x: COMICO_XY[0] - 52, y: COMICO_XY[1] - 34, w: 104, h: 68}});
+  const rects = [{x: 708, y: 22, w: 270, h: 374}];
+  const hitR = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const hitC = (c, b) => { if (c.rect) return hitR(c.rect, b); const dx = Math.max(b.x - c.x, 0, c.x - b.x - b.w), dy = Math.max(b.y - c.y, 0, c.y - b.y - b.h); return dx * dx + dy * dy < c.r * c.r; };
+  rects.push({x: 662, y: 880, w: 322, h: 112});
+  const lab = i => C[i][2] || ((C[i][0] === 'rue' || C[i][0] === 'defi') ? C[i][3] : '');
+  const order = POS.map((p, i) => i).filter(i => lab(i) && C[i][0] !== 'depart' && C[i][0] !== 'end');
+  let h = '';
+  for (const i of order) {
+    const s = lab(i), street = !C[i][2], r = tileR(i), w = s.length * (street ? 6.6 : 7.4) + 4, ht = 17, [x, y] = POS[i];
+    let best = null, bs = 1e9;
+    for (const dist of [r + 4, r + 12, r + 22, r + 34]) for (let k = 0; k < 16; k++) {
+      const a = k * Math.PI / 8, ux = Math.cos(a), uy = Math.sin(a);
+      const cx = x + ux * dist - w / 2 + ux * w / 2, cy = y + uy * dist - ht / 2 + uy * ht / 2;
+      const b = {x: cx, y: cy, w, h: ht};
+      const sc = tiles.filter(t => hitC(t, b)).length * 25 + rects.filter(o => hitR(o, b)).length * 30 + (cx < 4 || cx + w > 996 || cy < 4 || cy + ht > 996 ? 40 : 0) + (dist - r) * .25 + (Math.abs(uy) > .9 ? 0 : 1);
+      if (sc < bs) { bs = sc; best = b; }
+    }
+    rects.push(best);
+    h += `<text x="${best.x + 2}" y="${best.y + 13}" font-size="${street ? 12 : 13}" font-weight="${street ? 700 : 800}" font-style="${street ? 'italic' : 'normal'}" fill="${street ? '#5a4a32' : INK}" stroke="#f6eedb" stroke-width="4.5" paint-order="stroke">${esc(s)}</text>`;
+  }
+  $('labels').innerHTML = h;
+}
+function renderMarks() {
+  let h = '';
+  for (const p of S.players) if (p.mission) { const [x, y] = POS[MDEST[p.mission]]; h += `<circle cx="${x}" cy="${y}" r="40" fill="none" stroke="${PERSO[p.n].c}" stroke-width="5" stroke-dasharray="8 6"/>`; }
+  for (const [m, c] of Object.entries(MSTART).map(([c, m]) => [m, +c])) if (S.mcard[m] !== c) {
+    const [x, y] = POS[c]; h += `<circle cx="${x}" cy="${y}" r="29" fill="${PAPER}" opacity=".82"/>${TXT(S.mcard[m] == null ? 'prise' : 'partie', x, y + 4, 12, '#8a7656')}`;
+  }
+  if (S.maurice) { const [x, y] = POS[S.maurice]; h += `<use href="#i-maurice" x="${x + 12}" y="${y - 46}" width="28" height="28"/>`; }
+  $('marks').innerHTML = h;
+}
+function pawnXY(p) {
+  const key = q => q.hosp ? 'h' : q.jail ? 'j' : q.pos;
+  const base = p.hosp ? HOSP_XY : p.jail ? COMICO_XY : POS[p.pos];
+  const same = S.players.filter(q => key(q) === key(p));
+  const k = same.indexOf(p), n = same.length, a = n > 1 ? (k / n) * Math.PI * 2 - Math.PI / 4 : -Math.PI / 5, r = p.hosp || p.jail ? (n > 1 ? 22 : 0) : 22;
+  return [base[0] + Math.cos(a) * r, base[1] + Math.sin(a) * r - 4];
+}
+function figure(p) {
+  const c = PERSO[p.n].c, ph = PHOTO[p.n];
+  return `<ellipse class="ring" cx="0" cy="22" rx="24" ry="8" fill="none" stroke="${c}" stroke-width="4" opacity="0"/>
+    <g class="fig"><ellipse cx="0" cy="22" rx="16" ry="5" fill="#0005"/>
+    <path d="M-15 21Q-15 3 0 1Q15 3 15 21Z" fill="${c}" stroke="#fff" stroke-width="3"/>
+    <circle cy="-10" r="13" fill="#fff" stroke="${c}" stroke-width="3"/>
+    ${ph ? `<image href="${ph}" x="-11" y="-21" width="22" height="22" clip-path="url(#cp-${p.n})" preserveAspectRatio="xMidYMid slice"/>` : `<text y="-4" text-anchor="middle" font-family="Lilita One" font-size="16" fill="${c}">${p.n[0]}</text>`}</g>`;
+}
+function renderPawns(hopName) {
+  const g = $('pawns'); if (!g) return;
+  for (const p of S.players) {
+    let el = g.querySelector(`[data-p="${p.n}"]`);
+    if (!el) { el = document.createElementNS(NS, 'g'); el.setAttribute('class', 'pawn'); el.dataset.p = p.n; el.innerHTML = figure(p); g.appendChild(el); }
+    const [x, y] = pawnXY(p);
+    el.style.transform = `translate(${x}px,${y}px) scale(.8)`;
+    el.style.opacity = p.rank ? .6 : 1;
+    el.querySelector('.ring').setAttribute('opacity', S.players[S.cur] === p && !S.over ? 1 : 0);
+    if (hopName === p.n) { el.classList.remove('hop'); void el.getBBox(); el.classList.add('hop'); }
+  }
+  const cur = g.querySelector(`[data-p="${S.players[S.cur].n}"]`); if (cur && g.lastChild !== cur) g.appendChild(cur);
+}
+function fx(p, txt, kind) {
+  if (auto || !S) return;
+  const g = $('fx'); if (!g) return;
+  const [x, y] = pawnXY(p), t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', x); t.setAttribute('y', y - 34); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'float ' + kind);
+  t.textContent = txt; g.appendChild(t); setTimeout(() => t.remove(), 1600);
+}
+function bump(p) { if (S) S.bumped = p.n; }
+function follow(p) {
+  if (scroller.scrollWidth <= scroller.clientWidth + 2) return;
+  const k = svg.clientWidth / 1000, [x, y] = pawnXY(p);
+  scroller.scrollTo({left: x * k - scroller.clientWidth / 2, top: y * k - scroller.clientHeight / 2, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+}
+
+// ---------- plateaux perso
+const faceHTML = n => `<div class="face" style="--pc:${PERSO[n].c}">${PHOTO[n] ? `<img src="${PHOTO[n]}" alt="">` : n[0]}</div>`;
+function uses(p) {
+  if (p.n === 'Quentin') return `<span class="uses">${'<i></i>'.repeat(p.qc)}${'<i class="used"></i>'.repeat(2 - p.qc)}</span>`;
+  if (p.n === 'Nathan') return `<span class="uses">${'<i></i>'.repeat(p.nat)}${'<i class="used"></i>'.repeat(1 - p.nat)}</span>`;
+  if (p.n === 'Lucas') return `<span class="uses"><i class="${p.lc ? '' : 'used'}" title="comico"></i><i class="${p.lh ? '' : 'used'}" title="hôpital"></i></span>`;
+  return '';
+}
+function mat(p, i) {
+  const open = S.open[p.n], now = i === S.cur && !S.over;
+  const matés = Math.floor(p.pintes / 5), rest = p.pintes % 5;
+  const coins = '<span class="mc">5</span>'.repeat(Math.min(matés, 12)) + (matés > 12 ? `<b>+${matés - 12}</b>` : '') + '<span class="pc">1</span>'.repeat(rest);
+  const bar = (c, lbl) => { const on = p.bars.includes(c); return `<div class="slot${on ? ' on' : ''}" style="--sc:${BARCOL[c]}">${on ? `<svg style="color:${BARCOL[c]}"><use href="#i-coaster"/></svg>` : ''}${lbl}</div>`; };
+  const mis = (key, ic, lbl) => { const on = key === 'Maurice' ? p.maurice : p.mission === key; return `<div class="slot sq${on ? ' on' : ''}">${on ? `<svg><use href="#${ic}"/></svg>` : ''}${on && key === 'M2' ? 'mise ' + p.stake : lbl}</div>`; };
+  const gen = p.items.filter(it => !SEC.includes(it));
+  const obj = k => { const it = gen[k]; return `<div class="oslot${it ? ' on' : ''}">${it ? esc(INAME[it]) : ''}</div>`; };
+  const sec = (it, ic) => { const on = p.items.includes(it); return `<div class="slot sq${on ? ' on' : ''}">${on ? `<svg><use href="#${ic}"/></svg>` : ''}${INAME[it]}</div>`; };
+  const ring = (n, on) => [...Array(n).keys()].map(k => `<i class="${k < on ? 'on' : ''}"></i>`).join('');
+  const st = [];
+  if (p.rank) st.push(['Arrivé ' + p.rank + (p.rank === 1 ? 'er' : 'e'), 'gold']);
+  if (p.hosp) st.push(['Hôpital', 'red']); if (p.jail) st.push(['Comico', 'red']); if (p.skip) st.push(['Saute un tour', 'red']);
+  if (p.maurice) st.push(['Maurice', 'gold']); if (p.mission) st.push([MNAME[p.mission] + ' → ' + destTxt(p.mission), 'blue']);
+  p.items.forEach(it => st.push([INAME[it], ''])); if (p.bars.length) st.push([p.bars.length + ' sous-bock' + (p.bars.length > 1 ? 's' : ''), 'gold']);
+  return `<div class="mat${open ? '' : ' closed'}${now ? ' now' : ''}" style="--pc:${PERSO[p.n].c}" data-n="${p.n}">
+    <div class="mhead" title="Ouvrir ou fermer le plateau">${faceHTML(p.n)}<div><div class="mname">${p.n} <small>${p.bot ? 'bot' : 'toi'} · case ${where(p.pos)}</small></div>
+      <div class="pw">${PERSO[p.n].pw}${uses(p)}<span class="more"> : ${esc(PERSO[p.n].d)}</span></div></div>
+      <div class="total${S.bumped === p.n ? ' bump' : ''}">${p.pintes}<small>pintes</small></div></div>
+    <div class="mini">${st.map(s => `<span class="chip ${s[1]}">${esc(s[0])}</span>`).join('')}</div>
+    <div class="more"><div class="mgrid">
+      <section class="zone wide"><h4>Pintes et matés</h4><div class="coins">${coins || '<span class="pw">Rien pour l’instant</span>'}</div></section>
+      <section class="zone wide"><h4>Sous-bocks du Barathon</h4><div class="slots">${bar(37, 'Dyonisos')}${bar(SARO, "Saro’s bar")}${bar(OSAM, "O’sam Pub")}${bar(LAST, 'Café Maury')}</div>
+        <div class="scale">À la fin : chaque sous-bock vaut ${K.scale[1]} pintes (tu l’as payé ${K.bar}). Le plus de sous-bocks : trophée du pilier de comptoir.</div></section>
+      <section class="zone wide"><h4>Trophées : mes piles</h4><div class="tcount">${inPlay().map(t => { const w = trophyWinners(t).includes(p); return `<span class="${w ? 'lead' : ''}" title="${esc(t.name)}"><svg><use href="#${t.ic}"/></svg>${t.n(p)}</span>`; }).join('')}</div></section>
+      <section class="zone"><h4>Missions</h4><div class="slots">${mis('Bexor', 'i-bexor', 'Bexor')}${mis('Maurice', 'i-maurice', 'Maurice')}${mis('Quad', 'i-quad', 'Quad')}${mis('M2', 'i-crate', 'Caisse')}</div></section>
+      <section class="zone"><h4>Objets (2 max)</h4><div class="objs">${obj(0)}${obj(1)}</div></section>
+      <section class="zone"><h4>Secours (à part)</h4><div class="slots">${sec('platre', 'i-platre')}${sec('piston', 'i-piston')}</div></section>
+      <section class="zone wide"><div class="tracks"><span>Hôpital ${ring(K.hosp, p.hosp)}</span><span>Comico ${ring(2, p.jail ? p.jail - 1 : 0)}</span><span>Saute ${ring(1, p.skip)}</span>
+        <span class="tag${p.rank ? ' on' : ''}">${p.rank ? 'Arrivé ' + p.rank + (p.rank === 1 ? 'er' : 'e') + ' (+' + K.rank[p.rank - 1] + ')' : 'Rang d’arrivée'}</span></div></section>
+    </div></div></div>`;
+}
+function renderTrophies() {
+  const el = $('trophies'); if (!el || !S) return;
+  el.innerHTML = `<h3>Trophées de la soirée · ${K.troph} pintes chacun</h3><p class="tsub">4 tirés sur 8 : 2 visibles, 2 cachés jusqu’au décompte</p>` + inPlay().map((t, k) => {
+    if (k >= 2 && !S.over) return '<div class="tr"><svg><use href="#i-quiz"/></svg><div><b>Trophée caché</b><small>révélé au décompte</small></div><div class="who"></div></div>';
+    const w = trophyWinners(t), mx = w.length ? t.n(w[0]) : 0;
+    return `<div class="tr"><svg><use href="#${t.ic}"/></svg><div><b>${esc(t.name)}</b><small>${esc(t.d)}</small></div><div class="who">${w.length ? w.map(p => faceHTML(p.n)).join('') + ' ' + mx : '<small>personne</small>'}</div></div>`;
+  }).join('');
+}
+function renderMats() {
+  renderTrophies();
+  const order = [...S.players].sort((a, b) => (b.n === me) - (a.n === me) || (a.bot - b.bot));
+  $('mats').innerHTML = order.map(p => mat(p, S.players.indexOf(p))).join('');
+  S.bumped = null;
+  $('mats').querySelectorAll('.mhead').forEach(h => h.addEventListener('click', () => { const n = h.parentElement.dataset.n; S.open[n] = !S.open[n]; renderMats(); }));
+  const cur = S.players[S.cur];
+  $('turnbox').innerHTML = S.over ? '<b>Partie terminée</b><span></span>' : `<b style="color:${PERSO[cur.n].c}">${cur.n === me ? 'À toi de jouer, ' + cur.n : 'Au tour de ' + cur.n}</b><span>Tour ${S.round}${S.endRound ? ' · fin au tour ' + S.endRound : ''}</span>`;
+  const b = $('banner'); b.hidden = S.over; b.innerHTML = faceHTML(cur.n) + `<span style="color:${PERSO[cur.n].c}">${cur.n === me ? 'À toi, ' + cur.n : 'Au tour de ' + cur.n}</span>`;
+}
+function renderLog() { const o = $('log'); if (!o || !S) return; o.innerHTML = S.log.slice(0, 80).map(([n, m]) => `<li><i style="background:${n ? PERSO[n].c : '#b49e74'}"></i><span>${esc(m)}</span></li>`).join(''); }
+function render(hop) { if (auto) return; renderPawns(hop); renderMarks(); renderMats(); save(); }
+function save() { try { if (S && !auto && !NET) localStorage.setItem('jeuSC3', JSON.stringify({S, me})); } catch (e) {} }
+
+// ---------- un tour
+const late = () => Math.max(...S.players.map(q => ord(q.pos))) >= 45;
+async function turn(p) {
+  if (p.hosp) { p.hosp--; log(p, `${p.n} récupère à l’hôpital et passe son tour.`); render(); await seen(p, who(p) + card('Hôpital', '#2a9d8f', `${esc(p.n)} récupère et passe son tour. ${p.hosp ? '' : 'Il ressort au prochain tour.'}`), 1); return closeT(); }
+  if (p.skip) { p.skip--; log(p, `${p.n} passe son tour.`); render(); await seen(p, who(p) + card('Tour sauté', '#8d99ae', `${esc(p.n)} passe son tour.`), 1); return closeT(); }
+  let forced = 0;
+  if (p.jail) {
+    let choice;
+    if (p.bot) choice = p.pintes >= K.comico && (p.pintes >= 2.5 * K.comico || R() < .5 || late()) ? 'pay' : 'roll';
+    else choice = await askP(p, who(p) + card('Comico', '#34495e', `Paie ${K.comico} pintes pour sortir, ou tente un 5 ou un 6.${p.jail >= 3 ? ' C’est ton 3e tour : si tu rates, tu sors quand même.' : ''}`),
+      [[`Payer ${K.comico} pintes`, 'pay', p.pintes >= K.comico ? 'main' : ''], ['Tenter le 5 ou 6', 'roll', p.pintes < K.comico ? 'main' : '']]);
+    if (choice === 'pay' && p.pintes >= K.comico) { pay(p, K.comico); log(p, `${p.n} paie ${K.comico} pintes et sort du comico.`); }
+    else {
+      const r = rnd(6); await rollAnim(p, [r], 'Il faut un 5 ou un 6 pour sortir');
+      if (r >= 5) { forced = r; log(p, `${p.n} fait ${r} et sort du comico.`); }
+      else if (p.jail >= 3) log(p, `${p.n} fait ${r}, mais sort du comico au bout de 2 tours.`);
+      else { p.jail++; log(p, `${p.n} fait ${r} et reste au comico.`); render(); await seen(p, who(p) + card('Comico', '#34495e', `${r} : raté, ${esc(p.n)} reste au comico.`), .9); return closeT(); }
+    }
+    p.pos = p.jailFrom; p.jail = 0; render(); await wait(.4);
+  }
+  if (p.bot && p.items.includes('coupbas')) await useCoupbas(p);
+  const k = forced || await rollPhase(p);
+  closeT();
+  if (k) await move(p, k);
+  closeT();
+}
+async function useCoupbas(p, choice) {
+  const others = S.players.filter(q => q !== p && !q.rank && !home(q) && !q.hosp && !q.jail);
+  if (!others.length) { if (!p.bot) await askP(p, card('Coup bas', '#9b2318', 'Personne à viser pour l’instant.'), [['OK', 1, 'main']]); return; }
+  let tgt, mode;
+  const mval = q => q.mission === 'M2' ? 2 * q.stake : q.mission ? K.bexor : 0;
+  const carry = q => q.mission === 'M2' ? `la caisse, mise ${q.stake}` : q.mission ? MNAME[q.mission] : '';
+  if (p.bot) {
+    const sc = q => mval(q) + (ord(q.pos) >= 50 ? 6 : 0) + (q.items.includes('piston') ? -99 : 0);
+    const c = others.reduce((a, b) => sc(b) + .3 * b.pintes > sc(a) + .3 * a.pintes ? b : a), rich = others.reduce((a, b) => b.pintes > a.pintes ? b : a);
+    const vc = sc(c) + .6 * Math.min(c.pintes, K.comico), vs = 2 * Math.min(rich.pintes, K.steal);
+    if (vc >= 8 && vc >= .8 * vs) { tgt = c; mode = 'comico'; }
+    else if (rich.pintes >= K.steal) { tgt = rich; mode = 'steal'; } else return;
+  } else {
+    const v = await askP(p, card('Coup bas', '#9b2318', 'Balance un pote aux flics (il part au comico et lâche sa mission), ou vole-lui 5 pintes.'),
+      [...others.flatMap(q => [[`${q.n} au comico${q.mission ? ' (lâche ' + carry(q) + ')' : ''}`, [q.n, 'comico']], [`${q.n} : vol de 5`, [q.n, 'steal']]]), ['Pas maintenant', null, 'main']]);
+    if (!v) return; tgt = P(v[0]); mode = v[1];
+  }
+  useItem(p, 'coupbas');
+  if (mode === 'comico') {
+    const txt = `${p.n} balance ${tgt.n} aux flics !`;
+    log(p, 'Coup bas : ' + txt); render();
+    await seen(p, who(p) + card('Coup bas !', '#9b2318', esc(txt) + (tgt.mission ? ` Il porte ${esc(carry(tgt))}.` : ''), '', '<div class="stamp bad">Direction le comico</div>'), 1.5);
+    closeT();
+    await toComico(tgt, p);
+  } else {
+    const n = pay(tgt, K.steal, p), txt = `${p.n} vole ${n} pintes à ${tgt.n}.`;
+    log(p, 'Coup bas : ' + txt); render();
+    await seen(p, who(p) + card('Coup bas !', '#9b2318', esc(txt)), 1.4);
+  }
+  render();
+}
+async function rollPhase(p) {
+  if (p.mission === 'Quad') {
+    const a = rnd(6), b = rnd(6);
+    await rollAnim(p, [a, b], `${p.n} roule en quad (2 dés)`);
+    if (a === b) {
+      log(p, `${p.n} fait un double en quad : accident.`);
+      await seen(p, who(p) + card('Accident de quad !', '#c0392b', p.items.includes('platre') ? 'Double : accident ! Heureusement, tu as ton plâtre.' : 'Double : accident. Direction l’hôpital, et le quad retourne à son départ.'), 1.5); closeT();
+      await toHosp(p, true); render(); return 0;
+    }
+    log(p, `${p.n} roule en quad : ${a} + ${b}.`); return a + b;
+  }
+  let die = 'd6', k;
+  if (p.bot) {
+    const c = {d6: ev(p, 6)};
+    if (p.items.includes('de8')) c.de8 = ev(p, 8) - .9 * K.f;
+    if (p.items.includes('truque')) c.truque = Math.max(...[1, 2, 3, 4, 5, 6].map(x => rollVal(p, x))) - 2.2 * K.f;
+    die = Object.keys(c).reduce((a, b) => c[b] > c[a] ? b : a);
+  } else {
+    for (;;) {
+      const opts = [['Lancer le dé', 'd6', 'main']];
+      if (p.items.includes('de8')) opts.push(['Lancer le dé 8', 'de8']);
+      if (p.items.includes('truque')) opts.push(['Dé truqué', 'truque']);
+      if (p.items.includes('coupbas')) opts.push(['Coup bas', 'cb']);
+      die = await askP(p, who(p) + `<h3>À toi de jouer</h3><p>Tu es case ${p.pos === SARO || p.pos === OSAM ? '' : p.pos + ' : '}${esc(caseName(p.pos))}.${p.mission === 'Bexor' ? ' Avec Bexor, tu avances de 1 de moins.' : ''}</p>`, opts);
+      if (die !== 'cb') break;
+      await useCoupbas(p);
+    }
+  }
+  if (die !== 'd6') { useItem(p, die); log(p, `${p.n} utilise : ${INAME[die]}.`); render(); }
+  const faces = die === 'de8' ? 8 : 6;
+  if (die === 'truque') {
+    if (p.bot) k = [1, 2, 3, 4, 5, 6].reduce((a, b) => rollVal(p, b) > rollVal(p, a) ? b : a);
+    else k = await askP(p, who(p) + '<h3>Dé truqué</h3><p>Choisis ton chiffre :</p>', [1, 2, 3, 4, 5, 6].map(x => [x + ' → ' + tgtTxt(target(p, Math.max(1, p.mission === 'Bexor' ? x - 1 : x))), x]));
+    await rollAnim(p, [k], `${p.n} pose le dé truqué sur ${k}`);
+  } else {
+    k = rnd(faces);
+    await rollAnim(p, [k], `${p.n} lance ${die === 'de8' ? 'le dé 8' : 'le dé'}`, faces);
+    const canR = p.items.includes('relance'), canN = p.nat > 0;
+    if (canR || canN) {
+      let r = null;
+      if (p.bot) { if (rollVal(p, k) < ev(p, faces) - 1.5 * K.f) r = canR ? 'item' : 'nat'; }
+      else {
+        const t = target(p, Math.max(1, p.mission === 'Bexor' ? k - 1 : k));
+        const forks = [[9, SARO], [50, OSAM]].filter(f => !p.bars.includes(f[1])).map(f => f[0]);
+        const viaFork = p.pos < 60 && forks.some(f => f >= p.pos && f < t);
+        const b = [[`Garder ce ${k}`, null, 'main']];
+        if (canR) b.push(['Relancer (objet)', 'item']); if (canN) b.push([`Relancer (pouvoir, ${p.nat} restant${p.nat > 1 ? 's' : ''})`, 'nat']);
+        r = await askP(p, who(p) + `<div class="dice">${pips(k, faces)}</div><p>Tu irais ${esc(tgtTxt(t))}${viaFork ? ' (si tu ne fais pas le détour)' : ''}.</p>`, b);
+      }
+      if (r) {
+        if (r === 'item') useItem(p, 'relance'); else p.nat--;
+        k = rnd(faces); log(p, `${p.n} relance (${r === 'item' ? 'objet Relance' : 'pouvoir du chanceux'}) : ${k}.`); render();
+        await rollAnim(p, [k], `${p.n} relance`, faces);
+      }
+    }
+  }
+  if (p.mission === 'Bexor') k = Math.max(1, k - 1);
+  log(p, `${p.n} avance de ${k}.`);
+  return k;
+}
+// les bots : le sous-bock vaut-il une nuit au bar et les cases perdues ?
+function wantBar(p, bar, rem) {
+  const b = p.bars.length, ahead = (!p.bars.includes(37) && ord(p.pos) < 37 ? 1 : 0) + (bar === SARO ? 1 : 0) + 1;
+  const reach = n => K.scale[Math.min(4, n)], fan = p.barfan ? .9 : .45;
+  let gain = fan * (reach(b + 1 + ahead) - reach(b + ahead));
+  if (b + 1 + ahead >= 3) gain += fan * .35 * K.troph;
+  return gain + (R() * 4 - 2) > K.bar + rem * K.W * .6;
+}
+async function move(p, k) {
+  follow(p);
+  for (let s = 0; s < k; s++) {
+    let nx;
+    const rem = k - s;
+    if (p.pos === SARO) nx = 10; else if (p.pos === OSAM) nx = 51; else if (p.pos === CABANE) nx = 41; else if (p.pos === POLICE) nx = CABANE;
+    else if ((p.pos === 9 || p.pos === 50) && !p.bars.includes(p.pos === 9 ? SARO : OSAM) && p.pintes >= K.bar) {
+      const bar = p.pos === 9 ? SARO : OSAM;
+      const go = p.bot ? wantBar(p, bar, rem) : await askP(p, who(p) + card('Embranchement', BARCOL[bar], `Détour par le ${esc(BARS[bar])} : tu prends son sous-bock (${K.bar} pintes, il en vaudra ${K.scale[1]} à la fin), mais tu t’y arrêtes${rem > 1 ? ' : tu perds les ' + (rem - 1) + ' case' + (rem > 2 ? 's' : '') + ' qui te restent' : ''}.`, 'Détour'), [['Chemin normal', false, 'main'], [`Détour par le ${BARS[bar]}`, true]]);
+      closeT(); nx = go ? bar : p.pos + 1;
+      if (!go) log(p, `${p.n} ne fait pas le détour par le ${BARS[bar]}.`);
+    } else if (p.pos === 40 && p.mission === 'M2') {
+      nx = POLICE; log(p, `${p.n} prend le chemin des bois avec la caisse.`);
+    } else nx = p.pos + 1;
+    p.pos = nx; render(p.n); follow(p);
+    if (!auto && !behind()) await sleep(Math.max(120, 260 * (p.bot ? SPEEDS[speed][1] : 1)) * (SPEEDS[speed][1] === 0 && p.bot ? 0 : 1));
+    if (p.pos === LAST) return arrive(p);
+    const had = p.mission === 'M2';
+    await passing(p);
+    if (p.pos === SARO || p.pos === OSAM || (p.pos === CABANE && had)) { if (rem > 1) log(p, `${p.n} s’arrête : ${rem - 1} case${rem > 2 ? 's' : ''} perdue${rem > 2 ? 's' : ''}.`); break; }
+  }
+  await land(p);
+}
+async function passing(p) {
+  const c = p.pos;
+  if (SHOPS[c]) await shop(p, c);
+  if ((c === SARO || c === OSAM) && !p.bars.includes(c) && p.pintes >= K.bar) {
+    pay(p, K.bar); p.bars.push(c); log(p, `${p.n} prend le sous-bock du ${BARS[c]}.`); render();
+  } else if (BARS[c] && !p.bars.includes(c) && p.pintes >= K.bar) {
+    const yes = p.bot ? (p.barfan || c === 37) : await askP(p, who(p) + card(BARS[c], BARCOL[c], `Prendre le sous-bock du ${esc(BARS[c])} pour ${K.bar} pintes ? Il va sur ton plateau pour le Barathon.`, 'Bar'), [['Oui', true, 'main'], ['Non', false]]);
+    if (yes) { pay(p, K.bar); p.bars.push(c); log(p, `${p.n} prend le sous-bock du ${BARS[c]}.`); render(); if (p.bot) await flash(who(p) + card(BARS[c], BARCOL[c], `${esc(p.n)} prend le sous-bock (${p.bars.length}/4).`, 'Bar'), .8); }
+    closeT();
+  }
+  if (p.mission && MDEST[p.mission] === c) await deliver(p);
+}
+async function deliver(p) {
+  const m = p.mission;
+  if (m === 'M2') {
+    const st = p.stake;
+    S.mcard.M2 = null; p.mission = null; p.stake = 0; p.deliv++;
+    gain(p, 2 * st); log(p, `${p.n} livre la caisse à la Cabane : sa mise de ${st} est doublée (+${2 * st}).`); render();
+    await seen(p, who(p) + card('La fête à la Cabane !', TCOL.mission, `${esc(p.n)} a esquivé le contrôle : la caisse arrive à bon port, la mise est doublée.`, 'Mission 2', `<div class="stamp good">+${2 * st} pintes</div>`), 1.7);
+    return closeT();
+  }
+  const won = m === 'Bexor' ? K.bexor : K.quad;
+  gain(p, won); p.deliv++;
+  log(p, m === 'Bexor' ? `${p.n} ramène Bexor au château : +${won} pintes.` : `${p.n} dépose le quad chez Garo : +${won} pintes.`);
+  p.mission = null; p.stake = 0; render();
+  await seen(p, who(p) + card('Mission réussie !', TCOL.mission, `${esc(MNAME[m])} : livrée à ${esc(C[MDEST[m]][1])}.`, '', `<div class="stamp good">+${won} pintes</div>`), 1.5);
+  closeT();
+}
+function dropMission(p, why) {
+  if (!p.mission) return;
+  log(p, `${p.n} perd ${MNAME[p.mission]} (${why})${p.stake ? ', et sa mise de ' + p.stake : ''}.`);
+  S.mcard[p.mission] = {M2: 28, Bexor: 35, Quad: 47}[p.mission]; p.mission = null; p.stake = 0;
+}
+async function toHosp(p, accident) {
+  if (p.lh && !accident) { p.lh = false; p.stays++; log(p, 'Lucas l’intouchable évite l’hôpital (pouvoir), mais ça compte pour la crapule.'); fx(p, 'Évité !', 'info'); return; }
+  if (p.items.includes('platre')) {
+    useItem(p, 'platre'); log(p, `${p.n} sort son plâtre : pas d’hôpital, il garde sa mission.`); fx(p, 'Plâtre !', 'info'); render();
+    await seen(p, who(p) + card('Plâtre !', '#2a9d8f', `${esc(p.n)} sort son plâtre : pas d’hôpital, il ne perd pas de tour.`, 'Secours', '<div class="stamp good">Hôpital évité</div>'), 1.3);
+    return closeT();
+  }
+  dropMission(p, 'hôpital'); p.hosp = K.hosp; p.stays++; fx(p, 'Hôpital', 'bad'); render();
+}
+async function toComico(p, by) {
+  if (p.lc) { p.lc = false; p.stays++; log(p, 'Lucas l’intouchable évite le comico (pouvoir), mais ça compte pour la crapule.'); fx(p, 'Évité !', 'info'); return; }
+  if (p.items.includes('piston')) {
+    useItem(p, 'piston'); log(p, `${p.n} passe un coup de fil : pas de comico, il garde sa mission.`); fx(p, 'Coup de fil !', 'info'); render();
+    await seen(by && !by.bot ? by : p, who(p) + card('Le coup de fil !', '#34495e', `${esc(p.n)} passe un coup de fil : pas de comico, il reste sur sa case.`, 'Secours', '<div class="stamp good">Comico évité</div>'), 1.3);
+    return closeT();
+  }
+  dropMission(p, 'comico'); p.jail = 1; p.jailFrom = p.pos; p.stays++; fx(p, 'Comico', 'bad'); render();
+}
+async function shop(p, c) {
+  const wish = c === 9 ? ['relance', 'coupbas', 'excuse', 'piston', 'platre', 'de8'] : ['truque', 'relance', 'coupbas', 'excuse', 'de8', 'platre', 'piston'];
+  if (p.bot) {
+    const got = [];
+    for (const it of wish) {
+      if (!SEC.includes(it) && nObj(p) >= 2) continue;
+      const reserve = (1 + (1 - p.spend) * 3) * K.f;
+      if (S.stock[it] > 0 && !p.items.includes(it) && p.pintes - PRICE[it] >= reserve && R() < p.spend) {
+        pay(p, PRICE[it]); p.items.push(it); S.stock[it]--; got.push(INAME[it]); log(p, `${p.n} achète au ${SHOPS[c]} : ${INAME[it]}.`);
+      }
+    }
+    if (got.length) { render(); await flash(who(p) + card(SHOPS[c], TCOL.shop, `${esc(p.n)} achète : ${esc(got.join(' et '))}.`, 'Magasin'), 1.1); closeT(); }
+    return;
+  }
+  for (;;) {
+    const can = Object.keys(PRICE).filter(it => S.stock[it] > 0 && p.pintes >= PRICE[it] && !p.items.includes(it) && (SEC.includes(it) || nObj(p) < 2));
+    if (!can.length) break;
+    const html = who(p) + card(SHOPS[c], TCOL.shop, `Tu passes devant avec ${p.pintes} pintes. Tu as ${nObj(p)} objet${nObj(p) > 1 ? 's' : ''} sur 2${p.items.some(it => SEC.includes(it)) ? ', plus ' + p.items.filter(it => SEC.includes(it)).map(it => INAME[it].toLowerCase()).join(' et ') : ''}.`, 'Magasin') +
+      '<div class="shop">' + can.map((it, i) => `<div class="item"><b>${INAME[it]} · ${PRICE[it]}</b><span>${esc(IDESC[it])}</span><button type="button" data-buy="${it}">Acheter</button></div>`).join('') + '</div>';
+    const it = await askP(p, html, [...can.map(x => [INAME[x], x]), ['Rien de plus', null, 'main']], '', () => new Promise(res => {
+      openT(html + btnsHTML([['Rien de plus', null, 'main']]));
+      tbl.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => res(b.dataset.buy), {once: true}));
+      tbl.querySelector('button[data-i]').addEventListener('click', () => res(null), {once: true});
+    }));
+    if (!it) break;
+    pay(p, PRICE[it]); p.items.push(it); S.stock[it]--; log(p, `${p.n} achète au ${SHOPS[c]} : ${INAME[it]}.`); render();
+  }
+  closeT();
+}
+async function arrive(p) {
+  S.arrived++; p.rank = S.arrived; const b = K.rank[p.rank - 1];
+  gain(p, b); log(p, `${p.n} arrive au Café Maury en ${p.rank}${p.rank === 1 ? 'er' : 'e'} : +${b} pintes.`); render();
+  await seen(p, who(p) + card('Café Maury !', '#7a1d33', `${esc(p.n)} arrive ${p.rank === 1 ? 'le premier' : 'en ' + p.rank + 'e position'}.${p.rank === 1 ? ' Les autres continuent jusqu’au Café Maury.' : ''}`, 'Arrivée', `<div class="stamp good">+${b} pintes</div>`), 1.8);
+  if (p.pintes >= K.bar && (p.bot ? p.barfan : await askP(p, who(p) + card('Café Maury', BARCOL[LAST], `Prendre le sous-bock du Maury pour ${K.bar} pintes ?`, 'Bar'), [['Oui', true, 'main'], ['Non', false]]))) { pay(p, K.bar); p.bars.push(LAST); log(p, `${p.n} prend le sous-bock du Café Maury.`); }
+  if (p.maurice) { pay(p, K.maurice); p.maurice = false; log(p, `${p.n} arrive avec Maurice : -${K.maurice} pintes.`); await seen(p, who(p) + card('Maurice', '#b83280', `${esc(p.n)} arrive avec Maurice.`, '', `<div class="stamp bad">-${K.maurice} pintes</div>`), 1.3); }
+  if (p.mission) dropMission(p, 'arrivée');
+  if (!S.endRound) S.endRound = S.round + K.extra;
+  render(); closeT();
+}
+async function land(p) {
+  const c = p.pos, t = C[c][0];
+  if (S.maurice === c) {
+    S.maurice = 0; p.maurice = true; log(p, `${p.n} tombe sur Maurice et doit le trimballer.`); render();
+    await seen(p, who(p) + card('Maurice', '#b83280', `${esc(p.n)} tombe sur Maurice. Pour s’en débarrasser : se retrouver sur la case d’un pote. Celui qui arrive au Café Maury avec lui perd ${K.maurice} pintes.`, 'Patate chaude'), 1.6); closeT();
+  }
+  for (const q of S.players) {
+    if (q === p || q.pos !== c || q.rank || q.hosp || q.jail) continue;
+    let from = null, to = null;
+    if (p.maurice && !home(q)) { from = p; to = q; } else if (q.maurice && !home(p)) { from = q; to = p; }
+    if (from) {
+      from.maurice = false; to.maurice = true; log(p, `${from.n} refile Maurice à ${to.n}.`); render();
+      await seen(to.bot ? p : to, who(p) + card('Maurice', '#b83280', `${esc(from.n)} refile Maurice à ${esc(to.n)} !`, 'Patate chaude'), 1.3); closeT();
+    }
+    if (q.mission && !p.mission && !home(q)) {
+      const want = p.bot ? (q.mission !== 'Bexor' || MDEST.Bexor - c <= 8) : await askP(p, who(p) + card('Voler la mission ?', TCOL.mission, `${esc(q.n)} porte ${esc(MNAME[q.mission])}${q.stake ? ' avec une mise de ' + q.stake + ' pintes' : ''}. Tu t’arrêtes sur sa case : tu peux la lui piquer.`), [['Je la vole', true, 'main'], ['Non', false]]);
+      if (want) {
+        p.mission = q.mission; p.stake = q.stake; q.mission = null; q.stake = 0; log(p, `${p.n} vole ${MNAME[p.mission]} à ${q.n} !`); render();
+        await seen(q.bot ? p : q, who(p) + card('Mission volée !', TCOL.mission, `${esc(p.n)} pique ${esc(MNAME[p.mission])} à ${esc(q.n)}${p.stake ? ', avec la mise de ' + p.stake + ' pintes' : ''}.`), 1.4);
+      }
+      closeT();
+    }
+  }
+  if (L[c]) return lieu(p, c);
+  if (t === 'unique') return unique(p, c);
+  if (c === POLICE) {
+    if (p.mission === 'M2') {
+      log(p, `${p.n} tombe pile sur le contrôle de police avec la caisse !`);
+      await seen(p, who(p) + card('Contrôle de police !', TCOL.police, `${esc(p.n)} s’arrête pile sur le contrôle avec la caisse de pintes. Direction le comico, la caisse est saisie.`, 'Chemin des bois', '<div class="stamp bad">Comico</div>'), 1.6);
+      closeT(); await toComico(p);
+    } else { log(p, `${p.n} passe le contrôle de police : rien à se reprocher.`); await seen(p, who(p) + card('Contrôle de police', TCOL.police, 'Rien à te reprocher : les gendarmes te laissent passer.', 'Chemin des bois'), 1); closeT(); }
+    return;
+  }
+  if (c === SARO || c === OSAM) {
+    log(p, `${p.n} s’arrête au ${BARS[c]}.`); render();
+    await seen(p, who(p) + card(BARS[c], BARCOL[c], esc(BTXT[c]), 'Détour', `<div class="stamp good">Sous-bock ${p.bars.length}/4</div>`), 1.2);
+    return closeT();
+  }
+  if (t === 'house') {
+    if (HOUSE[c] === p.n) { gain(p, K.house); log(p, `${p.n} rentre chez lui : +${K.house} pintes, et il est protégé.`); render(); await seen(p, who(p) + card(C[c][1], TCOL.house, 'Chez toi : tu es protégé tant que tu y es.', 'Maison', `<div class="stamp good">+${K.house} pintes</div>`), 1.1); }
+    else { const n = pay(p, K.friend, P(HOUSE[c])); log(p, `${p.n} passe chez ${HOUSE[c]} : il lui paie ${n} pintes.`); render(); await seen(p, who(p) + card(C[c][1], TCOL.house, `${esc(p.n)} paie sa visite à ${esc(HOUSE[c])}.`, 'Maison', `<div class="stamp bad">-${n} pintes</div>`), 1.1); }
+  } else if (t === 'pinte') { gain(p, K.pinte); log(p, `${p.n} tombe sur une case Pinte : +${K.pinte}.`); render(); await wait(.6); }
+  else if (t === 'quiz') await quiz(p);
+  else if (t === 'defi') await defi(p, c);
+  else if (t === 'racc') {
+    log(p, `${p.n} prend le raccourci ${C[c][2]} : direction ${C[RACC[c]][1]}.`);
+    await seen(p, who(p) + card('Raccourci !', TCOL.racc, `Par l’${esc(C[c][2])} : file directement case ${RACC[c]} (${esc(C[RACC[c]][1])}).`, 'Raccourci'), 1); closeT();
+    p.pos = RACC[c]; render(p.n); follow(p); await wait(.5); await passing(p);
+  } else if (t === 'tournee') {
+    // case 15 (devant la gendarmerie) : seulement les potes au comico · case 48 (devant l'hôpital) : seulement les potes à l'hôpital
+    const com = c === 15, lieu = com ? 'au comico' : 'à l’hôpital';
+    let n = 0; for (const q of S.players) if (q !== p && (com ? q.jail : q.hosp)) n += pay(p, K.tournee, q);
+    if (n) log(p, `${p.n} paie la tournée aux potes ${lieu} (${n} pintes).`); else { gain(p, K.tournee); log(p, `Personne ${lieu} : ${p.n} économise la tournée, +${K.tournee}.`); }
+    const lore = com ? 'Canettes planquées dans un sac de linge propre, direction le comico.' : 'Visite à l’hosto avec des Kinder Bueno et une flasque cachée dans le bouquet de fleurs.';
+    render(); await seen(p, who(p) + card('Tournée', TCOL.tournee, lore + '<br>' + (n ? `${esc(p.n)} paie sa tournée aux potes ${lieu}.` : `Personne ${lieu} : tournée économisée.`), '', `<div class="stamp ${n ? 'bad">-' + n : 'good">+' + K.tournee} pintes</div>`), 1.1);
+  } else if (t === 'trap') {
+    log(p, `${p.n} tombe sur « Retour au Club house » !`);
+    await seen(p, who(p) + card('Retour au Club house', '#222', 'Demi-tour : retour au Club house, et tu en subis l’effet.', 'Piège'), 1.2); closeT();
+    p.pos = 52; render(p.n); follow(p); await wait(.5); await club(p);
+  } else if (t === 'mission') await missionStart(p, c);
+  closeT(); render(); await wait(.3);
+}
+async function lieu(p, c) {
+  const full = R() < .5;
+  let side = full ? 1 : 0;
+  const colc = col(c);
+  const pic = e => e[0] === 'p' ? (e[1] > 0 ? '+' : '') + e[1] + ' pintes' : e[0] === 'goto' ? '→ ' + C[e[1]][1] :
+    ({skip: 'Saute ton prochain tour', hosp: '→ hôpital', comico: '→ comico', reroll: 'Relance le dé', split: '1-3 : comico · 4-6 : retour au Tennis', pay: '-3 pintes pour Quentin', take: '+3 pintes prises à Quentin', none: 'Rien', half: 'Pintes ÷ 2', x2: 'Pintes × 2'}[e[0]]);
+  const coin = `<div class="coin" id="coin"><div class="f full"><svg><use href="#i-full"/></svg>Pleine</div><div class="f empty"><svg><use href="#i-empty"/></svg>Vide</div></div>`;
+  const front = s => card(C[c][1], colc, esc(L[c][s][2]), 'Case ' + c,
+    s ? `<div class="res good"><svg><use href="#i-full"/></svg>Pinte pleine : bien !</div>` : `<div class="res bad"><svg><use href="#i-empty"/></svg>Pinte vide : pas bien…</div>`) + `<p class="cap" style="color:${colc}">${esc(pic(L[c][s]))}</p>`;
+  if (!auto) {
+    const back = who(p) + card(C[c][1], colc, '', 'Case ' + c) + coin + `<p class="cap">Pinte pleine ou pinte vide ?</p>`;
+    if (p.bot) { openT(back); await wait(.5); } else { await askP(p, back, [['Tirer la pinte', 1, 'main']]); tbl.querySelector('.btns')?.remove(); }
+    const el = $('coin');
+    if (el && el.animate) await el.animate([{transform: 'rotateY(0deg) translateY(0)'}, {transform: `rotateY(${(full ? 1440 : 1620) / 2}deg) translateY(-30px)`, offset: .5}, {transform: `rotateY(${full ? 1440 : 1620}deg) translateY(0)`}],
+      {duration: Math.max(500, 1150 * (fac() || .5)), easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards'}).finished.catch(() => {});
+    await wait(.3);
+  }
+  if (!full) {
+    const v = effVal(p, c, L[c][0]);
+    const opts = [];
+    if (p.qc) opts.push(['Pouvoir : je baratine (pinte pleine)', 'q']);
+    if (p.items.includes('excuse')) opts.push(['Excuse en béton : j’annule', 'x']);
+    let use = null;
+    if (opts.length) {
+      if (p.bot) use = p.qc && v < -1.0 * K.f ? 'q' : p.items.includes('excuse') && v < -1.5 * K.f ? 'x' : null;
+      else use = await askP(p, who(p) + front(0), [...opts, ['Je subis', null, 'main']]);
+    }
+    if (use === 'q') { p.qc--; side = 1; log(p, `${p.n} baratine : pinte pleine au lieu de vide.`); render(); }
+    if (use === 'x') {
+      useItem(p, 'excuse'); log(p, `${p.n} sort une excuse en béton : l’effet de ${C[c][1]} est annulé.`); render();
+      await seen(p, who(p) + card(C[c][1], colc, esc(L[c][0][2]), 'Case ' + c, '<div class="stamp good">Excuse en béton : annulé !</div>'), 1.4);
+      return closeT();
+    }
+  }
+  log(p, `${C[c][1]} (${side ? 'pinte pleine' : 'pinte vide'}) : ${L[c][side][2]}`);
+  if (side && p.n === 'Nathan') { gain(p, 1); log(p, 'Nathan le chanceux : +1 pinte sur sa pinte pleine.'); render(); }
+  await seen(p, who(p) + front(side), 1.9);
+  closeT();
+  return effect(p, c, L[c][side]);
+}
+async function effect(p, c, e) {
+  const [k, v] = e;
+  if (k === 'p') { if (v > 0) gain(p, v); else pay(p, -v); }
+  else if (k === 'skip') { p.skip++; fx(p, 'Tour sauté', 'bad'); }
+  else if (k === 'hosp') await toHosp(p);
+  else if (k === 'comico') await toComico(p);
+  else if (k === 'goto') { p.pos = v; render(p.n); follow(p); if (v === 37) { await wait(.4); await passing(p); } }
+  else if (k === 'reroll') { const r = rnd(6); await rollAnim(p, [r], `${p.n} relance le dé`); closeT(); log(p, `${p.n} relance : ${r}.`); return move(p, r); }
+  else if (k === 'pay') { if (p.n !== 'Quentin') pay(p, v, P('Quentin')); }
+  else if (k === 'split') {
+    const r = rnd(6); await rollAnim(p, [r], '1-3 : comico · 4-6 : Moussette');
+    if (r <= 3) { log(p, `${r} : direction le comico.`); closeT(); await toComico(p); }
+    else { log(p, `${r} : Moussette t’attrape, retour au Tennis.`); p.pos = 2; render(p.n); follow(p); await seen(p, who(p) + card(C[c][1], col(c), `${r} : Moussette t’attrape en train de te baigner de nuit. Retour au Tennis.`, 'Case ' + c, '<div class="stamp bad">Retour case 2</div>'), 1.3); closeT(); }
+  }
+  else if (k === 'take') { if (p.n !== 'Quentin') { const n = pay(P('Quentin'), v, p); log(p, `${p.n} fait les poches de Quentin : +${n} pintes.`); } else log(p, 'Quentin dort devant le Crédit Agricole : il ne va pas se faire les poches lui-même.'); }
+  else if (k === 'half') pay(p, Math.min(10, Math.ceil(p.pintes / 2)));
+  else if (k === 'x2') gain(p, Math.min(10, p.pintes));
+  render(); await wait(.7);
+}
+async function unique(p, c) {
+  const head = who(p) + card(C[c][1], col(c), esc(UTXT[c]), 'Case ' + c);
+  if (c === 5 || c === 10 || c === 30) {
+    if (p.bot) await flash(head, 1.2); else await askP(p, head, [['Lancer le dé', 1, 'main']]);
+    const r = rnd(6); await rollAnim(p, [r], C[c][1]);
+    let txt, good;
+    if (c === 5) { good = r > 4; p.pos = good ? 8 : 2; p.back = 1; txt = good ? `${r} : la Bave est gelée, direction le Jardin public !` : `${r} : tu te coupes le pied, retour au Tennis.`; }
+    if (c === 10) { good = r !== 6; txt = good ? `${r} : rien ne brûle, ouf.` : '6 : tu mets le feu, direction le comico !'; }
+    if (c === 30) { good = r >= 4; p.pos = good ? 31 : 29; txt = good ? `${r} : tu te réfugies chez Quentin !` : `${r} : tu t’échappes sur la case d’avant.`; }
+    log(p, `${C[c][1]} : ${txt}`);
+    await seen(p, who(p) + card(C[c][1], col(c), esc(txt), 'Case ' + c, `<div class="stamp ${good ? 'good">Ouf !' : 'bad">Aïe !'}</div>`), 1.4);
+    closeT(); render(p.n); follow(p);
+    if (c === 10 && !good) {
+      await toComico(p);
+      closeT();
+    }
+  } else if (c === 21) { gain(p, 3); p.skip++; log(p, `${p.n} goûte chez mami : +3 pintes, mais il passe son prochain tour.`); await seen(p, head, 1.6); fx(p, 'Tour sauté', 'bad'); }
+  else if (c === 50) { await seen(p, head, 1.4); let n = 0; for (const q of S.players) if (q !== p) n += pay(p, K.merca, q); log(p, `${p.n} paie sa tournée générale au Mercadial (${n} pintes).`); }
+  else if (c === 52) await club(p);
+  closeT(); render(); await wait(.6);
+}
+async function club(p) {
+  const head = who(p) + card('Club house', col(52), esc(UTXT[52]), 'Case 52');
+  const cul = p.bot ? R() < .8 : await askP(p, head, [['Cul sec !', true, 'main'], [`-${K.club} pintes`, false]]);
+  if (cul) log(p, `${p.n} fait un cul sec au Club house.`); else { pay(p, K.club); log(p, `${p.n} refuse le cul sec : -${K.club} pintes.`); }
+  render();
+  await seen(p, who(p) + card('Club house', col(52), cul ? `${esc(p.n)} fait un cul sec !` : `${esc(p.n)} refuse le cul sec.`, 'Case 52', `<div class="stamp ${cul ? 'good">Cul sec !' : 'bad">-' + K.club + ' pintes'}</div>`), 1.3);
+  closeT();
+}
+async function missionStart(p, c) {
+  const m = MSTART[c];
+  if (p.mission || S.mcard[m] !== c) {
+    log(p, `${p.n} passe sur ${C[c][1]}.`);
+    if (p.mission && S.mcard[m] === c && !p.bot) await askP(p, who(p) + card(MNAME[m], TCOL.mission, `Tu portes déjà ${esc(MNAME[p.mission])} : une seule mission à la fois. Livre-la d’abord.`, 'Mission'), [['OK', 1, 'main']]);
+    return;
+  }
+  const head = who(p) + card(MNAME[m], TCOL.mission, esc(MLORE[m]), 'Mission');
+  const ok = p.bot ? (m !== 'M2' || p.pintes >= 1) : await askP(p, head, [['J’accepte', true, 'main'], ['Non merci', false]]);
+  if (!ok) return closeT();
+  let stake = 0;
+  if (m === 'M2') {
+    const mx = Math.min(K.mise, p.pintes); if (mx < 1) return closeT();
+    const score = q => q.pintes + 3 * ord(q.pos), others = S.players.filter(q => q !== p);
+    const frac = others.every(q => score(q) >= score(p)) ? 1 : others.every(q => score(q) <= score(p)) ? .4 : .5 + .5 * p.spend;
+    stake = p.bot ? Math.max(1, Math.round(mx * frac)) : await askP(p, head + `<p>Combien tu mises ? À la Cabane, tu lances le dé : 1 ou 2, mise perdue. 3 à 6, mise doublée.</p>`, [...new Set([1, 3, 5, 10, mx])].filter(x => x <= mx).sort((a, b) => a - b).map(x => [x + ' pintes', x, x === mx ? 'main' : '']));
+    p.pintes -= stake; fx(p, '-' + stake + ' (mise)', 'bad');
+  }
+  p.mission = m; p.stake = stake; S.mcard[m] = null;
+  log(p, `${p.n} accepte ${MNAME[m]}${stake ? ' et mise ' + stake + ' pintes' : ''}.`); render();
+  if (p.bot) await flash(head + `<div class="stamp good">${esc(p.n)} accepte${stake ? ', mise ' + stake : ''}</div>`, 1.5);
+  closeT();
+}
+// Quentin le baratineur peut transformer un quiz raté en bonne réponse
+async function baratin(p, head) {
+  if (p.n !== 'Quentin' || !p.qc) return false;
+  const use = p.bot ? (p.qc > 1 || late() || R() < .5) : await askP(p, head + `<p class="cap">Raté… mais tu peux baratiner (pouvoir, ${p.qc} restant${p.qc > 1 ? 's' : ''}) : tu prends quand même les ${K.quiz} pintes, mais pas la carte.</p>`, [['Je baratine', true, 'main'], ['Non, j’assume', false]]);
+  if (!use) return false;
+  p.qc--; log(p, `Quentin baratine : +${K.quiz} pintes quand même, mais la carte retourne sous le paquet (pouvoir).`); fx(p, 'Baratin !', 'info'); render();
+  return true;
+}
+// ---------- défi au chifoumi (case rue Défi) : chacun mise la même somme, le gagnant prend tout
+const HANDS = ['pierre', 'feuille', 'ciseaux'], HEM = {pierre: '✊', feuille: '✋', ciseaux: '✌️'};
+const beats = (x, y) => (x === 'pierre' && y === 'ciseaux') || (x === 'feuille' && y === 'pierre') || (x === 'ciseaux' && y === 'feuille');
+async function defi(p, c) {
+  const head = who(p) + card('Défi : ' + C[c][3], TCOL.defi, `Défie un pote au chifoumi. Chacun mise la même somme (1 à ${K.defi} pintes) : le gagnant prend tout.`, 'Défi');
+  const others = S.players.filter(q => q !== p && !q.rank && HOUSE[q.pos] !== q.n && !q.hosp && !q.jail && q.pintes > 0);
+  if (!others.length || p.pintes <= 0) { log(p, `${p.n} tombe sur un défi, mais personne à défier.`); await seen(p, head + '<p class="cap">Personne à défier pour l’instant.</p>', 1); return closeT(); }
+  const sc = q => q.pintes + 3 * ord(q.pos);
+  let tgt, bet;
+  if (p.bot) {
+    const lead = S.players.reduce((a, b) => sc(b) > sc(a) ? b : a);
+    tgt = others.includes(lead) ? lead : others.reduce((a, b) => b.pintes > a.pintes ? b : a);
+    const cap = Math.min(K.defi, p.pintes, tgt.pintes), behind = S.players.some(q => q !== p && sc(q) > sc(p));
+    bet = behind ? cap : Math.max(1, Math.min(cap, 3));
+  } else {
+    tgt = P(await askP(p, head + '<p>Qui tu défies ?</p>', others.map((q, i) => [`${q.n} (${q.pintes} pintes)`, q.n, i === 0 ? 'main' : ''])));
+    const cap = Math.min(K.defi, p.pintes, tgt.pintes);
+    bet = await askP(p, head + `<p>Combien tu mises contre ${esc(tgt.n)} ? Il met la même somme.</p>`, [...new Set([1, 3, 5, cap])].filter(x => x <= cap).sort((a, b) => a - b).map(x => [x + ' pinte' + (x > 1 ? 's' : ''), x, x === cap ? 'main' : '']));
+  }
+  log(p, `${p.n} défie ${tgt.n} au chifoumi : ${bet} pinte${bet > 1 ? 's' : ''} chacun.`);
+  const title = `${p.n} contre ${tgt.n}`, pot = `${bet} pinte${bet > 1 ? 's' : ''} chacun`;
+  const pick = q => q.bot ? Promise.resolve(HANDS[rnd(3) - 1]) : askP(q, who(q) + card(title, TCOL.defi, `${esc(pot)}. Choisis ta main :`, 'Chifoumi'), HANDS.map(h => [HEM[h] + ' ' + h, h]));
+  let a, b;
+  for (;;) {
+    if (p.bot && tgt.bot) await flash(card(title, TCOL.defi, esc(pot) + '. Chi… fou… mi !', 'Chifoumi'), .9);
+    a = await pick(p); b = await pick(tgt);
+    const hands = `<div class="hands"><div><span>${HEM[a]}</span><b>${esc(p.n)}</b></div><em>contre</em><div><span>${HEM[b]}</span><b>${esc(tgt.n)}</b></div></div>`;
+    if (a !== b) { await seen(p.bot && !tgt.bot ? tgt : p, card(title, TCOL.defi, '', 'Chifoumi', hands), 1.2); break; }
+    log(p, `Chifoumi : ${a} contre ${b}, égalité, on rejoue.`);
+    await seen(p.bot && !tgt.bot ? tgt : p, card(title, TCOL.defi, 'Égalité : on rejoue !', 'Chifoumi', hands), 1);
+  }
+  const [w, l] = beats(a, b) ? [p, tgt] : [tgt, p];
+  const n = pay(l, bet, w); w.defis++;
+  log(p, `${w.n} gagne le défi (${beats(a, b) ? a + ' bat ' + b : b + ' bat ' + a}) et prend ${n} pinte${n > 1 ? 's' : ''} à ${l.n}.`); render();
+  await seen(p.bot && !tgt.bot ? tgt : p, card(title, TCOL.defi, `${esc(w.n)} gagne le défi !`, 'Chifoumi', `<div class="stamp good">${esc(w.n)} +${n}</div>`), 1.4);
+  closeT();
+}
+async function quiz(p) {
+  const [type, text, ch, good, ans, pts] = Q[Math.floor(R() * Q.length)];
+  const tag = {qcm: 'QCM', vf: 'Vrai ou faux', open: 'Question', est: 'Estimation : tout le monde joue'}[type];
+  const ptxt = `${pts} pt${pts > 1 ? 's' : ''}`;
+  const head = (extra) => who(p) + card(`Quiz · ${ptxt}`, TCOL.quiz, esc(text), tag, extra);
+  const rules = `<p class="cap">Bonne réponse : +${K.quiz} pintes et tu gardes la carte : trophée de l’intello, et ses ${ptxt} comptent à la fin. Mauvaise : rien.</p>`;
+  const keep = (q, v) => { q.quiz++; q.qpts = (q.qpts || 0) + v; };
+  if (type === 'est') {
+    const guesses = [];
+    for (const q of S.players) {
+      if (q.bot) guesses.push([q, Math.round(good * Math.exp((R() * 2 - 1) * .8) * 10) / 10]);
+      else { const g = await askP(q, head() + `<p class="cap">Le plus proche gagne ${K.quiz} pintes. Ton estimation :</p>`, [['Valider', '#input', 'main']], '<p><input type="number" id="est" inputmode="decimal" aria-label="Ton estimation"></p>'); guesses.push([q, isFinite(g) ? g : 0]); }
+    }
+    const best = Math.min(...guesses.map(g => Math.abs(g[1] - good)));
+    const win = guesses.filter(g => Math.abs(g[1] - good) === best).map(g => g[0]);
+    win.forEach((w, k) => { gain(w, K.quiz); keep(w, k === 0 ? pts : Q[Math.floor(R() * Q.length)][5]); }); render();
+    log(p, `Estimation : ${text} Réponse : ${ans}. ${guesses.map(g => g[0].n + ' ' + g[1]).join(', ')}. Gagne : ${win.map(w => w.n).join(' et ')} (+${K.quiz}).`);
+    const human = S.players.find(x => !x.bot);
+    await seen(human || p, head(`<div class="body"><b>Réponse : ${esc(ans)}</b><br>${guesses.map(g => esc(g[0].n) + ' : ' + g[1]).join(' · ')}</div>`) + `<div class="stamp good">${esc(win.map(w => w.n).join(' et '))} +${K.quiz}</div>`, 2.2);
+    return closeT();
+  }
+  let ok, bar = false;
+  if (p.bot) {
+    ok = R() < (type === 'open' ? .4 : .6) - (pts - 3) * .1;
+    if (!ok && await baratin(p, head())) ok = bar = true;
+    const pick = type === 'open' ? null : ok ? good : (good + 1 + Math.floor(R() * (ch.length - 1))) % ch.length;
+    await flash(head() + rules, 1.6);
+    log(p, `Quiz pour ${p.n} : ${text} ${pick != null ? 'Il répond « ' + ch[pick] + ' ». ' : ''}Réponse : ${ans}. ${ok ? 'Bonne réponse, +' + K.quiz + ' pintes' + (bar ? ' (baratin, sans la carte)' : ', il garde la carte') : 'Raté, pas de pinte'}.`);
+    if (ok) { gain(p, K.quiz); if (!bar) keep(p, pts); } render();
+    await flash(head(`<div class="body">${pick != null ? esc(p.n) + ' répond « ' + esc(ch[pick]) + ' ». ' : ''}Réponse : <b>${esc(ans)}</b></div>`) + `<div class="stamp ${ok ? 'good">Bonne réponse ! +' + K.quiz : 'bad">Raté, pas de pinte'}</div>`, 1.9);
+  } else if (type === 'open') {
+    await askP(p, head() + rules, [['Voir la réponse', 1, 'main']]);
+    ok = await askP(p, head(`<div class="body">Réponse : <b>${esc(ans)}</b></div>`), [['J’avais bon', true, 'main'], ['J’avais faux', false]]);
+    if (!ok && await baratin(p, head(`<div class="body">Réponse : <b>${esc(ans)}</b></div>`))) ok = bar = true;
+    if (ok) { gain(p, K.quiz); if (!bar) keep(p, pts); } render();
+    log(p, `Quiz : ${ok ? 'bonne réponse, +' + K.quiz + ' pintes' : 'raté, pas de pinte'} (${ans}).`);
+    await askP(p, head() + `<div class="stamp ${ok ? 'good">Bonne réponse ! +' + K.quiz + ' pintes' : 'bad">Raté, pas de pinte'}</div>`, [['OK', 1, 'main']]);
+  } else {
+    const idx = shuffle(ch.map((_, i) => i));
+    const r = await askP(p, head() + rules, idx.map(i => [ch[i], i]));
+    ok = r === good;
+    if (!ok && await baratin(p, head(`<div class="body">Réponse : <b>${esc(ans)}</b></div>`))) ok = bar = true;
+    if (ok) { gain(p, K.quiz); if (!bar) keep(p, pts); } render();
+    log(p, `Quiz : ${ok ? 'bonne réponse, +' + K.quiz + ' pintes' : 'raté, c’était ' + ans + ', pas de pinte'}.`);
+    await askP(p, head(`<div class="body">Réponse : <b>${esc(ans)}</b></div>`) + `<div class="stamp ${ok ? 'good">Bonne réponse ! +' + K.quiz + ' pintes' : 'bad">Raté, pas de pinte'}</div>`, [['OK', 1, 'main']]);
+  }
+  closeT();
+}
+function finish() {
+  S.over = true;
+  for (const p of S.players) if (p.maurice) { pay(p, K.maurice); p.maurice = false; log(p, `${p.n} finit avec Maurice : -${K.maurice}.`); }
+  const sub = p => p.pintes + K.scale[Math.min(4, p.bars.length)], qp = p => p.qpts || 0;
+  S.trophRes = inPlay().map(t => ({k: t.k, counts: S.players.map(p => [p.n, t.n(p)]), w: trophyWinners(t).map(p => p.n)}));
+  const nt = p => S.trophRes.filter(t => t.w.includes(p.n)).length;
+  const order = f => [...S.players].sort((a, b) => f(b) - f(a) || (a.rank || 9) - (b.rank || 9));
+  S.leaderBefore = order(sub)[0].n;
+  S.result = order(p => sub(p) + qp(p) + K.troph * nt(p)).map(p => ({n: p.n, pintes: p.pintes, bar: K.scale[Math.min(4, p.bars.length)], nb: p.bars.length, qp: qp(p), nq: p.quiz, troph: nt(p), tot: sub(p) + qp(p) + K.troph * nt(p), rank: p.rank}));
+  log(null, `Fin de la partie : ${S.result[0].n} gagne avec ${S.result[0].tot} pintes${S.leaderBefore !== S.result[0].n ? ' (les cartes quiz et les trophées ont changé le vainqueur !)' : ''}.`);
+  render(); showResult(true);
+}
+// le décompte : sous-total, puis les trophées un par un, puis le classement final
+function standings(step, cards) {
+  const got = (x, k) => S.trophRes.slice(0, k).filter(t => t.w.includes(x.n)).length;
+  const rows = S.result.map(x => ({...x, q: cards ? (x.qp || 0) : 0, cur: x.pintes + x.bar + (cards ? (x.qp || 0) : 0) + K.troph * got(x, step), g: got(x, step)})).sort((a, b) => b.cur - a.cur || (a.rank || 9) - (b.rank || 9));
+  return `<div class="stand">${rows.map((x, i) => `<div class="srow${i === 0 ? ' top' : ''}">${faceHTML(x.n)}<b>${esc(x.n)}</b><span>${x.pintes} + ${x.bar}${x.q ? ' + ' + x.q : ''}${x.g ? ' + ' + K.troph * x.g : ''}</span><em>${x.cur}</em></div>`).join('')}</div>`;
+}
+async function showResult(fresh) {
+  const r = S.result; if (!r || auto) return;
+  const id = runId;
+  if (fresh) {
+    await ask(`<h3>Décompte de fin de soirée</h3><p class="cap">Pintes en poche + Barathon (${K.scale[1]} pintes par sous-bock). Ensuite, on retourne les cartes quiz gagnées, puis les 4 trophées : ${K.troph} pintes chacun.</p>` + standings(0, false), [['Retourner les cartes quiz', 1, 'main']]);
+    if (id !== runId) return;
+    const qc = r.map(x => `<span>${esc(x.n)} : ${x.nq || 0} carte${(x.nq || 0) > 1 ? 's' : ''}, <b>${x.qp || 0} pt${(x.qp || 0) > 1 ? 's' : ''}</b></span>`).join(' · ');
+    await ask(`<div class="lcard reveal trophy" style="--c:${TCOL.quiz}"><div class="band"><span>Les cartes quiz</span><small>1 à 5 points chacune</small></div><div class="tico"><svg><use href="#i-quiz"/></svg></div><div class="body">Chacun retourne sa pile et compte les points en haut à gauche.<br><span class="counts">${qc}</span></div></div>` + standings(0, true), [['Révéler les trophées', 1, 'main']]);
+    const tl = inPlay();
+    for (let k = 0; k < tl.length; k++) {
+      if (id !== runId) return;
+      const t = tl[k], tr = S.trophRes[k];
+      const counts = tr.counts.map(([n, v]) => `<span class="${tr.w.includes(n) ? 'win' : ''}">${esc(n)} ${v}</span>`).join(' · ');
+      const stamp = tr.w.length ? `<div class="stamp good">${esc(tr.w.join(' et '))} +${K.troph}</div>` : '<div class="stamp bad">Personne</div>';
+      await ask(`<div class="lcard reveal trophy" style="--c:#b8860b"><div class="band"><span>${esc(t.name)}</span><small>Trophée ${k + 1}/4</small></div><div class="tico"><svg><use href="#${t.ic}"/></svg></div><div class="body">${esc(t.d[0].toUpperCase() + t.d.slice(1))}.<br><span class="counts">${counts}</span></div>${stamp}</div>` + standings(k + 1, true),
+        [[k < tl.length - 1 ? 'Trophée suivant' : 'Classement final', 1, 'main']]);
+    }
+    if (id !== runId) return;
+  }
+  const twist = S.leaderBefore && S.leaderBefore !== r[0].n;
+  openT(`<h3>${esc(r[0].n)} gagne la partie !</h3>${twist ? `<p class="cap twist">Retournement : sans les cartes quiz et les trophées, c’était ${esc(S.leaderBefore)}.</p>` : ''}<table class="res"><thead><tr><th>Joueur</th><th>Pintes</th><th>Bars</th><th>Quiz</th><th>Troph.</th><th>Total</th></tr></thead><tbody>${r.map(x => `<tr><td>${esc(x.n)}<small>${x.rank ? x.rank + (x.rank === 1 ? 'er arrivé' : 'e arrivé') : 'pas arrivé'}</small></td><td>${x.pintes}</td><td>${x.bar}</td><td>${x.qp || '—'}</td><td>${x.troph ? x.troph + ' × ' + K.troph : '—'}</td><td><b>${x.tot}</b></td></tr>`).join('')}</tbody></table>` + btnsHTML([['Rejouer', 1, 'main']]));
+  tbl.querySelector('button').addEventListener('click', () => { if (NET && ROOM) { $('setup').hidden = false; renderOnline(); } else openSetup(); });
+}
+async function loop(id) {
+  while (S && !S.over && id === runId) {
+    const p = S.players[S.cur];
+    if (!p.rank) { render(); follow(p); await turn(p); if (id !== runId) return; }
+    if (S.players.every(q => q.rank)) break;
+    S.cur++;
+    if (S.cur >= S.players.length) { S.cur = 0; if (S.endRound && S.round >= S.endRound) break; S.round++; if (S.round > 150) break; }
+  }
+  if (id === runId && S && !S.over) finish();
+}
+
+// ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
+const BUILD = '3fceebeb2c';
+let ROOM = null, ES = null, HAS_API = false;
+const TOK = (() => {
+  try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
+  catch (e) { return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+})();
+const roomCode = () => { const m = location.hash.match(/salle=([A-Za-z0-9]{5})/); return m ? m[1].toUpperCase() : null; };
+async function api(path, body) {
+  const r = await fetch('/api' + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({token: TOK, ...(body || {})})});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'erreur ' + r.status);
+  return d;
+}
+function netBar(msg) {
+  const b = $('netbar'); if (!b) return;
+  const txt = msg || (ROOM && ROOM.lost ? 'Connexion à la salle perdue : reconnexion…' : '');
+  b.textContent = txt; b.hidden = !txt;
+}
+function connect(code) {
+  if (ES) ES.close();
+  ROOM = {code, status: 'connecting'}; renderOnline();
+  ES = new EventSource(`/api/room/${encodeURIComponent(code)}/events?token=${encodeURIComponent(TOK)}`);
+  ES.addEventListener('state', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } onRoom(d); });
+  ES.addEventListener('input', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } if (NET && d.gid === NET.gid) netInput(d.k, d.v); });
+  ES.addEventListener('gone', () => { if (ES) ES.close(); ES = null; ROOM = {code, status: 'gone'}; renderOnline(); });
+  ES.onerror = () => { if (ROOM && ROOM.status !== 'gone') { ROOM.lost = true; netBar(); } };
+}
+function leaveRoom() {
+  if (ES) ES.close(); ES = null; ROOM = null;
+  if (NET) { NET = null; runId++; R = Math.random; S = null; me = 'Reda'; }
+  history.replaceState(null, '', location.pathname + location.search);
+  openSetup();
+}
+function netInput(k, v) {
+  if (!NET || !Number.isInteger(k) || k in NET.got) return;
+  NET.got[k] = v;
+  const w = NET.wait[k]; if (w) { delete NET.wait[k]; w(v); }
+}
+async function sendInput(k, v) {
+  const gid = NET && NET.gid;
+  for (let i = 0; i < 6; i++) {
+    try { await api(`/room/${ROOM.code}/input`, {gid, k, v}); return; } catch (e) { await sleep(600 * (i + 1)); }
+  }
+  netBar('Ton choix n’est pas parti : vérifie ta connexion, puis recharge la page.');
+}
+function onRoom(d) {
+  ROOM = d; ROOM.lost = false; netBar();
+  if (d.status === 'play' && d.game) {
+    if (d.game.ver !== BUILD) { if (NET) { NET = null; runId++; } $('setup').hidden = false; renderOnline(); return; }
+    if (!NET || NET.gid !== d.game.gid) startNet(d);
+    else { for (const k in d.inputs) netInput(+k, d.inputs[k]); if (!$('setup').hidden) renderOnline(); }
+  } else {
+    if (NET) { NET = null; runId++; R = Math.random; S = null; closeT(); }
+    $('setup').hidden = false; renderOnline();
+  }
+}
+function startNet(d) {
+  const mine = NAMES.find(n => d.seats[n] === 'me' && d.game.humans.includes(n)) || null;
+  NET = {gid: d.game.gid, mine, got: {}, k: 0, wait: {}, send: sendInput, away: n => !!ROOM && !!ROOM.online && ROOM.online[n] === false};
+  for (const k in d.inputs) NET.got[+k] = d.inputs[k];
+  R = mulberry(d.game.seed); me = mine;
+  runId++; const id = runId;
+  $('setup').hidden = true; closeT();
+  newGame(d.game.humans);
+  drawBoard(); render(); renderLog();
+  loop(id);
+}
+function renderOnline() {
+  const box = $('online'); if (!box) return;
+  const code = ROOM && ROOM.code;
+  $('solo').hidden = !!code;
+  if (!HAS_API) { box.hidden = true; return; }
+  box.hidden = false;
+  if (!code) {
+    box.innerHTML = `<h3>Jouer en ligne avec les potes</h3><p class="cap">Crée une salle et envoie le lien : chacun prend son perso sur son téléphone ou son ordi. Les places libres sont jouées par des bots.</p><div class="btns"><button type="button" class="main" id="mkRoom">Créer une salle en ligne</button></div>`;
+    $('mkRoom').addEventListener('click', async e => {
+      e.target.disabled = true;
+      try { const d = await api('/room'); location.hash = 'salle=' + d.code; } catch (x) { e.target.disabled = false; netBar('Impossible de créer la salle : ' + x.message); }
+    });
+    return;
+  }
+  const st = ROOM.status;
+  if (st === 'connecting') { box.innerHTML = `<h3>Salle ${esc(code)}</h3><p class="cap">Connexion…</p>`; return; }
+  if (st === 'gone') {
+    box.innerHTML = `<h3>Salle ${esc(code)}</h3><p>Cette salle n’existe pas (ou plus).</p><div class="btns"><button type="button" class="main" id="bye">Retour</button></div>`;
+    $('bye').addEventListener('click', leaveRoom); return;
+  }
+  const link = location.origin + location.pathname + '#salle=' + code;
+  const mySeat = NAMES.find(n => ROOM.seats[n] === 'me');
+  const playing = st === 'play' && ROOM.game;
+  const stale = playing && ROOM.game.ver !== BUILD;
+  const seat = n => {
+    const v = ROOM.seats[n], on = ROOM.online[n];
+    const status = v === 'me' ? 'toi' : v ? (on ? 'un pote (connecté)' : 'un pote (pas connecté)') : (playing ? 'bot' : 'libre : bot si personne');
+    const btn = st !== 'lobby' ? '' : v === 'me' ? `<button type="button" data-leave="${n}">Laisser</button>` : v ? '' : `<button type="button" class="main" data-take="${n}">Prendre</button>`;
+    return `<div class="seat${v === 'me' ? ' mine' : ''}">${faceHTML(n)}<b style="color:${PERSO[n].c}">${n}</b><span>${status}</span>${btn}</div>`;
+  };
+  const actions = [];
+  if (stale) actions.push(`<p class="cap twist">La partie a été lancée avec une autre version du jeu : recharge la page (Ctrl + F5, ou tire vers le bas sur téléphone).</p>`);
+  else if (playing) actions.push(`<p class="cap">Partie en cours${mySeat && ROOM.game.humans.includes(mySeat) ? '' : ' : tu la regardes'}.</p><div class="btns"><button type="button" class="main" id="back">Retourner à la partie</button>${mySeat || ROOM.host ? '<button type="button" id="toLobby">Arrêter et revenir au salon</button>' : ''}</div>`);
+  else actions.push(mySeat || ROOM.host ? `<div class="btns"><button type="button" class="main" id="go">Lancer la partie</button></div><p class="cap">Les places libres seront jouées par des bots.</p>` : `<p class="cap">Prends un perso, puis lancez la partie.</p>`);
+  box.innerHTML = `<h3>Salle ${esc(code)}</h3>
+    <div class="share"><input type="text" readonly value="${esc(link)}" aria-label="Lien de la salle"><button type="button" id="copy">Copier le lien</button></div>
+    <div class="seats">${NAMES.map(seat).join('')}</div>${actions.join('')}
+    <div class="btns"><button type="button" id="quit">Quitter la salle</button></div>`;
+  $('copy').addEventListener('click', () => { navigator.clipboard?.writeText(link).then(() => { $('copy').textContent = 'Lien copié'; }, () => {}); box.querySelector('.share input').select(); });
+  $('quit').addEventListener('click', leaveRoom);
+  box.querySelectorAll('[data-take]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/seat`, {n: b.dataset.take, take: true}).catch(x => netBar(x.message))));
+  box.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/seat`, {n: b.dataset.leave, take: false}).catch(x => netBar(x.message))));
+  $('go')?.addEventListener('click', e => { e.target.disabled = true; api(`/room/${code}/start`, {ver: BUILD}).catch(x => { e.target.disabled = false; netBar(x.message); }); });
+  $('back')?.addEventListener('click', () => { $('setup').hidden = true; });
+  $('toLobby')?.addEventListener('click', () => { if (confirm('Arrêter la partie pour tout le monde ?')) api(`/room/${code}/lobby`).catch(x => netBar(x.message)); });
+}
+async function probeApi() {
+  if (auto || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 3000);
+    const r = await fetch('/api/ping', {cache: 'no-store', signal: ctl.signal}); clearTimeout(t);
+    HAS_API = r.ok && (await r.json()).ok === true;
+  } catch (e) { HAS_API = false; }
+  if (!HAS_API) return;
+  window.addEventListener('hashchange', () => { const c = roomCode(); if (c && (!ROOM || ROOM.code !== c)) connect(c); });
+  const c = roomCode(); if (c) connect(c); else renderOnline();
+}
+function start(saved) {
+  runId++; const id = runId;
+  $('setup').hidden = true; closeT();
+  if (saved) S = saved; else newGame(me);
+  S.open = S.open || {}; S.open[me] = true;
+  drawBoard(); render(); renderLog();
+  if (S.over) { showResult(false); return; }
+  loop(id);
+}
+function openSetup() {
+  if (NET && ROOM && ROOM.status === 'play') { $('setup').hidden = false; renderOnline(); return; }
+  runId++; closeT();
+  $('setup').hidden = false;
+  $('pick').innerHTML = NAMES.map(n => `<button type="button" data-n="${n}" class="${n === me ? 'on' : ''}">${faceHTML(n)}<b style="color:${PERSO[n].c}">${n}</b><span>${PERSO[n].pw} : ${esc(PERSO[n].d)}</span></button>`).join('');
+  $('pick').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { me = b.dataset.n; openSetup(); }));
+  let s = null; try { s = JSON.parse(localStorage.getItem('jeuSC3') || 'null'); } catch (e) {}
+  $('resumeBtn').hidden = !(s && s.S && !s.S.over);
+  renderOnline();
+}
+$('startBtn').addEventListener('click', () => start(null));
+$('resumeBtn').addEventListener('click', () => { try { const s = JSON.parse(localStorage.getItem('jeuSC3')); me = s.me; start(s.S); } catch (e) { start(null); } });
+$('newBtn').addEventListener('click', openSetup);
+$('speedBtn').addEventListener('click', () => { speed = (speed + 1) % SPEEDS.length; $('speedBtn').textContent = 'Bots : vitesse ' + SPEEDS[speed][0]; });
+window.claude?.hot?.snapshot?.(() => ({S, me}));
+const boot = data => {
+  if (auto) { window.__results = []; const go = () => { newGame('Reda'); runId++; const id = runId; loop(id).then(() => { window.__results.push(S.result); if (window.__results.length < (window.__n || 20)) setTimeout(go, 0); }); }; $('setup').hidden = true; drawBoard(); go(); return; }
+  if (data && data.S) { me = data.me || me; start(data.S); } else { S = null; drawBoard(); openSetup(); }
+  probeApi();
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

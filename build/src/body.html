@@ -1,0 +1,91 @@
+<div id="stage" aria-label="Plateau du jeu en 3D"></div>
+<main class="game" id="game">
+  <div class="wrap" id="wrap">
+    <div class="scroller" id="scroller"><svg id="board" viewBox="0 0 1000 1000" role="img" aria-label="Plateau du jeu"></svg></div>
+    <div class="banner" id="banner" hidden></div>
+  </div>
+  <div class="table" id="table" aria-live="polite"></div>
+</main>
+<div id="hud" aria-label="Les joueurs"></div>
+<div id="race" aria-label="La course vers le Café Maury" hidden></div>
+<div id="turnpill" aria-live="polite"></div>
+<button id="menuBtn" class="round" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+<div id="viewbtns">
+  <button id="recenter" class="round" type="button" aria-label="Recentrer sur le joueur" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></button>
+  <button id="viewBtn" class="round" type="button" aria-label="Vue d’ensemble"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div id="toast" role="status"></div>
+<div id="splash" aria-hidden="true"><b></b></div>
+<div id="cutin" aria-hidden="true"></div>
+<div id="emobar"><div class="emos"></div><button id="emoBtn" class="round" type="button" aria-label="Réactions"><i data-ic="smiley"></i></button></div>
+<div id="podium" hidden></div>
+<div class="scrim" id="scrim"></div>
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="dhead"><img src="img/ui/logo.webp" alt="Tous chez Maury !"><button id="closeDrawer" class="round" type="button" aria-label="Fermer"><i data-ic="x"></i></button></div>
+  <nav class="tabs">
+    <button type="button" data-tab="joueurs" class="on">Joueurs</button><button type="button" data-tab="trophees">Trophées</button><button type="button" data-tab="journal">Journal</button><button type="button" data-tab="regles">Règles</button>
+  </nav>
+  <section data-pane="joueurs"><div id="turnbox"><b>Prépare la partie</b><span></span></div><div id="mats"></div></section>
+  <section data-pane="trophees" hidden><div id="trophies" class="box tro"></div></section>
+  <section data-pane="journal" hidden><ol id="log"></ol></section>
+  <section data-pane="regles" hidden><div class="rulesbox">
+    <h4>Le but</h4><p>Une soirée à Saint-Céré, du Collège jusqu’au Café Maury. On gagne des pintes (l’argent du jeu) en chemin. La partie s’arrête quand tout le monde est chez Maury : le plus riche gagne.</p>
+    <h4>Ton tour</h4><p>On joue toujours dans le même ordre : Quentin, Lucas V., Nathan, Reda, puis Flo, Paul, Momo, Lucas M., Lilian, Kilian et Isma (seulement ceux qui jouent, de 2 à 8). Objet éventuel (Dé 8, Dé truqué, Coup bas), puis le dé. En chemin, la boutique (Spar 9, Shopi 49), le Dyonisos (37), les détours vers le Saro’s et l’O’sam (9 et 50) et la destination de ta mission comptent même si tu passes. Puis tu joues la case où tu t’arrêtes.</p>
+    <h4>Les cases</h4><p>Lieu : on lance le marqueur, pinte vide = effet du haut, pinte pleine = effet du bas. Maison : chez toi +5 et protégé, chez un pote −3 (rien s’il n’est pas de la partie). Pinte : +3. Quiz : bonne réponse +5 et tu gardes la carte (ses points comptent à la fin). Défi : un duel sur un mini-jeu tiré à la roulette, mise de 1 à 10 ; les autres parient 1 à 3 pintes sur le gagnant. Raccourci : 14, 25, 44.</p>
+    <h4>Comptes et classement</h4><p>Crée ton compte sur l’accueil (un pseudo, un avatar, un code à 4 chiffres). Tes parties en ligne comptent pour le classement et le championnat du mois (3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e) ; les parties contre les bots vont seulement sur ton profil.</p>
+    <h4>Les persos</h4><p>En ligne, 11 persos et de 2 à 8 joueurs : on choisit qui joue sur l’accueil (ou dans la salle en ligne). Chacun a son pouvoir, et les nouveaux ont leur maison sur une case « Rue ». Les pouvoirs ont été réglés sur des milliers de parties simulées pour que chacun ait autant de chances de gagner.</p>
+    <h4>Mini-jeux et événements</h4><p>Dix mini-jeux sur le téléphone : Pile 5 secondes, La tireuse, Course de quad, Dégaine !, La commande, Attrape-pintes, Beer pong, Tape-pinte, La pyramide et le Chifoumi. On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil. Les deux joueurs jouent en même temps et les autres suivent en direct. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du samedi (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
+    <h4>Hôpital, comico, Maurice</h4><p>Hôpital : tu passes un tour. Comico : paie 5, ou fais 5-6 au dé ; au 3e tour tu sors. Tu perds ta mission dans les deux cas. Maurice se refile dès que deux pions se croisent ; arriver avec lui coûte 5 pintes.</p>
+    <h4>Boutique et missions</h4><p>2 objets maximum (plus les cartes secours). Une mission à la fois : le pari (mise doublée à la Cabane), Bexor (+10 au Château), le quad de Garo (+10 chez Garo).</p>
+    <h4>Fin de soirée</h4><p>Arrivée : +20, +12, +6, +3. Décompte : pintes + Barathon (5 par sous-bock) + points des cartes quiz + 10 par trophée (2 visibles, 2 cachés).</p>
+    <a class="big" href="#livret" data-book><i data-ic="book-open-text"></i>Feuilleter le livret de règles</a>
+    <a class="big alb" href="#album" data-album><i data-ic="camera"></i>L’album photo des soirées</a>
+    <a class="big qpl" href="#proposer" data-propose><i data-ic="pencil-simple"></i>Proposer une question quiz</a>
+  </div></section>
+  <div class="dfoot">
+    <button id="galleryBtn" type="button" class="main"><i data-ic="cards"></i><span>Cartes</span></button>
+    <button id="fsBtn" type="button"><i data-ic="arrows-out"></i><span>Plein écran</span></button>
+    <button id="speedBtn" type="button"><i data-ic="gauge"></i><span>Bots : normale</span></button>
+    <button id="newBtn" type="button"><i data-ic="arrow-counter-clockwise"></i><span>Nouvelle partie</span></button>
+    <button id="sndBtn2" type="button">Sons</button>
+    <button id="musBtn2" type="button">Musique</button>
+  </div>
+</aside>
+<div id="gallery" class="gallery" hidden></div>
+<div id="viewer" class="viewer" hidden></div>
+<div id="netbar" role="status" hidden></div>
+<div id="setup" data-v="home">
+  <div class="setupcard">
+    <div class="hometop"><div class="accbar" id="accbar"></div></div>
+    <img class="logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
+    <p class="tagline">Saint-Céré · une seule monnaie : la pinte</p>
+    <div id="homeMain" class="homemain">
+      <button type="button" class="hcard hresume" id="resumeBtn" hidden><span class="bdg bdg-ye"><i data-ic="arrow-counter-clockwise"></i></span><span class="ht"><b>Reprendre la partie</b><em>Ta partie contre les bots t’attend</em></span><i data-ic="caret-right"></i></button>
+      <button type="button" class="hplay" data-go="solo"><span class="hpico"><i data-ic="play"></i></span><span class="ht"><b>Jouer</b><em>Contre les bots, sur ce téléphone</em></span></button>
+      <div id="online" class="online" hidden></div>
+      <nav class="shorts" aria-label="Raccourcis">
+        <button type="button" data-ac="arcade"><span class="bdg bdg-pu"><i data-ic="game-controller"></i></span><span>Arcade</span></button>
+        <button type="button" data-ac="board" class="needapi"><span class="bdg bdg-ye"><i data-ic="trophy"></i></span><span>Classement</span></button>
+        <a href="#album" data-album><span class="bdg bdg-re"><i data-ic="camera"></i></span><span>Album</span></a>
+        <button type="button" id="galleryBtn2"><span class="bdg bdg-or"><i data-ic="cards"></i></span><span>Cartes</span></button>
+        <a href="#livret" data-book><span class="bdg bdg-bl"><i data-ic="book-open-text"></i></span><span>Règles</span></a>
+      </nav>
+      <button type="button" class="hcard qp-banner" data-propose><span class="bdg bdg-pu"><i data-ic="pencil-simple"></i></span><span class="ht"><b>Propose ta question quiz</b><em>Elle pourra tomber dans les prochaines parties, avec ton nom</em></span><i data-ic="caret-right"></i></button>
+      <div class="homefoot"><button id="installBtn" type="button" hidden><i data-ic="device-mobile"></i><span>Installer l’appli</span></button><button id="sndBtn" type="button">Sons</button><button id="musBtn" type="button">Musique</button><a href="#bug" data-bug><i data-ic="bug"></i><span>Signaler un bug</span></a></div>
+    </div>
+    <div id="solo" class="solo">
+      <div class="shead"><button type="button" class="round sback" data-go="home" aria-label="Retour à l’accueil"><i data-ic="arrow-left"></i></button><h2>Nouvelle partie</h2></div>
+      <p class="lead">Quelle version ?</p>
+      <div class="modesel" id="modeSel"></div>
+      <p class="lead">Choisis ton perso</p>
+      <div class="pick" id="pick"></div>
+      <div class="pkinfo" id="pkinfo"></div>
+      <p class="lead">Qui joue ?</p>
+      <div class="rost" id="rost"></div>
+      <p class="cap rostn" id="rostN"></p>
+      <label class="opt"><input type="checkbox" id="potesOpt"> Ajouter les questions « entre potes »</label>
+      <div class="sgo"><button class="main" id="startBtn" type="button"><i data-ic="play"></i>Lancer la partie</button></div>
+    </div>
+  </div>
+</div>
+<div id="book" hidden></div>

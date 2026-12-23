@@ -1,0 +1,183 @@
+// ================================================================ COMPTES, CLASSEMENT, SALLE D'ARCADE
+// Un compte = un pseudo, un avatar et un code à 4 chiffres (pour le retrouver sur un autre téléphone). Pas d'e-mail.
+// Les parties EN LIGNE comptent pour le classement ; celles contre les bots vont seulement sur le profil.
+let ACCT = null; try { ACCT = JSON.parse(localStorage.getItem('jeuSCacc') || 'null'); } catch (e) { /* rien */ }
+const AVATARS = [...ORDER, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];
+const avHTML = (av, big) => PERSO[av] ? `<span class="avt${big ? ' big' : ''}" style="--pc:${PERSO[av].c}">${PHOTO[av] ? `<img src="${PHOTO[av]}" alt="">` : esc(String(av)[0])}</span>` : (AV_IC[av || '🍺'] ? `<span class="avt avi${big ? ' big' : ''}" style="--b:var(--${AV_IC[av || '🍺'][1]})">${ic(AV_IC[av || '🍺'][0])}</span>` : `<span class="avt emo${big ? ' big' : ''}">${esc(av || '🍺')}</span>`);
+function saveAcct(a) { ACCT = a; try { a ? localStorage.setItem('jeuSCacc', JSON.stringify(a)) : localStorage.removeItem('jeuSCacc'); } catch (e) { /* rien */ } renderAccBar(); }
+const accCall = (route, data) => api('/acc/' + route, {...(data || {}), atok: ACCT && ACCT.tok});
+const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
+const dateFR = t => new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+// ---------------------------------------------------------------- la barre du compte sur l'accueil
+function renderAccBar() {
+  const bar = $('accbar'); if (!bar) return;
+  const me = ACCT && HAS_API ? `<button type="button" class="accme" data-ac="me">${avHTML(ACCT.av)}<b>${esc(ACCT.name)}</b></button>` : HAS_API ? `<button type="button" class="accnew" data-ac="new">${ic('user-circle')}<b>Crée ton compte</b></button>` : '';
+  bar.innerHTML = me;                                  // en haut à droite : juste le compte (classement et arcade sont dans les raccourcis)
+  document.querySelectorAll('.needapi').forEach(x => { x.hidden = !HAS_API; });
+  bar.querySelectorAll('[data-ac]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.ac;
+    if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
+  }));
+  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; saveAcct(ACCT); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
+}
+
+// les raccourcis de l'accueil (arcade, classement)
+document.addEventListener('click', e => { const b = e.target.closest('.shorts [data-ac]'); if (!b) return; if (b.dataset.ac === 'board') openBoard(); else openArcade(); });
+
+// ---------------------------------------------------------------- un grand panneau (compte, classement, profil, arcade)
+function panel(title, html, cls) {
+  let el = $('panel');
+  if (!el) { el = document.createElement('div'); el.id = 'panel'; document.body.appendChild(el); }
+  el.className = 'on ' + (cls || ''); el.hidden = false;
+  el.innerHTML = `<div class="ph"><b>${title}</b><button type="button" class="pclose" aria-label="Fermer">${ic('x')}</button></div><div class="pbody">${html}</div>`;
+  el.querySelector('.pclose').addEventListener('click', closePanel);
+  return el.querySelector('.pbody');
+}
+function closePanel() { const el = $('panel'); if (el) { el.className = ''; el.hidden = true; el.innerHTML = ''; } }
+
+// ---------------------------------------------------------------- créer son compte / se connecter
+function openAccForm(mode) {
+  let av = ACCT ? ACCT.av : (me && PERSO[me] ? me : '🍺');
+  const box = panel(mode === 'new' ? 'Ton compte' : 'Me connecter', `
+    <div class="acc-tabs"><button type="button" data-t="new" class="${mode === 'new' ? 'on' : ''}">Créer mon compte</button><button type="button" data-t="login" class="${mode === 'login' ? 'on' : ''}">J’ai déjà un compte</button></div>
+    <p class="cap">${mode === 'new' ? 'Un pseudo, un avatar et un code à 4 chiffres : tes parties en ligne comptent pour le classement, et tes records d’arcade sont gardés.' : 'Retrouve ton compte sur ce téléphone avec ton pseudo et ton code.'}</p>
+    <label class="fl">Pseudo<input id="accName" maxlength="16" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Ton pseudo"></label>
+    ${mode === 'new' ? `<p class="fl">Ton avatar</p><div class="avpick">${AVATARS.map(a => `<button type="button" data-av="${esc(a)}" class="${a === av ? 'on' : ''}">${avHTML(a)}</button>`).join('')}</div>` : ''}
+    <label class="fl">Code à 4 chiffres<input id="accPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></label>
+    ${mode === 'new' ? '<p class="cap">Retiens-le bien : il sert à retrouver ton compte sur un autre téléphone.</p>' : ''}
+    <p class="err" id="accErr"></p>
+    <div class="btns"><button type="button" class="main" id="accGo">${mode === 'new' ? 'Créer mon compte' : 'Me connecter'}</button></div>`, 'accp');
+  box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => openAccForm(b.dataset.t)));
+  box.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', () => { av = b.dataset.av; box.querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); if (PERSO[av]) SND.select(av); }));
+  const pin = $('accPin'); pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 4); });
+  $('accGo').addEventListener('click', async e => {
+    const name = $('accName').value.trim(), code = pin.value, err = $('accErr');
+    if (name.length < 2) { err.textContent = 'Choisis un pseudo (2 à 16 lettres).'; return; }
+    if (!/^\d{4}$/.test(code)) { err.textContent = 'Le code fait 4 chiffres.'; return; }
+    e.target.disabled = true; err.textContent = '';
+    try {
+      const d = await api('/acc/' + mode, {name, pin: code, av});
+      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar});
+      toast(mode === 'new' ? `Bienvenue ${d.me.name} !` : `Re-bonjour ${d.me.name} !`, 2200); SND.fanfare();
+      openProfile(d.me.id, true, d.me);
+    } catch (x) { err.textContent = x.message; e.target.disabled = false; }
+  });
+}
+
+// ---------------------------------------------------------------- profil d'un joueur
+async function openProfile(id, mine, pre) {
+  const box = panel(mine ? 'Mon profil' : 'Profil', '<p class="cap">Chargement…</p>', 'prof');
+  let a = pre;
+  if (!a) { try { a = mine ? (await accCall('me')).me : (await fetch('/api/acc/view?id=' + encodeURIComponent(id)).then(r => r.json())).acc; } catch (e) { a = null; } }
+  if (!a) { box.innerHTML = '<p class="cap">Profil introuvable.</p>'; return; }
+  const st = a.st || {}, mk = new Date().toISOString().slice(0, 7), mo = (a.mo || {})[mk] || {g: 0, w: 0, p: 0};
+  const fav = Object.entries(st.perso || {}).sort((x, y) => y[1] - x[1])[0];
+  const tile = (v, l) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`;
+  const ar = Object.entries(a.ar || {}).filter(([g]) => MINI[g]);
+  box.innerHTML = `<div class="phero">${avHTML(a.av, true)}<div><b>${esc(a.name)}</b><span>membre depuis le ${dateFR(a.created)}</span></div></div>
+    <div class="tiles">${tile(st.g || 0, 'parties en ligne')}${tile(st.w || 0, 'victoires')}${tile(pct(st.w || 0, st.g || 0), 'de victoires')}${tile(st.g ? Math.round(st.pts / st.g) : '–', 'pintes en moyenne')}${tile(st.best || '–', 'record de pintes')}${tile(st.pod || 0, 'podiums')}</div>
+    <div class="tiles two">${tile(`${mo.p} pt${mo.p > 1 ? 's' : ''}`, `championnat de ${MONTHS[new Date().getMonth()]}`)}${tile(`${(st.solo || {}).w || 0} / ${(st.solo || {}).g || 0}`, 'victoires contre les bots')}</div>
+    ${fav ? `<div class="favp">${faceHTML(fav[0])}<span>Perso préféré : <b>${esc(fav[0])}</b> (${fav[1]} partie${fav[1] > 1 ? 's' : ''})</span></div>` : ''}
+    ${ar.length ? `<h4>Records d’arcade</h4><div class="arl">${ar.map(([g, r]) => `<div><span>${MINI[g].ico} ${esc(MINI[g].name)}</span><b>${esc(r.txt)}</b></div>`).join('')}</div>` : ''}
+    <h4>Dernières parties</h4>${(a.games || []).length ? `<div class="gl">${a.games.slice(0, 15).map(gameRow).join('')}</div>` : '<p class="cap">Pas encore de partie. Lance-toi !</p>'}
+    ${mine ? `<h4>Mon avatar</h4><div class="avpick">${AVATARS.map(v => `<button type="button" data-av="${esc(v)}" class="${v === a.av ? 'on' : ''}">${avHTML(v)}</button>`).join('')}</div><div class="btns"><button type="button" id="accOut">Me déconnecter de ce téléphone</button></div>` : ''}`;
+  if (mine) {
+    box.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', async () => { try { const d = await accCall('edit', {av: b.dataset.av}); saveAcct({...ACCT, av: d.me.av}); openProfile(id, true, d.me); } catch (x) { toast(x.message, 2000); } }));
+    $('accOut').addEventListener('click', async () => { try { await accCall('logout'); } catch (x) { /* déjà déconnecté */ } saveAcct(null); closePanel(); toast('Déconnecté. Ton compte reste là, avec ton pseudo et ton code.', 3000); });
+  }
+}
+function gameRow(gm) {
+  const res = gm.res || [], who = gm.who || {};
+  const top = res.map(([n, t], i) => `<span class="${n === gm.me ? 'me' : ''}">${i < 3 ? rankBadge(i) : (i + 1) + 'e'} ${esc(n)}${who[n] ? ` <i>(${esc(who[n])})</i>` : ''} <b>${t}</b></span>`).join('');
+  return `<div class="grow"><div class="gh"><b>${gm.solo ? ic('device-mobile') + ' Contre les bots' : ic('globe') + ' En ligne'}</b><span>${dateFR(gm.at)}${gm.rank ? ` · ${gm.rank === 1 ? 'victoire !' : gm.rank + 'e'}` : ''}</span></div><div class="gres">${top}</div></div>`;
+}
+
+// ---------------------------------------------------------------- le classement
+async function openBoard(tab) {
+  tab = tab || 'mois';
+  const box = panel(`${bdg('trophy', 'ye')} Classement`, '<p class="cap">Chargement…</p>', 'boardp');
+  let d; try { d = await fetch('/api/board', {cache: 'no-store'}).then(r => r.json()); } catch (e) { box.innerHTML = '<p class="cap">Impossible de charger le classement.</p>'; return; }
+  const mk = d.month, mName = MONTHS[+mk.slice(5) - 1];
+  const tabs = [['mois', 'Ce mois-ci'], ['tout', 'Général'], ['arcade', 'Arcade'], ['parties', 'Parties']];
+  const row = (a, i, right, sub) => `<button type="button" class="brow${ACCT && a.id === ACCT.id ? ' me' : ''}" data-id="${esc(a.id)}"><i class="rk">${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(a.av)}<span class="bn"><b>${esc(a.name)}</b><small>${sub}</small></span><em>${right}</em></button>`;
+  let html = '';
+  if (tab === 'mois') {
+    const L = d.players.filter(a => a.mo && a.mo[mk] && a.mo[mk].g).sort((x, y) => y.mo[mk].p - x.mo[mk].p || y.mo[mk].w - x.mo[mk].w);
+    html = `<p class="cap">Championnat de ${mName} : 3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e (parties en ligne).</p>` +
+      (L.length ? L.map((a, i) => row(a, i, `${a.mo[mk].p} pts`, `${a.mo[mk].w} victoire${a.mo[mk].w > 1 ? 's' : ''} · ${a.mo[mk].g} partie${a.mo[mk].g > 1 ? 's' : ''}`)).join('') : '<p class="cap">Personne n’a encore joué ce mois-ci.</p>');
+  } else if (tab === 'tout') {
+    const L = d.players.filter(a => a.st && a.st.g).sort((x, y) => y.st.w - x.st.w || y.st.w / y.st.g - x.st.w / x.st.g);
+    html = (L.length ? L.map((a, i) => row(a, i, `${a.st.w} ${ic('trophy')}`, `${a.st.g} parties · ${pct(a.st.w, a.st.g)} · ${Math.round(a.st.pts / a.st.g)} pintes en moyenne`)).join('') : '<p class="cap">Pas encore de partie en ligne comptée. Créez vos comptes et lancez une partie !</p>');
+  } else if (tab === 'arcade') {
+    html = MINI_IDS.filter(g => d.arcade[g]).map(g => `<div class="arcb"><div class="ah">${MINI[g].ico} <b>${esc(MINI[g].name)}</b></div>${d.arcade[g].length ? d.arcade[g].slice(0, 5).map((r, i) => `<div class="ar"><i>${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(r.av)}<span>${esc(r.name)}</span><b>${esc(r.txt)}</b></div>`).join('') : '<p class="cap">Pas encore de record.</p>'}</div>`).join('');
+  } else {
+    html = d.recent.length ? `<div class="gl">${d.recent.map(gameRow).join('')}</div>` : '<p class="cap">Pas encore de partie en ligne comptée.</p>';
+  }
+  box.innerHTML = `<div class="acc-tabs four">${tabs.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>${html}` +
+    (!ACCT ? `<div class="btns"><button type="button" class="main" id="bNew">${ic('user-circle')} Créer mon compte</button><button type="button" id="bLog">Me connecter</button></div>` : '');
+  box.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => openBoard(b.dataset.t)));
+  box.querySelectorAll('.brow').forEach(b => b.addEventListener('click', () => openProfile(b.dataset.id, ACCT && b.dataset.id === ACCT.id)));
+  $('bNew')?.addEventListener('click', () => openAccForm('new')); $('bLog')?.addEventListener('click', () => openAccForm('login'));
+}
+
+// ---------------------------------------------------------------- fin de partie : on la fait compter
+let reportedKey = '';
+function reportGame() {
+  if (!S || !S.result || auto || !HAS_API) return;
+  const res = S.result.map(r => ({n: r.n, tot: r.tot, pintes: r.pintes, troph: r.troph}));
+  if (NET && ROOM && NET.mine) {
+    if (reportedKey === NET.gid) return; reportedKey = NET.gid;
+    api(`/room/${ROOM.code}/result`, {gid: NET.gid, res}).then(d => { if (d.counted) setTimeout(() => toast('Partie comptée dans le classement', 2800), 2500); }).catch(() => { /* pas grave */ });
+  } else if (!NET && ACCT) {
+    const k = 'solo' + S.t0; if (reportedKey === k) return; reportedKey = k;
+    accCall('solo', {res, me}).then(() => setTimeout(() => toast('Partie ajoutée à ton profil (contre les bots, hors classement)', 2800), 2500)).catch(() => { /* pas grave */ });
+  }
+}
+
+// ---------------------------------------------------------------- la salle d'arcade : les mini-jeux en solo, pour battre ses records
+let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
+const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
+function openArcade() {
+  if (NET && S && !S.over) { toast('Termine d’abord ta partie en ligne.', 2200); return; }
+  const recOf = g => (ACCT && ACCT.ar && ACCT.ar[g]) || ARCREC[g];
+  const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
+    <div class="arcg">${arcIds().map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`, 'arcp');
+  box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
+}
+async function playArcade(id) {
+  const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
+  const rec = () => (ACCT && ACCT.ar && ACCT.ar[id]) || ARCREC[id];
+  const r0 = rec();
+  // la règle, puis « Jouer »
+  const go = await new Promise(res => {
+    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3><p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button><div class="btns"><button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
+    m.querySelector('.mg-go').addEventListener('click', () => res(true), {once: true});
+    m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
+  });
+  if (!go) { mgClose(); openArcade(); return; }
+  const R0 = R; R = Math.random; const cfg = g.cfg ? g.cfg() : {}; R = R0;           // n'abîme pas le tirage d'une partie en cours
+  const head = mgHead(g, 'Salle d’arcade', r0 ? 'record : ' + r0.txt : '');
+  await mgCount(g, 'Salle d’arcade', '');
+  const v = g.ok(await g.play(cfg, () => {}, head), cfg);
+  const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
+  const best = !r0 || k > r0.k;
+  if (!ARCREC[id] || k > ARCREC[id].k) { ARCREC[id] = {k, txt}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
+  let top = null;
+  if (ACCT && HAS_API) {
+    try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); } catch (e) { /* hors ligne */ }
+  }
+  if (HAS_API) { try { top = (await fetch('/api/board', {cache: 'no-store'}).then(r => r.json())).arcade[id] || []; } catch (e) { top = null; } }
+  if (best) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
+  const again = await new Promise(res => {
+    const m = mgShow(mgHead(g, 'Salle d’arcade', '') + `<div class="arcres"><span class="big">${best ? bdg('trophy', 'ye') : g.ico}</span><b>${esc(g.fmt(v, cfg))}</b><small>${esc(sub || '')}</small>
+      <p class="rec">${best ? (r0 ? 'Nouveau record !' : 'Premier record !') : 'Ton record : ' + esc(r0.txt)}</p>
+      ${top && top.length ? `<div class="arcb"><div class="ah">Les meilleurs</div>${top.slice(0, 5).map((r, i) => `<div class="ar${ACCT && r.id === ACCT.id ? ' me' : ''}"><i>${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(r.av)}<span>${esc(r.name)}</span><b>${esc(r.txt)}</b></div>`).join('')}</div>` : !ACCT && HAS_API ? '<p class="cap">Crée ton compte pour mettre ton record au classement.</p>' : ''}
+      <div class="btns"><button type="button" class="main" data-again>Rejouer</button><button type="button" data-back>Les autres jeux</button></div></div>`, 'res');
+    m.querySelector('[data-again]').addEventListener('click', () => res(true), {once: true});
+    m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
+  });
+  if (again) return playArcade(id);
+  mgClose(); openArcade();
+}

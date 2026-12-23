@@ -1,0 +1,153 @@
+/* ================================================================ mini-jeux, paris, événements de manche */
+#mini{position:fixed;inset:0;z-index:11;display:none;flex-direction:column;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 50% 18%,#5a2f14 0%,#2a150a 55%,#140904 100%);color:var(--cream);overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#mini.on{display:flex;animation:mgIn .22s ease-out}
+#mini>*{width:100%;max-width:520px}
+@keyframes mgIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+#mini .face{width:42px;height:42px;border-radius:50%;border:3px solid var(--pc);overflow:hidden;background:var(--pc);display:grid;place-items:center;font:400 18px "Titan One";color:#fff;flex:none;box-shadow:0 0 0 2px #0008}
+#mini .face img{width:100%;height:100%;object-fit:cover;display:block}
+.mg-head{display:flex;align-items:center;gap:12px;flex:none}
+.mg-head .mg-ico{font-size:34px;line-height:1;filter:drop-shadow(0 3px 0 #0008)}
+.mg-head b{display:block;font:400 24px/1.05 "Titan One";color:var(--gold);text-shadow:0 3px 0 #000a}
+.mg-head small{display:block;font-size:14px;opacity:.85;margin-top:2px}
+.mg-note{text-align:center;font-size:14px;opacity:.8;margin:0}
+.mg-note .live{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;margin-right:6px;vertical-align:1px;animation:mgBlink 1s infinite}
+@keyframes mgBlink{50%{opacity:.25}}
+.mg-auto{display:block;text-align:center;opacity:.7;font-size:13px}
+/* roulette */
+.mg-roul{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:auto 0}
+.mg-roul .rt{background:#fbf4e41a;border:3px solid #fbf4e433;border-radius:18px;padding:14px 6px;text-align:center;transition:transform .08s,background .08s}
+.mg-roul .rt span{display:block;font-size:38px;line-height:1.1}
+.mg-roul .rt b{display:block;font-size:13px;margin-top:4px}
+.mg-roul .rt.on{background:var(--gold);border-color:#fff;color:var(--ink);transform:scale(1.07)}
+.mg-roul .rt.mg-sel{animation:mgPick .5s ease-out 2;box-shadow:0 0 0 4px #fff,0 0 40px var(--gold)}
+@keyframes mgPick{50%{transform:scale(1.18)}}
+/* prêt / pari */
+.mg-ready,.mg-bet{margin:auto 0;background:var(--paper);color:var(--ink);border-radius:26px;padding:18px 18px 14px;text-align:center;box-shadow:0 14px 40px #000a,0 0 0 3px var(--ink)}
+.mg-ready .big,.mg-bet .big{font-size:54px;line-height:1}
+.mg-ready h3,.mg-bet h3{font:400 26px "Titan One";margin:4px 0 6px}
+.mg-ready p,.mg-bet p{margin:4px 0 10px;font-size:15.5px;line-height:1.35}
+.mg-ready .mg-go{width:100%;min-height:64px;font:400 26px "Titan One";border-radius:18px;margin-top:4px}
+.mg-vs{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
+.mg-vs.many{flex-wrap:wrap;gap:8px}
+.mg-vs em{font:400 24px "Titan One";color:var(--red);font-style:normal}
+.mg-f{display:flex;flex-direction:column;align-items:center;gap:3px}
+.mg-f b{font-size:13px}
+.mg-bet .who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mg-bet .who button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:18px;background:#fff;border:3px solid #0002;min-height:0}
+.mg-bet .who button.on{border-color:var(--pc);box-shadow:0 0 0 3px var(--pc);background:#fff8e6}
+.mg-bet .who .face{width:56px;height:56px}
+.mg-bet .amt{display:flex;gap:8px;justify-content:center;margin:12px 0}
+.mg-bet .amt button{flex:1;min-height:48px;border-radius:14px;font:400 18px "Titan One";background:#fff;border:3px solid #0002}
+.mg-bet .amt button.on{background:var(--gold);border-color:#7a4c00}
+.mg-bet .amt button:disabled{opacity:.35}
+.mg-bet .btns{display:flex;gap:8px}.mg-bet .btns button{flex:1;min-height:52px}
+.mg-bet .btns button[data-ok]:disabled{opacity:.45}
+/* on attend */
+.mg-wait{display:flex;flex-direction:column;gap:8px;margin-bottom:auto}
+.mw{display:flex;align-items:center;gap:10px;background:#fbf4e414;border-radius:16px;padding:8px 12px;border-left:5px solid var(--pc)}
+.mw b{flex:1}.mw span{font-size:14px;opacity:.75}.mw.ok span{opacity:1;color:#7be08a;font-weight:600}
+/* compte à rebours */
+.mg-cd{flex:1;display:grid;place-items:center}
+.mg-cd b{font:400 150px/1 "Titan One";color:var(--gold);text-shadow:0 8px 0 #000a,0 0 60px #f2b01e66}
+.mg-cd b.pop{animation:mgPop .55s ease-out}
+@keyframes mgPop{0%{transform:scale(2.2);opacity:0}35%{transform:scale(.92);opacity:1}100%{transform:scale(1)}}
+/* écrans de jeu */
+#mini.play .mg-zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:0}
+.mg-hint{margin:0;text-align:center;font-size:17px;opacity:.92}.mg-hint b{color:var(--gold)}
+.mg-big{flex:none;width:100%;min-height:max(150px,30vh);border-radius:30px;background:var(--gold);color:var(--ink);border:4px solid var(--ink);box-shadow:0 9px 0 #7a4c00,0 18px 40px #000a;
+  font:400 46px "Titan One";touch-action:none;-webkit-touch-callout:none;transition:transform .05s,box-shadow .05s}
+.mg-big:active,.mg-big.held{transform:translateY(7px);box-shadow:0 2px 0 #7a4c00,0 8px 20px #000a}
+.mg-big.mash.hit{animation:mgHit .09s}
+@keyframes mgHit{50%{transform:translateY(5px) scale(.98)}}
+.mg-big:disabled{opacity:.85}
+.mg-dig{font:400 96px/1 "Titan One";letter-spacing:2px;color:#fff;text-shadow:0 6px 0 #000a;font-variant-numeric:tabular-nums;transition:filter .3s,opacity .3s}
+.mg-dig.hid{filter:blur(7px);opacity:.75}
+.mg-glass{position:relative;width:min(150px,36vw);height:min(250px,34vh);border:5px solid #fff;border-top:none;border-radius:0 0 26px 26px;background:#ffffff14;overflow:visible}
+.mg-glass .bb{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#ffcf3a,#e08a00);border-radius:0 0 20px 20px}
+.mg-glass .fm{position:absolute;left:-2px;right:-2px;bottom:0;height:18px;background:#fff8e6;border-radius:10px;transform:translateY(50%)}
+.mg-glass .ln{position:absolute;left:-18px;right:-18px;height:0;border-top:4px dashed #ff3b30}
+.mg-glass .ln span{position:absolute;right:-6px;top:-13px;transform:translateX(100%);font:400 15px "Titan One";color:#ff6b5e}
+.mg-glass.over .fm{height:46px;border-radius:24px 24px 10px 10px;animation:mgSpill .6s ease-out forwards}
+@keyframes mgSpill{to{height:70px;left:-20px;right:-20px}}
+.mg-trk{position:relative;width:100%;height:64px;border-radius:32px;background:repeating-linear-gradient(90deg,#fbf4e40f 0 22px,#fbf4e41f 22px 44px);border:3px solid #fbf4e433}
+.mg-trk .q{position:absolute;left:0;top:50%;transform:translateY(-50%) scaleX(-1);font-size:42px;font-style:normal;transition:left .08s}
+.mg-trk .fl{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:34px;font-style:normal}
+.mg-cnt{font:400 72px/1 "Titan One";color:#fff;text-shadow:0 5px 0 #000a}
+.mg-time{width:100%;height:12px;border-radius:6px;background:#fbf4e426;overflow:hidden}
+.mg-time i{display:block;height:100%;width:100%;background:var(--gold);border-radius:6px}
+.mg-full{flex:1;width:100%;border-radius:30px;border:4px solid var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:none;-webkit-touch-callout:none;min-height:0}
+.mg-full b{font:400 48px/1.05 "Titan One"}.mg-full small{font-size:16px;opacity:.85}
+.mg-full.wait{background:#7a1d33;color:#fff}
+.mg-full.go{background:#2fb84f;color:#fff;animation:mgFlash .25s}
+.mg-full.done{background:var(--gold);color:var(--ink)}
+.mg-full.bad{background:#3a2a25;color:#ff8a7a}
+@keyframes mgFlash{from{filter:brightness(1.8)}}
+.mg-seq,.mg-slots{display:flex;gap:6px;justify-content:center}
+.mg-seq span{font-size:44px;line-height:1;animation:mgPop .4s ease-out backwards}
+.mg-seq span:nth-child(2){animation-delay:.05s}.mg-seq span:nth-child(3){animation-delay:.1s}.mg-seq span:nth-child(4){animation-delay:.15s}.mg-seq span:nth-child(5){animation-delay:.2s}.mg-seq span:nth-child(6){animation-delay:.25s}
+.mg-slots span{width:46px;height:52px;border-radius:12px;background:#fbf4e41f;border:3px dashed #fbf4e44d;display:grid;place-items:center;font-size:30px}
+.mg-slots span.ok{border-style:solid;border-color:#7be08a;background:#7be08a22}
+.mg-slots span.bad{border-style:solid;border-color:#ff3b30;color:#ff6b5e;font:400 30px "Titan One"}
+.mg-pad{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mg-pad.rps{grid-template-columns:repeat(3,1fr)}
+.mg-pad button{min-height:max(90px,14vh);border-radius:24px;background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 #0008;font-size:48px;line-height:1;touch-action:manipulation}
+.mg-pad button:active{transform:translateY(4px);box-shadow:0 2px 0 #0008}
+.mg-pad button small{display:block;font-size:13px;margin-top:4px;color:var(--ink)}
+.mg-pad button.on{background:var(--gold)}
+/* couloirs (spectateurs) et résultats */
+.mg-lanes{display:flex;flex-direction:column;gap:9px;margin:auto 0}
+.ml{display:grid;grid-template-columns:42px minmax(70px,auto) 1fr;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border-radius:18px;padding:9px 12px;border-left:7px solid var(--pc);box-shadow:0 6px 18px #0007}
+.ml>b{font-size:15px;white-space:nowrap}
+.ml .viz{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.ml.win{box-shadow:0 0 0 3px var(--gold),0 0 30px #f2b01e88;animation:mgPick .5s ease-out}
+.mg-lanes.res .viz{flex-direction:column;align-items:flex-end;gap:0}
+.mv-res{font:400 22px "Titan One"}.ml .viz small{font-size:12.5px;opacity:.7;text-align:right}
+.mv-txt{font-weight:600}.mv-txt.dim{opacity:.45}
+.mv-tag{background:#2fb84f;color:#fff;border-radius:99px;padding:3px 10px;font-weight:700;font-size:14px}
+.mv-tag.bad{background:#b5302a}
+.mv-chrono{font:400 20px "Titan One";animation:mgBlink 1.2s infinite}
+.mv-glass{position:relative;width:24px;height:40px;border:3px solid var(--ink);border-top:none;border-radius:0 0 8px 8px;background:#0001}
+.mv-glass .bb{position:absolute;left:0;right:0;bottom:0;background:#f2a71e;border-radius:0 0 5px 5px}
+.mv-glass .ln{position:absolute;left:-5px;right:-5px;border-top:2px dashed #d6302a}
+.mv-glass.over{box-shadow:0 -6px 0 -1px #fff8e6}
+.mv-trk{position:relative;flex:1;height:30px;border-radius:15px;background:repeating-linear-gradient(90deg,#0000000a 0 12px,#00000014 12px 24px)}
+.mv-trk i{position:absolute;top:50%;transform:translateY(-50%) scaleX(-1);font-size:22px;font-style:normal;transition:left .15s}
+.mv-dots{display:flex;gap:4px}.mv-dots i{width:13px;height:13px;border-radius:50%;background:#0002}.mv-dots i.on{background:#2fb84f}.mv-dots i.bad{background:#d6302a}
+.mg-win{text-align:center;flex:none}
+.mg-win b{display:block;font:400 30px/1.1 "Titan One";color:var(--gold);text-shadow:0 4px 0 #000a}
+.mg-win span{display:block;font:400 20px "Titan One";margin-top:2px}
+.mg-lines{background:#fbf4e414;border-radius:16px;padding:8px 14px;flex:none}
+.mg-lines p{margin:3px 0;font-size:14.5px}.mg-lines .up{color:#7be08a}.mg-lines .down{color:#ff8a7a}
+.mg-tap{opacity:.55;font-size:12.5px;text-align:center;flex:none}
+/* l'annonce d'un événement de manche */
+#evban{position:fixed;inset:0;z-index:12;display:none;place-items:center;padding:20px;background:#0007;pointer-events:auto}
+#evban.on,#evban.out{display:grid}
+#evban .eb{width:min(420px,100%);text-align:center;background:linear-gradient(160deg,#ffd34a,#f2a71e);color:var(--ink);border:4px solid var(--ink);border-radius:28px;padding:18px 18px 16px;box-shadow:0 0 0 6px #fff3,0 20px 60px #000c}
+#evban.on .eb{animation:evIn .55s cubic-bezier(.2,1.6,.4,1)}
+#evban.out{animation:evOut .4s forwards}
+@keyframes evIn{from{transform:scale(.3) rotate(-8deg);opacity:0}}
+@keyframes evOut{to{opacity:0}}
+#evban .ei{display:block;font-size:70px;line-height:1;animation:mgPick .7s ease-out 2}
+#evban small{display:block;font-weight:700;opacity:.7;text-transform:uppercase;letter-spacing:.06em;font-size:12px;margin-top:6px}
+#evban b{display:block;font:400 34px/1.05 "Titan One";margin:4px 0 6px}
+#evban p{margin:0;font-size:16px;line-height:1.35}
+#evchip{position:fixed;z-index:5;left:10px;top:calc(158px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;min-height:0;padding:5px 12px 5px 8px;border-radius:99px;
+  background:#1b0f08e6;color:var(--cream);border:2.5px solid var(--gold);box-shadow:0 0 18px #f2b01e66;font-size:13px;animation:evGlow 1.6s ease-in-out infinite alternate;max-width:calc(100% - 90px)}
+#evchip[hidden]{display:none}
+#evchip span{font-size:17px;line-height:1}#evchip b{font-weight:700;white-space:nowrap}#evchip em{font-style:normal;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes evGlow{to{box-shadow:0 0 4px #f2b01e33}}
+@media (min-height:760px){.mg-big{min-height:200px}}
+@media (max-width:600px){#evchip{left:6px;top:calc(134px + env(safe-area-inset-top))}#toast{top:calc(170px + env(safe-area-inset-top))}}
+/* mini-jeux sur canvas */
+#mini.cvplay .mg-bar{display:flex;align-items:center;gap:12px;flex:none}
+#mini.cvplay .mg-sc{font:400 22px "Titan One";color:#fff;white-space:nowrap;min-width:92px}
+#mini.cvplay .mg-bar .mg-time{flex:1}
+#mini.cvplay .mg-zone.cv{flex:1;min-height:0;display:block;position:relative;border-radius:22px;box-shadow:0 0 0 3px #0008,0 12px 30px #000a}
+#mini.cvplay .mg-hint{font-size:14px;opacity:.75;flex:none}
+.mg-roul{grid-template-columns:repeat(3,1fr)}
+.mg-roul .rt{padding:9px 4px}.mg-roul .rt span{font-size:30px}.mg-roul .rt b{font-size:11.5px}
+@media (min-width:600px){.mg-roul{grid-template-columns:repeat(4,1fr)}}
+
+/* le petit quad dessiné (pas d'emoji quad) : il se comporte comme un emoji, à la taille du texte */
+.ico-quad{display:inline-block;height:1.12em;width:auto;vertical-align:-.2em;pointer-events:none;user-select:none}

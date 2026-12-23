@@ -1,0 +1,227 @@
+/* ================================================================ 11 persos : choix du perso, qui joue, HUD à 8 */
+.pick.many{grid-template-columns:repeat(4,1fr)!important;gap:8px}
+@media (min-width:760px){.pick.many{grid-template-columns:repeat(6,1fr)!important}}
+.pick.many .pk{padding:10px 4px 8px;gap:1px;border-radius:16px}
+.pick.many .pk .face{width:52px;height:52px;border-width:3px}
+.pick.many .pk b{font-size:14px;margin-top:3px;white-space:nowrap}
+.pick.many .pk em{font-size:10px;line-height:1.15}
+.pick.many .pk .toi{top:8px;right:-34px;font-size:9px;padding:1px 32px}
+.pkinfo{display:flex;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 12px;border-radius:16px;background:#ffffff10;border:1px solid #ffffff22;text-align:left;color:#f6ecd6}
+.pkinfo:empty{display:none}
+.pkinfo .face{width:46px;height:46px;flex:none;border-radius:50%;border:3px solid var(--pc);overflow:hidden;background:var(--pc)}
+.pkinfo .face img{width:100%;height:100%;object-fit:cover;display:block}
+.pkinfo b{display:block;font:400 16px "Titan One"}
+.pkinfo span{display:block;font-size:13.5px;line-height:1.35;opacity:.92}
+.rost{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.rost .rc{display:flex;align-items:center;gap:6px;min-height:0;padding:3px 11px 3px 3px;border-radius:99px;background:#ffffff12;color:#f6ecd6;border:2px solid #ffffff26;font:600 13px Fredoka;opacity:.6;transition:.15s}
+.rost .rc .face{width:28px;height:28px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);background:var(--pc);flex:none}
+.rost .rc .face img{width:100%;height:100%;object-fit:cover;display:block}
+.rost .rc.on{opacity:1;background:color-mix(in srgb,var(--pc) 38%,#1b0f08);border-color:var(--pc);box-shadow:0 0 12px color-mix(in srgb,var(--pc) 55%,transparent)}
+.rost .rc.on::after{content:"✓";font-weight:700;color:#7cf08a;margin-left:2px}
+.rost .rc.me{opacity:1}.rost .rc.me::after{content:"toi";color:#ffd34a;font-size:11px}
+.rostn{text-align:center;margin:2px 0 10px}
+/* salle en ligne : qui joue, et ceux qu'on peut ajouter */
+.seats .seat .rm{min-height:0;padding:2px 9px;font-size:12px;background:#ffffff14;color:#f6ecd6;border:1px solid #ffffff33}
+.addp{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 4px}
+.addp .lbl{width:100%;text-align:center;font-size:13px;opacity:.75}
+/* HUD : à plus de 4, des cartes plus compactes */
+@media (max-width:600px){
+  body.many #hud{gap:3px;right:56px}
+  body.many .pcard{flex-direction:column;justify-content:center;gap:1px;height:56px;padding:3px 2px;border-radius:11px}
+  body.many .pcard .av,body.many .pcard .face{width:28px;height:28px}
+  body.many .pcard .icons,body.many .pcard .pint .cube{display:none}
+  body.many .pcard .info{align-items:center}
+  body.many .pcard .num{font-size:14px}
+  body.many .pcard .rk{min-width:14px;height:14px;font-size:8.5px;line-height:10px;left:-5px;bottom:-3px;padding:0 2px}
+  body.many .pcard .crown{width:17px;height:14px;top:-10px}
+  body.many .pcard .delta{left:12px;top:-14px;font-size:12px}
+}
+.seat{grid-template-columns:40px auto minmax(0,1fr) auto auto}
+.addp .rc{display:flex;align-items:center;gap:6px;min-height:0;padding:3px 11px 3px 3px;border-radius:99px;background:#ffffff12;color:#f6ecd6;border:2px solid color-mix(in srgb,var(--pc) 70%,#fff3);font:600 13px Fredoka}
+.addp .rc .face{width:28px;height:28px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);background:var(--pc);flex:none}
+.addp .rc .face img{width:100%;height:100%;object-fit:cover;display:block}
+.addp .rc b{font:600 13px Fredoka;color:#f6ecd6}
+.addp .rc::before{content:"+";font-weight:700;color:#7cf08a;order:3;margin-left:2px}
+.online .seat span{font-size:12.5px}
+/* plein écran : l'aide « Sur l'écran d'accueil » (iPhone) */
+#a2hs{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:#0009;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+#a2hs.on{display:flex;animation:mgIn .25s ease-out}
+#a2hs .a2{position:relative;width:min(440px,100%);background:var(--paper);color:var(--ink);border-radius:26px;padding:16px 16px 14px;box-shadow:0 20px 50px #000c,0 0 0 3px var(--ink)}
+#a2hs .a2top{display:flex;align-items:center;gap:12px}
+#a2hs .a2top img{width:58px;height:58px;border-radius:14px;box-shadow:0 4px 10px #0005}
+#a2hs .a2top b{display:block;font:400 22px "Titan One"}#a2hs .a2top span{font-size:14px;opacity:.75}
+#a2hs ol{margin:12px 0 6px;padding:0;list-style:none;display:grid;gap:9px;counter-reset:a2}
+#a2hs li{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.3;counter-increment:a2}
+#a2hs li::before{content:counter(a2);flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);display:grid;place-items:center;font:400 13px "Titan One"}
+#a2hs .a2ico{flex:none;width:30px;height:30px;border-radius:9px;background:#e9e1cf;display:grid;place-items:center;color:#1a73e8;font-style:normal;font-size:20px;font-weight:700}
+#a2hs .a2ico svg{width:20px;height:20px}
+#a2hs .a2mini{width:30px;height:30px;border-radius:8px;flex:none}
+#a2hs .a2alt{font-size:12.5px;opacity:.7;margin:6px 0 10px}
+#a2hs .btns{display:flex;gap:8px}#a2hs .btns button{flex:1;min-height:48px}
+#a2hs .a2arrow{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);font-size:26px;color:#fff;font-style:normal;animation:a2bob 1s ease-in-out infinite alternate;text-shadow:0 2px 6px #000}
+@keyframes a2bob{to{transform:translate(-50%,8px)}}
+/* ================================================================ comptes, classement, arcade */
+.accbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 10px}
+.accbar button{min-height:0;padding:6px 12px;border-radius:99px;font:600 13.5px Fredoka;background:#ffffff14;color:#f6ecd6;border:2px solid #ffffff2a;display:flex;align-items:center;gap:6px}
+.accbar .accme{background:#f2b01e22;border-color:var(--gold)}.accbar .accme b{font:400 14px "Titan One";color:var(--gold)}
+.accbar .accnew{background:var(--gold);color:var(--ink);border-color:#7a4c00}
+.avt{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;display:inline-grid;place-items:center;border:2px solid var(--pc,#f2b01e);background:var(--pc,#2a170c);font:400 13px "Titan One";color:#fff}
+.avt img{width:100%;height:100%;object-fit:cover;display:block}
+.avt.emo{background:#2a170c;border-color:#f2b01e;font-size:15px}
+.avt.big{width:64px;height:64px;border-width:3px;font-size:34px}
+#panel{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#4a2a14 0%,#1b0f08 60%,#120904 100%);color:#f6ecd6;padding-top:env(safe-area-inset-top)}
+#panel.on{display:flex;animation:mgIn .2s ease-out}
+#panel .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;flex:none;width:min(560px,100%);margin:0 auto}
+#panel .ph b{font:400 24px "Titan One";color:var(--gold);text-shadow:0 3px 0 #000a}
+#panel .pclose{min-height:0;width:42px;height:42px;border-radius:50%;padding:0;font-size:18px;background:#ffffff14;color:#fff;border:2px solid #ffffff2a}
+#panel .pbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px calc(24px + env(safe-area-inset-bottom));width:min(560px,100%);margin:0 auto}
+#panel h4{font:400 17px "Titan One";color:var(--gold);margin:16px 0 8px}
+#panel .cap{color:#f6ecd6cc}
+.acc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 10px}.acc-tabs.four{grid-template-columns:repeat(4,1fr)}
+.acc-tabs button{min-height:40px;padding:4px;font:600 13px Fredoka;background:#ffffff12;color:#f6ecd6;border:2px solid #ffffff22;border-radius:12px}
+.acc-tabs button.on{background:var(--gold);color:var(--ink);border-color:#7a4c00}
+#panel .fl{display:block;font:400 15px "Titan One";margin:12px 0 6px}
+#panel .fl input{display:block;width:100%;margin-top:6px;min-height:50px;border-radius:14px;border:2px solid #ffffff33;background:#fffaf0;color:var(--ink);font:600 20px Fredoka;padding:0 14px;-webkit-user-select:text;user-select:text}
+#accPin{letter-spacing:.5em;text-align:center;font-size:26px!important}
+#panel .err{color:#ff8a7a;min-height:1.2em;margin:6px 0}
+.avpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.avpick button{min-height:0;padding:5px;border-radius:14px;background:#ffffff0e;border:2px solid #ffffff1c;display:grid;place-items:center}
+.avpick button .avt{width:40px;height:40px;font-size:22px}
+.avpick button.on{border-color:var(--gold);background:#f2b01e2a;box-shadow:0 0 12px #f2b01e66}
+.phero{display:flex;align-items:center;gap:14px;margin:4px 0 12px}.phero b{display:block;font:400 26px "Titan One"}.phero span{font-size:13px;opacity:.7}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.tiles.two{grid-template-columns:1fr 1fr}
+.tile{background:#ffffff10;border:1px solid #ffffff1c;border-radius:14px;padding:10px 6px;text-align:center}
+.tile b{display:block;font:400 22px "Titan One";color:#fff}.tile span{font-size:11.5px;opacity:.75}
+.favp{display:flex;align-items:center;gap:10px;margin:10px 0;background:#ffffff0c;border-radius:14px;padding:8px 10px}
+.favp .face{width:38px;height:38px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);flex:none}.favp .face img{width:100%;height:100%;object-fit:cover}
+.arl div{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #ffffff14;font-size:14px}.arl b{color:var(--gold)}
+.gl{display:grid;gap:8px}
+.grow{background:#ffffff0c;border:1px solid #ffffff18;border-radius:14px;padding:8px 10px}
+.grow .gh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}.grow .gh span{opacity:.7}
+.grow .gres{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.grow .gres span.me{color:var(--gold);font-weight:700}.grow .gres i{opacity:.65;font-style:normal}.grow .gres b{color:#fff}
+.brow{display:flex;align-items:center;gap:10px;width:100%;min-height:0;margin:0 0 7px;padding:8px 10px;border-radius:14px;background:#ffffff0e;border:2px solid #ffffff18;color:#f6ecd6;text-align:left}
+.brow.me{border-color:var(--gold);background:#f2b01e1e}
+.brow .rk{width:26px;text-align:center;font:400 16px "Titan One";font-style:normal;flex:none}
+.brow .avt{width:36px;height:36px}
+.brow .bn{flex:1;min-width:0}.brow .bn b{display:block;font:400 16px "Titan One"}.brow .bn small{display:block;font-size:12px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brow em{font:400 18px "Titan One";color:var(--gold);font-style:normal;white-space:nowrap}
+.arcb{background:#ffffff0c;border:1px solid #ffffff18;border-radius:14px;padding:8px 10px;margin:0 0 8px}
+.arcb .ah{font-size:14px;margin-bottom:4px}.arcb .ah b{font:400 15px "Titan One"}
+.arcb .ar{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px}.arcb .ar i{width:22px;text-align:center;font-style:normal}.arcb .ar span{flex:1}.arcb .ar b{color:var(--gold)}
+.arcb .ar.me span{color:var(--gold);font-weight:700}
+.arcg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}  /* 9 jeux : une grille 3 × 3 */
+.arcc{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;padding:14px 8px 11px;border-radius:18px;background:linear-gradient(170deg,#3a2414,#1d0f07);border:2px solid #ffffff22;color:#f6ecd6;box-shadow:0 8px 18px #0008}
+.arcc .ai{font-size:40px;line-height:1.1}.arcc b{font:400 16px "Titan One"}.arcc small{font-size:12px;opacity:.8;color:var(--gold)}
+.arcc{padding:12px 5px 10px;text-align:center}.arcc b{line-height:1.12}
+@media (max-width:420px){.arcc .ai{font-size:34px}.arcc b{font-size:14px}.arcc small{font-size:10.5px;line-height:1.2}}
+.arcc:active{transform:scale(.97)}
+.arcres{margin:auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.arcres .big{font-size:64px;line-height:1}.arcres>b{font:400 44px "Titan One";color:#fff;text-shadow:0 5px 0 #000a}.arcres>small{opacity:.8}
+.arcres .rec{font:400 22px "Titan One";color:var(--gold);margin:6px 0}
+.arcres .arcb{width:100%;text-align:left}
+.arcres .btns{display:flex;gap:8px;width:100%}.arcres .btns button{flex:1;min-height:52px}
+.mg-ready .btns{margin-top:8px}.mg-ready .btns button{width:100%}
+.online .seat span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ================================================================ l'intro de partie */
+#intro{position:fixed;inset:0;z-index:14;pointer-events:auto;cursor:pointer;color:#fff;overflow:hidden}
+#intro[hidden]{display:none}
+#intro .lb{position:absolute;left:0;right:0;height:11vh;background:#070403;transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.9,.3,1)}
+#intro .lb.t{top:0;transform-origin:top}#intro .lb.b{bottom:0;transform-origin:bottom}
+#intro.on .lb{transform:scaleY(1)}
+#intro::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,#0706038a 100%);pointer-events:none}
+#intro .ititle{position:absolute;left:0;right:0;top:calc(11vh + 3vh);display:flex;flex-direction:column;align-items:center;line-height:.95;z-index:1;opacity:0;transform:translateY(-14px) scale(.92)}
+#intro.on .ititle{animation:ititle 3.4s .5s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes ititle{0%{opacity:0;transform:translateY(-14px) scale(.92)}14%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px) scale(1.04)}}
+#intro .ititle small{font:600 clamp(12px,2.2vw,16px) Fredoka;letter-spacing:.28em;text-transform:uppercase;color:#ffe3a8;text-shadow:0 2px 10px #000c;margin-bottom:6px}
+#intro .ititle b{font:400 clamp(30px,6vw,56px) "Titan One";color:#fff;-webkit-text-stroke:6px #1b0f08;paint-order:stroke fill;transform:rotate(-4deg)}
+#intro .ititle b.big{font-size:clamp(54px,12vw,116px);color:#ffd34a;background:linear-gradient(180deg,#fff1a6,#ffc93a 55%,#f08a1e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:0;filter:drop-shadow(0 0 0 #1b0f08) drop-shadow(3px 3px 0 #1b0f08) drop-shadow(-3px -3px 0 #1b0f08) drop-shadow(3px -3px 0 #1b0f08) drop-shadow(-3px 3px 0 #1b0f08) drop-shadow(0 10px 18px #000a);margin-top:-2px}
+#intro .iroster{position:absolute;left:0;right:0;bottom:calc(11vh + 2.4vh);display:flex;justify-content:center;flex-wrap:wrap;gap:clamp(6px,1.6vw,14px);padding:0 10px;z-index:1}
+#intro .ip{display:flex;flex-direction:column;align-items:center;gap:3px;opacity:0;transform:translateY(24px) scale(.6)}
+#intro.on .ip{animation:ipin .5s var(--d) cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes ipin{to{opacity:1;transform:none}}
+#intro .ip .face{width:clamp(40px,8vw,64px);height:clamp(40px,8vw,64px);border-radius:50%;overflow:hidden;border:3px solid var(--pc);box-shadow:0 0 0 2px #1b0f08,0 8px 20px #000a;background:var(--pc)}
+#intro .ip .face img{width:100%;height:100%;object-fit:cover;display:block}
+#intro .ip span{font:400 clamp(11px,2vw,15px) "Titan One";color:color-mix(in srgb,var(--pc) 45%,#fff);-webkit-text-stroke:3px #1b0f08;paint-order:stroke fill;white-space:nowrap}
+#intro .iskip{position:absolute;right:14px;bottom:calc(11vh - 30px);font:600 12px Fredoka;color:#fff9;z-index:2;letter-spacing:.04em}
+#intro.out{animation:introout .6s forwards}
+@keyframes introout{to{opacity:0}}
+#intro.out .lb{transform:scaleY(0)}
+@media (prefers-reduced-motion:reduce){#intro{display:none!important}}
+body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuBtn){opacity:0;transition:opacity .4s}
+
+/* ================================================================ signaler un bug */
+#bugform{position:fixed;inset:0;z-index:34;background:#0d0704cc;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+#bugform[hidden]{display:none}
+#bugform .bf-box{width:min(480px,100%);background:linear-gradient(170deg,#2c1a11,#140a06);color:#f6ecd6;border:2px solid #ffffff22;border-radius:20px;padding:16px;box-shadow:0 30px 70px #000d}
+#bugform textarea{width:100%;box-sizing:border-box;font:600 15px Fredoka;padding:10px 12px;border-radius:12px;border:2px solid #ffffff2a;background:#0d0704;color:#f6ecd6;resize:vertical}
+#bugform .bf-msg{min-height:1.2em;margin:8px 0 0;font:600 14px Fredoka;color:#ffd34a}
+/* ================================================================ le tableau de bord admin */
+#adminx{position:fixed;inset:0;z-index:32;background:radial-gradient(ellipse at 20% 0%,#2a1810 0%,#0d0704 60%);color:#f1e8d6;overflow:hidden;font:500 14px Fredoka}
+#adminx[hidden]{display:none}
+#adminx button{font:600 13px Fredoka;color:#f6ecd6;background:#ffffff12;border:1px solid #ffffff26;border-radius:10px;padding:7px 11px;cursor:pointer}
+#adminx button:hover{background:#ffffff22}#adminx button.main{background:linear-gradient(180deg,#ffe07a,#f2a81e);color:#1b0f08;border-color:#1b0f08;font-family:"Titan One";font-weight:400}
+#adminx .sp{flex:1}
+#adminx .ax-wrap{height:100%;display:flex;flex-direction:column;max-width:1100px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+#adminx .ax-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px}
+#adminx .ax-brand{font:400 20px "Titan One";color:#ffd34a;-webkit-text-stroke:3px #1b0f08;paint-order:stroke fill}
+#adminx .ax-brand b{font-weight:400;color:#fff}
+#adminx .ax-ver{font-size:12px;color:#f1e8d699}
+#adminx .ax-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#adminx .ax-kpi{background:linear-gradient(170deg,#ffffff10,#ffffff05);border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+#adminx .ax-kpi b{font:400 26px "Titan One";color:#fff;font-variant-numeric:tabular-nums}#adminx .ax-kpi span{font-size:12px;color:#f1e8d6aa}
+#adminx .ax-kpi.hot b{color:#7cf08a}#adminx .ax-kpi.warn b{color:#ffd34a}#adminx .ax-kpi.bad b{color:#ff6a55}#adminx .ax-kpi.ok b{color:#7cf08a}
+#adminx .ax-tabs{display:flex;gap:6px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
+#adminx .ax-tabs button{border-radius:12px 12px 0 0;border-bottom:0;padding:9px 14px;white-space:nowrap;background:#ffffff08}
+#adminx .ax-tabs button.on{background:#ffffff1c;color:#ffd34a}
+#adminx .ax-tabs i{font-style:normal;background:#ff6a55;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}
+#adminx .ax-body{flex:1;overflow-y:auto;background:#ffffff0c;border:1px solid #ffffff1a;border-radius:0 14px 0 0;padding:12px;padding-bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#adminx .ax-bar{display:flex;align-items:center;gap:8px}
+#adminx .ax-chk{display:flex;gap:6px;align-items:center;font-size:13px}
+#adminx .ax-card{background:#140a06d9;border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px}
+#adminx .ax-card.done{opacity:.5}
+#adminx .ax-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#adminx .ax-tag{font:600 11px Fredoka;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:8px;background:#ffffff1c}
+#adminx .ax-tag.error{background:#ff6a5533;color:#ff9a8a}#adminx .ax-tag.report{background:#4fd1ff2a;color:#8fe2ff}
+#adminx .ax-tag.play{background:#7cf08a2a;color:#9ff5a9}#adminx .ax-tag.lobby{background:#ffd34a26;color:#ffe08a}#adminx .ax-tag.over{background:#ffffff14;color:#cfc4b2}
+#adminx .ax-when{font-size:12px;color:#f1e8d688}
+#adminx .ax-msg{margin:6px 0 4px;font:600 14.5px Fredoka;color:#fff;white-space:pre-wrap;word-break:break-word}
+#adminx .ax-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#f1e8d6aa}
+#adminx details{margin-top:6px}#adminx summary{cursor:pointer;font-size:12px;color:#f1e8d688}
+#adminx pre{white-space:pre-wrap;word-break:break-all;font:12px ui-monospace,Menlo,monospace;background:#0007;border-radius:8px;padding:8px;margin:6px 0 0;max-height:240px;overflow:auto}
+#adminx .ax-del{padding:6px 9px}
+#adminx .ax-code{font:400 18px "Titan One";letter-spacing:.06em;color:#ffd34a}
+#adminx .ax-live{font-size:12px;color:#7cf08a}
+#adminx .ax-faces{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}
+#adminx .ax-faces>span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+#adminx .ax-faces>span.bot{opacity:.55}#adminx .ax-faces small{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#adminx .ax-f .face{width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);display:block}
+#adminx .ax-f .face img,#adminx .ax-av .face img{width:100%;height:100%;object-fit:cover;display:block}
+#adminx .ax-av .face{width:34px;height:34px;border-radius:50%;overflow:hidden;display:block}
+#adminx .ax-emo{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff14;font-size:20px}
+#adminx .ax-acc .ax-meta{margin-left:6px}
+#adminx .ax-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#adminx .ax-ph{position:relative;background:#140a06;border:1px solid #ffffff1c;border-radius:12px;overflow:hidden}
+#adminx .ax-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+#adminx .ax-ph div{padding:6px 8px;display:flex;flex-direction:column;font-size:12px}#adminx .ax-ph small{color:#f1e8d688}
+#adminx .ax-ph .ax-del{position:absolute;top:6px;right:6px;background:#000a}
+#adminx .ax-empty{text-align:center;color:#f1e8d699;padding:30px 0}
+#adminx .ax-login{max-width:420px;margin:18vh auto 0;padding:20px;background:linear-gradient(170deg,#2c1a11,#140a06);border:1px solid #ffffff22;border-radius:20px;box-shadow:0 30px 70px #000d;display:flex;flex-direction:column;gap:10px}
+#adminx .ax-login form{display:flex;gap:8px}#adminx .ax-login input{flex:1;font:600 15px Fredoka;padding:10px 12px;border-radius:12px;border:2px solid #ffffff2a;background:#0d0704;color:#f6ecd6}
+#adminx .ax-link{align-self:center;background:none!important;border:0!important;text-decoration:underline;color:#f1e8d6aa}
+@media (max-width:700px){#adminx .ax-kpis{grid-template-columns:repeat(3,1fr)}#adminx .ax-kpi b{font-size:21px}#adminx .ax-ver{display:none}}
+/* --- les deux versions : Classique / Ultra */
+.modesel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 auto 6px;max-width:560px}
+.modesel button{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:0;height:auto;padding:10px 12px;border-radius:16px;
+  background:#ffffff0d;border:2.5px solid #ffffff26;color:#f6ecd6;opacity:.68;transition:transform .25s cubic-bezier(.2,1.5,.4,1),opacity .2s,box-shadow .25s,border-color .2s}
+.modesel button:hover{opacity:.9}
+.modesel button i{grid-row:1/3;font-style:normal;font-size:26px;line-height:1;filter:drop-shadow(0 3px 4px #0008)}
+.modesel button b{font:400 19px "Titan One";color:#fff}
+.modesel button span{font:500 11.5px/1.3 Fredoka;opacity:.85}
+.modesel button.on{opacity:1;border-color:#ffd34a;background:linear-gradient(180deg,#5a3410,#2a170c);box-shadow:0 0 0 2px #ffd34a55,0 0 26px #ffd34a44,0 10px 22px #000a;transform:scale(1.02)}
+.modesel button.on b{color:#ffd34a}
+.modesel button.on::after{content:"✓";position:absolute;top:7px;right:10px;font:400 14px "Titan One";color:#ffd34a}
+@media (max-width:480px){.modesel button.on::after{display:none}}
+@media (max-width:420px){.modesel button{padding:9px 9px}.modesel button i{font-size:21px}.modesel button b{font-size:17px}.modesel button span{font-size:10.5px}}
+.online .modesel{margin-bottom:10px}
+.online .modetag{text-align:center;margin:2px 0 8px}.online .modetag b{color:#ffd34a}

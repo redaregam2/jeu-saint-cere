@@ -1,0 +1,178 @@
+// ================================================================ LES NOUVEAUX PERSOS (version en ligne) : jusqu'à 8 joueurs par partie
+// Chaque perso a sa maison (une case « Rue » qui devient « Chez lui » quand il joue) et son pouvoir.
+// Les chiffres de KP sont réglés par simulation (des milliers de parties de bots) pour que chacun gagne autant que les autres.
+// réglages validés sur 9 000 parties de 4 à 8 joueurs : chaque perso gagne entre 0,9 et 1,1 fois sa part
+const KP = {flo: 2, floMax: 1, paul: 7, momo: 1, momoMax: 1, lil: 4, kil: 3, kc: 3, isma: 4, hhN: 2, lb: 4, lvBig: 5, qBig: 5};
+if (window.__KP) Object.assign(KP, window.__KP);            // simulations : on essaie d'autres réglages
+const NEWP = {
+  'Flo': {c: '#14a3a8', pw: 'Le pilote', home: 6, d: () => `Quand il fait 1 au dé, il appuie sur le champignon : il avance de ${1 + KP.flo} cases. Celui qui conduit toujours.`},
+  'Paul': {c: '#9a5b2e', pw: 'Le pilier de comptoir', home: 11, d: () => `Ses sous-bocks valent ${KP.paul} pintes au lieu de 5 au décompte. Le premier au bar.`},
+  'Momo': {c: '#7d4cc9', pw: 'Le filou', home: 16, d: () => `Quand il double un joueur, il lui pique ${KP.momo} pinte${KP.momo > 1 ? 's' : ''} en passant (un seul par tour, et pas pendant une patrouille). Le chapardeur.`},
+  'Lucas M.': {c: '#2a3f8f', pw: 'M. le commissaire', home: 29, d: () => `Au comico, il montre sa carte : il ne paie pas, repart tout de suite et garde sa mission. Et quand un autre part au comico, il touche l’amende : +${KP.lb} pintes. Celui qui s’en sort toujours.`},
+  'Lilian': {c: '#c99a14', pw: 'Le cerveau', home: 36, d: () => `Chaque carte quiz qu’il gagne lui rapporte ${KP.lil} points de plus au décompte. Le Wikipédia de la bande.`},
+  'Kilian': {c: '#3a3a42', pw: 'Le compétiteur', home: 42, d: () => `${KP.kc} fois par partie, s’il s’arrête sur la case d’un pote, il peut le défier sur-le-champ. Chaque duel qu’il gagne : +${KP.kil} pintes.`},
+  'Isma': {c: '#e0559a', pw: 'L’ambianceur', home: 40, d: () => `${KP.hhN === 2 ? 'Deux fois' : 'Une fois'} par partie, au début de son tour, il lance l’happy hour : pendant un tour complet, les pintes gagnées comptent double pour tout le monde… et ×${KP.isma} pour lui. Celui qui met l’ambiance.`},
+};
+const CLASSIC = ['Quentin', 'Lucas V.', 'Nathan', 'Reda'];
+const ORDER = ['Quentin', 'Lucas V.', 'Nathan', 'Reda', 'Flo', 'Paul', 'Momo', 'Lucas M.', 'Lilian', 'Kilian', 'Isma'];
+const MAXP = 8;
+// les deux versions du jeu : Classique (le jeu de plateau, tel quel) et Ultra (mini-jeux, paris, événements, 11 persos)
+const MODES = {
+  classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
+  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux et paris, événements de manche, 11 persos.'},
+};
+const modeOk = m => m === 'classique' ? 'classique' : 'ultra';
+const modeName = m => MODES[modeOk(m)].name;
+const poolOf = m => modeOk(m) === 'classique' ? CLASSIC : ORDER;
+const maxOf = m => modeOk(m) === 'classique' ? CLASSIC.length : MAXP;
+let MODE = 'ultra'; try { MODE = modeOk(localStorage.getItem('jeuSCmode')); } catch (e) { /* rien */ }
+if (PERSO['Lucas V.'] && !/joueurs ou plus/.test(PERSO['Lucas V.'].d)) PERSO['Lucas V.'].d += ` En ligne, à ${KP.lvBig} joueurs ou plus, il n’évite plus son 1er hôpital.`;
+if (PERSO.Quentin && !/joueurs ou plus/.test(PERSO.Quentin.d)) PERSO.Quentin.d += ` En ligne, à ${KP.qBig} joueurs ou plus, il baratine 3 fois.`;
+for (const [n, v] of Object.entries(NEWP)) { PERSO[n] = {c: v.c, pw: v.pw, get d() { return v.d(); }}; if (!NAMES.includes(n)) NAMES.push(n); }
+Object.assign(PHOTO, __NEWPHOTOS__);
+const slug = n => String(n).normalize('NFD').replace(/[^A-Za-z0-9]/g, '');
+// l'ordre du tour est fixe (comme sur la table) ; le joueur humain est toujours de la partie
+function rosterOrder(roster, H) {
+  const pool = poolOf(OPTS.mode);
+  let r = (roster && roster.length >= 2 ? roster : CLASSIC).filter(n => pool.includes(n));
+  if (!auto) for (const h of H || []) if (pool.includes(h) && !r.includes(h)) r.push(h);
+  if (r.length < 2) r = CLASSIC.slice();
+  return ORDER.filter(n => r.includes(n)).slice(0, maxOf(OPTS.mode));
+}
+// les maisons : une case « Rue » devient « Chez Flo » quand Flo joue ; la maison d'un absent ne coûte rien
+const BASEC = {}, NEWH = {};
+function syncHouses(names) {
+  for (const [n, v] of Object.entries(NEWP)) {
+    const c = v.home; if (!BASEC[c]) BASEC[c] = C[c].slice();
+    if (names.includes(n)) { C[c] = ['house', 'Chez ' + n, 'Chez ' + n, BASEC[c][3] || '']; HOUSE[c] = n; NEWH[c] = n; }
+    else { C[c] = BASEC[c].slice(); delete HOUSE[c]; delete NEWH[c]; }
+  }
+}
+const hRef = c => NEWH[c] ? null : 'M' + c;
+function initPower(p) {
+  if (p.n === 'Kilian') p.kc = KP.kc;
+  if (p.n === 'Isma') p.hh = KP.hhN;
+  if (p.n === 'Lucas V.' && KP.lvBig && S.players.length >= KP.lvBig) p.lh = false;
+  if (p.n === 'Quentin' && KP.qBig && S.players.length >= KP.qBig) { p.qc = 3; p.qmax = 3; }
+}
+// le Barathon : 5 pintes par sous-bock (7 pour Paul), 4 au maximum
+const barPer = p => p && p.n === 'Paul' ? KP.paul : K.scale[1];
+const barPts = p => barPer(p) * Math.min(4, p.bars.length);
+// Flo le pilote : un petit dé se transforme en grand
+const fk = (p, k) => p && p.n === 'Flo' && k <= KP.floMax ? k + KP.flo : k;
+// l'happy hour : l'événement de manche (×2) ou celle d'Isma (un tour complet : ×2 pour tous, ×3 pour lui)
+const hhOn = () => !!(S && S.hh && ((S.round === S.hh.r && S.cur >= S.hh.c) || (S.round === S.hh.r + 1 && S.cur < S.hh.c)));
+function hhMul(p) {
+  let m = S && S.ev === 'happy' ? 2 : 1;
+  if (hhOn()) m = Math.max(m, p.n === S.hh.n ? KP.isma : 2);
+  return m;
+}
+async function ismaHH(p) {
+  if (!(p.hh > 0)) return;
+  p.hh--; S.hh = {n: p.n, r: S.round, c: S.cur};
+  log(p, `${p.n} met l’ambiance : happy hour pendant un tour complet ! Pintes ×2 pour tout le monde, ×${KP.isma} pour lui.`); render();
+  if (!auto && !behind()) { cutin(p.n, 'HAPPY HOUR !', `Pintes ×2 pour tous, ×${KP.isma} pour ${p.n}`, 'gold', 1700); SND.fanfare(); await sleep(1600); }
+}
+function botHH(p) {
+  const left = 59 - ord(p.pos);
+  return (left < 16 && !p.rank) || (S.round >= 6 && R() < .3);
+}
+// Momo le filou : chaque joueur qu'il double lui laisse une pinte
+async function filou(p, from) {
+  if (p.n !== 'Momo' || S.ev === 'patrouille') return;
+  const a = ord(from), b = p.rank ? 99 : ord(p.pos);
+  const vic = S.players.filter(q => q !== p && !q.rank && !q.untouch && !q.hosp && !q.jail && q.pos !== p.pos && ord(q.pos) >= a && ord(q.pos) < b && q.pintes > 0);
+  if (!vic.length) return;
+  vic.sort((x, y) => ord(y.pos) - ord(x.pos)); vic.length = Math.min(vic.length, KP.momoMax);
+  let n = 0; for (const q of vic) n += pay(q, KP.momo, p);
+  log(p, `${p.n} le filou double ${vic.map(q => q.n).join(', ')} : +${n} pinte${n > 1 ? 's' : ''}.`); render();
+  if (!auto && !behind()) { fx(p, 'Filou ! +' + n, 'good'); await sleep(500); }
+}
+// Lucas M. le commissaire : le comico ne le retient jamais
+function amende(p) {
+  const lb = KP.lb && P('Lucas M.');
+  if (lb && lb !== p) { gain(lb, KP.lb, true); log(lb, `${lb.n} le commissaire encaisse l’amende de ${p.n} : +${mgPl(KP.lb)}.`); }
+}
+function commissaire(p) {
+  if (p.n !== 'Lucas M.') return false;
+  log(p, `${p.n} montre sa carte de commissaire : il repart tout de suite et garde sa mission.`); fx(p, 'Commissaire !', 'info'); render();
+  return true;
+}
+// Kilian le compétiteur : sur la case d'un pote, il peut le défier sur-le-champ
+async function rival(p) {
+  if (p.n !== 'Kilian' || !(p.kc > 0) || p.pintes <= 0 || p.rank || p.hosp || p.jail) return;
+  const on = S.players.filter(q => q !== p && q.pos === p.pos && !q.rank && !q.hosp && !q.jail && HOUSE[q.pos] !== q.n && q.pintes > 0);
+  if (!on.length) return;
+  const sc = q => q.pintes + 3 * ord(q.pos);
+  let tgt, bet;
+  if (p.bot) {
+    tgt = on.reduce((a, b) => sc(b) > sc(a) ? b : a);
+    const cap = Math.min(K.defi, p.pintes, tgt.pintes), trail = S.players.some(q => q !== p && sc(q) > sc(p));
+    bet = trail ? cap : Math.max(1, Math.min(cap, 4));
+  } else {
+    const head = who(p) + card('Le compétiteur', TCOL.defi, `Tu es sur la case de ${on.map(q => esc(q.n)).join(' et ')}. Tu peux le défier sur un mini-jeu, tout de suite (${p.kc} défi${p.kc > 1 ? 's' : ''} restant${p.kc > 1 ? 's' : ''}). Chaque duel gagné : +${KP.kil} pintes.`, 'Pouvoir');
+    const v = await askP(p, head, [...on.map(q => [`Défier ${q.n} (${q.pintes} pintes)`, q.n]), ['Pas maintenant', null, 'main']]);
+    if (!v || !P(v)) return closeT();
+    tgt = P(v);
+    const cap = Math.min(K.defi, p.pintes, tgt.pintes);
+    bet = await askP(p, head + `<p>Combien tu mises contre ${esc(tgt.n)} ? Il met la même somme.</p>`, [...new Set([1, 3, 5, cap])].filter(x => x <= cap).sort((a, b) => a - b).map(x => [mgPl(x), x, x === cap ? 'main' : '']));
+  }
+  p.kc--; closeT();
+  log(p, `${p.n} le compétiteur défie ${tgt.n} sur-le-champ (${p.kc} défi${p.kc > 1 ? 's' : ''} restant${p.kc > 1 ? 's' : ''}).`);
+  await duelRun(p, tgt, bet);
+}
+
+// ---------------------------------------------------------------- l'accueil : ton perso + qui joue (solo contre des bots)
+// qui joue, retenu pour chaque version (Ultra garde l'ancienne clé)
+const RKEY = {ultra: 'jeuSCroster', classique: 'jeuSCrosterC'}, ROSTERS = {};
+for (const [k, key] of Object.entries(RKEY)) try { ROSTERS[k] = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { ROSTERS[k] = null; }
+function soloRoster() {
+  const pool = poolOf(MODE), mx = maxOf(MODE), saved = ROSTERS[MODE];
+  if (!pool.includes(me)) me = 'Reda';
+  let r = Array.isArray(saved) ? saved.filter(n => pool.includes(n)) : CLASSIC.slice();
+  if (me && !r.includes(me)) { r.push(me); while (r.length > mx) r.splice(r.findIndex(n => n !== me), 1); }
+  if (r.length < 2) r = CLASSIC.includes(me) ? CLASSIC.slice() : [me, ...CLASSIC.slice(0, 3)];
+  return ORDER.filter(n => r.includes(n));
+}
+const saveRoster = r => { ROSTERS[MODE] = r; try { localStorage.setItem(RKEY[MODE], JSON.stringify(r)); } catch (e) { /* rien */ } };
+function setMode(m) {
+  m = modeOk(m); if (m === MODE) return;
+  MODE = m; try { localStorage.setItem('jeuSCmode', m); } catch (e) { /* rien */ }
+  renderPick();
+}
+// texte d'un perso : en Classique, on enlève ce qui ne vaut qu'à 5 joueurs ou plus
+const persoD = n => modeOk(MODE) === 'classique' ? String(PERSO[n].d).replace(/ En ligne, à \d+ joueurs ou plus[^.]*\./, '') : PERSO[n].d;
+const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
+// salle en ligne : la version se choisit au salon (par un joueur assis ou celui qui a créé la salle)
+function lobbyModeHTML(st, mySeat) {
+  const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur];
+  if (st === 'lobby' && (mySeat || ROOM.host)) return `<p class="lead">Quelle version ?</p><div class="modesel">${modeSelHTML(cur, 'data-rmode')}</div>`;
+  return `<p class="cap modetag">${bdg(m.ico, m.c)} Version <b>${m.name}</b> : ${esc(m.d)}</p>`;
+}
+function renderPick() {
+  const pick = $('pick'); if (!pick) return;
+  const pool = poolOf(MODE), mx = maxOf(MODE);
+  const ms = $('modeSel');
+  if (ms) { ms.innerHTML = modeSelHTML(MODE, 'data-mode'); ms.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode))); }
+  soloRoster();
+  pick.classList.toggle('many', pool.length > 4);
+  pick.innerHTML = pool.map(n => `<button type="button" data-n="${esc(n)}" class="pk${n === me ? ' on' : ''}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<i class="toi">TOI</i><b>${esc(n)}</b><em>${esc(PERSO[n].pw)}</em></button>`).join('');
+  pick.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    const n = b.dataset.n; if (me !== n) SND.select(n);
+    const r = soloRoster(); me = n; if (!r.includes(n)) { r.push(n); if (r.length > mx) r.splice(r.findIndex(x => x !== n), 1); } saveRoster(r);
+    openSetup();
+  }));
+  const inf = $('pkinfo');
+  if (inf && PERSO[me]) inf.innerHTML = `${faceHTML(me)}<div><b style="color:${PERSO[me].c}">${esc(me)} · ${esc(PERSO[me].pw)}</b><span>${esc(persoD(me))}</span></div>`;
+  const r = soloRoster(), box = $('rost');
+  if (box) {
+    box.innerHTML = pool.map(n => `<button type="button" data-n="${esc(n)}" class="rc${r.includes(n) ? ' on' : ''}${n === me ? ' me' : ''}" style="--pc:${PERSO[n].c}"${n === me ? ' disabled' : ''}>${faceHTML(n)}<b>${esc(n)}</b></button>`).join('');
+    box.querySelectorAll('button:not([disabled])').forEach(b => b.addEventListener('click', () => {
+      const n = b.dataset.n, cur = soloRoster();
+      if (cur.includes(n)) { if (cur.length <= 2) return toast('Il faut au moins 2 joueurs.', 1800); cur.splice(cur.indexOf(n), 1); }
+      else { if (cur.length >= mx) return toast(`${mx} joueurs maximum${mx < MAXP ? ' en Classique' : ''}.`, 1800); cur.push(n); SND.select(n); }
+      saveRoster(ORDER.filter(x => cur.includes(x))); renderPick();
+    }));
+  }
+  const nb = $('rostN'); if (nb) nb.textContent = `${r.length} joueurs : toi et ${r.length - 1} bot${r.length > 2 ? 's' : ''}. Ordre du tour : ${r.join(', ')}.`;
+}
