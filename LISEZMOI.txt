@@ -1,0 +1,31 @@
+Tous chez Maury ! : version en ligne (table 3D)
+
+MISE À JOUR AUTOMATIQUE (après la mise en place ci-dessous)
+- Le serveur regarde chaque minute le dépôt GitHub privé redaregam2/jeu-saint-cere. Dès qu'une nouvelle version y est
+  envoyée, il l'installe tout seul. Si elle ne démarre pas, il remet la précédente tout seul.
+- Tout se suit depuis le téléphone : https://jeu.aderabi.fr/#admin, onglet « Serveur ».
+- Ne publie pas de nouvelle version pendant une partie en ligne : elle ne pourra pas continuer avec la nouvelle version.
+
+SAUVEGARDES
+- Chaque nuit vers 4 h 30 (et sur demande : bouton « Sauvegarder maintenant » dans l'onglet Serveur) :
+  1. une archive datée sur le serveur : /var/backups/jeu-saint-cere (les 14 dernières) ;
+  2. une copie dans le dépôt GitHub privé redaregam2/jeu-saint-cere-sauvegardes (comptes avec codes chiffrés,
+     album photo, questions proposées, bugs), avec tout l'historique : on peut revenir à n'importe quel jour.
+- Restaurer une archive du serveur (en SSH) :
+    docker stop jeu-saint-cere
+    tar xzf /var/backups/jeu-saint-cere/donnees-AAAA-MM-JJ.tar.gz -C "$(docker volume inspect jeu-saint-cere-data -f '{{.Mountpoint}}')"
+    docker start jeu-saint-cere
+
+MISE EN PLACE (une seule fois, depuis PowerShell sur ton PC, dans le dossier où se trouve jeu-saint-cere.tar.gz)
+  scp jeu-saint-cere.tar.gz aderabi-vps:/root/
+  ssh aderabi-vps "tar xzf jeu-saint-cere.tar.gz && bash jeu-saint-cere/install.sh"
+Puis, depuis le téléphone : admin du jeu, onglet « Serveur » : ajoute les 2 clés indiquées sur GitHub
+(Settings › Deploy keys). Ce sont des clés publiques : leur partie secrète reste sur le serveur.
+
+DIVERS
+- Les parties, l'album et les questions sont gardés dans le volume Docker jeu-saint-cere-data.
+- Messages du serveur : docker logs -f jeu-saint-cere ; journal des mises à jour : /var/log/jeu-saint-cere-maj.log
+- Page admin : https://jeu.aderabi.fr/#admin. La clé est celle que tu as posée toi-même dans /etc/jeu-saint-cere.env
+  (ADMIN_KEY=...). Tape-la seulement sur cette page.
+- Deux versions au choix sur l'accueil et au salon en ligne : Classique (le jeu de plateau tel quel) et Ultra
+  (mini-jeux, paris, événements de manche, 11 persos).

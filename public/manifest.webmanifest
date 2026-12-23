@@ -1,0 +1,31 @@
+{
+ "name": "Tous chez Maury !",
+ "short_name": "Maury !",
+ "description": "Le jeu de la soirée à Saint-Céré, en ligne.",
+ "lang": "fr",
+ "start_url": "./?app=1",
+ "scope": "./",
+ "id": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#1b0f08",
+ "theme_color": "#1b0f08",
+ "icons": [
+  {
+   "src": "img/ui/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "img/ui/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
