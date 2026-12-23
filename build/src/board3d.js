@@ -443,7 +443,7 @@ function buildRelief() {
   };
   const quad = (a, b, c, d, ca, cb) => { tri(a, b, c, ca, ca, cb); tri(a, c, d, ca, cb, cb); };
   const bb = [];
-  const SP = RELIEF.spots || {}, keep = (x, y, r = 0) => !((SP.cafe && Math.abs(x - SP.cafe[0]) < 32 && y > SP.cafe[1] - 18 && y < SP.cafe[1] + 30) || (SP.tours && Math.hypot(x - SP.tours[0], y - SP.tours[1]) < 34)) && placeKeep(x, y, r);
+  const SP = RELIEF.spots || {}, keep = (x, y, r = 0) => !(cafeZone(x, y, r) || (SP.tours && Math.hypot(x - SP.tours[0], y - SP.tours[1]) < 34)) && placeKeep(x, y, r);
   if (RELIEF.h && RELIEF.h.length) buildTown(keep);              // les vraies maisons de Saint-Céré (cadastre)
   else RELIEF.b.forEach((b, bi) => {
     let pts = []; for (let i = 1; i < b.length; i += 2) pts.push(tP(b[i], b[i + 1]));
@@ -512,7 +512,7 @@ function buildRelief() {
 
   // ---------------------------------------------------------------- arbres (2 maillages instanciés : feuillage + tronc), qui ondulent au vent
   const SPt = RELIEF.spots || {};
-  const T = RELIEF.t.filter(([x, y]) => !(SPt.tours && Math.hypot(x / 10 - SPt.tours[0], y / 10 - SPt.tours[1]) < 30) && placeKeep(x / 10, y / 10, 1)), n = T.length;   // pas d'arbre dans un lieu important
+  const T = RELIEF.t.filter(([x, y]) => !(SPt.tours && Math.hypot(x / 10 - SPt.tours[0], y / 10 - SPt.tours[1]) < 30) && placeKeep(x / 10, y / 10, 1) && !cafeZone(x / 10, y / 10, 1)), n = T.length;   // pas d'arbre dans un lieu important
   const crownG = new THREE.IcosahedronGeometry(1, TIER === 0 ? 0 : 1); crownG.scale(1, .82, 1);
   const trunkG = new THREE.CylinderGeometry(.2, .26, 1, 6, 1); trunkG.translate(0, .5, 0);
   const crownM = new THREE.MeshStandardMaterial({roughness: .72, metalness: 0, flatShading: TIER === 0});
@@ -613,7 +613,7 @@ function buildSigns() {
 }
 let townLights = null;
 function buildTownLights() {
-  const L = TILES._lights || []; if (!L.length) return;
+  const L = (TILES._lights || []).filter(([x, y]) => placeKeep(x, y) && !cafeZone(x, y)); if (!L.length) return;
   const geo = new THREE.BufferGeometry(), pos = new Float32Array(L.length * 3), ph = new Float32Array(L.length), col = new Float32Array(L.length * 3);
   const pal = [[1, .7, .32], [1, .58, .22], [1, .8, .48], [.95, .5, .2]];
   L.forEach(([x, y], i) => { const v = bw(x, y, TOP + .07); pos.set([v.x, v.y, v.z], i * 3); ph[i] = jit(i, 30) * 6.28; col.set(pal[i % 4], i * 3); });
@@ -1088,7 +1088,7 @@ function pawnTarget(p) {
   const same = S ? S.players.filter(q => spotKey(q) === key) : [p];
   const k = same.indexOf(p), n = same.length;
   let ox = 0, oy = 8;
-  if (n > 1) { const a = (k / n) * Math.PI * 2 - Math.PI / 4, r = (key === 'end' ? 30 : 25) * (n > 4 ? 1.4 : 1); ox = Math.cos(a) * r; oy = Math.sin(a) * r; }
+  if (n > 1) { const a = (k / n) * Math.PI * 2 - Math.PI / 4, r = 25 * (n > 4 ? 1.4 : 1); ox = Math.cos(a) * r; oy = Math.sin(a) * r; }
   const v = bw(base[0] + ox, base[1] + oy, tileTop()); v.crowd = n; return v;
 }
 function tileKey(p) { const k = spotKey(p); return k === 'h' ? 'hosp' : k === 'j' ? 'comico' : k === 'end' ? '59' : String(k); }
@@ -1857,6 +1857,17 @@ function buildCafe(sx, sy, rotDeg) {
     const tb = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .02, 8), pole); tb.position.set(.03, .01, .015); p.add(tb);
     g.add(p);
   }
+  // l'ardoise du barème d'arrivée, sur un chevalet en terrasse (côté case d'arrivée)
+  const ard = canvasTex(256, 320, (c, w, h) => {
+    c.fillStyle = '#8a5a32'; c.fillRect(0, 0, w, h); c.fillStyle = '#25302b'; c.fillRect(14, 14, w - 28, h - 28);
+    c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#ffe27a'; c.font = '400 42px "Lilita One", sans-serif'; c.fillText('ARRIVÉE', w / 2, 58);
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(40, 88, w - 80, 3);
+    c.font = '400 40px "Lilita One", sans-serif';
+    [['1er', '+20'], ['2e', '+12'], ['3e', '+6'], ['4e', '+3']].forEach(([a, b], i) => { const y = 124 + i * 50; c.textAlign = 'left'; c.fillStyle = '#f2efe6'; c.fillText(a, 40, y); c.textAlign = 'right'; c.fillStyle = '#9be07a'; c.fillText(b, w - 40, y); });
+  });
+  const ardM = new THREE.MeshStandardMaterial({map: ard, roughness: .8}), ardG = new THREE.Group();
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.064, .08), ardM); p.position.set(0, .038, s * .012); p.rotation.x = s * .26; if (s < 0) p.rotation.y = Math.PI; ardG.add(p); }
+  ardG.position.set(-W / 2 + .03, 0, D / 2 + .045); ardG.rotation.y = .5; g.add(ardG);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   landmarks.cafeGlass = [glass, vs.material];
   return g;
@@ -2261,6 +2272,11 @@ function buildPlaces() {
   const pm = mk(lists.pool, poolM, true); if (pm) { pm.castShadow = false; pm.receiveShadow = false; pm.renderOrder = 3; }
   scene.add(g); landmarks.places = g;
 }
+const cafeZone = (x, y, r = 0) => {                 // le Café Maury et sa terrasse (dans son repère : x le long de la façade, z vers la terrasse)
+  const C = RELIEF && RELIEF.spots && RELIEF.spots.cafe; if (!C) return false;
+  const a = (C[2] || 0) * Math.PI / 180, dx = x - C[0], dy = y - C[1], lx = dx * Math.cos(a) - dy * Math.sin(a), lz = dx * Math.sin(a) + dy * Math.cos(a);
+  return Math.abs(lx) < 30 + r && lz > -14 - r && lz < 26 + r;
+};
 const placeKeep = (x, y, r = 0) => {                 // les maisons génériques laissent la place aux lieux importants
   const PL = RELIEF && RELIEF.places; if (!PL) return true;
   for (const [k, px, py, a, w, d] of PL) {
@@ -2951,16 +2967,16 @@ B3.init = async (o) => {
   camera = new THREE.PerspectiveCamera(40, 1, .1, 140);
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
-  [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json').then(r => r.json()), fetch('data/tiles.json').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=7').then(r => r.json()).catch(() => null),
-    fetch('data/terrain.bin?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
+  [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=5').then(r => r.json()), fetch('data/tiles.json?v=5').then(r => r.json()).catch(() => ({})),
+    fetch('data/relief.json?v=8').then(r => r.json()).catch(() => null),
+    fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
   buildScene(); buildTiles(); try { buildRelief(); } catch (e) { console.warn('relief', e); }
   try { buildLandmarks(); } catch (e) { console.warn('monuments', e); }
   try { bakeStaticShadows(scene.children.slice()); } catch (e) { console.warn('ombres fixes', e); }
   try { if (Q.ambient) buildLife(); } catch (e) { console.warn('vie', e); }
-  loadTex('img/board_512.webp').then(t => { if (t && !boardTex) setBoardTexture(t); });   // image légère d'abord (85 Ko), la grande ensuite
+  loadTex('img/board_512.webp?v=5').then(t => { if (t && !boardTex) setBoardTexture(t); });   // image légère d'abord (85 Ko), la grande ensuite
   makeChipAssets(); makeDiceAssets(); makePawns(); buildSigns(); buildTownLights(); buildSiren();
   fx.glow = new Sparks(TIER === 2 ? 700 : 400, true); fx.puff = new Sparks(160, false); fx.conf = new Confetti(TIER === 0 ? 120 : 220);
   scene.add(fx.glow.points, fx.puff.points, fx.conf.mesh);
@@ -2975,7 +2991,7 @@ B3.init = async (o) => {
   overviewGoal(); Object.assign(cam, goal);
   B3.ok = true; request();
   later(.3, warmup);
-  later(.6, () => loadTex(`img/board_${big ? 4096 : 2048}.webp`).then(t => { if (t) setBoardTexture(t); }));
+  later(.6, () => loadTex(`img/board_${big ? 4096 : 2048}.webp?v=5`).then(t => { if (t) setBoardTexture(t); }));
   return true;
 };
 B3.pause = on => { paused = !!on; if (!paused) { lastT = 0; request(); } };
