@@ -8,9 +8,9 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-stade2">
-<link rel="preload" as="fetch" href="data/terrain.bin?v=2" crossorigin>
-<link rel="preload" as="fetch" href="data/relief.json?v=7" crossorigin>
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-vraiesplaces">
+<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
+<link rel="preload" as="fetch" href="data/relief.json?v=8" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tous chez Maury !">
 <meta property="og:title" content="Tous chez Maury ! — la soirée à Saint-Céré">
@@ -4144,7 +4144,7 @@ const ALBUM = (() => {
   const dateFR = t => { const d = new Date(t); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; };
   const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   let shot = null, shotKey = null, stream = null, facing = 'user', timer = true, info = null, lastPhoto = null;
-  async function boardShot() { let bg = (typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.snapshot) ? B3.snapshot() : null; if (!bg) bg = await loadImg('img/board_1024.webp'); return compose(bg, bg ? bg.width : 1, bg ? bg.height : 1, info, false); }
+  async function boardShot() { let bg = (typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.snapshot) ? B3.snapshot() : null; if (!bg) bg = await loadImg('img/board_1024.webp?v=5'); return compose(bg, bg ? bg.width : 1, bg ? bg.height : 1, info, false); }
 
   // ---------------------------------------------------------------- les infos de la partie à imprimer sur la photo
   async function gather(r) {
@@ -6248,7 +6248,7 @@ async function playArcade(id) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-23-stade2';
+const BUILD = 'maury3d-2026-12-23-vraiesplaces';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
