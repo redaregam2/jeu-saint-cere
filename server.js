@@ -216,6 +216,7 @@ const accByTok = t => typeof t === 'string' && /^[a-f0-9]{48}$/.test(t) ? ACC.li
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 const blankSt = () => ({g: 0, w: 0, pod: 0, pts: 0, best: 0, perso: {}, solo: {g: 0, w: 0}});
 const pubAcc = (a, full) => ({id: a.id, name: a.name, av: a.av, created: a.created, st: a.st, mo: a.mo || {}, ar: a.ar || {}, ...(full ? {games: (a.games || []).slice(0, 25)} : {})});
+const meAcc = a => ({...pubAcc(a, true), qz: a.qz || {}});   // son propre compte : avec ses cartes quiz réussies (1) / ratées (0)
 function newTok(a) { const t = crypto.randomBytes(24).toString('hex'); a.toks = [tokHash(t), ...(a.toks || [])].slice(0, 8); return t; }
 const tries = new Map();
 function accApi(route, b, ip) {
@@ -229,7 +230,7 @@ function accApi(route, b, ip) {
     const salt = crypto.randomBytes(12).toString('hex');
     const a = {id: crypto.randomBytes(6).toString('hex'), name, nk: keyName(name), av: b.av, salt, pin: pinHash(b.pin, salt), toks: [], created: Date.now(), st: blankSt(), mo: {}, ar: {}, games: []};
     const tok = newTok(a); ACC.list.push(a); saveAcc();
-    return [200, {tok, me: pubAcc(a, true)}];
+    return [200, {tok, me: meAcc(a)}];
   }
   if (route === 'login') {
     const nk = keyName(b.name), k = ip + '|' + nk, now = Date.now(), tr = tries.get(k) || {n: 0, t: now};
@@ -239,13 +240,23 @@ function accApi(route, b, ip) {
     const ok = a && /^\d{4}$/.test(String(b.pin || '')) && crypto.timingSafeEqual(Buffer.from(pinHash(b.pin, a.salt), 'hex'), Buffer.from(a.pin, 'hex'));
     if (!ok) { tr.n++; tries.set(k, tr); return [401, {error: 'Pseudo ou code incorrect.'}]; }
     tries.delete(k); const tok = newTok(a); saveAcc();
-    return [200, {tok, me: pubAcc(a, true)}];
+    return [200, {tok, me: meAcc(a)}];
   }
   const a = accByTok(b.atok);
   if (!a) return [401, {error: 'compte introuvable'}];
-  if (route === 'me') return [200, {me: pubAcc(a, true)}];
+  if (route === 'me') return [200, {me: meAcc(a)}];
+  if (route === 'quiz') {                                   // résultats de cartes quiz : [[ref, 1 réussie | 0 ratée], …] ; une carte réussie le reste
+    const items = Array.isArray(b.items) ? b.items.slice(0, 400) : [];
+    a.qz = a.qz || {};
+    for (const it of items) {
+      const ref = Array.isArray(it) ? String(it[0] || '') : '', ok = Array.isArray(it) && (it[1] === 1 || it[1] === true);
+      if (!/^Q\d{1,4}[a-z]?$/.test(ref)) continue;
+      if (ok) a.qz[ref] = 1; else if (!(ref in a.qz) && Object.keys(a.qz).length < 3000) a.qz[ref] = 0;
+    }
+    saveAcc(); return [200, {qz: a.qz}];
+  }
   if (route === 'logout') { a.toks = (a.toks || []).filter(h => h !== tokHash(b.atok)); saveAcc(); return [200, {ok: true}]; }
-  if (route === 'edit') { if (!AVS.includes(b.av)) return [400, {error: 'avatar'}]; a.av = b.av; saveAcc(); return [200, {me: pubAcc(a, true)}]; }
+  if (route === 'edit') { if (!AVS.includes(b.av)) return [400, {error: 'avatar'}]; a.av = b.av; saveAcc(); return [200, {me: meAcc(a)}]; }
   if (route === 'arcade') {
     if (!ARC.includes(b.game) || typeof b.k !== 'number' || !isFinite(b.k) || typeof b.txt !== 'string' || b.txt.length > 60) return [400, {error: 'record invalide'}];
     a.ar = a.ar || {}; const old = a.ar[b.game], best = !old || b.k > old.k;
@@ -364,7 +375,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/ping') return send(res, 200, {ok: true});
     if (p === '/api/board' && req.method === 'GET') return send(res, 200, board());
     if (p === '/api/acc/view' && req.method === 'GET') { const a = ACC.list.find(x => x.id === url.searchParams.get('id')); return a ? send(res, 200, {acc: pubAcc(a, true)}) : send(res, 404, {error: 'introuvable'}); }
-    const acm = p.match(/^\/api\/acc\/(new|login|me|logout|edit|arcade|solo)$/);
+    const acm = p.match(/^\/api\/acc\/(new|login|me|logout|edit|arcade|solo|quiz)$/);
     if (acm && req.method === 'POST') {
       const b = await body(req);
       const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
