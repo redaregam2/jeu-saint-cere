@@ -183,4 +183,4 @@
 .mg-where{margin:-4px 0 6px;font-size:15px;font-weight:600;color:#c2410c}.mg-where .icn{vertical-align:-.14em}
 @media (prefers-reduced-motion:reduce){.mf-card,#mini.fly::before,#mini.fly::after{animation:none}}
 @keyframes mgSlotPick{50%{transform:translateY(-50%) scale(1.05)}}
-body.mgfly #table,body.mgfly #recenter{opacity:0;pointer-events:none;transition:opacity .3s}
+body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opacity:0;pointer-events:none;transition:opacity .3s}

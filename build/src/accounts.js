@@ -171,16 +171,20 @@ function openArcade() {
     ${[['Les lieux du village', g => PLACE_GAMES[g] || g === 'chrono'], ['Au comptoir', g => !PLACE_GAMES[g] && g !== 'chrono']].map(([h, f]) => `<h4 class="arch">${esc(h)}</h4><div class="arcg">${arcIds().filter(f).map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small class="aw">${esc(mgWhere(g))}</small><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`).join('')}`, 'arcp');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
 }
-async function playArcade(id) {
+async function playArcade(id, replay) {
   const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
   const rec = () => (ACCT && ACCT.ar && ACCT.ar[id]) || ARCREC[id];
   const r0 = rec();
-  // la règle, puis « Jouer »
-  const go = await new Promise(res => {
-    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button><div class="btns"><button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
+  // comme en partie : la caméra s'envole jusqu'au lieu du jeu (pas en « Rejouer »)
+  if (!replay) await mgFly(id);
+  // la règle, puis « Jouer » (ou revoir l'arrivée sur le lieu)
+  let go;
+  while ((go = await new Promise(res => {
+    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button><div class="btns">${mgCanFly(id) ? `<button type="button" data-fly>${ic('map-pin')} Revoir l’arrivée</button>` : ''}<button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
     m.querySelector('.mg-go').addEventListener('click', () => res(true), {once: true});
     m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
-  });
+    const f = m.querySelector('[data-fly]'); if (f) f.addEventListener('click', () => res('fly'), {once: true});
+  })) === 'fly') { mgFlyEnd(); await sleep(250); await mgFly(id); }
   if (!go) { mgClose(); openArcade(); return; }
   const R0 = R; R = Math.random; const cfg = g.cfg ? g.cfg() : {}; R = R0;           // n'abîme pas le tirage d'une partie en cours
   const head = mgHead(g, 'Salle d’arcade', r0 ? 'record : ' + r0.txt : '');
@@ -203,6 +207,6 @@ async function playArcade(id) {
     m.querySelector('[data-again]').addEventListener('click', () => res(true), {once: true});
     m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
   });
-  if (again) return playArcade(id);
+  if (again) return playArcade(id, true);
   mgClose(); openArcade();
 }
