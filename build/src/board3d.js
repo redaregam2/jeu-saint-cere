@@ -402,7 +402,8 @@ function buildRelief() {
   const quad = (a, b, c, d, ca, cb) => { tri(a, b, c, ca, ca, cb); tri(a, c, d, ca, cb, cb); };
   const bb = [];
   const SP = RELIEF.spots || {}, keep = (x, y) => !((SP.cafe && Math.abs(x - SP.cafe[0]) < 32 && y > SP.cafe[1] - 18 && y < SP.cafe[1] + 30) || (SP.tours && Math.hypot(x - SP.tours[0], y - SP.tours[1]) < 34));
-  RELIEF.b.forEach((b, bi) => {
+  if (RELIEF.h && RELIEF.h.length) buildTown(keep);              // les vraies maisons de Saint-Céré (cadastre)
+  else RELIEF.b.forEach((b, bi) => {
     let pts = []; for (let i = 1; i < b.length; i += 2) pts.push(tP(b[i], b[i + 1]));
     let hmin = 9, hmax = 0, sx = 0, sy = 0;
     for (let i = 1; i < b.length; i += 2) { const hh = hAt(b[i] / 10, b[i + 1] / 10); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); sx += b[i] / 10; sy += b[i + 1] / 10; }
@@ -462,8 +463,10 @@ function buildRelief() {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += win * lit * uNight * vec3(2.6, 1.75, .8);`);
   };
-  const houses = new THREE.Mesh(g, hm);
-  houses.castShadow = true; houses.receiveShadow = true; scene.add(houses); reliefParts.houses = houses;
+  if (!(RELIEF.h && RELIEF.h.length)) {
+    const houses = new THREE.Mesh(g, hm);
+    houses.castShadow = true; houses.receiveShadow = true; scene.add(houses); reliefParts.houses = houses;
+  }
 
   // ---------------------------------------------------------------- arbres (2 maillages instanciés : feuillage + tronc), qui ondulent au vent
   const SPt = RELIEF.spots || {};
@@ -1874,6 +1877,159 @@ function makeCrates() {
   return g;
 }
 // ---------------------------------------------------------------- un village vivant : des oiseaux qui tournent, des voitures dans les rues
+// ---------------------------------------------------------------- la ville : chaque vrai bâtiment de Saint-Céré (cadastre), à sa place
+// Une liste de corps de bâtiment [x, y, long, large, angle, murs, toit, forme, style, couverture, étage, n°] :
+// forme 0 = deux pans, 1 = quatre pans, 2 = toit plat, 3 = tourelle ; style 1 = pans de bois, 2 = pierre, 3 = enduit, 4 = pavillon, 5 = hangar
+// couverture 0 = tuiles plates brunes, 1 = ardoise, 2 = tuiles orange, 3 = tôle grise
+function buildTown(keep) {
+  const pos = [], nor = [], col = [], bbA = [], stA = [], shA = [];
+  const C = a => a.map(c => col3(c));
+  const WALL = {1: C(['#f1e6d0', '#eee0c6', '#f3ead8']), 2: C(['#d8bd8f', '#cfae7c', '#e0c79c', '#c9a678', '#d6b88a']), 3: C(['#eadfca', '#e8d5b5', '#f1e6d0', '#dccab0', '#e9d0ad', '#ecd9bf']),
+    4: C(['#f4efe6', '#efe6d6', '#f2e2c6', '#f6f0e4']), 5: C(['#b9b3a8', '#a89f92', '#c9c2b5']), 6: C(['#d2b98c'])};
+  const ROOF = [C(['#84452f', '#78402e', '#8f5034', '#7c4a36', '#965236', '#8a4b35']), C(['#4b5563', '#525c6b', '#444c58']), C(['#c4643c', '#b85a36', '#cf7046']), C(['#7e848c', '#8b8f94', '#6f757d'])];
+  const STONE = col3('#cdb48a'), CHIM = C(['#b5694a', '#c9b08a', '#a65f45']);
+  let curBB = 0, curSH = 1, curST = 0;
+  const tri = (a, b, c, ca, cb, cc, st = curST) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (const [p, q] of [[a, ca], [b, cb], [c, cc || cb]]) { pos.push(p[0], p[1], p[2]); nor.push(nx, ny, nz); col.push(q.r, q.g, q.b); bbA.push(curBB); stA.push(st); shA.push(curSH); }
+  };
+  const quad = (a, b, c, d, ca, cb, st) => { tri(a, b, c, ca, ca, cb, st); tri(a, c, d, ca, cb, cb, st); };
+  const pick = (arr, k) => arr[k % arr.length];
+  for (const q of RELIEF.h) {
+    const [qx, qy, qw, qd, qa, qwall, qroof, form, sty, rs, qst, id] = q;
+    const bx = qx / 10, by = qy / 10;
+    if (!keep(bx, by)) continue;
+    const c = tP(qx, qy), w = qw / 10 * U, d = qd / 10 * U, ang = qa / 10 * Math.PI / 180;
+    const ux = Math.cos(ang), uz = Math.sin(ang), vx = -uz, vz = ux;             // u : sens du faîtage, v : en travers
+    const P = (a, b) => [c[0] + ux * a + vx * b, c[1] + uz * a + vz * b];        // a le long, b en travers (monde x, z)
+    const wallH = qwall / 100 * U, roofH = qroof / 100 * U; curSH = qst / 100 * U;
+    const wallC = pick(WALL[sty] || WALL[3], id * 7 + 3).clone().multiplyScalar(.95 + jit(id, 2) * .1), low = wallC.clone().multiplyScalar(.72);
+    const roofC = pick(ROOF[rs] || ROOF[0], id * 5 + 1).clone().multiplyScalar(.9 + jit(id, 6) * .18);
+    if (form === 3) {                                                              // tourelle : cylindre de pierre et toit pointu d'ardoise
+      const r = w, n = 10, hb = hAt(bx, by); const y0 = TOP + hb - .006, y1 = y0 + .006 + wallH, yt = y1 + roofH;
+      curBB = y0; curST = 6;
+      for (let i = 0; i < n; i++) {
+        const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+        const p0 = [c[0] + Math.cos(a0) * r, c[1] + Math.sin(a0) * r], p1 = [c[0] + Math.cos(a1) * r, c[1] + Math.sin(a1) * r];
+        quad([p1[0], y0, p1[1]], [p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], STONE.clone().multiplyScalar(.72), STONE, 6);
+        const e0 = [c[0] + Math.cos(a0) * r * 1.18, c[1] + Math.sin(a0) * r * 1.18], e1 = [c[0] + Math.cos(a1) * r * 1.18, c[1] + Math.sin(a1) * r * 1.18];
+        tri([e1[0], y1 - roofH * .06, e1[1]], [e0[0], y1 - roofH * .06, e0[1]], [c[0], yt, c[1]], ROOF[1][0], ROOF[1][0], ROOF[1][1], 11);
+      }
+      continue;
+    }
+    const corners = [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)];
+    let hmin = 9, hmax = -9; for (const [x, z] of corners) { const hh = hAt(x / U + 500, z / U + 500); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
+    const y0 = TOP + hmin - .006, y1 = TOP + hmax + wallH; curBB = TOP + hmax;
+    // murs (le bas plus sombre : un peu d'ombre peinte au pied)
+    curST = sty;
+    for (let i = 0; i < 4; i++) {
+      const p = corners[i], n2 = corners[(i + 1) % 4];
+      quad([n2[0], y0, n2[1]], [p[0], y0, p[1]], [p[0], y1, p[1]], [n2[0], y1, n2[1]], low, wallC, sty);
+    }
+    const st = 10 + rs, ov = Math.min(d * .09, .012);                             // avancée de toit (les grands débords du vieux Saint-Céré)
+    const V = (a, b, y) => { const p = P(a, b); return [p[0], y, p[1]]; };
+    const ye = y1 - roofH * .1 * (ov > 0);
+    if (form === 2 || roofH < .002) {                                              // toit plat (grands bâtiments) avec un petit rebord
+      const rc = roofC.clone().multiplyScalar(.95);
+      quad(V(-w / 2, -d / 2, y1), V(w / 2, -d / 2, y1), V(w / 2, d / 2, y1), V(-w / 2, d / 2, y1), rc, rc, 13);
+      if (w > .04 && id % 3 === 0) {                                               // une petite cage technique sur le toit
+        const s2 = Math.min(w, d) * .22, h2 = s2 * .7, ox = w * .18;
+        curST = 6; for (let i = 0; i < 4; i++) { const a0 = [[-1, -1], [1, -1], [1, 1], [-1, 1]][i], a1 = [[-1, -1], [1, -1], [1, 1], [-1, 1]][(i + 1) % 4];
+          quad(V(ox + a1[0] * s2 / 2, a1[1] * s2 / 2, y1), V(ox + a0[0] * s2 / 2, a0[1] * s2 / 2, y1), V(ox + a0[0] * s2 / 2, a0[1] * s2 / 2, y1 + h2), V(ox + a1[0] * s2 / 2, a1[1] * s2 / 2, y1 + h2), WALL[5][0], WALL[5][1], 6); }
+        quad(V(ox - s2 / 2, -s2 / 2, y1 + h2), V(ox + s2 / 2, -s2 / 2, y1 + h2), V(ox + s2 / 2, s2 / 2, y1 + h2), V(ox - s2 / 2, s2 / 2, y1 + h2), WALL[5][2], WALL[5][2], 13);
+      }
+      continue;
+    }
+    const yr = y1 + roofH, L2 = w / 2 + ov, D2 = d / 2 + ov;
+    const dark = roofC.clone().multiplyScalar(.82), light = roofC.clone().multiplyScalar(1.08);
+    if (form === 0) {                                                              // deux pans, pignons aux bouts
+      const rl = w / 2 + ov * .6;
+      quad(V(-L2, -D2, ye), V(L2, -D2, ye), V(rl, 0, yr), V(-rl, 0, yr), dark, roofC, st);
+      quad(V(L2, D2, ye), V(-L2, D2, ye), V(-rl, 0, yr), V(rl, 0, yr), light, roofC, st);
+      const gc = wallC.clone().multiplyScalar(.97);
+      tri(V(-w / 2, -d / 2, y1), V(-w / 2, d / 2, y1), V(-w / 2, 0, yr - roofH * .02), gc, gc, gc, 6);
+      tri(V(w / 2, d / 2, y1), V(w / 2, -d / 2, y1), V(w / 2, 0, yr - roofH * .02), gc, gc, gc, 6);
+    } else {                                                                       // quatre pans (maisons du Quercy, pavillons)
+      const rr = Math.max(0, w / 2 - d / 2);
+      quad(V(-L2, -D2, ye), V(L2, -D2, ye), V(rr, 0, yr), V(-rr, 0, yr), dark, roofC, st);
+      quad(V(L2, D2, ye), V(-L2, D2, ye), V(-rr, 0, yr), V(rr, 0, yr), light, roofC, st);
+      tri(V(L2, -D2, ye), V(L2, D2, ye), V(rr, 0, yr), roofC, roofC, roofC, st);
+      tri(V(-L2, D2, ye), V(-L2, -D2, ye), V(-rr, 0, yr), roofC.clone().multiplyScalar(.92), roofC, roofC, st);
+    }
+    // une cheminée sur une maison sur deux
+    if (jit(id, 9) < .55 && d > .012) {
+      const cs = Math.max(.0035, d * .09), ca = (jit(id, 10) - .5) * w * .6, cb = d * .14, base = y1 + roofH * .55, top = yr + roofH * .22 + cs;
+      const cc = pick(CHIM, id), cl = cc.clone().multiplyScalar(.8); curST = 20;
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [ca + a * cs / 2, cb + b * cs / 2]);
+      for (let i = 0; i < 4; i++) { const a0 = pts[i], a1 = pts[(i + 1) % 4]; quad(V(a1[0], a1[1], base), V(a0[0], a0[1], base), V(a0[0], a0[1], top), V(a1[0], a1[1], top), cl, cc, 20); }
+      quad(V(pts[0][0], pts[0][1], top), V(pts[1][0], pts[1][1], top), V(pts[2][0], pts[2][1], top), V(pts[3][0], pts[3][1], top), cl, cl, 20);
+    }
+  }
+  // les faces de toit tournées vers le bas sont retournées (sinon on verrait à travers, vu d'en haut)
+  for (let i = 0; i < pos.length; i += 9) if (nor[i + 1] < -.2) {
+    for (let k = 0; k < 9; k++) nor[i + k] = -nor[i + k];
+    for (let k = 0; k < 3; k++) { const a = i + 3 + k, b = i + 6 + k; [pos[a], pos[b]] = [pos[b], pos[a]]; }
+    const ci = i, sw = (arr, n) => { for (let k = 0; k < n; k++) { const a = ci / 3 * n + n + k, b = ci / 3 * n + 2 * n + k; [arr[a], arr[b]] = [arr[b], arr[a]]; } };
+    sw(col, 3); sw(bbA, 1); sw(stA, 1); sw(shA, 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col.map(v => Math.round(Math.min(1, v) * 255))), 3, true));
+  g.setAttribute('bb', new THREE.Float32BufferAttribute(bbA, 1));
+  g.setAttribute('sh', new THREE.Float32BufferAttribute(shA, 1));
+  g.setAttribute('st', new THREE.BufferAttribute(new Uint8Array(stA), 1));
+  // façades dessinées dans le shader : fenêtres, volets colorés, pans de bois, pierre ; tuiles et ardoises en rangs ; la nuit, des fenêtres s'allument
+  const hm = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .8, metalness: 0});
+  hm.onBeforeCompile = sh => {
+    sh.uniforms.uNight = U_NIGHT;
+    sh.vertexShader = 'attribute float bb; attribute float sh; attribute float st; varying float vBB; varying float vSH; varying float vST; varying vec3 vHP; varying vec3 vHN;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHP = position; vHN = normal; vBB = bb; vSH = sh; vST = st;');
+    sh.fragmentShader = 'uniform float uNight; varying float vBB; varying float vSH; varying float vST; varying vec3 vHP; varying vec3 vHN;\nfloat hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+      sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        float st = floor(vST + .5), lit = 0., win = 0.;
+        if (st > 9.5 && st < 12.5) {                                              // toits : rangs de tuiles ou d'ardoises
+          float k = st > 10.5 && st < 11.5 ? .55 : 1.;
+          float row = fract(vHP.y / (vSH * .085 * k));
+          diffuseColor.rgb *= .86 + .14 * smoothstep(.0, .25, row);
+          diffuseColor.rgb *= .94 + .12 * hh(floor(vec2(dot(vHP.xz, vec2(.7, .7)) / (vSH * .12), vHP.y / (vSH * .085 * k))));
+        } else if (st > .5 && st < 5.5 && abs(vHN.y) < .35) {
+          vec2 dirW = normalize(vec2(-vHN.z, vHN.x) + 1e-5);
+          float sp = vSH * (st > 3.5 ? 1.25 : .95);
+          float u = dot(vHP.xz, dirW) / sp, v = (vHP.y - vBB) / vSH, fv = fract(v), fu = fract(u), lv = floor(v);
+          vec2 cell = vec2(floor(u), lv + floor(dot(vHP.xz, vHN.xz) / sp * 3.));
+          bool shop = lv < .5 && st < 3.5 && hh(cell + 7.) < .5;                    // en ville, des vitrines au rez-de-chaussée
+          float wx = shop ? .12 : .3, wy0 = shop ? .12 : .34, wy1 = shop ? .78 : .82;
+          win = step(wx, fu) * step(fu, 1. - wx) * step(wy0, fv) * step(fv, wy1) * step(-.01, v);
+          float frame = win * (1. - step(wx + .04, fu) * step(fu, .96 - wx) * step(wy0 + .05, fv) * step(fv, wy1 - .04));
+          vec3 glass = shop ? vec3(.2, .26, .3) : vec3(.24, .29, .36);
+          diffuseColor.rgb = mix(diffuseColor.rgb, glass, win * .88);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .9, .84), frame * .8);
+          if (st < 3.5 && !shop) {                                                 // volets peints, de couleur différente d'une maison à l'autre
+            float sh2 = step(.17, fu) * step(fu, wx) + step(1. - wx, fu) * step(fu, .83);
+            sh2 *= step(wy0, fv) * step(fv, wy1);
+            float hc = hh(vec2(floor(dot(vHP.xz, vec2(1.3, .7)) / (sp * 4.)), vBB * 97.));
+            vec3 vc = hc < .3 ? vec3(.42, .55, .63) : hc < .55 ? vec3(.5, .6, .45) : hc < .75 ? vec3(.55, .25, .2) : vec3(.86, .82, .74);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vc, sh2 * .9);
+          }
+          if (st > .5 && st < 1.5 && lv > .5) {                                    // pans de bois des étages (poutres, poteaux, croix de Saint-André)
+            float beam = 1. - step(.07, fv) * step(fv, .93);
+            float fu2 = fract(u * 2.), post = 1. - step(.06, fu2) * step(fu2, .94);
+            float diag = (1. - step(.05, abs(fu2 - fv))) + (1. - step(.05, abs(fu2 - 1. + fv)));
+            float tim = max(max(beam, post), diag * (1. - win)) * (1. - win * .9);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .21, .14), clamp(tim, 0., 1.) * .85);
+          }
+          if (st > 1.5 && st < 2.5) diffuseColor.rgb *= .93 + .1 * hh(floor(vec2(u * 6., v * 7.) + floor(v * 7.) * .5));   // moellons
+          if (lv < .5 && st < 2.5) diffuseColor.rgb *= .92;                          // rez-de-chaussée en pierre plus sombre
+          lit = step(.55, hh(cell + floor(vBB * 53.)));
+        }`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += win * lit * uNight * vec3(2.6, 1.75, .8);`);
+  };
+  const houses = new THREE.Mesh(g, hm);
+  houses.castShadow = true; houses.receiveShadow = true; scene.add(houses); reliefParts.houses = houses;
+}
 let life = null;
 // petites briques géométriques : boîte arrondie placée (et teinte facultative), fusion de géométries
 function rbox(w, h, d, r, x, y, z, col) {
@@ -1940,7 +2096,7 @@ function buildLife() {
       const a = t * sp + k * .16 + f * 2, rr = r + Math.sin(t * .5 + k) * .25 + (k % 3) * .12;
       v.set(cx + Math.cos(a) * rr, y + Math.sin(t * 1.3 + k * 1.7) * .12 + (k % 2) * .08, cz + Math.sin(a) * rr * .7);
       e.set((sp > 0 ? -.3 : .3) + Math.sin(t * 1.1 + k) * .12, -a - (sp > 0 ? Math.PI / 2 : -Math.PI / 2), Math.sin(t * 1.3 + k * 1.7) * .1, 'YXZ'); q.setFromEuler(e);   // nez vers l'avant, penchée dans le virage
-      m.compose(v, q, one.set(1, 1, 1).multiplyScalar(.85 + (k % 3) * .12)); if (i < NB) birds.setMatrixAt(i++, m);
+      m.compose(v, q, one.set(1, 1, 1).multiplyScalar((.85 + (k % 3) * .12) * .7)); if (i < NB) birds.setMatrixAt(i++, m);   // à l'échelle des vraies maisons
     }));
     birds.instanceMatrix.needsUpdate = true;
   });
@@ -1979,7 +2135,7 @@ function buildLife() {
         const x = a.x + (b.x - a.x) * u, z = a.y + (b.y - a.y) * u, ang = Math.atan2(-(b.y - a.y) * c.dir, (b.x - a.x) * c.dir);
         const bob = c.wait > 0 ? 0 : Math.abs(Math.sin(t * 22 + i)) * .0012;                 // petit rebond sur les pavés
         v.set(x, TOP + hW(x, z) + .001 + bob, z); e.set(0, ang, 0); q.setFromEuler(e);
-        m.compose(v, q, VAN[i] ? one.set(1.18, 1.16, 1.02) : one.set(1, 1, 1));
+        m.compose(v, q, (VAN[i] ? one.set(1.18, 1.16, 1.02) : one.set(1, 1, 1)).multiplyScalar(.55));    // voitures à l'échelle des vraies maisons
         cars.setMatrixAt(i, m); cabs.setMatrixAt(i, m); wheels.setMatrixAt(i, m); lights.setMatrixAt(i, m); shadows.setMatrixAt(i, m);
       });
       cars.instanceMatrix.needsUpdate = true; cabs.instanceMatrix.needsUpdate = true; wheels.instanceMatrix.needsUpdate = true; lights.instanceMatrix.needsUpdate = true; shadows.instanceMatrix.needsUpdate = true;
