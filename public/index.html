@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-quizcompte">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-direct">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=2" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=4" crossorigin>
 <meta property="og:type" content="website">
@@ -1735,6 +1735,55 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .qfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
 .qfil button{flex:initial;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.1;font-size:12.5px;white-space:nowrap}
 .qfil button i{margin:0;font-size:12px}
+/* ---------- carte de case : entrée fluide (seulement transform et opacité ; l'image est décodée avant de bouger) */
+.rbig{animation-name:cardin2;transform-style:flat;will-change:transform,opacity}
+.rbig.wait,.rbig.wait::after{animation-play-state:paused}
+.rbig::after{mix-blend-mode:normal;background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.4) 46%,rgba(255,240,200,.16) 53%,transparent 64%);background-size:280% 100%;background-position:140% 0;animation-delay:.8s}
+@keyframes cardin2{0%{transform:perspective(900px) translateY(70px) rotateY(-170deg) rotateZ(-10deg) scale(.45);opacity:0}35%{opacity:1}
+  68%{transform:perspective(900px) translateY(-8px) rotateY(12deg) rotateZ(1deg) scale(1.06)}100%{transform:perspective(900px) translateY(0) rotateY(0) rotateZ(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.rbig{animation:none}}
+/* ---------- décompte de fin : texte foncé sur les lignes claires (le nom et le total étaient blancs sur blanc) */
+.srow{color:var(--ink);background:#fff;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:6px 10px}
+.srow b{color:var(--ink);font:400 16px "Lilita One";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow span{color:var(--muted);font-weight:800}
+.srow em{color:var(--ink)}
+.srow.top{background:var(--yel);border-color:var(--ink)}
+.srow.top span{color:color-mix(in srgb,var(--ink) 70%,var(--yel))}
+/* ---------- podium : la photo souvenir mise en avant, les boutons tiennent dans l'écran */
+#podium .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-content:stretch;max-width:420px;margin:0 auto;left:0;right:0}
+#podium .pbtns button{max-width:none;width:100%;margin:0;box-sizing:border-box}
+#podium .pbtns .pphoto{grid-column:1/-1;order:-1;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;
+  background:var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:18px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.45),0 6px 0 var(--ink);font:400 22px "Lilita One";position:relative;overflow:hidden}
+#podium .pbtns .pphoto .icn{width:30px;height:30px;font-size:30px;vertical-align:0;margin:0}
+#podium .pbtns .pphoto::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 48%,transparent 60%);transform:translateX(-100%);animation:phshine 2.6s 4s ease-in-out infinite}
+@keyframes phshine{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
+#podium .pbtns .pagain{grid-column:1;font-size:20px;padding:10px 8px}
+#podium .pbtns .pclose{grid-column:2;font-size:15px;padding:10px 8px;white-space:normal;line-height:1.1}
+#podium .pbtns .pphoto,#podium .pbtns .pclose,#podium .pbtns .pagain{max-width:none;width:100%;flex:none}
+/* ---------- mini-jeux : les spectateurs voient chaque partie en direct, un mini-écran par joueur avec sa tête */
+.mg-tv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:auto 0;align-items:start}
+.mg-tv.n1{grid-template-columns:minmax(0,1fr);max-width:280px;margin:auto}
+.mg-tv.n3>.tvc:last-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}
+.tvc{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.tvc.me{box-shadow:0 0 0 3px var(--yel),0 5px 0 var(--ink)}
+.tvh{display:flex;align-items:center;gap:7px;padding:6px 8px;background:var(--pc);min-width:0}
+#mini .tvh .face{width:34px;height:34px;border:2.5px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.tvh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font:400 15px "Lilita One";text-shadow:0 1.5px 0 rgba(0,0,0,.5)}
+.tvs{flex:none;background:#fff;color:var(--ink);border-radius:99px;padding:1px 9px;font:400 15px "Lilita One";white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.tvs:empty{display:none}
+.tvs img,.tvs .s-in{width:18px;height:18px}
+.tvz{position:relative;background:#120a05;min-height:120px}
+.tvz canvas{display:block;width:100%}
+.tvz .viz{display:flex;align-items:center;justify-content:center;min-height:150px;padding:10px;zoom:1.35;background:#fff;color:var(--ink)}
+.tvo{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:center;padding:6px;background:var(--yel);color:var(--ink);font:400 16px "Lilita One";font-style:normal;border-top:3px solid var(--ink)}
+.tvc.fin .tvo{display:flex}
+#mini.tv .mg-note{margin-top:2px}
+.mg-tv{position:relative}
+.tvh b{display:flex;flex-direction:column;line-height:1.05}
+.tvh b small{font:800 11px Nunito;text-shadow:none;opacity:.9;color:#fff}
+.tvs{position:absolute;top:8px;right:8px;z-index:2;box-shadow:0 2px 0 rgba(0,0,0,.4);border:2px solid var(--ink)}
+.tvvs{position:absolute;left:50%;top:22px;transform:translateX(-50%) rotate(-6deg);z-index:3;background:var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:1px 8px;font:400 18px "Lilita One";box-shadow:0 3px 0 var(--ink)}
+.tvz .viz{zoom:2;min-height:120px;padding:6px;overflow:hidden}
 
 </style>
 </head>
@@ -2994,6 +3043,8 @@ const IC = {"arrow-clockwise":"<path d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1-
 const ic = (n, cls) => IC[n] ? `<svg class="icn${cls ? ' ' + cls : ''}" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${IC[n]}</svg>` : '';
 // les stickers dessinés (réactions, mains du chifoumi, boissons, objets des mini-jeux) : stk('pinte') en HTML, stkImg('pinte') pour un canvas
 const STK = {"pinte":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><g transform=\"translate(17 15) rotate(0 11 16) scale(1.18)\"><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#e8eefc\" stroke-width=\"3.4\"/><path d=\"M1 7h20v20a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4Z\" fill=\"#ffb31a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 9v19h2a2.5 2.5 0 0 0 2.5-2.5V9Z\" fill=\"#f08a00\"/><path d=\"M4.5 11v14\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".75\"/><path d=\"M-1 8a4 4 0 0 1 3.5-5 5 5 0 0 1 8-2 5 5 0 0 1 9 1.5 4 4 0 0 1 3.5 5.5 3.5 3.5 0 0 1-4 3.5H3a3.5 3.5 0 0 1-4-3.5Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></g></svg>","pintes":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32 4v6M24 6l3 5M40 6l-3 5\" stroke=\"#1c1b3a\" stroke-width=\"3\"/><g transform=\"translate(4 18) rotate(-16 11 16) scale(1.02)\"><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#e8eefc\" stroke-width=\"3.4\"/><path d=\"M1 7h20v20a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4Z\" fill=\"#ffb31a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 9v19h2a2.5 2.5 0 0 0 2.5-2.5V9Z\" fill=\"#f08a00\"/><path d=\"M4.5 11v14\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".75\"/><path d=\"M-1 8a4 4 0 0 1 3.5-5 5 5 0 0 1 8-2 5 5 0 0 1 9 1.5 4 4 0 0 1 3.5 5.5 3.5 3.5 0 0 1-4 3.5H3a3.5 3.5 0 0 1-4-3.5Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></g><g transform=\"translate(34 18) rotate(16 11 16) translate(24 0) scale(-1 1) scale(1.02)\"><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#e8eefc\" stroke-width=\"3.4\"/><path d=\"M1 7h20v20a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4Z\" fill=\"#ffb31a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 9v19h2a2.5 2.5 0 0 0 2.5-2.5V9Z\" fill=\"#f08a00\"/><path d=\"M4.5 11v14\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".75\"/><path d=\"M-1 8a4 4 0 0 1 3.5-5 5 5 0 0 1 8-2 5 5 0 0 1 9 1.5 4 4 0 0 1 3.5 5.5 3.5 3.5 0 0 1-4 3.5H3a3.5 3.5 0 0 1-4-3.5Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></g></svg>","vin":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M18 6h28c1 11-2 22-14 24C20 28 17 17 18 6Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M19.2 15h25.6c-.8 7-4.4 12.6-12.8 13.8C23.6 27.6 20 22 19.2 15Z\" fill=\"#b3123b\"/><path d=\"M38 17c-.6 5-2.6 8.6-6 10\" stroke=\"#e8466c\" stroke-width=\"2.6\" fill=\"none\"/><path d=\"M18 6h28c1 11-2 22-14 24C20 28 17 17 18 6Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M32 30v20\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M32 30v20\" stroke=\"#fff\" stroke-width=\"3.4\"/><path d=\"M19 55c0-4 6-6 13-6s13 2 13 6Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M22.5 9.5c0 5 .8 9 2.5 12\" stroke=\"#fff\" stroke-width=\"2.4\" opacity=\".9\" fill=\"none\"/></svg>","whisky":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M12 16h40l-3.5 38a4 4 0 0 1-4 3.6H19.5a4 4 0 0 1-4-3.6Z\" fill=\"#eaf2ff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M13.6 33h36.8l-1.9 21a3 3 0 0 1-3 2.7H18.5a3 3 0 0 1-3-2.7Z\" fill=\"#e8891a\"/><path d=\"M15 47.5h34\" stroke=\"#c96a0a\" stroke-width=\"3\"/><rect x=\"20\" y=\"25\" width=\"13\" height=\"13\" rx=\"2.5\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"2.6\" transform=\"rotate(-14 26 31)\" opacity=\".95\"/><rect x=\"31\" y=\"27\" width=\"11\" height=\"11\" rx=\"2.5\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"2.6\" transform=\"rotate(12 36 32)\" opacity=\".95\"/><path d=\"M12 16h40l-3.5 38a4 4 0 0 1-4 3.6H19.5a4 4 0 0 1-4-3.6Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M17 21l2.6 30\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".8\"/></svg>","cocktail":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M41 4l-8 26\" stroke=\"#1c1b3a\" stroke-width=\"6.2\"/><path d=\"M41 4l-8 26\" stroke=\"#ff4fa3\" stroke-width=\"3\"/><path d=\"M8 14h48L32 40Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M13.5 18.5h37L32 35.5Z\" fill=\"#ff7a45\"/><path d=\"M19 23.5h26L32 35.5Z\" fill=\"#ffb02e\"/><path d=\"M8 14h48L32 40Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M32 40v13\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M32 40v13\" stroke=\"#fff\" stroke-width=\"3.4\"/><path d=\"M20 58c0-4 5-5.6 12-5.6s12 1.6 12 5.6Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"50\" cy=\"14\" r=\"8\" fill=\"#9be15d\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M50 7v14M43 14h14M45 9l10 10M55 9l-10 10\" stroke=\"#5aa02c\" stroke-width=\"1.6\"/><circle cx=\"50\" cy=\"14\" r=\"8\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></svg>","lait":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M16 22l8-12h16l8 12v34a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M24 10l-8 12h32l-8-12Z\" fill=\"#dfe8ff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><rect x=\"24\" y=\"4\" width=\"16\" height=\"7\" rx=\"2\" fill=\"#4c8dff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M16.8 33h30.4v14H16.8Z\" fill=\"#4c8dff\"/><path d=\"M22 40c3-3 5 3 8 0s5 3 8 0 5 3 7 0\" stroke=\"#fff\" stroke-width=\"2.6\" fill=\"none\"/><path d=\"M16 22l8-12h16l8 12v34a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M21 26v26\" stroke=\"#e9eefb\" stroke-width=\"3\"/></svg>","flic":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"#ffc98b\"/><path d=\"M6 33A26 26 0 0 0 58 33A26 19 0 0 1 6 33Z\" fill=\"#f3a866\"/><ellipse cx=\"22\" cy=\"17\" rx=\"8\" ry=\"4.5\" fill=\"#fff\" opacity=\".55\" transform=\"rotate(-28 22 17)\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M8 25c2-12 13-19 24-19s22 7 24 19c-7 2-15 3-24 3s-17-1-24-3Z\" fill=\"#2a4fd0\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M6 27c8 3 17 4 26 4s18-1 26-4l-2 6c-7 2-15 3-24 3s-17-1-24-3Z\" fill=\"#1a2160\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M32 9l3 4.5h5l-4 3.5 1.5 5L32 19l-5.5 3 1.5-5-4-3.5h5Z\" fill=\"#ffd23f\" stroke=\"#1c1b3a\" stroke-width=\"2.2\"/><circle cx=\"23\" cy=\"42\" r=\"3\" fill=\"#1c1b3a\"/><circle cx=\"41\" cy=\"42\" r=\"3\" fill=\"#1c1b3a\"/><path d=\"M19 37l7 1.5M45 37l-7 1.5\" stroke=\"#1c1b3a\" stroke-width=\"3\"/><path d=\"M25 52c4-3 10-3 14 0\" stroke=\"#1c1b3a\" stroke-width=\"3\" fill=\"none\"/></svg>","panier":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M14 26c0-12 8-20 18-20s18 8 18 20\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M14 26c0-12 8-20 18-20s18 8 18 20\" fill=\"none\" stroke=\"#c98a3a\" stroke-width=\"3.4\"/><path d=\"M5 26h54l-6 30a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3Z\" fill=\"#d99b4a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M9 36h46M10.5 46h43M22 27l2 31M32 27v31M42 27l-2 31\" stroke=\"#a8692a\" stroke-width=\"2.6\"/><rect x=\"3\" y=\"22\" width=\"58\" height=\"8\" rx=\"3\" fill=\"#e9b26a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M5 26h54l-6 30a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></svg>","maillet":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M33 30L14 57\" stroke=\"#1c1b3a\" stroke-width=\"8.2\"/><path d=\"M33 30L14 57\" stroke=\"#e0a25a\" stroke-width=\"5\"/><g transform=\"rotate(35 38 22)\"><rect x=\"18\" y=\"12\" width=\"40\" height=\"20\" rx=\"5\" fill=\"#e23d3d\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><rect x=\"18\" y=\"12\" width=\"9\" height=\"20\" rx=\"3\" fill=\"#ff7a6e\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><rect x=\"49\" y=\"12\" width=\"9\" height=\"20\" rx=\"3\" fill=\"#ff7a6e\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M30 16h15\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".7\"/></g></svg>","cowboy":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"#ffc98b\"/><path d=\"M6 33A26 26 0 0 0 58 33A26 19 0 0 1 6 33Z\" fill=\"#f3a866\"/><ellipse cx=\"22\" cy=\"17\" rx=\"8\" ry=\"4.5\" fill=\"#fff\" opacity=\".55\" transform=\"rotate(-28 22 17)\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M2 24c8 5 18 6 30 6s22-1 30-6c-3 7-14 10-30 10S5 31 2 24Z\" fill=\"#a8692a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 25c-1-9 3-19 9-19 3 0 5 3 8 3s5-3 8-3c6 0 10 10 9 19-5 1.6-11 2.4-17 2.4S20 26.6 15 25Z\" fill=\"#c98a3a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M16 21c5 1.5 10.5 2.2 16 2.2S43 22.5 48 21\" stroke=\"#1c1b3a\" stroke-width=\"4\" fill=\"none\"/><path d=\"M20 41l7 2M44 41l-7 2\" stroke=\"#1c1b3a\" stroke-width=\"3.4\"/><path d=\"M23 51c5 3 13 3 18-1\" stroke=\"#1c1b3a\" stroke-width=\"3\" fill=\"none\"/></svg>","gobelet":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M12 12h40l-6 44a4 4 0 0 1-4 3.4H22a4 4 0 0 1-4-3.4Z\" fill=\"#e23d3d\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M13.4 22h37.2M15.6 38h32.8\" stroke=\"#b5222a\" stroke-width=\"3\"/><path d=\"M19 17l4.4 36\" stroke=\"#fff\" stroke-width=\"3\" opacity=\".55\"/><rect x=\"9\" y=\"8\" width=\"46\" height=\"8\" rx=\"3\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></svg>","balle":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M12 38A22 22 0 0 0 52 38A22 15 0 0 1 12 38Z\" fill=\"#dfe4f2\"/><ellipse cx=\"24\" cy=\"22\" rx=\"6\" ry=\"3.6\" fill=\"#fff\" transform=\"rotate(-30 24 22)\"/><circle cx=\"32\" cy=\"32\" r=\"22\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></svg>","vent":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M6 24h30a8 8 0 1 0-8-8M6 36h44a8 8 0 1 1-8 8M6 48h20\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"7.2\"/><path d=\"M6 24h30a8 8 0 1 0-8-8M6 36h44a8 8 0 1 1-8 8M6 48h20\" fill=\"none\" stroke=\"#bfe3ff\" stroke-width=\"4\"/></svg>","r-sante":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32 4v6M24 6l3 5M40 6l-3 5\" stroke=\"#1c1b3a\" stroke-width=\"3\"/><g transform=\"translate(4 18) rotate(-16 11 16) scale(1.02)\"><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#e8eefc\" stroke-width=\"3.4\"/><path d=\"M1 7h20v20a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4Z\" fill=\"#ffb31a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 9v19h2a2.5 2.5 0 0 0 2.5-2.5V9Z\" fill=\"#f08a00\"/><path d=\"M4.5 11v14\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".75\"/><path d=\"M-1 8a4 4 0 0 1 3.5-5 5 5 0 0 1 8-2 5 5 0 0 1 9 1.5 4 4 0 0 1 3.5 5.5 3.5 3.5 0 0 1-4 3.5H3a3.5 3.5 0 0 1-4-3.5Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></g><g transform=\"translate(34 18) rotate(16 11 16) translate(24 0) scale(-1 1) scale(1.02)\"><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"6.6\"/><path d=\"M19 9h4a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-4\" fill=\"none\" stroke=\"#e8eefc\" stroke-width=\"3.4\"/><path d=\"M1 7h20v20a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4Z\" fill=\"#ffb31a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 9v19h2a2.5 2.5 0 0 0 2.5-2.5V9Z\" fill=\"#f08a00\"/><path d=\"M4.5 11v14\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".75\"/><path d=\"M-1 8a4 4 0 0 1 3.5-5 5 5 0 0 1 8-2 5 5 0 0 1 9 1.5 4 4 0 0 1 3.5 5.5 3.5 3.5 0 0 1-4 3.5H3a3.5 3.5 0 0 1-4-3.5Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></g></svg>","r-mdr":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"#ffd23f\"/><path d=\"M6 33A26 26 0 0 0 58 33A26 19 0 0 1 6 33Z\" fill=\"#f5a623\"/><ellipse cx=\"22\" cy=\"17\" rx=\"8\" ry=\"4.5\" fill=\"#fff\" opacity=\".55\" transform=\"rotate(-28 22 17)\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M15 25l9 4.5-9 4.5M49 25l-9 4.5 9 4.5\" stroke=\"#1c1b3a\" stroke-width=\"3.6\" fill=\"none\"/><path d=\"M14 38c6 2 12 3 18 3s12-1 18-3c-1 11-8 17-18 17S15 49 14 38Z\" fill=\"#7a1530\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M16 39.3c5 1.5 10.5 2.3 16 2.3s11-.8 16-2.3l-.6 3.4c-5 1.4-10 2-15.4 2s-10.4-.6-15.4-2Z\" fill=\"#fff\"/><path d=\"M23 51c3-3.4 15-3.4 18 0-3 2.6-6 3.6-9 3.6s-6-1-9-3.6Z\" fill=\"#ff6f8e\"/><path d=\"M14 38c6 2 12 3 18 3s12-1 18-3c-1 11-8 17-18 17S15 49 14 38Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M7 31c-4 3-6 7-4 10s7 1 7-3-1-5-3-7Z\" fill=\"#5ec8ff\" stroke=\"#1c1b3a\" stroke-width=\"2.6\"/><path d=\"M57 31c4 3 6 7 4 10s-7 1-7-3 1-5 3-7Z\" fill=\"#5ec8ff\" stroke=\"#1c1b3a\" stroke-width=\"2.6\"/></svg>","r-choc":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"#ffd23f\"/><path d=\"M6 33A26 26 0 0 1 58 33A26 16 0 0 0 6 33Z\" fill=\"#9fb8ff\"/><path d=\"M6 33A26 26 0 0 0 58 33A26 19 0 0 1 6 33Z\" fill=\"#f5a623\"/><ellipse cx=\"22\" cy=\"17\" rx=\"8\" ry=\"4.5\" fill=\"#fff\" opacity=\".55\" transform=\"rotate(-28 22 17)\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"22\" cy=\"31\" r=\"7\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"2.8\"/><circle cx=\"42\" cy=\"31\" r=\"7\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"2.8\"/><circle cx=\"22\" cy=\"32\" r=\"2.4\" fill=\"#1c1b3a\"/><circle cx=\"42\" cy=\"32\" r=\"2.4\" fill=\"#1c1b3a\"/><path d=\"M14 20c3-3 7-4 11-3M50 20c-3-3-7-4-11-3\" stroke=\"#1c1b3a\" stroke-width=\"3\" fill=\"none\"/><ellipse cx=\"32\" cy=\"47.5\" rx=\"6.5\" ry=\"8.5\" fill=\"#7a1530\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M53 12c3 4 4 7 2 9s-5 1-5-2 1-5 3-7Z\" fill=\"#5ec8ff\" stroke=\"#1c1b3a\" stroke-width=\"2.4\"/></svg>","r-vener":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"#ff8a4c\"/><path d=\"M6 33A26 26 0 0 0 58 33A26 19 0 0 1 6 33Z\" fill=\"#e2582a\"/><ellipse cx=\"22\" cy=\"17\" rx=\"8\" ry=\"4.5\" fill=\"#fff\" opacity=\".55\" transform=\"rotate(-28 22 17)\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M14 25l11 5M50 25l-11 5\" stroke=\"#1c1b3a\" stroke-width=\"4\"/><circle cx=\"22\" cy=\"34\" r=\"3.2\" fill=\"#1c1b3a\"/><circle cx=\"42\" cy=\"34\" r=\"3.2\" fill=\"#1c1b3a\"/><path d=\"M23 48c3-3 15-3 18 0\" stroke=\"#1c1b3a\" stroke-width=\"3.4\" fill=\"none\"/><path d=\"M4 50c-3-1-3-6 1-6 0-4 6-5 7-1 3-2 7 1 5 4 2 2 0 6-3 5-1 3-7 3-7 0-1 1-3 0-3-2Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"2.4\"/><path d=\"M60 50c3-1 3-6-1-6 0-4-6-5-7-1-3-2-7 1-5 4-2 2 0 6 3 5 1 3 7 3 7 0 1 1 3 0 3-2Z\" fill=\"#fff\" stroke=\"#1c1b3a\" stroke-width=\"2.4\"/></svg>","r-feu":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32 3c4 12 19 18 19 37 0 13-9 21-19 21S13 53 13 41c0-9 5-14 9-19 1 7 4 10 7 11-2-11 0-21 3-30Z\" fill=\"#ff6a1a\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M32 27c3 8 11 11 11 21 0 7-5 12-11 12s-11-5-11-11c0-5 3-7 5-10 1 4 3 6 5 6-1-5-1-11 1-18Z\" fill=\"#ffd23f\"/><path d=\"M32 42c2 4 5 6 5 10 0 3-2 5-5 5s-5-2-5-5c0-3 3-6 5-10Z\" fill=\"#fff6c8\"/><path d=\"M20 40c0-5 2-8 4-11\" stroke=\"#fff\" stroke-width=\"2.6\" opacity=\".7\" fill=\"none\"/><path d=\"M32 3c4 12 19 18 19 37 0 13-9 21-19 21S13 53 13 41c0-9 5-14 9-19 1 7 4 10 7 11-2-11 0-21 3-30Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/></svg>","r-clown":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"9\" cy=\"24\" r=\"8\" fill=\"#ff9a2e\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"8\" cy=\"36\" r=\"7\" fill=\"#22c55e\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"55\" cy=\"24\" r=\"8\" fill=\"#ff9a2e\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"56\" cy=\"36\" r=\"7\" fill=\"#22c55e\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"#ffffff\"/><path d=\"M6 33A26 26 0 0 0 58 33A26 19 0 0 1 6 33Z\" fill=\"#dde3f3\"/><ellipse cx=\"22\" cy=\"17\" rx=\"8\" ry=\"4.5\" fill=\"#fff\" opacity=\".55\" transform=\"rotate(-28 22 17)\"/><circle cx=\"32\" cy=\"33\" r=\"26\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M22 22v14M15 29h14M42 22v14M35 29h14\" stroke=\"#6a48f0\" stroke-width=\"2.6\"/><circle cx=\"22\" cy=\"29\" r=\"3\" fill=\"#1c1b3a\"/><circle cx=\"42\" cy=\"29\" r=\"3\" fill=\"#1c1b3a\"/><path d=\"M14 41c5 9 11 12 18 12s13-3 18-12c-6 3-12 4-18 4s-12-1-18-4Z\" fill=\"#e23d3d\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"32\" cy=\"38\" r=\"6\" fill=\"#e23d3d\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><circle cx=\"30\" cy=\"36\" r=\"1.8\" fill=\"#fff\"/></svg>","r-mort":"<svg viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32 6C17 6 8 16 8 29c0 8 4 13 10 16v9a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3v-9c6-3 10-8 10-16C56 16 47 6 32 6Z\" fill=\"#f4f1ea\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><path d=\"M46 45c6-3 10-8 10-16 0-6-2-11-5-14 1 10-2 22-12 26v16h4a3 3 0 0 0 3-3Z\" fill=\"#d7d2c4\"/><ellipse cx=\"22\" cy=\"31\" rx=\"7\" ry=\"7.5\" fill=\"#1c1b3a\"/><ellipse cx=\"42\" cy=\"31\" rx=\"7\" ry=\"7.5\" fill=\"#1c1b3a\"/><circle cx=\"24\" cy=\"29\" r=\"2\" fill=\"#fff\"/><circle cx=\"44\" cy=\"29\" r=\"2\" fill=\"#fff\"/><path d=\"M32 38l-3.6 6h7.2Z\" fill=\"#1c1b3a\"/><path d=\"M26 50v7M32 50v7M38 50v7\" stroke=\"#1c1b3a\" stroke-width=\"2.6\"/><path d=\"M32 6C17 6 8 16 8 29c0 8 4 13 10 16v9a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3v-9c6-3 10-8 10-16C56 16 47 6 32 6Z\" fill=\"none\" stroke=\"#1c1b3a\" stroke-width=\"3.2\"/><ellipse cx=\"20\" cy=\"15\" rx=\"6\" ry=\"3.4\" fill=\"#fff\" transform=\"rotate(-30 20 15)\"/></svg>"};
+// musiques d'ambiance (fichiers libres de droit dans public/audio) : thème de jour, thème de nuit
+window.MUSIC = {"jour": ["audio/jour_1_apple_cider.mp3", "audio/jour_2_ukulele.mp3"], "nuit": ["audio/nuit_1_bartender.mp3", "audio/nuit_2_cat_caffe.mp3"]};
 // les mains (chifoumi, bravo) : emojis Microsoft Fluent (version plate), licence MIT (img/stk/LICENSE-fluent-emoji.txt)
 const STK_PIC = {pierre: 'img/stk/pierre.svg', feuille: 'img/stk/feuille.svg', ciseaux: 'img/stk/ciseaux.svg', 'r-bravo': 'img/stk/bravo.svg'};
 const stk = (n, cls) => STK_PIC[n] ? `<span class="stk stk-pic${cls ? ' ' + cls : ''}" aria-hidden="true"><img src="${STK_PIC[n]}" alt="" draggable="false"></span>`
@@ -3442,9 +3493,47 @@ const SND = (() => {
       mStep++;
     }
   }
-  function mStart() { if (!ensure() || mOn || !st.mus) return; mOn = true; mNext = now() + .2; mStep = 0; mTimer = setInterval(sched, 60); }
-  function mStop() { mOn = false; clearInterval(mTimer); }
+  // ---------------------------------------------------------------- 2 bis. les vraies musiques (libres de droit) : un thème de jour, un thème de nuit, en fondu
+  // si les fichiers ne se chargent pas, on retombe sur la petite musique jouée par le navigateur (ci-dessus)
+  const TRACKS = window.MUSIC || {jour: [], nuit: []};
+  let useFiles = !!(TRACKS.jour.length && TRACKS.nuit.length), slotNow = null, mWatch = 0;
+  const slots = {};
+  function slot(k) {
+    if (slots[k]) return slots[k];
+    const list = TRACKS[k], el = new Audio(); let i = Math.floor(Math.random() * list.length);
+    el.preload = 'auto'; el.setAttribute('playsinline', ''); el.loop = list.length === 1; el.src = list[i];
+    el.addEventListener('ended', () => { i = (i + 1) % list.length; el.src = list[i]; if (slotNow === k && mOn) el.play().catch(() => {}); });
+    el.addEventListener('error', () => { if (!useFiles) return; useFiles = false; for (const x of Object.values(slots)) x.el.pause(); if (mOn) { mOn = false; mStart(); } });
+    const g = ctx.createGain(); g.gain.value = 0;
+    try { ctx.createMediaElementSource(el).connect(g); } catch (e) { useFiles = false; }
+    g.connect(mus);
+    return slots[k] = {el, g};
+  }
+  function fade(x, v, sec) { const t = now(); x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(v, t + sec); }
+  function pickSlot() {                                 // la nuit tombe (ou se lève) : fondu de 4 s, avec une marge pour ne pas faire le yoyo
+    if (!mOn || !useFiles) return;
+    const want = slotNow === 'nuit' ? (mood > .45 ? 'nuit' : 'jour') : (mood > .58 ? 'nuit' : 'jour');
+    if (want === slotNow) return;
+    const first = !slotNow; slotNow = want;
+    for (const [k, x] of Object.entries(slots)) if (k !== want) { fade(x, 0, first ? .3 : 4); setTimeout(() => { if (slotNow !== k) x.el.pause(); }, first ? 400 : 4200); }
+    const x = slot(want); x.el.play().catch(() => {}); fade(x, .95, first ? 1.5 : 4);
+  }
+  function mStart() {
+    if (!ensure() || mOn || !st.mus) return; mOn = true;
+    if (useFiles) {
+      // iPhone : chaque lecteur doit démarrer une première fois pendant un geste ; on lance les deux, le thème inutile repart aussitôt en pause
+      for (const k of ['jour', 'nuit']) { const x = slot(k); const pr = x.el.play(); if (pr) pr.then(() => { if (slotNow !== k) x.el.pause(); }).catch(() => {}); }
+      slotNow = null; pickSlot(); clearInterval(mWatch); mWatch = setInterval(pickSlot, 1000); return;
+    }
+    mNext = now() + .2; mStep = 0; mTimer = setInterval(sched, 60);
+  }
+  function mStop() {
+    mOn = false; clearInterval(mTimer); clearInterval(mWatch);
+    for (const x of Object.values(slots)) { fade(x, 0, .4); setTimeout(() => { if (!mOn) x.el.pause(); }, 450); }
+    slotNow = null;
+  }
   S.music = on => on ? mStart() : mStop();
+  S.mInfo = () => ({files: useFiles, on: mOn, slot: slotNow, mood, playing: Object.fromEntries(Object.entries(slots).map(([k, x]) => [k, !x.el.paused && +x.g.gain.value.toFixed(2)]))});   // tests
   S.mood = n => { mood = n; };
   S.duck = (v, sec) => { if (!ctx || !mus) return; const t = now(); mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(st.mus ? .3 * v : 0, t, .15); if (sec) mus.gain.setTargetAtTime(st.mus ? .3 : 0, t + sec, .5); };
   // ---------------------------------------------------------------- réglages, déblocage (les navigateurs exigent un geste)
@@ -3479,7 +3568,11 @@ const SND = (() => {
     return st[kind];
   };
   S.st = st;
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); if (silent) silent.pause(); } else { ctx.resume().catch(() => {}); if (silent) silent.play().catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) { ctx.suspend(); if (silent) silent.pause(); for (const x of Object.values(slots)) x.el.pause(); }
+    else { ctx.resume().catch(() => {}); if (silent) silent.play().catch(() => {}); if (mOn && slotNow && slots[slotNow]) slots[slotNow].el.play().catch(() => {}); }
+  });
   return S;
 })();
 window.SND = SND;
@@ -3704,12 +3797,30 @@ function juiceFx(p, txt) {
   new MutationObserver(() => {
     const sh = tb.querySelector('.sheet'); if (!sh || sh === lastSheet) return;
     lastSheet = sh;
+    // la grande carte ne s'anime qu'une fois son image décodée (sinon le décodage tombe pendant le retournement : à-coups)
+    sh.querySelectorAll('.rbig').forEach(rb => {
+      const img = rb.querySelector('img'); if (!img) return;
+      rb.classList.add('wait');
+      const go = () => { if (!rb.classList.contains('wait')) return; rb.classList.remove('wait'); if (window.B3 && B3.calm) B3.calm(850); };
+      (img.decode ? img.decode() : Promise.resolve()).then(go, go); setTimeout(go, 450);
+    });
+    prefetchCards();
     if (sh.querySelector('.lcard.trophy .stamp')) { SND.drumroll(.75); setTimeout(() => SND.crash(), 780); }
     else if (sh.querySelector('.lcard, .rbig')) SND.card();
     if (sh.querySelector('.stamp') && !sh.querySelector('.lcard.trophy')) setTimeout(() => SND.stamp(), 380);
     sh.querySelectorAll('button').forEach(b => { if (/^Lancer (le dé|les dés)/.test(b.textContent.trim())) armDice(b); });
   }).observe(tb, {childList: true, subtree: true});
 })();
+// les cartes des cases arrivent en douce dans le cache pendant la partie : la première fois qu'on tombe dessus, elle est déjà là
+let prefetched = false;
+function prefetchCards() {
+  if (prefetched || auto) return; prefetched = true;
+  const refs = ['L01', 'L02', 'L03', 'L08', 'L12', 'L20', 'L22', 'L27', 'L33', 'L34', 'L37', 'L38', 'L43', 'L53', 'L56', 'L58',
+    'E05', 'E10', 'E15', 'E21', 'E30', 'E48', 'E50', 'E52', 'M17', 'M24', 'M31', 'M46', 'MI28', 'MI35', 'MI47'];
+  let i = 0;
+  const next = () => { if (i >= refs.length) return; const r = refs[i++]; fetch(cardSrc(r), {priority: 'low'}).catch(() => {}).finally(() => setTimeout(next, 700)); };
+  setTimeout(next, 4000);
+}
 function armDice(b) {
   if (b.dataset.hold) return; b.dataset.hold = '1'; b.classList.add('dicebtn');
   b.insertAdjacentHTML('beforeend', '<i class="hint">maintiens pour secouer</i>');
@@ -4613,15 +4724,15 @@ const mgMine = q => NET ? q.n === NET.mine : !q.bot;
 
 // ---------------------------------------------------------------- canal « live » (progression en direct)
 const LIVE = {};
-function liveIn(d) { if (!d || !NET || d.gid !== NET.gid || typeof d.n !== 'string') return; LIVE[d.n] = {k: d.k, v: d.v}; }
+function liveIn(d) { if (!d || !NET || d.gid !== NET.gid || typeof d.n !== 'string') return; LIVE[d.n] = {k: d.k, v: d.v, s: typeof d.s === 'string' ? d.s : null, at: performance.now()}; }
 const liveSt = {last: 0, q: null, tm: 0};
-function liveOut(k, v, force) {
+function liveOut(k, v, force, s) {           // s : l'état de la partie (mini-jeux dessinés), pour que les spectateurs la voient en vrai
   if (!NET || !ROOM || !NET.mine) return;
-  liveSt.q = {k, v};
+  liveSt.q = {k, v, s: Array.isArray(s) ? s.map(x => +(+x).toFixed(3)).join(',').slice(0, 400) : undefined};
   const go = () => {
     liveSt.tm = 0; const b = liveSt.q; liveSt.q = null; if (!b || !NET || !ROOM) return;
     liveSt.last = performance.now();
-    api(`/room/${ROOM.code}/live`, {gid: NET.gid, k: b.k, v: b.v}).catch(() => { /* purement visuel */ });
+    api(`/room/${ROOM.code}/live`, {gid: NET.gid, k: b.k, v: b.v, s: b.s}).catch(() => { /* purement visuel */ });
   };
   const gap = force ? 75 : 150, dt = performance.now() - liveSt.last;
   clearTimeout(liveSt.tm); liveSt.tm = 0;
@@ -4984,9 +5095,9 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
   const vis = !auto && !behind();
   const botV = pl.map(q => q.bot ? g.ok(g.bot(cfg, q), cfg) : undefined);   // tirés AVANT tout affichage : même ordre partout
   if (vis) await mgCount(g, title, sub);
-  const st = {g, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
-  const hk = vis ? mgLanes(st) : {};
-  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f) => liveOut(st.gk, v, f), st.head)})), hk);
+  const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
+  const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun
+  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f, s) => liveOut(st.gk, v, f, s), st.head)})), hk);
   if (vis && !behind() && fac() !== 0) {                // on laisse les bots finir leur course à l'écran
     const need = Math.max(0, ...pl.map((q, i) => q.bot ? g.dur(botV[i], cfg) : 0)) - (performance.now() - st.t0);
     if (need > 0) await sleep(Math.min(9000, need) + 250);
@@ -5279,7 +5390,7 @@ function runCanvas(head, game, send) {
     cv.addEventListener('contextmenu', e => e.preventDefault());
     const finish = t => {
       if (done) return; done = true; cancelAnimationFrame(mgRaf);
-      const v = game.value(t); send(game.live(), true); vib(40); SND.stamp();
+      const v = game.value(t); send(game.live(), true, game.snap && game.snap(t)); vib(40); SND.stamp();
       game.draw(g, t, true);
       g.fillStyle = '#000a'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#ffd23f'; g.font = '400 34px "Lilita One"'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -5291,7 +5402,7 @@ function runCanvas(head, game, send) {
       const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
       game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, 100 - t / game.dur * 100) + '%';
-      send(game.live());
+      send(game.live(), false, game.snap && game.snap(t));
       if (t >= game.dur || game.over) { finish(t); return; }
       mgRaf = requestAnimationFrame(tick);
     };
@@ -5301,7 +5412,7 @@ function runCanvas(head, game, send) {
 // un sticker dessiné sur le canvas (stkImg), centré en x, y, de taille s
 const emo = (g, e, x, y, s) => { g.textAlign = 'center'; g.textBaseline = 'middle'; const im = stkImg(e); if (im && im.complete && im.naturalWidth) g.drawImage(im, x - s * .6, y - s * .6, s * 1.2, s * 1.2); };
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
-const pops = [];                                        // « +1 », « −2 » qui s'envolent
+let pops = [];                                          // (chaque écran de spectateur a les siens)                                        // « +1 », « −2 » qui s'envolent
 function popTxt(x, y, txt, col) { pops.push({x, y, txt, col, t: 0}); }
 function drawPops(g, dt) {
   for (let i = pops.length - 1; i >= 0; i--) {
@@ -5319,14 +5430,17 @@ function attrapePat(seed) {
   return out;
 }
 const ATTR = {p: ['pinte', 1], g: ['pintes', 3], m: ['lait', -2]};
-function playAttrape(cfg, send, head) {
-  let W, H, tray, score = 0, items;
-  return runCanvas(head, {
+function playAttrape(cfg, send, head) { return runCanvas(head, attrapeScene(cfg), send); }
+// une « scène » : jouée au doigt, ou rejouée chez les spectateurs (mode 'tv' : l'état arrive du téléphone du joueur ; 'ai' : un bot)
+function attrapeScene(cfg) {
+  let W, H, tray, trayGo, score = 0, items, plan = null;
+  return {
     dur: 12, hint: 'Glisse le doigt pour bouger ton plateau',
-    init(w, h) { W = w; H = h; tray = W / 2; items = attrapePat(cfg.seed).map(o => ({...o, y: -40, done: false})); pops.length = 0; },
+    init(w, h) { W = w; H = h; tray = trayGo = W / 2; items = attrapePat(cfg.seed).map(o => ({...o, y: -40, done: false})); pops.length = 0; },
     down(x) { tray = Math.max(W * .12, Math.min(W * .88, x)); }, move(x) { tray = Math.max(W * .12, Math.min(W * .88, x)); },
     step(dt, t) {
       const ty = H - 62, tw = W * .26;
+      if (this.mode) return this.tvStep(dt, t, ty);
       for (const it of items) {
         if (it.done || t < it.t) continue;
         it.y = (t - it.t) * it.v * H - 30;
@@ -5345,16 +5459,37 @@ function playAttrape(cfg, send, head) {
       drawPops(g, 1 / 60);
     },
     value: () => Math.max(0, score), live: () => Math.max(0, score), scoreTxt: () => `${stk('pinte', 's-in')} ${Math.max(0, score)}`, endTxt: v => `${v} point${v > 1 ? 's' : ''}`,
-  }, send);
+    snap: t => [t, tray / W, score, ...items.map((it, i) => it.caught ? i : -1).filter(i => i >= 0)],
+    apply(a) {
+      trayGo = a[1] * W; score = a[2];
+      for (const i of a.slice(3)) { const it = items[i]; if (it && !it.caught) { it.caught = it.done = true; const d = ATTR[it.k][1]; popTxt(it.x * W, H - 82, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#7cf08a' : '#ff6a55'); } }
+    },
+    ai(v, salt = 1) {                                   // un bot : il vise d'avance les pintes qui font son score (chacun les siennes)
+      plan = new Set(); let sum = 0; const r = mulberry((cfg.seed ^ salt * 0x9e3779b1) >>> 0);
+      items.map((it, i) => [it, i, r()]).filter(([it]) => it.k !== 'm').sort((a, b) => ATTR[b[0].k][1] - ATTR[a[0].k][1] || a[2] - b[2])
+        .forEach(([it, i]) => { const d = ATTR[it.k][1]; if (sum + d <= v) { plan.add(i); sum += d; } });
+    },
+    tvStep(dt, t, ty) {
+      for (const it of items) {
+        if (it.done || t < it.t) continue;
+        it.y = (t - it.t) * it.v * H - 30;
+        if (plan && plan.has(items.indexOf(it)) && it.y >= ty - 10) { it.caught = it.done = true; const d = ATTR[it.k][1]; score += d; popTxt(it.x * W, ty - 20, '+' + d, '#7cf08a'); }
+        else if (it.y > H + 40) it.done = true;
+      }
+      if (plan) { const nx = items.find((it, i) => plan.has(i) && !it.done && t >= it.t - .8); if (nx) trayGo = nx.x * W; }
+      const sp = W * (plan ? 2.2 : 9) * dt; tray += Math.max(-sp, Math.min(sp, trayGo - tray));
+    },
+  };
 }
 
 // ---------- 2. Beer pong : 6 gobelets, 6 balles, un coup de doigt vers le haut pour lancer (attention au vent)
 function pongPat(seed) { const r = mulberry(seed); return [0, 1, 2, 3, 4, 5].map(() => Math.round((r() * 2 - 1) * 10) / 10); }
 function pongCups(W, H) { const cx = W / 2, cy = H * .24, d = W * .155, out = []; [[0, 3], [1, 2], [2, 1]].forEach(([row, n]) => { for (let i = 0; i < n; i++) out.push({x: cx + (i - (n - 1) / 2) * d, y: cy + row * d * .86, on: true}); }); return out; }
-function playPong(cfg, send, head) {
-  let W, H, cups, balls = 0, hits = 0, fly = null, start = null, wind, tEnd = 0;
+function playPong(cfg, send, head) { return runCanvas(head, pongScene(cfg), send); }
+function pongScene(cfg) {
+  let W, H, cups, balls = 0, hits = 0, fly = null, start = null, wind, tEnd = 0, plan = null;
   const N = 6;
-  return runCanvas(head, {
+  return {
     dur: 16, hint: 'Pose le doigt, puis glisse vers le haut et lâche',
     init(w, h) { W = w; H = h; cups = pongCups(W, H); wind = pongPat(cfg.seed); pops.length = 0; },
     down(x, y) { if (!fly && balls < N) start = [x, y]; },
@@ -5367,6 +5502,8 @@ function playPong(cfg, send, head) {
       fly = {t0: t, tx, ty, w}; balls++; SND.whoosh();
     },
     step(dt, t) {
+      if (this.mode === 'ai') return this.apply(this.botAt(t));
+      if (this.mode) return;
       if (fly && t - fly.t0 >= .55) {
         const c = cups.find(c => c.on && Math.hypot(c.x - fly.tx, c.y - fly.ty) < W * .062);
         if (c) { c.on = false; hits++; popTxt(c.x, c.y - 20, 'Dedans !', '#7cf08a'); SND.bar(); vib(30); }
@@ -5400,7 +5537,30 @@ function playPong(cfg, send, head) {
     },
     value(t) { const ms = Math.round((tEnd || t) * 1000); return hits * 100000 + Math.max(0, 99999 - ms); },
     live: () => hits, scoreTxt: () => `${stk('gobelet', 's-in')} ${hits}/6`, endTxt: v => `${Math.floor(v / 100000)} gobelet${Math.floor(v / 100000) > 1 ? 's' : ''}`,
-  }, send);
+    snap: t => [t, balls, hits, cups.reduce((m, c, i) => m | (c.on ? 0 : 1 << i), 0), fly ? fly.t0 : -1, fly ? fly.tx / W : 0, fly ? fly.ty / H : 0],
+    apply(a) {
+      const [, b, h, mask, ft0, fx, fy] = a, was = fly;
+      cups.forEach((c, i) => { const on = !(mask >> i & 1); if (c.on && !on) popTxt(c.x, c.y - 20, 'Dedans !', '#7cf08a'); c.on = on; });
+      if (was && (ft0 < 0 || ft0 !== was.t0) && h === hits) popTxt(was.tx, was.ty, 'Raté', '#ff6a55');
+      balls = b; hits = h; fly = ft0 >= 0 ? {t0: ft0, tx: fx * W, ty: fy * H} : null;
+    },
+    ai(v, salt = 1) {                                   // un bot : 6 lancers répartis sur son temps, dont « h » dans un gobelet
+      const h = Math.floor(v / 100000), end = (99999 - v % 100000) / 1000, r = mulberry((cfg.seed ^ 0x5bd1e995 ^ salt * 0x9e3779b1) >>> 0);
+      const order = [0, 1, 2, 3, 4, 5].sort(() => r() - .5), aim = [0, 1, 2, 3, 4, 5].sort(() => r() - .5);
+      plan = {h, end, hit: new Set(order.slice(0, h)), aim, miss: order.map(() => [(r() < .5 ? -1 : 1) * (.09 + r() * .14), (r() - .5) * .2])};
+    },
+    botAt(t) {
+      const gap = plan.end / 6; let b = 0, h = 0, mask = 0, f = null, k = 0;
+      for (let i = 0; i < N; i++) {
+        const t0 = i * gap + gap * .3; if (t < t0) break; b = i + 1;
+        let tx, ty;
+        if (plan.hit.has(i)) { const c = cups[plan.aim[k++ % 6]]; tx = c.x / W; ty = c.y / H; if (t >= t0 + .55) { mask |= 1 << cups.indexOf(c); h++; } }
+        else { tx = .5 + plan.miss[i][0]; ty = .32 + plan.miss[i][1]; }
+        if (t < t0 + .55) f = [t0, tx, ty];
+      }
+      return [t, b, h, mask, f ? f[0] : -1, f ? f[1] : 0, f ? f[2] : 0];
+    },
+  };
 }
 
 // ---------- 3. Tape-pinte : des pintes sortent des fenêtres du Café Maury… mais pas touche aux flics
@@ -5410,9 +5570,10 @@ function tapePat(seed) {
   return out;
 }
 const TAPE = {p: ['pinte', 1], g: ['pintes', 3], f: ['flic', -2]};
-function playTape(cfg, send, head) {
-  let W, H, pat, score = 0, cells;
-  return runCanvas(head, {
+function playTape(cfg, send, head) { return runCanvas(head, tapeScene(cfg), send); }
+function tapeScene(cfg) {
+  let W, H, pat, score = 0, cells, plan = null;
+  return {
     dur: 12, hint: 'Tape les pintes, jamais les flics !',
     init(w, h) { W = w; H = h; pat = tapePat(cfg.seed).map(o => ({...o, hit: false})); pops.length = 0; const cw = W / 3, ch = Math.min(H / 3, cw * 1.1); cells = [...Array(9)].map((_, i) => ({x: (i % 3) * cw + cw / 2, y: (H - ch * 3) / 2 + Math.floor(i / 3) * ch + ch / 2, w: cw * .82, h: ch * .82})); },
     down(x, y, t) {
@@ -5420,7 +5581,10 @@ function playTape(cfg, send, head) {
       const p = pat.find(o => o.h === i && !o.hit && t >= o.t && t < o.t + o.life); if (!p) return;
       p.hit = true; const d = TAPE[p.k][1]; score += d; popTxt(cells[i].x, cells[i].y - 20, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#7cf08a' : '#ff6a55'); vib(d > 0 ? 12 : 80); d > 0 ? SND.pop() : SND.quizKo();
     },
-    step() {},
+    step(dt, t) {
+      if (this.mode !== 'ai') return;
+      pat.forEach((p, i) => { const at = plan.get(i); if (at !== undefined && !p.hit && t >= at) { p.hit = true; const d = TAPE[p.k][1]; score += d; popTxt(cells[p.h].x, cells[p.h].y - 20, '+' + d, '#7cf08a'); } });
+    },
     draw(g, t) {
       barBg(g, W, H, '#5a2a1a', '#2a120a');
       for (let i = 0; i < 9; i++) {
@@ -5434,14 +5598,24 @@ function playTape(cfg, send, head) {
       drawPops(g, 1 / 60);
     },
     value: () => Math.max(0, score), live: () => Math.max(0, score), scoreTxt: () => `${stk('pinte', 's-in')} ${Math.max(0, score)}`, endTxt: v => `${v} point${v > 1 ? 's' : ''}`,
-  }, send);
+    snap: t => [t, score, ...pat.map((p, i) => p.hit ? i : -1).filter(i => i >= 0)],
+    apply(a) {
+      score = a[1];
+      for (const i of a.slice(2)) { const p = pat[i]; if (p && !p.hit) { p.hit = true; const d = TAPE[p.k][1]; popTxt(cells[p.h].x, cells[p.h].y - 20, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#7cf08a' : '#ff6a55'); } }
+    },
+    ai(v, salt = 1) {                                   // un bot : il tape une partie des pintes, avec un temps de réaction
+      const r = mulberry((cfg.seed ^ 0x27d4eb2d ^ salt * 0x9e3779b1) >>> 0); plan = new Map(); let sum = 0;
+      pat.map((p, i) => [p, i]).filter(([p]) => p.k !== 'f').sort(() => r() - .5).forEach(([p, i]) => { const d = TAPE[p.k][1]; if (sum + d <= v) { sum += d; plan.set(i, p.t + Math.min(p.life * .8, .22 + r() * .3)); } });
+    },
+  };
 }
 
 // ---------- 4. La pyramide : on empile les pintes ; ce qui dépasse tombe
-function playPyramide(cfg, send, head) {
-  let W, H, stack, cur, dir, floors = 0, cam = 0, fall = [];
+function playPyramide(cfg, send, head) { return runCanvas(head, pyramideScene(cfg), send); }
+function pyramideScene(cfg) {
+  let W, H, stack, cur, dir, floors = 0, cam = 0, fall = [], plan = null;
   const BH = 34, MAXF = 12;
-  return runCanvas(head, {
+  return {
     dur: 22, hint: 'Touche pour lâcher la pinte pile sur la pile',
     init(w, h) { W = w; H = h; const bw = W * .55; stack = [{x: (W - bw) / 2, w: bw}]; cur = {x: cfg.left ? 0 : W - bw, w: bw}; dir = cfg.left ? 1 : -1; pops.length = 0; },
     down() {
@@ -5454,7 +5628,12 @@ function playPyramide(cfg, send, head) {
       if (floors >= MAXF) { this.over = true; return; }
       cur = {x: dir > 0 ? W - cur.w : 0, w: cur.w}; dir = -dir;
     },
-    step(dt) {
+    step(dt, t) {
+      if (this.mode === 'ai' && !this.over && floors < plan.f && t > .5 + floors * 1.1) {   // un bot : il lâche quand la pinte passe à l'endroit prévu
+        const top = stack[stack.length - 1], want = Math.min(cur.w, plan.w[floors] * W);
+        const tx = Math.max(0, Math.min(W - cur.w, dir > 0 ? top.x - (cur.w - want) : top.x + top.w - want));
+        if (Math.abs(cur.x - tx) <= W * (.5 + .085 * floors) * dt * 1.2 + 1) { cur.x = tx; this.down(); }
+      }
       const sp = W * (.5 + .085 * floors);
       cur.x += dir * sp * dt; if (cur.x < 0) { cur.x = 0; dir = 1; } if (cur.x + cur.w > W) { cur.x = W - cur.w; dir = -1; }
       cam += (Math.max(0, stack.length - 7) * BH - cam) * Math.min(1, dt * 6);
@@ -5475,7 +5654,25 @@ function playPyramide(cfg, send, head) {
     },
     value: () => floors * 1000 + Math.round(Math.min(1, (stack[stack.length - 1].w) / (W * .55)) * 999),
     live: () => floors, scoreTxt: () => `${stk('pintes', 's-in')} ${floors} étage${floors > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 1000)} étage${Math.floor(v / 1000) > 1 ? 's' : ''}`,
-  }, send);
+    snap(t) { return [t, floors, this.over ? 1 : 0, cur.x / W, cur.w / W, dir, ...stack.flatMap(b => [b.x / W, b.w / W])]; },
+    apply(a) {
+      const [, f, ov, cx, cw, d] = a, st = [];
+      for (let i = 6; i + 1 < a.length; i += 2) st.push({x: a[i] * W, w: a[i + 1] * W});
+      if (f > floors && st.length) {                     // un étage de plus : ce qui dépassait tombe
+        const top = st[st.length - 1], c = cur;
+        if (c.x < top.x - 1) fall.push({x: c.x, w: top.x - c.x, y: 0, vy: 0, lv: st.length - 1});
+        if (c.x + c.w > top.x + top.w + 1) fall.push({x: top.x + top.w, w: c.x + c.w - top.x - top.w, y: 0, vy: 0, lv: st.length - 1});
+        if (Math.abs(c.w - top.w) < 3) popTxt(W / 2, H * .3, 'Parfait !', '#ffd23f');
+      }
+      if (ov && !this.over) { fall.push({x: cur.x, w: cur.w, y: 0, vy: 0}); }
+      floors = f; this.over = !!ov; cur = {x: cx * W, w: cw * W}; dir = d; if (st.length) stack = st;
+    },
+    ai(v) {                                             // un bot : « f » étages, des pintes de plus en plus étroites jusqu'à sa largeur finale
+      const f = Math.floor(v / 1000), wEnd = Math.max(.08, (v % 1000) / 999) * .55;
+      plan = {f, w: [...Array(MAXF + 1)].map((_, i) => .55 * Math.pow(wEnd / .55, Math.min(1, (i + 1) / Math.max(1, f))))};
+    },
+    aiDone() { return floors >= plan.f; },
+  };
 }
 
 // ---------- les fiches des 5 nouveaux mini-jeux
@@ -5520,6 +5717,94 @@ Object.assign(MINI, {
 for (const k of ['attrape', 'pong', 'tape', 'pyramide']) if (!MINI_IDS.includes(k)) MINI_IDS.push(k);
 // les icônes des mini-jeux : des badges dessinés (ui.js), plus d'emojis
 for (const k of Object.keys(MINI)) MINI[k].ico = mgIco(k);
+
+// ================================================================ les spectateurs voient les parties EN DIRECT
+// Un mini-écran par joueur, avec sa tête : on y voit vraiment sa partie (les gobelets qui tombent, les pintes qui tombent…).
+// En ligne, chaque téléphone envoie l'état de sa partie quelques fois par seconde ; ici, on le redessine avec le même code.
+// Un bot, ou un joueur dont on n'a que le résultat, est rejoué d'après son score (mêmes pintes, mêmes gobelets).
+const TV_SCENE = {attrape: attrapeScene, pong: pongScene, tape: tapeScene, pyramide: pyramideScene};
+const TVW = 340, TVH = 590;
+function mgTv(st) {
+  const mk = TV_SCENE[st.id];
+  let el = null, lastNow = 0;
+  const tiles = [];
+  function sceneFor(q, i) {
+    const sc = mk(st.cfg), pp = [];
+    const keep = pops; pops = pp; sc.init(TVW, TVH); pops = keep;
+    const T = {sc, pp, mode: null, lastL: null, clock0: 0, tFix: null};
+    if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
+    else { sc.mode = 'tv'; T.mode = 'wait'; }
+    return T;
+  }
+  function replay(T, v) {                                // on n'a que le résultat : on rejoue la partie d'après le score, jusqu'au bout
+    const sc = T.sc, keep = pops; pops = T.pp;
+    sc.mode = 'ai'; sc.ai(v, 7);
+    const end = st.g.dur(v, st.cfg) / 1000; for (let t = 0; t <= end; t += .05) sc.step(.05, t);
+    T.pp.length = 0; pops = keep; T.mode = 'done'; T.tFix = end;
+  }
+  const draw = now => {
+    if (!el || !el.isConnected) return;
+    const dt = Math.min(.05, lastNow ? (now - lastNow) / 1000 : 1 / 60); lastNow = now;
+    const tb = (now - st.t0) / 1000;
+    st.pl.forEach((q, i) => {
+      const T = tiles[i]; if (!T) return;
+      const fin = st.fin[i] !== undefined ? st.g.ok(st.fin[i], st.cfg) : undefined;
+      let done = false;
+      if (T.sc) {
+        let t = 0;
+        if (T.mode === 'bot') { t = tb; done = tb * 1000 >= st.g.dur(st.botV[i], st.cfg); }
+        else {
+          const L = LIVE[q.n];
+          if (L && L.k === st.gk && L.s && L !== T.lastL) {          // un nouvel état est arrivé du téléphone du joueur
+            const a = L.s.split(',').map(Number);
+            if (a.length && a.every(isFinite)) { const keep = pops; pops = T.pp; try { T.sc.apply(a); } catch (e) { /* état abîmé : on garde l'ancien */ } pops = keep; T.clock0 = L.at - a[0] * 1000; T.mode = 'live'; }
+            T.lastL = L;
+          }
+          if (T.mode === 'wait' && fin !== undefined) replay(T, fin);
+          if (T.mode === 'live') { t = (now - T.clock0) / 1000; if (fin !== undefined) { if (T.tFix == null) T.tFix = t; t = T.tFix; done = true; } }
+          else if (T.mode === 'done') { t = T.tFix; done = true; }
+        }
+        const keep = pops; pops = T.pp;
+        try { if (T.mode !== 'done') T.sc.step(dt, t); T.g.clearRect(0, 0, TVW, TVH); T.sc.draw(T.g, t, done); } catch (e) { /* jamais bloquant */ }
+        pops = keep;
+        const sc = done ? esc(st.g.fmt(q.bot ? st.g.ok(st.botV[i], st.cfg) : fin, st.cfg)) : T.mode === 'wait' ? '…' : T.sc.scoreTxt();
+        if (T.scH !== sc) { T.scH = sc; T.s.innerHTML = sc; }
+      } else {                                            // mini-jeux sans écran dessiné : la même jauge que d'habitude, en grand
+        let s;
+        if (q.bot) s = st.g.sim(st.botV[i], st.cfg, tb * 1000);
+        else if (fin !== undefined) s = {fin};
+        else { const L = LIVE[q.n]; s = L && L.k === st.gk ? {v: L.v} : mgMine(q) ? {v: 0} : {wait: true}; }
+        done = s.fin !== undefined;
+        const h = st.g.viz(s, st.cfg); if (T.vH !== h) { T.vH = h; T.v.innerHTML = h; }
+        const sc = done ? esc(st.g.fmt(s.fin, st.cfg)) : ''; if (T.scH !== sc) { T.scH = sc; T.s.innerHTML = sc; }
+      }
+      if (T.el.classList.contains('fin') !== done) T.el.classList.toggle('fin', done);
+    });
+    mgRaf = requestAnimationFrame(draw);
+  };
+  return {
+    done: (i, v) => { st.fin[i] = v; },
+    view: () => {
+      if (auto || behind()) return;
+      el = mgShow(st.head + `<div class="mg-tv n${st.pl.length}">${st.pl.map((q, i) => `<div class="tvc${mgMine(q) ? ' me' : ''}" data-i="${i}" style="--pc:${PERSO[q.n].c}">
+        <div class="tvh">${faceHTML(q.n)}<b>${esc(q.n)}<small>${mgMine(q) ? 'toi' : q.bot ? 'bot' : 'en direct'}</small></b></div>
+        <div class="tvz">${mk ? '<canvas></canvas>' : '<div class="viz"></div>'}<span class="tvs"></span><i class="tvo">Terminé !</i></div></div>`).join('')}${st.pl.length === 2 ? '<b class="tvvs">VS</b>' : ''}</div>
+        <p class="mg-note"><i class="live"></i> En direct</p>${st.note ? `<div class="mg-lines bets">${st.note}</div>` : ''}`, 'tv');
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      st.pl.forEach((q, i) => {
+        const box = el.querySelector(`.tvc[data-i="${i}"]`), T = mk ? sceneFor(q, i) : {};
+        T.el = box; T.s = box.querySelector('.tvs'); T.v = box.querySelector('.viz');
+        if (mk) {
+          const cv = box.querySelector('canvas'), w = cv.clientWidth || 160, k = w * dpr / TVW;
+          cv.width = Math.round(w * dpr); cv.height = Math.round(w * TVH / TVW * dpr); cv.style.height = Math.round(w * TVH / TVW) + 'px';
+          T.g = cv.getContext('2d'); T.g.setTransform(k, 0, 0, k, 0, 0);
+        }
+        tiles[i] = T;
+      });
+      mgRaf = requestAnimationFrame(draw);
+    },
+  };
+}
 
 // ================================================================ PLEIN ÉCRAN SUR TÉLÉPHONE
 // iPhone : Apple interdit à un site de cacher les barres de Safari ; la seule vraie solution est d'ajouter le jeu
@@ -5727,7 +6012,7 @@ function renderPick() {
   pick.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     const n = b.dataset.n; if (me !== n) SND.select(n);
     const r = soloRoster(); me = n; if (!r.includes(n)) { r.push(n); if (r.length > mx) r.splice(r.findIndex(x => x !== n), 1); } saveRoster(r);
-    openSetup();
+    renderPick();     // on reste sur l'écran de la partie (avant : retour à l'accueil)
   }));
   const inf = $('pkinfo');
   if (inf && PERSO[me]) inf.innerHTML = `${faceHTML(me)}<div><b style="color:${PERSO[me].c}">${esc(me)} · ${esc(PERSO[me].pw)}</b><span>${esc(persoD(me))}</span></div>`;
@@ -5954,7 +6239,7 @@ async function playArcade(id) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-23-quizcompte';
+const BUILD = 'maury3d-2026-12-23-direct';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
