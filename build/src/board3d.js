@@ -2014,10 +2014,13 @@ function buildPlaces() {
       tree(-12, 3.8, 1);
     },
     piscine() {
-      box(32, .5, 18, '#e9dfc8', 0, -.4, 0);
-      box(6, 4, 15, '#f6f6f2', -13, 0, -1); box(6.6, .45, 15.6, '#e4e4de', -13, 4, -1); box(6.05, .7, 15.05, '#c9c4b8', -13, 0, -1);   // le pavillon blanc
+      box(32, .5, 20, '#e9dfc8', 0, -.4, 0);
+      box(36.5, .44, 3.4, '#cfc6b5', 1.6, -.36, -12.3); box(3.4, .44, 27.4, '#cfc6b5', 18.4, -.36, -1.1);   // la petite route entre la piscine et les tennis
+      box(6, 4, 15, '#f6f6f2', -13, 0, -1); box(6.6, .45, 15.6, '#e4e4de', -13, 4, -1); box(6.05, .7, 15.05, '#c9c4b8', -13, 0, -1);   // le pavillon blanc (au bout)
       win(-9.95, 1.3, -1, 12.5, 2, Math.PI / 2); for (let i = 0; i < 6; i++) box(.2, 2.1, .4, '#f6f6f2', -9.9, 1.25, -7 + i * 2.4, Math.PI / 2);
       sign('piscine', .9, -13, 2.3, 6.55);
+      box(15, 3.6, 3.6, '#f6f6f2', 3.8, 0, 7.9); box(15.6, .42, 4.2, '#e4e4de', 3.8, 3.6, 7.9); box(15.05, .7, 3.65, '#c9c4b8', 3.8, 0, 7.9);   // second bâtiment, le long du grand bassin
+      win(3.8, 1.2, 6.05, 13.4, 1.8); for (let i = 0; i < 6; i++) box(.2, 1.9, .4, '#f6f6f2', -2.9 + i * 2.68, 1.15, 6.05);
       const z0 = -6.2, z1 = 4, zc = (z0 + z1) / 2, BWd = z1 - z0;
       const basin = (x0, x1, col) => {                                             // un bassin : l'eau, puis la margelle autour
         const L = x1 - x0, xc = (x0 + x1) / 2; put('water', new THREE.BoxGeometry(L, .3, BWd), col, xc, .05, zc);
@@ -2029,37 +2032,37 @@ function buildPlaces() {
       for (let i = 0; i < 5; i++) box(1.1, .9, 1.1, '#f1e9d6', -.3, .5, z0 + 1 + i * (BWd - 2) / 4);   // plots de départ, face au grand bassin
       for (let i = 1; i < 5; i++) box(14.2, .1, .16, i % 2 ? '#e04848' : '#fafafa', 7.7, .38, z0 + i * BWd / 5);   // lignes d'eau dans la longueur
       const ladder = (x, z, ry) => { for (const s of [-.45, .45]) { box(.12, 1.6, .12, '#e8e8e8', x + s, .5, z, ry); } box(1, .12, .12, '#e8e8e8', x, 2, z, ry); };
-      ladder(-6.8, z1 + .7, 0); ladder(-3.8, z1 + .7, 0); ladder(13.6, z1 + .7, 0); ladder(13.6, z0 - .7, 0);
-      for (let i = 0; i <= 10; i++) box(.18, 2.1, .18, '#f4f4f4', -9.6 + i * 2.55, 0, 8.6);   // barrières blanches
-      box(25.5, .16, .16, '#f4f4f4', 3.15, 2, 8.6); box(25.5, .12, .12, '#f4f4f4', 3.15, 1.1, 8.6);
-      for (let i = 0; i <= 6; i++) box(.18, 2.1, .18, '#f4f4f4', 15.6, 0, -8.4 + i * 2.83); box(.16, .16, 17, '#f4f4f4', 15.6, 2, 0);
-      put('solid', new THREE.TorusGeometry(.55, .16, 6, 12), '#ff6a2b', -6.5, 1.4, 8.75);   // bouée
-      cyl(.12, .12, 9, 6, '#e8e8e8', 14.2, 0, -8.2); box(.06, 1.2, 1.2, '#e2342f', 14.2, 7.7, -7.5); box(.06, 1.2, 1.2, '#ffd23a', 14.2, 7.7, -6.3);   // le drapeau
-      box(.14, 2.6, .14, '#eeeeee', -7.2, 0, 7.4); put('solid', new THREE.ConeGeometry(1.7, .75, 8), '#ffcf3a', -7.2, 2.8, 7.4); put('solid', new THREE.ConeGeometry(1.05, .5, 8), '#e2342f', -7.2, 3.05, 7.4);
-      box(1.7, .3, .7, '#ffffff', -5, .2, 7.6, .3); box(1.7, .3, .7, '#ffffff', 11, .2, 7.8, -.2);
-      tree(12.5, -8.6, .8); tree(-3, -8.8, .7, '#3f7a35');
+      ladder(-6.8, z0 - .7, 0); ladder(-3.8, z0 - .7, 0); ladder(13.6, z1 + .7, 0); ladder(13.6, z0 - .7, 0);
+      for (let i = 0; i <= 10; i++) box(.18, 2.1, .18, '#f4f4f4', -9.6 + i * 2.52, 0, -9.7);   // barrières blanches, côté tennis
+      box(25.2, .16, .16, '#f4f4f4', 3, 2, -9.7); box(25.2, .12, .12, '#f4f4f4', 3, 1.1, -9.7);
+      for (let i = 0; i <= 6; i++) box(.18, 2.1, .18, '#f4f4f4', 15.7, 0, -9.7 + i * 3.1); box(.16, .16, 18.6, '#f4f4f4', 15.7, 2, -.4);
+      put('solid', new THREE.TorusGeometry(.55, .16, 6, 12), '#ff6a2b', -6.5, 1.4, -9.85);   // bouée
+      cyl(.12, .12, 9, 6, '#e8e8e8', 14.2, 0, -8.6); box(.06, 1.2, 1.2, '#e2342f', 14.2, 7.7, -7.9); box(.06, 1.2, 1.2, '#ffd23a', 14.2, 7.7, -6.7);   // le drapeau
+      box(.14, 2.6, .14, '#eeeeee', 4, 0, -8.3); put('solid', new THREE.ConeGeometry(1.7, .75, 8), '#ffcf3a', 4, 2.8, -8.3); put('solid', new THREE.ConeGeometry(1.05, .5, 8), '#e2342f', 4, 3.05, -8.3);
+      for (const x of [-6, 1.5, 7, 11]) box(1.7, .3, .7, '#ffffff', x, .2, -8.2, .1);
+      tree(-8.5, 8, .75); tree(13.4, 8.2, .7, '#3f7a35');
     },
-    tennis() {
-      // 6 courts : deux rangées de 3 courts collés par la longueur, séparées par une allée
-      box(33, .4, 22, '#3f8a57', 0, -.3, 0);
-      box(2.2, .41, 22, '#cfc6b5', 0, -.3, 0);                                         // l'allée entre les deux rangées
-      const CL = 14.6, CW = 22 / 3, L = 11.6, Wd = 5.4;
-      for (const rx of [-(1.1 + CL / 2), 1.1 + CL / 2]) for (let k = 0; k < 3; k++) {
-        const z = -11 + CW * (k + .5);
-        box(L, .42, Wd, '#2f6fb3', rx, -.3, z);
-        const line = (w, d, x, zz) => box(w, .06, d, '#ffffff', rx + x, .12, z + zz);
-        for (const dz of [-Wd / 2, Wd / 2]) line(L, .14, 0, dz);                          // couloirs (double)
-        for (const dz of [-Wd * .37, Wd * .37]) line(L, .1, 0, dz);                       // simple
-        for (const dx of [-L / 2, L / 2]) line(.14, Wd, dx, 0);                           // lignes de fond
-        for (const dx of [-L * .27, L * .27]) line(.12, Wd * .74, dx, 0);                 // lignes de service
+    tennis(signed = true) {
+      // un groupe de 3 courts collés par la longueur (le club en a deux, assez éloignés l'un de l'autre)
+      const GL = 14.6, GD = 22, CW = GD / 3, L = 11.6, Wd = 5.4;
+      box(GL, .4, GD, '#3f8a57', 0, -.3, 0);
+      for (let k = 0; k < 3; k++) {
+        const z = -GD / 2 + CW * (k + .5);
+        box(L, .42, Wd, '#2f6fb3', 0, -.3, z);
+        const line = (w, d, x, zz) => box(w, .06, d, '#ffffff', x, .12, z + zz);
+        for (const dz of [-Wd / 2, Wd / 2]) line(L, .14, 0, dz);
+        for (const dz of [-Wd * .37, Wd * .37]) line(L, .1, 0, dz);
+        for (const dx of [-L / 2, L / 2]) line(.14, Wd, dx, 0);
+        for (const dx of [-L * .27, L * .27]) line(.12, Wd * .74, dx, 0);
         line(L * .54, .1, 0, 0);
-        box(.12, .9, Wd + .8, '#1f1f1f', rx, 0, z); for (const s2 of [-1, 1]) box(.22, 1.05, .22, '#e8e8e8', rx, 0, z + s2 * (Wd / 2 + .4));
+        box(.12, .9, Wd + .8, '#1f1f1f', 0, 0, z); for (const s2 of [-1, 1]) box(.22, 1.05, .22, '#e8e8e8', 0, 0, z + s2 * (Wd / 2 + .4));
       }
-      for (let i = 0; i <= 8; i++) for (const z of [-11, 11]) box(.2, 3, .2, '#2d5a3a', -16.5 + i * 33 / 8, 0, z);   // grillage
-      for (let i = 0; i <= 5; i++) for (const x of [-16.5, 16.5]) box(.2, 3, .2, '#2d5a3a', x, 0, -11 + i * 22 / 5);
-      for (const z of [-11, 11]) box(33, .15, .15, '#2d5a3a', 0, 2.9, z); for (const x of [-16.5, 16.5]) box(.15, .15, 22, '#2d5a3a', x, 2.9, 0);
-      box(.2, 1.2, 5, '#2d5a3a', 16.5, 1.4, 6.5); sign('tennis', .8, 16.65, 2, 6.5, Math.PI / 2);
+      for (let i = 0; i <= 4; i++) for (const z of [-GD / 2, GD / 2]) box(.2, 3, .2, '#2d5a3a', -GL / 2 + i * GL / 4, 0, z);   // grillage
+      for (let i = 0; i <= 5; i++) for (const x of [-GL / 2, GL / 2]) box(.2, 3, .2, '#2d5a3a', x, 0, -GD / 2 + i * GD / 5);
+      for (const z of [-GD / 2, GD / 2]) box(GL, .15, .15, '#2d5a3a', 0, 2.9, z); for (const x of [-GL / 2, GL / 2]) box(.15, .15, GD, '#2d5a3a', x, 2.9, 0);
+      if (signed) { box(4.6, 1.2, .2, '#2d5a3a', 0, 1.4, GD / 2); sign('tennis', .8, 0, 2, GD / 2 + .15); }
     },
+    tennis2() { B.tennis(false); },
     stade() {
       box(46, .4, 30, '#4f9a45', 0, -.3, 0);
       const pz = 3.2;
@@ -2975,7 +2978,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=5').then(r => r.json()), fetch('data/tiles.json?v=5').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=9').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=11').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
