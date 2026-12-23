@@ -3,7 +3,7 @@ import cv2, numpy as np, json, math
 from PIL import Image
 COL = {'Flo': '#14a3a8', 'Paul': '#9a5b2e', 'Momo': '#7d4cc9', 'Lucas M.': '#2a3f8f', 'Lilian': '#c99a14', 'Kilian': '#3a3a42', 'Isma': '#e0559a'}
 EXTRA = {'Lucas M.': [(.89, .5, 1., .7), (.88, .7, 1., .84)], 'Isma': [(0, 0, .2, .62)]}
-FACE = {'Lucas M.': (.52, .44), 'Lilian': (.47, .45)}     # photos très serrées : on zoome un peu pour que le buste remplisse le bas
+FACE = {}     # photos très serrées : on zoome un peu pour que le buste remplisse le bas
 N = 576                                                     # on dessine grand, puis on réduit
 casc = cv2.CascadeClassifier('haar_face.xml')
 def burst(hexc):
@@ -46,8 +46,10 @@ for n, hexc in COL.items():
     f = casc.detectMultiScale(g, 1.1, 6, minSize=(60, 60))
     if len(f) == 0: print('pas de visage', n); continue
     fx, fy, fw, fh = max(f, key=lambda b: b[2] * b[3])
-    fz, fyc = FACE.get(n, (.40, .47))                                              # le visage occupe ~40 % du cercle, comme sur les cartes
+    fz, fyc = FACE.get(n, (.40, .48))                                              # le visage occupe ~40 % du cercle, comme sur les cartes
     s = (fz * N) / fh
+    # le buste doit descendre jusqu'en bas du cercle (comme sur les cartes) : si la photo est trop courte, on zoome un peu
+    s = max(s, N * (1.03 - fyc) / max(1, A.shape[0] * .97 - (fy + fh / 2)))
     tx, ty = N * .5 - (fx + fw / 2) * s, N * fyc - (fy + fh / 2) * s
     M = np.float32([[s, 0, tx], [0, s, ty]])
     prgb = cv2.warpAffine(rgb, M, (N, N), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
