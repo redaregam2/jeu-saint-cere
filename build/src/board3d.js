@@ -2063,9 +2063,9 @@ function buildPlaces() {
       if (signed) { box(.2, 1.2, 4.6, '#2d5a3a', -GL / 2, 1.4, 0); sign('tennis', .8, -GL / 2 - .15, 2, 0, -Math.PI / 2); }
     },
     tennis2() { B.tennis(2, false); },
-    parking() {                                                                          // le parking entre les deux groupes de courts
-      box(10, .42, 18, '#6f7478', 0, -.3, 0);
-      for (let k = 0; k < 6; k++) for (const x of [-2.6, 2.6]) box(2.4, .05, .12, '#f2f2f2', x, .13, -7.5 + k * 3);
+    parking() {                                                                          // entre les deux groupes de courts : juste de la terre
+      box(10, .42, 18, '#a8865e', 0, -.3, 0);
+      for (const [x, z, w, d, c] of [[-2.5, -5, 4, 5, '#9a7a53'], [2.2, 3.5, 4.5, 6, '#b39370'], [-1.5, 6.5, 3, 3, '#957450'], [2.8, -6.5, 3, 3.5, '#ae8d66']]) box(w, .43, d, c, x, -.3, z);
     },
     stade() {
       box(46, .4, 30, '#4f9a45', 0, -.3, 0);
