@@ -4,7 +4,8 @@
 let ACCT = null; try { ACCT = JSON.parse(localStorage.getItem('jeuSCacc') || 'null'); } catch (e) { /* rien */ }
 const AVATARS = [...ORDER, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];
 const avHTML = (av, big) => PERSO[av] ? `<span class="avt${big ? ' big' : ''}" style="--pc:${PERSO[av].c}">${PHOTO[av] ? `<img src="${PHOTO[av]}" alt="">` : esc(String(av)[0])}</span>` : (AV_IC[av || '🍺'] ? `<span class="avt avi${big ? ' big' : ''}" style="--b:var(--${AV_IC[av || '🍺'][1]})">${ic(AV_IC[av || '🍺'][0])}</span>` : `<span class="avt emo${big ? ' big' : ''}">${esc(av || '🍺')}</span>`);
-function saveAcct(a) { ACCT = a; try { a ? localStorage.setItem('jeuSCacc', JSON.stringify(a)) : localStorage.removeItem('jeuSCacc'); } catch (e) { /* rien */ } renderAccBar(); }
+function saveAcct(a) { ACCT = a; try { a ? localStorage.setItem('jeuSCacc', JSON.stringify(a)) : localStorage.removeItem('jeuSCacc'); } catch (e) { /* rien */ } renderAccBar();
+  const g = $('gallery'); if (g && !g.hidden && typeof drawGallery === 'function' && CARDS) drawGallery(); }   // la galerie suit le compte (réponses débloquées)
 const accCall = (route, data) => api('/acc/' + route, {...(data || {}), atok: ACCT && ACCT.tok});
 const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
 const dateFR = t => new Date(t).toLocaleDateString('fr-FR', {day: 'numeric', month: 'short'});
@@ -20,7 +21,7 @@ function renderAccBar() {
     const k = b.dataset.ac;
     if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
   }));
-  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; saveAcct(ACCT); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
+  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; saveAcct(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
 }
 
 // les raccourcis de l'accueil (arcade, classement)
@@ -59,11 +60,32 @@ function openAccForm(mode) {
     e.target.disabled = true; err.textContent = '';
     try {
       const d = await api('/acc/' + mode, {name, pin: code, av});
-      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar});
+      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}}); qzFlush();
       toast(mode === 'new' ? `Bienvenue ${d.me.name} !` : `Re-bonjour ${d.me.name} !`, 2200); SND.fanfare();
       openProfile(d.me.id, true, d.me);
     } catch (x) { err.textContent = x.message; e.target.disabled = false; }
   });
+}
+
+// ---------------------------------------------------------------- les réponses des cartes quiz : chaque compte les débloque en répondant juste en partie
+// 1 = réussie (réponse débloquée), 0 = ratée, rien = jamais tombée. Sans compte, on garde les résultats sur le téléphone
+// et ils passent sur le compte dès qu'on en crée un (ou qu'on se connecte).
+let QZL = {}; try { QZL = JSON.parse(localStorage.getItem('jeuSCqz') || '{}'); } catch (e) { /* rien */ }
+const qzState = ref => ACCT && ACCT.qz ? ACCT.qz[ref] : undefined;
+function qzLocal(ref, ok) { if (ok) QZL[ref] = 1; else if (QZL[ref] === undefined) QZL[ref] = 0; try { localStorage.setItem('jeuSCqz', JSON.stringify(QZL)); } catch (e) { /* rien */ } }
+function qzRecord(ref, ok) {
+  if (!ref || !/^Q\d/.test(String(ref))) return;
+  if (ACCT && HAS_API) {
+    ACCT.qz = ACCT.qz || {}; const was = ACCT.qz[ref];
+    if (ok) ACCT.qz[ref] = 1; else if (was === undefined) ACCT.qz[ref] = 0;
+    saveAcct(ACCT);
+    accCall('quiz', {items: [[ref, ok ? 1 : 0]]}).catch(() => qzLocal(ref, ok));     // hors ligne : renvoyé plus tard
+    if (ok && was !== 1) setTimeout(() => toast('Réponse débloquée dans tes cartes', 2400), 2600);
+  } else qzLocal(ref, ok);
+}
+async function qzFlush() {
+  const items = Object.entries(QZL); if (!items.length || !ACCT || !HAS_API) return;
+  try { const d = await accCall('quiz', {items}); ACCT.qz = d.qz || ACCT.qz; saveAcct(ACCT); QZL = {}; localStorage.removeItem('jeuSCqz'); } catch (e) { /* on réessaiera */ }
 }
 
 // ---------------------------------------------------------------- profil d'un joueur
@@ -79,11 +101,14 @@ async function openProfile(id, mine, pre) {
   box.innerHTML = `<div class="phero">${avHTML(a.av, true)}<div><b>${esc(a.name)}</b><span>membre depuis le ${dateFR(a.created)}</span></div></div>
     <div class="tiles">${tile(st.g || 0, 'parties en ligne')}${tile(st.w || 0, 'victoires')}${tile(pct(st.w || 0, st.g || 0), 'de victoires')}${tile(st.g ? Math.round(st.pts / st.g) : '–', 'pintes en moyenne')}${tile(st.best || '–', 'record de pintes')}${tile(st.pod || 0, 'podiums')}</div>
     <div class="tiles two">${tile(`${mo.p} pt${mo.p > 1 ? 's' : ''}`, `championnat de ${MONTHS[new Date().getMonth()]}`)}${tile(`${(st.solo || {}).w || 0} / ${(st.solo || {}).g || 0}`, 'victoires contre les bots')}</div>
+    ${mine ? (() => { const z = Object.values(a.qz || {}), ok = z.filter(v => v === 1).length, ko = z.filter(v => v === 0).length;
+      return `<h4>Cartes quiz</h4><div class="tiles two">${tile(ok, 'réponses débloquées')}${tile(ko, 'cartes ratées')}</div><div class="btns"><button type="button" id="accQz">${ic('cards')} Voir mes cartes quiz</button></div>`; })() : ''}
     ${fav ? `<div class="favp">${faceHTML(fav[0])}<span>Perso préféré : <b>${esc(fav[0])}</b> (${fav[1]} partie${fav[1] > 1 ? 's' : ''})</span></div>` : ''}
     ${ar.length ? `<h4>Records d’arcade</h4><div class="arl">${ar.map(([g, r]) => `<div><span>${MINI[g].ico} ${esc(MINI[g].name)}</span><b>${esc(r.txt)}</b></div>`).join('')}</div>` : ''}
     <h4>Dernières parties</h4>${(a.games || []).length ? `<div class="gl">${a.games.slice(0, 15).map(gameRow).join('')}</div>` : '<p class="cap">Pas encore de partie. Lance-toi !</p>'}
     ${mine ? `<h4>Mon avatar</h4><div class="avpick">${AVATARS.map(v => `<button type="button" data-av="${esc(v)}" class="${v === a.av ? 'on' : ''}">${avHTML(v)}</button>`).join('')}</div><div class="btns"><button type="button" id="accOut">Me déconnecter de ce téléphone</button></div>` : ''}`;
   if (mine) {
+    if ($('accQz')) $('accQz').addEventListener('click', () => { closePanel(); GQS = 'tout'; openGallery('quiz'); });
     box.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', async () => { try { const d = await accCall('edit', {av: b.dataset.av}); saveAcct({...ACCT, av: d.me.av}); openProfile(id, true, d.me); } catch (x) { toast(x.message, 2000); } }));
     $('accOut').addEventListener('click', async () => { try { await accCall('logout'); } catch (x) { /* déjà déconnecté */ } saveAcct(null); closePanel(); toast('Déconnecté. Ton compte reste là, avec ton pseudo et ton code.', 3000); });
   }

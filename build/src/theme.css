@@ -493,3 +493,33 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .ax-tabs::-webkit-scrollbar{display:none}
 .ax-tabs button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
 .ax-tabs button i{margin-left:2px}
+
+/* galerie : réponses des cartes quiz débloquées par le compte */
+.qband{margin:0 12px 10px;padding:12px;border-radius:18px;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+.qbt{display:flex;align-items:center;gap:10px}
+.qbt b{display:block;font:400 18px/1.15 "Lilita One"}
+.qbt span{display:block;font:700 13px/1.35 Nunito;color:var(--muted)}
+.qbt .bdg{flex:none}
+.qbb{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.qbb button{flex:1;min-width:140px}
+.qbar{height:10px;margin:10px 0 8px;border-radius:99px;background:#e6eaff;border:2px solid var(--ink);overflow:hidden}
+.qbar i{display:block;height:100%;background:var(--grn)}
+.qfil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.qfil::-webkit-scrollbar{display:none}
+.qfil button{flex:none;padding:6px 11px;border-radius:99px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 13px Nunito;box-shadow:0 2px 0 var(--ink);min-height:0}
+.qfil button.on{background:var(--yel)}
+.qfil button i{font-style:normal;opacity:.6;margin-left:2px}
+.gcard .im{position:relative}
+.gcard .qs{position:absolute;top:6px;right:6px;z-index:2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--ink);box-shadow:0 2px 0 var(--ink)}
+.gcard .qs .icn{width:15px;height:15px}
+.gcard .qs.ok{background:var(--grn);color:#fff}
+.gcard .qs.ko{background:var(--red);color:#fff}
+.vqs{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;margin:0;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:2px solid var(--ink);font:400 15px "Lilita One";box-shadow:0 3px 0 #000}
+.vqs .icn{width:16px;height:16px}
+.vqs.ok{background:var(--grn);color:#fff}.vqs.ko{background:var(--red);color:#fff}.vqs.nv{background:#fff;color:var(--ink)}
+.viewer .mask{text-align:center;padding:0 14px}
+.qbt .bdg{width:42px;height:42px;border-radius:12px}
+.qbt .bdg .icn{width:24px;height:24px}
+.qfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+.qfil button{flex:initial;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.1;font-size:12.5px;white-space:nowrap}
+.qfil button i{margin:0;font-size:12px}

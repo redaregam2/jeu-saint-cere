@@ -104,7 +104,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-23-auto'
+BUILD_ID = 'maury3d-2026-12-23-quizcompte'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=2" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=4" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -382,6 +382,14 @@ rep("[['sndBtn', 'sfx', 'Sons : oui', 'Sons : non'], ['musBtn', 'mus', 'Musique 
 # ---------------------------------------------------------------- boutons avec icône (4e élément : du HTML avant le libellé)
 rep("const btnsHTML = b => '<div class=\"btns\">' + b.map((x, i) => `<button type=\"button\" data-i=\"${i}\" class=\"${x[2] || ''}\">${esc(x[0])}</button>`).join('') + '</div>';",
     "const btnsHTML = b => '<div class=\"btns\">' + b.map((x, i) => `<button type=\"button\" data-i=\"${i}\" class=\"${x[2] || ''}\">${x[3] || ''}${esc(x[0])}</button>`).join('') + '</div>';")
+# ---------------------------------------------------------------- cartes quiz : chaque compte débloque la réponse des cartes auxquelles il a répondu juste
+rep("  const keep = (q, v) => { q.quiz++; q.qpts = (q.qpts || 0) + v + (q.n === 'Lilian' ? KP.lil : 0); };",
+    "  const keep = (q, v) => { q.quiz++; q.qpts = (q.qpts || 0) + v + (q.n === 'Lilian' ? KP.lil : 0); };\n  const mark = (q, v) => { if (!auto && q && !q.bot && q.n === me) { try { qzRecord(qref, !!v); } catch (e) { /* jamais bloquant */ } } };   // seulement le joueur de ce téléphone")
+rep("    const win = guesses.filter(g => Math.abs(g[1] - good) === best).map(g => g[0]);",
+    "    const win = guesses.filter(g => Math.abs(g[1] - good) === best).map(g => g[0]);\n    S.players.forEach(q => mark(q, win.includes(q)));")
+rep("    ok = await askP(p, head(`<div class=\"body\">Réponse : <b>${esc(ans)}</b></div>`), [['J’avais bon', true, 'main'], ['J’avais faux', false]]);",
+    "    ok = await askP(p, head(`<div class=\"body\">Réponse : <b>${esc(ans)}</b></div>`), [['J’avais bon', true, 'main'], ['J’avais faux', false]]); mark(p, ok);")
+rep("    ok = r === good;\n", "    ok = r === good; mark(p, ok);\n")
 # ---------------------------------------------------------------- fluidité : rien de lourd à chaque saut de pion
 # le tiroir des joueurs (fermé presque tout le temps) n'est reconstruit que s'il est ouvert ; la sauvegarde est regroupée
 rep("function render(hop) { if (auto) return; if (HAS3D) B3.sync(S, hop); else { renderPawns(hop); renderMarks(); } renderMats(); renderHud(); save(); }",
