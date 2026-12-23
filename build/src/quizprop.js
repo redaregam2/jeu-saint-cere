@@ -50,7 +50,7 @@ const QPROP = (() => {
       <label class="qp-l">Pour qui ?</label>
       <div class="qp-seg">${[['T', 'Tout le monde'], ['P', 'Entre potes (sur la bande)']].map(([v, n]) => `<button type="button" data-aud="${v}" class="${st.aud === v ? 'on' : ''}">${n}</button>`).join('')}</div>
       <label class="qp-l" for="qp-author">Ton prénom ou pseudo <small>(facultatif, affiché sur la carte)</small></label>
-      <input id="qp-author" maxlength="30" value="${esc(st.author || '')}" placeholder="ex. Tonton Jacky">
+      <input id="qp-author" maxlength="30" value="${esc(st.author || '')}" placeholder="ex. Florent Bargus">
       <p class="qp-err" id="qp-err"></p>
       <div class="btns"><button type="button" class="main" data-act="send">Envoyer ma question</button></div>
     </div>`;

@@ -576,7 +576,7 @@ function duelWin(l, bet, w) {
 }
 const EVTS = {
   happy: {ico: '🍻', name: 'Happy hour', d: 'Pendant cette manche, les pintes gagnées à la banque et aux défis comptent double (sauf l’arrivée).', chip: 'pintes ×2', w: 3},
-  marche: {ico: '🛒', name: 'Marché du samedi', d: 'Pendant cette manche, tout est à moitié prix au Spar et au Shopi.', chip: 'boutique −50 %', w: 2,
+  marche: {ico: '🛒', name: 'Marché du dimanche', d: 'Pendant cette manche, tout est à moitié prix au Spar et au Shopi.', chip: 'boutique −50 %', w: 2,
     ok: () => S.players.some(q => !q.rank && [9, 49].some(s => s - ord(q.pos) > 0 && s - ord(q.pos) <= 7))},
   patrouille: {ico: '🚓', name: 'Patrouille', d: 'Les flics tournent : pas de coup bas et pas de vol de mission pendant cette manche.', chip: 'ni vol ni coup bas', w: 2,
     ok: () => S.players.some(q => !q.rank && (q.mission || q.items.includes('coupbas')))},

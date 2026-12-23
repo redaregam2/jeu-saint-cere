@@ -105,7 +105,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-23-ville2'
+BUILD_ID = 'maury3d-2026-12-23-marche'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=2" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=4" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -243,7 +243,7 @@ i = s.index('async function shop(p, c) {'); j = s.index('async function arrive(p
 seg = s[i:j]; assert seg.count('PRICE[it]') >= 5, seg.count('PRICE[it]')
 seg = seg.replace('PRICE[it]', 'mgPrice(it)')
 assert seg.count("`Tu passes devant avec ${p.pintes} pintes.") == 1
-seg = seg.replace("`Tu passes devant avec ${p.pintes} pintes.", "`${S.ev === 'marche' ? ic('shopping-cart') + ' Marché du samedi : tout à moitié prix ! ' : ''}Tu passes devant avec ${p.pintes} pintes.")
+seg = seg.replace("`Tu passes devant avec ${p.pintes} pintes.", "`${S.ev === 'marche' ? ic('shopping-cart') + ' Marché du dimanche : tout à moitié prix ! ' : ''}Tu passes devant avec ${p.pintes} pintes.")
 s = s[:i] + seg + s[j:]
 rep("  if (p.bot && p.items.includes('coupbas')) await useCoupbas(p);", "  if (p.bot && p.items.includes('coupbas') && S.ev !== 'patrouille') await useCoupbas(p);")
 rep("      if (p.items.includes('coupbas')) opts.push(['Coup bas', 'cb']);", "      if (p.items.includes('coupbas') && S.ev !== 'patrouille') opts.push(['Coup bas', 'cb']);")
