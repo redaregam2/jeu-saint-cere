@@ -5,6 +5,8 @@ const IC = __ICONS__;
 const ic = (n, cls) => IC[n] ? `<svg class="icn${cls ? ' ' + cls : ''}" viewBox="0 0 256 256" aria-hidden="true" focusable="false">${IC[n]}</svg>` : '';
 // les stickers dessinés (réactions, mains du chifoumi, boissons, objets des mini-jeux) : stk('pinte') en HTML, stkImg('pinte') pour un canvas
 const STK = __STICKERS__;
+// musiques d'ambiance (fichiers libres de droit dans public/audio) : thème de jour, thème de nuit
+window.MUSIC = __MUSIC__;
 // les mains (chifoumi, bravo) : emojis Microsoft Fluent (version plate), licence MIT (img/stk/LICENSE-fluent-emoji.txt)
 const STK_PIC = {pierre: 'img/stk/pierre.svg', feuille: 'img/stk/feuille.svg', ciseaux: 'img/stk/ciseaux.svg', 'r-bravo': 'img/stk/bravo.svg'};
 const stk = (n, cls) => STK_PIC[n] ? `<span class="stk stk-pic${cls ? ' ' + cls : ''}" aria-hidden="true"><img src="${STK_PIC[n]}" alt="" draggable="false"></span>`

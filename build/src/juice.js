@@ -213,9 +213,47 @@ const SND = (() => {
       mStep++;
     }
   }
-  function mStart() { if (!ensure() || mOn || !st.mus) return; mOn = true; mNext = now() + .2; mStep = 0; mTimer = setInterval(sched, 60); }
-  function mStop() { mOn = false; clearInterval(mTimer); }
+  // ---------------------------------------------------------------- 2 bis. les vraies musiques (libres de droit) : un thème de jour, un thème de nuit, en fondu
+  // si les fichiers ne se chargent pas, on retombe sur la petite musique jouée par le navigateur (ci-dessus)
+  const TRACKS = window.MUSIC || {jour: [], nuit: []};
+  let useFiles = !!(TRACKS.jour.length && TRACKS.nuit.length), slotNow = null, mWatch = 0;
+  const slots = {};
+  function slot(k) {
+    if (slots[k]) return slots[k];
+    const list = TRACKS[k], el = new Audio(); let i = Math.floor(Math.random() * list.length);
+    el.preload = 'auto'; el.setAttribute('playsinline', ''); el.loop = list.length === 1; el.src = list[i];
+    el.addEventListener('ended', () => { i = (i + 1) % list.length; el.src = list[i]; if (slotNow === k && mOn) el.play().catch(() => {}); });
+    el.addEventListener('error', () => { if (!useFiles) return; useFiles = false; for (const x of Object.values(slots)) x.el.pause(); if (mOn) { mOn = false; mStart(); } });
+    const g = ctx.createGain(); g.gain.value = 0;
+    try { ctx.createMediaElementSource(el).connect(g); } catch (e) { useFiles = false; }
+    g.connect(mus);
+    return slots[k] = {el, g};
+  }
+  function fade(x, v, sec) { const t = now(); x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(x.g.gain.value, t); x.g.gain.linearRampToValueAtTime(v, t + sec); }
+  function pickSlot() {                                 // la nuit tombe (ou se lève) : fondu de 4 s, avec une marge pour ne pas faire le yoyo
+    if (!mOn || !useFiles) return;
+    const want = slotNow === 'nuit' ? (mood > .45 ? 'nuit' : 'jour') : (mood > .58 ? 'nuit' : 'jour');
+    if (want === slotNow) return;
+    const first = !slotNow; slotNow = want;
+    for (const [k, x] of Object.entries(slots)) if (k !== want) { fade(x, 0, first ? .3 : 4); setTimeout(() => { if (slotNow !== k) x.el.pause(); }, first ? 400 : 4200); }
+    const x = slot(want); x.el.play().catch(() => {}); fade(x, .95, first ? 1.5 : 4);
+  }
+  function mStart() {
+    if (!ensure() || mOn || !st.mus) return; mOn = true;
+    if (useFiles) {
+      // iPhone : chaque lecteur doit démarrer une première fois pendant un geste ; on lance les deux, le thème inutile repart aussitôt en pause
+      for (const k of ['jour', 'nuit']) { const x = slot(k); const pr = x.el.play(); if (pr) pr.then(() => { if (slotNow !== k) x.el.pause(); }).catch(() => {}); }
+      slotNow = null; pickSlot(); clearInterval(mWatch); mWatch = setInterval(pickSlot, 1000); return;
+    }
+    mNext = now() + .2; mStep = 0; mTimer = setInterval(sched, 60);
+  }
+  function mStop() {
+    mOn = false; clearInterval(mTimer); clearInterval(mWatch);
+    for (const x of Object.values(slots)) { fade(x, 0, .4); setTimeout(() => { if (!mOn) x.el.pause(); }, 450); }
+    slotNow = null;
+  }
   S.music = on => on ? mStart() : mStop();
+  S.mInfo = () => ({files: useFiles, on: mOn, slot: slotNow, mood, playing: Object.fromEntries(Object.entries(slots).map(([k, x]) => [k, !x.el.paused && +x.g.gain.value.toFixed(2)]))});   // tests
   S.mood = n => { mood = n; };
   S.duck = (v, sec) => { if (!ctx || !mus) return; const t = now(); mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(st.mus ? .3 * v : 0, t, .15); if (sec) mus.gain.setTargetAtTime(st.mus ? .3 : 0, t + sec, .5); };
   // ---------------------------------------------------------------- réglages, déblocage (les navigateurs exigent un geste)
@@ -250,7 +288,11 @@ const SND = (() => {
     return st[kind];
   };
   S.st = st;
-  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); if (silent) silent.pause(); } else { ctx.resume().catch(() => {}); if (silent) silent.play().catch(() => {}); } });
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) { ctx.suspend(); if (silent) silent.pause(); for (const x of Object.values(slots)) x.el.pause(); }
+    else { ctx.resume().catch(() => {}); if (silent) silent.play().catch(() => {}); if (mOn && slotNow && slots[slotNow]) slots[slotNow].el.play().catch(() => {}); }
+  });
   return S;
 })();
 window.SND = SND;
@@ -475,12 +517,30 @@ function juiceFx(p, txt) {
   new MutationObserver(() => {
     const sh = tb.querySelector('.sheet'); if (!sh || sh === lastSheet) return;
     lastSheet = sh;
+    // la grande carte ne s'anime qu'une fois son image décodée (sinon le décodage tombe pendant le retournement : à-coups)
+    sh.querySelectorAll('.rbig').forEach(rb => {
+      const img = rb.querySelector('img'); if (!img) return;
+      rb.classList.add('wait');
+      const go = () => { if (!rb.classList.contains('wait')) return; rb.classList.remove('wait'); if (window.B3 && B3.calm) B3.calm(850); };
+      (img.decode ? img.decode() : Promise.resolve()).then(go, go); setTimeout(go, 450);
+    });
+    prefetchCards();
     if (sh.querySelector('.lcard.trophy .stamp')) { SND.drumroll(.75); setTimeout(() => SND.crash(), 780); }
     else if (sh.querySelector('.lcard, .rbig')) SND.card();
     if (sh.querySelector('.stamp') && !sh.querySelector('.lcard.trophy')) setTimeout(() => SND.stamp(), 380);
     sh.querySelectorAll('button').forEach(b => { if (/^Lancer (le dé|les dés)/.test(b.textContent.trim())) armDice(b); });
   }).observe(tb, {childList: true, subtree: true});
 })();
+// les cartes des cases arrivent en douce dans le cache pendant la partie : la première fois qu'on tombe dessus, elle est déjà là
+let prefetched = false;
+function prefetchCards() {
+  if (prefetched || auto) return; prefetched = true;
+  const refs = ['L01', 'L02', 'L03', 'L08', 'L12', 'L20', 'L22', 'L27', 'L33', 'L34', 'L37', 'L38', 'L43', 'L53', 'L56', 'L58',
+    'E05', 'E10', 'E15', 'E21', 'E30', 'E48', 'E50', 'E52', 'M17', 'M24', 'M31', 'M46', 'MI28', 'MI35', 'MI47'];
+  let i = 0;
+  const next = () => { if (i >= refs.length) return; const r = refs[i++]; fetch(cardSrc(r), {priority: 'low'}).catch(() => {}).finally(() => setTimeout(next, 700)); };
+  setTimeout(next, 4000);
+}
 function armDice(b) {
   if (b.dataset.hold) return; b.dataset.hold = '1'; b.classList.add('dicebtn');
   b.insertAdjacentHTML('beforeend', '<i class="hint">maintiens pour secouer</i>');

@@ -523,3 +523,52 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .qfil{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
 .qfil button{flex:initial;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.1;font-size:12.5px;white-space:nowrap}
 .qfil button i{margin:0;font-size:12px}
+/* ---------- carte de case : entrée fluide (seulement transform et opacité ; l'image est décodée avant de bouger) */
+.rbig{animation-name:cardin2;transform-style:flat;will-change:transform,opacity}
+.rbig.wait,.rbig.wait::after{animation-play-state:paused}
+.rbig::after{mix-blend-mode:normal;background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.4) 46%,rgba(255,240,200,.16) 53%,transparent 64%);background-size:280% 100%;background-position:140% 0;animation-delay:.8s}
+@keyframes cardin2{0%{transform:perspective(900px) translateY(70px) rotateY(-170deg) rotateZ(-10deg) scale(.45);opacity:0}35%{opacity:1}
+  68%{transform:perspective(900px) translateY(-8px) rotateY(12deg) rotateZ(1deg) scale(1.06)}100%{transform:perspective(900px) translateY(0) rotateY(0) rotateZ(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.rbig{animation:none}}
+/* ---------- décompte de fin : texte foncé sur les lignes claires (le nom et le total étaient blancs sur blanc) */
+.srow{color:var(--ink);background:#fff;border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);padding:6px 10px}
+.srow b{color:var(--ink);font:400 16px "Lilita One";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow span{color:var(--muted);font-weight:800}
+.srow em{color:var(--ink)}
+.srow.top{background:var(--yel);border-color:var(--ink)}
+.srow.top span{color:color-mix(in srgb,var(--ink) 70%,var(--yel))}
+/* ---------- podium : la photo souvenir mise en avant, les boutons tiennent dans l'écran */
+#podium .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-content:stretch;max-width:420px;margin:0 auto;left:0;right:0}
+#podium .pbtns button{max-width:none;width:100%;margin:0;box-sizing:border-box}
+#podium .pbtns .pphoto{grid-column:1/-1;order:-1;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 14px;
+  background:var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:18px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.14),inset 0 3px 0 rgba(255,255,255,.45),0 6px 0 var(--ink);font:400 22px "Lilita One";position:relative;overflow:hidden}
+#podium .pbtns .pphoto .icn{width:30px;height:30px;font-size:30px;vertical-align:0;margin:0}
+#podium .pbtns .pphoto::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 48%,transparent 60%);transform:translateX(-100%);animation:phshine 2.6s 4s ease-in-out infinite}
+@keyframes phshine{0%{transform:translateX(-100%)}45%,100%{transform:translateX(100%)}}
+#podium .pbtns .pagain{grid-column:1;font-size:20px;padding:10px 8px}
+#podium .pbtns .pclose{grid-column:2;font-size:15px;padding:10px 8px;white-space:normal;line-height:1.1}
+#podium .pbtns .pphoto,#podium .pbtns .pclose,#podium .pbtns .pagain{max-width:none;width:100%;flex:none}
+/* ---------- mini-jeux : les spectateurs voient chaque partie en direct, un mini-écran par joueur avec sa tête */
+.mg-tv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:auto 0;align-items:start}
+.mg-tv.n1{grid-template-columns:minmax(0,1fr);max-width:280px;margin:auto}
+.mg-tv.n3>.tvc:last-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}
+.tvc{background:#fff;border:3px solid var(--ink);border-radius:20px;box-shadow:0 5px 0 var(--ink);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.tvc.me{box-shadow:0 0 0 3px var(--yel),0 5px 0 var(--ink)}
+.tvh{display:flex;align-items:center;gap:7px;padding:6px 8px;background:var(--pc);min-width:0}
+#mini .tvh .face{width:34px;height:34px;border:2.5px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.tvh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font:400 15px "Lilita One";text-shadow:0 1.5px 0 rgba(0,0,0,.5)}
+.tvs{flex:none;background:#fff;color:var(--ink);border-radius:99px;padding:1px 9px;font:400 15px "Lilita One";white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.tvs:empty{display:none}
+.tvs img,.tvs .s-in{width:18px;height:18px}
+.tvz{position:relative;background:#120a05;min-height:120px}
+.tvz canvas{display:block;width:100%}
+.tvz .viz{display:flex;align-items:center;justify-content:center;min-height:150px;padding:10px;zoom:1.35;background:#fff;color:var(--ink)}
+.tvo{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:center;padding:6px;background:var(--yel);color:var(--ink);font:400 16px "Lilita One";font-style:normal;border-top:3px solid var(--ink)}
+.tvc.fin .tvo{display:flex}
+#mini.tv .mg-note{margin-top:2px}
+.mg-tv{position:relative}
+.tvh b{display:flex;flex-direction:column;line-height:1.05}
+.tvh b small{font:800 11px Nunito;text-shadow:none;opacity:.9;color:#fff}
+.tvs{position:absolute;top:8px;right:8px;z-index:2;box-shadow:0 2px 0 rgba(0,0,0,.4);border:2px solid var(--ink)}
+.tvvs{position:absolute;left:50%;top:22px;transform:translateX(-50%) rotate(-6deg);z-index:3;background:var(--yel);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:1px 8px;font:400 18px "Lilita One";box-shadow:0 3px 0 var(--ink)}
+.tvz .viz{zoom:2;min-height:120px;padding:6px;overflow:hidden}

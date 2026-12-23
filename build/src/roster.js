@@ -160,7 +160,7 @@ function renderPick() {
   pick.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
     const n = b.dataset.n; if (me !== n) SND.select(n);
     const r = soloRoster(); me = n; if (!r.includes(n)) { r.push(n); if (r.length > mx) r.splice(r.findIndex(x => x !== n), 1); } saveRoster(r);
-    openSetup();
+    renderPick();     // on reste sur l'écran de la partie (avant : retour à l'accueil)
   }));
   const inf = $('pkinfo');
   if (inf && PERSO[me]) inf.innerHTML = `${faceHTML(me)}<div><b style="color:${PERSO[me].c}">${esc(me)} · ${esc(PERSO[me].pw)}</b><span>${esc(persoD(me))}</span></div>`;

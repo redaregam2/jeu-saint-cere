@@ -150,8 +150,8 @@ function questionsAdmin(b) {
 
 // ---------- http
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary'};
-const cacheFor = f => f.endsWith('.html') ? 'no-cache' : /[\\/](img|fonts)[\\/]/.test(f) ? 'public, max-age=604800' : 'public, max-age=3600';
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg'};
+const cacheFor = f => f.endsWith('.html') ? 'no-cache' : /[\\/](img|fonts|audio)[\\/]/.test(f) ? 'public, max-age=604800' : 'public, max-age=3600';
 
 // ---------- fichiers du jeu : compressés une fois (brotli / gzip) et gardés en mémoire, revalidation par ETag ; les fichiers versionnés (?v=) sont gardés un an
 const ZIP = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.bin', '.webmanifest']);
@@ -171,9 +171,26 @@ function packed(f, st, cb) {
     });
   });
 }
+// musiques : lues par morceaux (les iPhone exigent les requêtes « Range » pour l'audio), sans tout charger en mémoire
+function serveMedia(req, res, f, st) {
+  const etag = 'W/"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"';
+  const h = {'Content-Type': TYPES[path.extname(f)], 'Cache-Control': cacheFor(f), 'Accept-Ranges': 'bytes', 'ETag': etag, 'X-Content-Type-Options': 'nosniff'};
+  if (String(req.headers['if-none-match'] || '') === etag && !req.headers.range) { res.writeHead(304, h); return res.end(); }
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim());
+  let a = 0, b = st.size - 1, code = 200;
+  if (m && (m[1] || m[2])) {
+    if (m[1]) { a = +m[1]; if (m[2]) b = Math.min(+m[2], st.size - 1); } else { a = Math.max(0, st.size - +m[2]); }
+    if (a > b || a >= st.size) { res.writeHead(416, {'Content-Range': `bytes */${st.size}`}); return res.end(); }
+    code = 206; h['Content-Range'] = `bytes ${a}-${b}/${st.size}`;
+  }
+  h['Content-Length'] = b - a + 1; res.writeHead(code, h);
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(f, {start: a, end: b}).on('error', () => res.destroy()).pipe(res);
+}
 function serveStatic(req, res, f, versioned) {
   fs.stat(f, (e, st) => {
     if (e || !st.isFile()) return send(res, 404, {error: 'introuvable'});
+    if (path.extname(f) === '.mp3') return serveMedia(req, res, f, st);
     packed(f, st, (e2, o) => {
       if (e2) return send(res, 404, {error: 'introuvable'});
       const h = {'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': versioned && !f.endsWith('.html') ? 'public, max-age=31536000, immutable' : cacheFor(f),
@@ -540,7 +557,8 @@ const server = http.createServer(async (req, res) => {
         r.liveAt = r.liveAt || {}; const t = Date.now();
         if (t - (r.liveAt[tok] || 0) < 60) return send(res, 429, {error: 'doucement'});
         r.liveAt[tok] = t;
-        for (const c of r.clients) sse(c.res, 'live', {gid: r.game.gid, n: me, k: b.k, v: b.v});
+        const s = typeof b.s === 'string' && b.s.length <= 400 && /^[-0-9.,e]*$/.test(b.s) ? b.s : undefined;      // l'état de la partie (mini-jeux dessinés)
+        for (const c of r.clients) sse(c.res, 'live', {gid: r.game.gid, n: me, k: b.k, v: b.v, s});
         return send(res, 200, {ok: true});
       }
       if (m[2] === 'input') {

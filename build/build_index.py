@@ -1,3 +1,4 @@
+import os
 """Construit public/index.html : moteur aux règles finales + table 3D + vraies cartes + galerie."""
 import json, re, sys
 sys.path.insert(0, '/home/claude/work/board')
@@ -104,7 +105,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-23-quizcompte'
+BUILD_ID = 'maury3d-2026-12-23-direct'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=2" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=4" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -175,7 +176,7 @@ rep("""  $('pick').innerHTML = NAMES.map(n => `<button type="button" data-n="${n
 
 # ---------------------------------------------------------------- le code ajouté (avant la salle en ligne)
 LT = {str(int(k)): [v['vide'], v['pleine']] for k, v in C2.LTX.items()}
-rep("// ---------- la salle en ligne", 'const LTXT = ' + json.dumps(LT, ensure_ascii=False) + ';\n' + open(W + 'src/ui.js').read() + '\n' + open(W + 'src/extra.js').read() + '\n' + open(W + 'src/juice.js').read() + '\n' + open(W + 'src/intro.js').read() + '\n' + open(W + 'src/book.js').read() + '\n' + open(W + 'src/album.js').read() + '\n' + open(W + 'src/admin.js').read() + '\n' + open(W + 'src/quizprop.js').read() + '\n' + open(W + 'src/minis.js').read() + '\n' + open(W + 'src/minis2.js').read() + '\n' + open(W + 'src/pwa.js').read() + "\n// ---------- la salle en ligne")
+rep("// ---------- la salle en ligne", 'const LTXT = ' + json.dumps(LT, ensure_ascii=False) + ';\n' + open(W + 'src/ui.js').read() + '\n' + open(W + 'src/extra.js').read() + '\n' + open(W + 'src/juice.js').read() + '\n' + open(W + 'src/intro.js').read() + '\n' + open(W + 'src/book.js').read() + '\n' + open(W + 'src/album.js').read() + '\n' + open(W + 'src/admin.js').read() + '\n' + open(W + 'src/quizprop.js').read() + '\n' + open(W + 'src/minis.js').read() + '\n' + open(W + 'src/minis2.js').read() + '\n' + open(W + 'src/minitv.js').read() + '\n' + open(W + 'src/pwa.js').read() + "\n// ---------- la salle en ligne")
 
 # ---------------------------------------------------------------- en ligne : chacun attend le joueur dont c'est le tour (comme autour d'une vraie table)
 rep("const behind = () => FAST || (!!NET && NET.k in NET.got);",
@@ -431,6 +432,8 @@ used = set(re.findall(r"""(?:\bic|\bbdg)\(['"]([a-z0-9-]+)['"]""", s)) | set(re.
 missing = sorted(n for n in used if n not in ICONS['set'])
 assert not missing, missing
 s = s.replace('__STICKERS__', json.dumps(json.load(open(W + 'src/stickers.json')), ensure_ascii=False, separators=(',', ':')))
+_aud = sorted(os.listdir(W + 'public/audio')) if os.path.isdir(W + 'public/audio') else []
+s = s.replace('__MUSIC__', json.dumps({k: ['audio/' + f for f in _aud if f.startswith(k + '_') and f.endswith('.mp3')] for k in ('jour', 'nuit')}))
 s = s.replace('__ICONS__', json.dumps({n: ICONS['set'][n] for n in sorted(used)}, separators=(',', ':')))
 s = re.sub(r'<i data-ic="([a-z0-9-]+)"></i>', lambda m: '<svg class="icn" viewBox="0 0 256 256" aria-hidden="true" focusable="false">' + ICONS['set'][m.group(1)] + '</svg>', s)
 print('icônes :', len(used))

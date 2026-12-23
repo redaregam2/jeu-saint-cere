@@ -20,7 +20,7 @@ function runCanvas(head, game, send) {
     cv.addEventListener('contextmenu', e => e.preventDefault());
     const finish = t => {
       if (done) return; done = true; cancelAnimationFrame(mgRaf);
-      const v = game.value(t); send(game.live(), true); vib(40); SND.stamp();
+      const v = game.value(t); send(game.live(), true, game.snap && game.snap(t)); vib(40); SND.stamp();
       game.draw(g, t, true);
       g.fillStyle = '#000a'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#ffd34a'; g.font = '400 34px "Titan One"'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -32,7 +32,7 @@ function runCanvas(head, game, send) {
       const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
       game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, 100 - t / game.dur * 100) + '%';
-      send(game.live());
+      send(game.live(), false, game.snap && game.snap(t));
       if (t >= game.dur || game.over) { finish(t); return; }
       mgRaf = requestAnimationFrame(tick);
     };
@@ -42,7 +42,7 @@ function runCanvas(head, game, send) {
 // un sticker dessiné sur le canvas (stkImg), centré en x, y, de taille s
 const emo = (g, e, x, y, s) => { g.textAlign = 'center'; g.textBaseline = 'middle'; const im = stkImg(e); if (im && im.complete && im.naturalWidth) g.drawImage(im, x - s * .6, y - s * .6, s * 1.2, s * 1.2); };
 function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
-const pops = [];                                        // « +1 », « −2 » qui s'envolent
+let pops = [];                                          // (chaque écran de spectateur a les siens)                                        // « +1 », « −2 » qui s'envolent
 function popTxt(x, y, txt, col) { pops.push({x, y, txt, col, t: 0}); }
 function drawPops(g, dt) {
   for (let i = pops.length - 1; i >= 0; i--) {
@@ -60,14 +60,17 @@ function attrapePat(seed) {
   return out;
 }
 const ATTR = {p: ['pinte', 1], g: ['pintes', 3], m: ['lait', -2]};
-function playAttrape(cfg, send, head) {
-  let W, H, tray, score = 0, items;
-  return runCanvas(head, {
+function playAttrape(cfg, send, head) { return runCanvas(head, attrapeScene(cfg), send); }
+// une « scène » : jouée au doigt, ou rejouée chez les spectateurs (mode 'tv' : l'état arrive du téléphone du joueur ; 'ai' : un bot)
+function attrapeScene(cfg) {
+  let W, H, tray, trayGo, score = 0, items, plan = null;
+  return {
     dur: 12, hint: 'Glisse le doigt pour bouger ton plateau',
-    init(w, h) { W = w; H = h; tray = W / 2; items = attrapePat(cfg.seed).map(o => ({...o, y: -40, done: false})); pops.length = 0; },
+    init(w, h) { W = w; H = h; tray = trayGo = W / 2; items = attrapePat(cfg.seed).map(o => ({...o, y: -40, done: false})); pops.length = 0; },
     down(x) { tray = Math.max(W * .12, Math.min(W * .88, x)); }, move(x) { tray = Math.max(W * .12, Math.min(W * .88, x)); },
     step(dt, t) {
       const ty = H - 62, tw = W * .26;
+      if (this.mode) return this.tvStep(dt, t, ty);
       for (const it of items) {
         if (it.done || t < it.t) continue;
         it.y = (t - it.t) * it.v * H - 30;
@@ -86,16 +89,37 @@ function playAttrape(cfg, send, head) {
       drawPops(g, 1 / 60);
     },
     value: () => Math.max(0, score), live: () => Math.max(0, score), scoreTxt: () => `${stk('pinte', 's-in')} ${Math.max(0, score)}`, endTxt: v => `${v} point${v > 1 ? 's' : ''}`,
-  }, send);
+    snap: t => [t, tray / W, score, ...items.map((it, i) => it.caught ? i : -1).filter(i => i >= 0)],
+    apply(a) {
+      trayGo = a[1] * W; score = a[2];
+      for (const i of a.slice(3)) { const it = items[i]; if (it && !it.caught) { it.caught = it.done = true; const d = ATTR[it.k][1]; popTxt(it.x * W, H - 82, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#7cf08a' : '#ff6a55'); } }
+    },
+    ai(v, salt = 1) {                                   // un bot : il vise d'avance les pintes qui font son score (chacun les siennes)
+      plan = new Set(); let sum = 0; const r = mulberry((cfg.seed ^ salt * 0x9e3779b1) >>> 0);
+      items.map((it, i) => [it, i, r()]).filter(([it]) => it.k !== 'm').sort((a, b) => ATTR[b[0].k][1] - ATTR[a[0].k][1] || a[2] - b[2])
+        .forEach(([it, i]) => { const d = ATTR[it.k][1]; if (sum + d <= v) { plan.add(i); sum += d; } });
+    },
+    tvStep(dt, t, ty) {
+      for (const it of items) {
+        if (it.done || t < it.t) continue;
+        it.y = (t - it.t) * it.v * H - 30;
+        if (plan && plan.has(items.indexOf(it)) && it.y >= ty - 10) { it.caught = it.done = true; const d = ATTR[it.k][1]; score += d; popTxt(it.x * W, ty - 20, '+' + d, '#7cf08a'); }
+        else if (it.y > H + 40) it.done = true;
+      }
+      if (plan) { const nx = items.find((it, i) => plan.has(i) && !it.done && t >= it.t - .8); if (nx) trayGo = nx.x * W; }
+      const sp = W * (plan ? 2.2 : 9) * dt; tray += Math.max(-sp, Math.min(sp, trayGo - tray));
+    },
+  };
 }
 
 // ---------- 2. Beer pong : 6 gobelets, 6 balles, un coup de doigt vers le haut pour lancer (attention au vent)
 function pongPat(seed) { const r = mulberry(seed); return [0, 1, 2, 3, 4, 5].map(() => Math.round((r() * 2 - 1) * 10) / 10); }
 function pongCups(W, H) { const cx = W / 2, cy = H * .24, d = W * .155, out = []; [[0, 3], [1, 2], [2, 1]].forEach(([row, n]) => { for (let i = 0; i < n; i++) out.push({x: cx + (i - (n - 1) / 2) * d, y: cy + row * d * .86, on: true}); }); return out; }
-function playPong(cfg, send, head) {
-  let W, H, cups, balls = 0, hits = 0, fly = null, start = null, wind, tEnd = 0;
+function playPong(cfg, send, head) { return runCanvas(head, pongScene(cfg), send); }
+function pongScene(cfg) {
+  let W, H, cups, balls = 0, hits = 0, fly = null, start = null, wind, tEnd = 0, plan = null;
   const N = 6;
-  return runCanvas(head, {
+  return {
     dur: 16, hint: 'Pose le doigt, puis glisse vers le haut et lâche',
     init(w, h) { W = w; H = h; cups = pongCups(W, H); wind = pongPat(cfg.seed); pops.length = 0; },
     down(x, y) { if (!fly && balls < N) start = [x, y]; },
@@ -108,6 +132,8 @@ function playPong(cfg, send, head) {
       fly = {t0: t, tx, ty, w}; balls++; SND.whoosh();
     },
     step(dt, t) {
+      if (this.mode === 'ai') return this.apply(this.botAt(t));
+      if (this.mode) return;
       if (fly && t - fly.t0 >= .55) {
         const c = cups.find(c => c.on && Math.hypot(c.x - fly.tx, c.y - fly.ty) < W * .062);
         if (c) { c.on = false; hits++; popTxt(c.x, c.y - 20, 'Dedans !', '#7cf08a'); SND.bar(); vib(30); }
@@ -141,7 +167,30 @@ function playPong(cfg, send, head) {
     },
     value(t) { const ms = Math.round((tEnd || t) * 1000); return hits * 100000 + Math.max(0, 99999 - ms); },
     live: () => hits, scoreTxt: () => `${stk('gobelet', 's-in')} ${hits}/6`, endTxt: v => `${Math.floor(v / 100000)} gobelet${Math.floor(v / 100000) > 1 ? 's' : ''}`,
-  }, send);
+    snap: t => [t, balls, hits, cups.reduce((m, c, i) => m | (c.on ? 0 : 1 << i), 0), fly ? fly.t0 : -1, fly ? fly.tx / W : 0, fly ? fly.ty / H : 0],
+    apply(a) {
+      const [, b, h, mask, ft0, fx, fy] = a, was = fly;
+      cups.forEach((c, i) => { const on = !(mask >> i & 1); if (c.on && !on) popTxt(c.x, c.y - 20, 'Dedans !', '#7cf08a'); c.on = on; });
+      if (was && (ft0 < 0 || ft0 !== was.t0) && h === hits) popTxt(was.tx, was.ty, 'Raté', '#ff6a55');
+      balls = b; hits = h; fly = ft0 >= 0 ? {t0: ft0, tx: fx * W, ty: fy * H} : null;
+    },
+    ai(v, salt = 1) {                                   // un bot : 6 lancers répartis sur son temps, dont « h » dans un gobelet
+      const h = Math.floor(v / 100000), end = (99999 - v % 100000) / 1000, r = mulberry((cfg.seed ^ 0x5bd1e995 ^ salt * 0x9e3779b1) >>> 0);
+      const order = [0, 1, 2, 3, 4, 5].sort(() => r() - .5), aim = [0, 1, 2, 3, 4, 5].sort(() => r() - .5);
+      plan = {h, end, hit: new Set(order.slice(0, h)), aim, miss: order.map(() => [(r() < .5 ? -1 : 1) * (.09 + r() * .14), (r() - .5) * .2])};
+    },
+    botAt(t) {
+      const gap = plan.end / 6; let b = 0, h = 0, mask = 0, f = null, k = 0;
+      for (let i = 0; i < N; i++) {
+        const t0 = i * gap + gap * .3; if (t < t0) break; b = i + 1;
+        let tx, ty;
+        if (plan.hit.has(i)) { const c = cups[plan.aim[k++ % 6]]; tx = c.x / W; ty = c.y / H; if (t >= t0 + .55) { mask |= 1 << cups.indexOf(c); h++; } }
+        else { tx = .5 + plan.miss[i][0]; ty = .32 + plan.miss[i][1]; }
+        if (t < t0 + .55) f = [t0, tx, ty];
+      }
+      return [t, b, h, mask, f ? f[0] : -1, f ? f[1] : 0, f ? f[2] : 0];
+    },
+  };
 }
 
 // ---------- 3. Tape-pinte : des pintes sortent des fenêtres du Café Maury… mais pas touche aux flics
@@ -151,9 +200,10 @@ function tapePat(seed) {
   return out;
 }
 const TAPE = {p: ['pinte', 1], g: ['pintes', 3], f: ['flic', -2]};
-function playTape(cfg, send, head) {
-  let W, H, pat, score = 0, cells;
-  return runCanvas(head, {
+function playTape(cfg, send, head) { return runCanvas(head, tapeScene(cfg), send); }
+function tapeScene(cfg) {
+  let W, H, pat, score = 0, cells, plan = null;
+  return {
     dur: 12, hint: 'Tape les pintes, jamais les flics !',
     init(w, h) { W = w; H = h; pat = tapePat(cfg.seed).map(o => ({...o, hit: false})); pops.length = 0; const cw = W / 3, ch = Math.min(H / 3, cw * 1.1); cells = [...Array(9)].map((_, i) => ({x: (i % 3) * cw + cw / 2, y: (H - ch * 3) / 2 + Math.floor(i / 3) * ch + ch / 2, w: cw * .82, h: ch * .82})); },
     down(x, y, t) {
@@ -161,7 +211,10 @@ function playTape(cfg, send, head) {
       const p = pat.find(o => o.h === i && !o.hit && t >= o.t && t < o.t + o.life); if (!p) return;
       p.hit = true; const d = TAPE[p.k][1]; score += d; popTxt(cells[i].x, cells[i].y - 20, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#7cf08a' : '#ff6a55'); vib(d > 0 ? 12 : 80); d > 0 ? SND.pop() : SND.quizKo();
     },
-    step() {},
+    step(dt, t) {
+      if (this.mode !== 'ai') return;
+      pat.forEach((p, i) => { const at = plan.get(i); if (at !== undefined && !p.hit && t >= at) { p.hit = true; const d = TAPE[p.k][1]; score += d; popTxt(cells[p.h].x, cells[p.h].y - 20, '+' + d, '#7cf08a'); } });
+    },
     draw(g, t) {
       barBg(g, W, H, '#5a2a1a', '#2a120a');
       for (let i = 0; i < 9; i++) {
@@ -175,14 +228,24 @@ function playTape(cfg, send, head) {
       drawPops(g, 1 / 60);
     },
     value: () => Math.max(0, score), live: () => Math.max(0, score), scoreTxt: () => `${stk('pinte', 's-in')} ${Math.max(0, score)}`, endTxt: v => `${v} point${v > 1 ? 's' : ''}`,
-  }, send);
+    snap: t => [t, score, ...pat.map((p, i) => p.hit ? i : -1).filter(i => i >= 0)],
+    apply(a) {
+      score = a[1];
+      for (const i of a.slice(2)) { const p = pat[i]; if (p && !p.hit) { p.hit = true; const d = TAPE[p.k][1]; popTxt(cells[p.h].x, cells[p.h].y - 20, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#7cf08a' : '#ff6a55'); } }
+    },
+    ai(v, salt = 1) {                                   // un bot : il tape une partie des pintes, avec un temps de réaction
+      const r = mulberry((cfg.seed ^ 0x27d4eb2d ^ salt * 0x9e3779b1) >>> 0); plan = new Map(); let sum = 0;
+      pat.map((p, i) => [p, i]).filter(([p]) => p.k !== 'f').sort(() => r() - .5).forEach(([p, i]) => { const d = TAPE[p.k][1]; if (sum + d <= v) { sum += d; plan.set(i, p.t + Math.min(p.life * .8, .22 + r() * .3)); } });
+    },
+  };
 }
 
 // ---------- 4. La pyramide : on empile les pintes ; ce qui dépasse tombe
-function playPyramide(cfg, send, head) {
-  let W, H, stack, cur, dir, floors = 0, cam = 0, fall = [];
+function playPyramide(cfg, send, head) { return runCanvas(head, pyramideScene(cfg), send); }
+function pyramideScene(cfg) {
+  let W, H, stack, cur, dir, floors = 0, cam = 0, fall = [], plan = null;
   const BH = 34, MAXF = 12;
-  return runCanvas(head, {
+  return {
     dur: 22, hint: 'Touche pour lâcher la pinte pile sur la pile',
     init(w, h) { W = w; H = h; const bw = W * .55; stack = [{x: (W - bw) / 2, w: bw}]; cur = {x: cfg.left ? 0 : W - bw, w: bw}; dir = cfg.left ? 1 : -1; pops.length = 0; },
     down() {
@@ -195,7 +258,12 @@ function playPyramide(cfg, send, head) {
       if (floors >= MAXF) { this.over = true; return; }
       cur = {x: dir > 0 ? W - cur.w : 0, w: cur.w}; dir = -dir;
     },
-    step(dt) {
+    step(dt, t) {
+      if (this.mode === 'ai' && !this.over && floors < plan.f && t > .5 + floors * 1.1) {   // un bot : il lâche quand la pinte passe à l'endroit prévu
+        const top = stack[stack.length - 1], want = Math.min(cur.w, plan.w[floors] * W);
+        const tx = Math.max(0, Math.min(W - cur.w, dir > 0 ? top.x - (cur.w - want) : top.x + top.w - want));
+        if (Math.abs(cur.x - tx) <= W * (.5 + .085 * floors) * dt * 1.2 + 1) { cur.x = tx; this.down(); }
+      }
       const sp = W * (.5 + .085 * floors);
       cur.x += dir * sp * dt; if (cur.x < 0) { cur.x = 0; dir = 1; } if (cur.x + cur.w > W) { cur.x = W - cur.w; dir = -1; }
       cam += (Math.max(0, stack.length - 7) * BH - cam) * Math.min(1, dt * 6);
@@ -216,7 +284,25 @@ function playPyramide(cfg, send, head) {
     },
     value: () => floors * 1000 + Math.round(Math.min(1, (stack[stack.length - 1].w) / (W * .55)) * 999),
     live: () => floors, scoreTxt: () => `${stk('pintes', 's-in')} ${floors} étage${floors > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 1000)} étage${Math.floor(v / 1000) > 1 ? 's' : ''}`,
-  }, send);
+    snap(t) { return [t, floors, this.over ? 1 : 0, cur.x / W, cur.w / W, dir, ...stack.flatMap(b => [b.x / W, b.w / W])]; },
+    apply(a) {
+      const [, f, ov, cx, cw, d] = a, st = [];
+      for (let i = 6; i + 1 < a.length; i += 2) st.push({x: a[i] * W, w: a[i + 1] * W});
+      if (f > floors && st.length) {                     // un étage de plus : ce qui dépassait tombe
+        const top = st[st.length - 1], c = cur;
+        if (c.x < top.x - 1) fall.push({x: c.x, w: top.x - c.x, y: 0, vy: 0, lv: st.length - 1});
+        if (c.x + c.w > top.x + top.w + 1) fall.push({x: top.x + top.w, w: c.x + c.w - top.x - top.w, y: 0, vy: 0, lv: st.length - 1});
+        if (Math.abs(c.w - top.w) < 3) popTxt(W / 2, H * .3, 'Parfait !', '#ffd34a');
+      }
+      if (ov && !this.over) { fall.push({x: cur.x, w: cur.w, y: 0, vy: 0}); }
+      floors = f; this.over = !!ov; cur = {x: cx * W, w: cw * W}; dir = d; if (st.length) stack = st;
+    },
+    ai(v) {                                             // un bot : « f » étages, des pintes de plus en plus étroites jusqu'à sa largeur finale
+      const f = Math.floor(v / 1000), wEnd = Math.max(.08, (v % 1000) / 999) * .55;
+      plan = {f, w: [...Array(MAXF + 1)].map((_, i) => .55 * Math.pow(wEnd / .55, Math.min(1, (i + 1) / Math.max(1, f))))};
+    },
+    aiDone() { return floors >= plan.f; },
+  };
 }
 
 // ---------- les fiches des 5 nouveaux mini-jeux

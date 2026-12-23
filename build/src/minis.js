@@ -19,15 +19,15 @@ const mgMine = q => NET ? q.n === NET.mine : !q.bot;
 
 // ---------------------------------------------------------------- canal « live » (progression en direct)
 const LIVE = {};
-function liveIn(d) { if (!d || !NET || d.gid !== NET.gid || typeof d.n !== 'string') return; LIVE[d.n] = {k: d.k, v: d.v}; }
+function liveIn(d) { if (!d || !NET || d.gid !== NET.gid || typeof d.n !== 'string') return; LIVE[d.n] = {k: d.k, v: d.v, s: typeof d.s === 'string' ? d.s : null, at: performance.now()}; }
 const liveSt = {last: 0, q: null, tm: 0};
-function liveOut(k, v, force) {
+function liveOut(k, v, force, s) {           // s : l'état de la partie (mini-jeux dessinés), pour que les spectateurs la voient en vrai
   if (!NET || !ROOM || !NET.mine) return;
-  liveSt.q = {k, v};
+  liveSt.q = {k, v, s: Array.isArray(s) ? s.map(x => +(+x).toFixed(3)).join(',').slice(0, 400) : undefined};
   const go = () => {
     liveSt.tm = 0; const b = liveSt.q; liveSt.q = null; if (!b || !NET || !ROOM) return;
     liveSt.last = performance.now();
-    api(`/room/${ROOM.code}/live`, {gid: NET.gid, k: b.k, v: b.v}).catch(() => { /* purement visuel */ });
+    api(`/room/${ROOM.code}/live`, {gid: NET.gid, k: b.k, v: b.v, s: b.s}).catch(() => { /* purement visuel */ });
   };
   const gap = force ? 75 : 150, dt = performance.now() - liveSt.last;
   clearTimeout(liveSt.tm); liveSt.tm = 0;
@@ -390,9 +390,9 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
   const vis = !auto && !behind();
   const botV = pl.map(q => q.bot ? g.ok(g.bot(cfg, q), cfg) : undefined);   // tirés AVANT tout affichage : même ordre partout
   if (vis) await mgCount(g, title, sub);
-  const st = {g, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
-  const hk = vis ? mgLanes(st) : {};
-  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f) => liveOut(st.gk, v, f), st.head)})), hk);
+  const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
+  const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun
+  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f, s) => liveOut(st.gk, v, f, s), st.head)})), hk);
   if (vis && !behind() && fac() !== 0) {                // on laisse les bots finir leur course à l'écran
     const need = Math.max(0, ...pl.map((q, i) => q.bot ? g.dur(botV[i], cfg) : 0)) - (performance.now() - st.t0);
     if (need > 0) await sleep(Math.min(9000, need) + 250);

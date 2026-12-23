@@ -105,7 +105,7 @@ let scheduled = false, lastT = 0, frameTimes = [], dprCap = 2, paused = false, l
 //   sur un écran 120/144 Hz, au repos on dessine une image sur deux (60/72 par seconde), en mouvement toutes ;
 // - la carte des ombres n'est recalculée que si quelque chose bouge (et 15 fois par seconde au repos) ;
 // - la densité de pixels ne fait que baisser, si la machine peine vraiment, et seulement au repos (jamais en plein déplacement).
-let shadowDirty = true, drawN = 0, idleDiv = 1, idleTick = 0, gaps = [], pendingPR = 0, slowWin = 0, idleGapSum = 0, idleGapN = 0;
+let calmUntil = 0, calmTick = 0, shadowDirty = true, drawN = 0, idleDiv = 1, idleTick = 0, gaps = [], pendingPR = 0, slowWin = 0, idleGapSum = 0, idleGapN = 0;
 function request() { if (!scheduled && renderer && !paused) { scheduled = true; requestAnimationFrame(frame); } }
 function frame(t) {
   scheduled = false;
@@ -121,7 +121,8 @@ function frame(t) {
   if (fxList.length) busy = true;
   if (!busy && pendingPR) { const pr = pendingPR; pendingPR = 0; setPR(pr); }      // changement de résolution : seulement au repos
   idleTick = busy ? 0 : (idleTick + 1) % idleDiv;
-  if (busy || !Q.ambient || idleTick === 0) {
+  const calm = t < calmUntil && (calmTick = (calmTick + 1) % 2) === 1;
+  if (!calm && (busy || !Q.ambient || idleTick === 0)) {
     const real = lastDraw ? Math.min(.08, (t - lastDraw) / 1000) : dt;
     if (!busy && lastDraw && t - lastDraw < 200) { idleGapSum += t - lastDraw; idleGapN++; }
     clock += Q.ambient ? real : dt;
@@ -1209,7 +1210,7 @@ function syncBoard(S) {
       if (c == null || !BOARD.pos[c]) continue;
       // la mission disponible flotte au-dessus de sa case, comme un objet à ramasser
       const card = flatCard(MISS[m]); card.scale.setScalar(.5);
-      const [x, y] = BOARD.pos[c]; card.position.copy(bw(x + 2, y - 3, tileTop() + .32)); card.rotation.x = -.55;
+      const [x, y] = BOARD.pos[c]; card.position.copy(bw(x + 2, y - 3, tileTop() + .32)); card.rotation.order = 'YXZ'; card.rotation.x = .7;
       card.userData.float = {y: card.position.y, ph: jit(c, 3) * 6};
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: softTex(), color: '#ffd34a', transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending}));
       halo.scale.set(1.25, 1.25, 1); halo.position.y = .05; card.add(halo);
@@ -1301,7 +1302,10 @@ const labelCache = new Map();
 function labelTex(text, col, w = 512, h = 192) {
   const k = text + col; if (labelCache.has(k)) return labelCache.get(k);
   const t = canvasTex(w, h, (g) => {
-    g.font = `400 ${Math.round(h * .62)}px "Lilita One", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let fs = Math.round(h * .62); g.font = `400 ${fs}px "Lilita One", sans-serif`;
+    const tw = g.measureText(text).width, room = w - h * .3;          // marge pour le contour et la lueur
+    if (tw > room) { fs = Math.floor(fs * room / tw); g.font = `400 ${fs}px "Lilita One", sans-serif`; }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineJoin = 'round'; g.shadowColor = col; g.shadowBlur = 26; g.lineWidth = h * .11; g.strokeStyle = '#2a1a12'; g.strokeText(text, w / 2, h / 2 + 8);
     g.shadowBlur = 0; g.fillStyle = col; g.fillText(text, w / 2, h / 2 + 8);
     g.globalCompositeOperation = 'source-atop'; const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -1633,7 +1637,14 @@ function ambient(t) {
     u.gring.scale.setScalar(1 + .12 * Math.sin(t * 4)); u.gring.material.opacity = .55 + .3 * Math.sin(t * 4);
     if (Q.ambient && Math.random() < .3) fx.glow.emit({at: goldPint.position.clone().setY(goldPint.position.y + .5), n: 1, palette: ['#ffd34a', '#fff2b0'], hdr: 2.4, size: .05, size1: .004, speed: .35, up: 1, grav: -.2, life: .8});
   }
-  boardBits.missions.children.forEach(c => { const f = c.userData.float; if (f) { c.position.y = f.y + Math.sin(t * 1.8 + f.ph) * .05; c.rotation.y = Math.sin(t * .8 + f.ph) * .35; } });
+  boardBits.missions.children.forEach(c => {
+    const f = c.userData.float; if (!f) return;
+    c.position.y = f.y + Math.sin(t * 1.8 + f.ph) * .05;
+    // face au joueur : la carte se tourne vers la caméra (léger balancement) et se penche vers elle
+    const dx = camera.position.x - c.position.x, dz = camera.position.z - c.position.z, dy = camera.position.y - c.position.y;
+    c.rotation.y = Math.atan2(dx, dz) + Math.sin(t * .8 + f.ph) * .18;
+    c.rotation.x = Math.min(1.25, Math.max(.35, Math.atan2(Math.hypot(dx, dz), Math.max(.01, dy))));
+  });
   const mau = boardBits.maurice;
   if (mau && mau.visible && mau.userData.base) {
     mau.position.copy(mau.userData.base); mau.position.y += Math.sin(t * 2.4) * .05; mau.rotation.set(.35, t * 2.2, 0);
@@ -1864,20 +1875,59 @@ function makeCrates() {
 }
 // ---------------------------------------------------------------- un village vivant : des oiseaux qui tournent, des voitures dans les rues
 let life = null;
+// petites briques géométriques : boîte arrondie placée (et teinte facultative), fusion de géométries
+function rbox(w, h, d, r, x, y, z, col) {
+  const g = new RoundedBoxGeometry(w, h, d, 2, r).toNonIndexed(); g.translate(x, y, z);
+  if (col) { const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+  return g;
+}
+function mergeGeo(list) {
+  const gs = list.map(g => g.index ? g.toNonIndexed() : g), names = ['position', 'normal', 'color'].filter(k => gs.every(g => g.attributes[k]));
+  const out = new THREE.BufferGeometry();
+  for (const k of names) {
+    const n = gs.reduce((s, g) => s + g.attributes[k].array.length, 0), a = new Float32Array(n); let o = 0;
+    for (const g of gs) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; }
+    out.setAttribute(k, new THREE.BufferAttribute(a, 3));
+  }
+  return out;
+}
+// une mouette vue d'en haut : corps fuselé blanc, bec orange, queue grise, ailes grises au bout noir (attribut « wing » : 0 au corps, 1 au bout de l'aile)
+function birdGeo() {
+  const P = [], C = [], W = [];
+  const WHITE = '#fbf8f1', GREY = '#8f9cb0', LIGHT = '#b9c3d1', DARK = '#1f232b', BEAK = '#ffa630';
+  const tri = (a, b, c, col, wa = 0, wb = 0, wc = 0) => { P.push(...a, ...b, ...c); const k = new THREE.Color(col); for (let i = 0; i < 3; i++) C.push(k.r, k.g, k.b); W.push(wa, wb, wc); };
+  const nose = [.052, .004, 0], tail = [-.042, .004, 0], ring = [[.012, .017, 0], [.012, .002, .016], [.012, -.012, 0], [.012, .002, -.016]];
+  for (let i = 0; i < 4; i++) { const a = ring[i], b = ring[(i + 1) % 4]; tri(nose, a, b, WHITE); tri(tail, b, a, i === 2 || i === 1 ? WHITE : '#eef0f2'); }
+  tri([.052, .006, 0], [.07, .002, 0], [.052, .0, .004], BEAK); tri([.052, .006, 0], [.052, .0, -.004], [.07, .002, 0], BEAK);
+  for (const s of [1, -1]) {
+    tri([-.036, .004, 0], [-.07, .002, s * .024], [-.058, .003, 0], GREY);               // queue en éventail
+    // aile : partie intérieure (grise), partie extérieure (grise, pointe sombre), en flèche vers l'arrière
+    // aile de mouette : large près du corps, bord de fuite arrondi, pointe effilée vers l'arrière
+    const r0 = [.024, .006, s * .012], r1 = [-.02, .006, s * .012], m0 = [.02, .005, s * .062], m1 = [-.03, .004, s * .058], e0 = [.008, .003, s * .098], e1 = [-.026, .003, s * .094], t0 = [-.022, .002, s * .132];
+    tri(r0, r1, m0, LIGHT, 0, 0, .5); tri(r1, m1, m0, GREY, 0, .5, .5);
+    tri(m0, m1, e0, GREY, .5, .5, .78); tri(m1, e1, e0, GREY, .5, .78, .78);
+    tri(e0, e1, t0, DARK, .78, .78, 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('wing', new THREE.Float32BufferAttribute(W, 1));
+  g.computeVertexNormals(); return g;
+}
 function buildLife() {
   const parts = [];
-  // oiseaux (deux triangles qui battent des ailes dans le shader)
+  // oiseaux : de vraies petites mouettes (corps, bec, queue, ailes en deux parties), qui battent des ailes puis planent
   const NB = TIER === 2 ? 21 : 14;
-  const bg = new THREE.BufferGeometry();
-  bg.setAttribute('position', new THREE.Float32BufferAttribute([.035, 0, 0, -.03, 0, 0, 0, 0, .085, .035, 0, 0, 0, 0, -.085, -.03, 0, 0], 3));
-  bg.setAttribute('wing', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 0], 1)); bg.computeVertexNormals();
-  const bm = new THREE.MeshStandardMaterial({color: '#2c2522', roughness: .9, side: THREE.DoubleSide});
+  const bg = birdGeo();
+  const bm = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .75, side: THREE.DoubleSide, flatShading: true});
   bm.onBeforeCompile = sh => {
     sh.uniforms.uTime = U_TIME;
     sh.vertexShader = 'uniform float uTime; attribute float wing;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         float ph = instanceMatrix[3].x * 7. + instanceMatrix[3].z * 3.;
-        transformed.y += wing * sin(uTime * 13. + ph) * .055;
+        float glide = smoothstep(-.35, .35, sin(uTime * .8 + ph * 1.7));           // tantôt elles battent des ailes, tantôt elles planent
+        float flap = mix(.32, sin(uTime * 9.5 + ph), glide);
+        float w = wing * wing;
+        transformed.y += w * flap * .07 + wing * .006;
+        transformed.z *= 1. - w * abs(flap) * .12;
       #endif`);
   };
   const birds = new THREE.InstancedMesh(bg, bm, NB); birds.castShadow = false; birds.frustumCulled = false; scene.add(birds);
@@ -1889,7 +1939,7 @@ function buildLife() {
     flocks.forEach(([cx, cz, r, y, sp], f) => for7(k => {
       const a = t * sp + k * .16 + f * 2, rr = r + Math.sin(t * .5 + k) * .25 + (k % 3) * .12;
       v.set(cx + Math.cos(a) * rr, y + Math.sin(t * 1.3 + k * 1.7) * .12 + (k % 2) * .08, cz + Math.sin(a) * rr * .7);
-      e.set(Math.sin(t * 1.1 + k) * .25, -a - (sp > 0 ? 0 : Math.PI), 0); q.setFromEuler(e);
+      e.set((sp > 0 ? -.3 : .3) + Math.sin(t * 1.1 + k) * .12, -a - (sp > 0 ? Math.PI / 2 : -Math.PI / 2), Math.sin(t * 1.3 + k * 1.7) * .1, 'YXZ'); q.setFromEuler(e);   // nez vers l'avant, penchée dans le virage
       m.compose(v, q, one.set(1, 1, 1).multiplyScalar(.85 + (k % 3) * .12)); if (i < NB) birds.setMatrixAt(i++, m);
     }));
     birds.instanceMatrix.needsUpdate = true;
@@ -1900,14 +1950,24 @@ function buildLife() {
   if (C.length) {
     const routes = C.map(a => { const p = []; for (let i = 0; i < a.length; i += 2) { const [x, z] = tP(a[i], a[i + 1]); p.push(new THREE.Vector2(x, z)); } let L = 0; const d = [0]; for (let i = 1; i < p.length; i++) { L += p[i].distanceTo(p[i - 1]); d.push(L); } return {p, d, L}; }).filter(r => r.L > .3);
     const NC = Math.min(routes.length, TIER === 2 ? 16 : 10);
-    const bodyG = new RoundedBoxGeometry(.1, .026, .05, 2, .01); bodyG.translate(0, .02, 0);
-    const cabG = new RoundedBoxGeometry(.055, .022, .042, 2, .008); cabG.translate(-.006, .04, 0);
-    const bodyM = new THREE.MeshPhysicalMaterial({roughness: .35, clearcoat: .8}), cabM = new THREE.MeshStandardMaterial({color: '#2b3440', roughness: .2, metalness: .4});
-    const cars = new THREE.InstancedMesh(bodyG, bodyM, NC), cabs = new THREE.InstancedMesh(cabG, cabM, NC);
-    const pal = ['#e74c3c', '#f1c40f', '#3498db', '#ecf0f1', '#2ecc71', '#e67e22', '#9b59b6', '#1abc9c', '#34495e', '#ff7aa2'];
+    // petites voitures de dessin animé : carrosserie + toit de couleur, vitres teintées, 4 roues, phares qui s'allument la nuit
+    const bodyG = mergeGeo([rbox(.1, .024, .05, .01, 0, .02, 0), rbox(.06, .008, .047, .004, -.007, .056, 0), rbox(.012, .012, .052, .005, .046, .016, 0)]);
+    const glassG = rbox(.056, .02, .044, .006, -.007, .042, 0);
+    const wheelG = mergeGeo([-1, 1].flatMap(sx => [-1, 1].map(sz => { const c = new THREE.CylinderGeometry(.0115, .0115, .009, 10); c.rotateX(Math.PI / 2); c.translate(sx * .031, .0115, sz * .023); return c; })));
+    const lightG = mergeGeo([-1, 1].flatMap(sz => [rbox(.004, .007, .011, .002, .0505, .024, sz * .016, '#fff6c8'), rbox(.004, .006, .01, .002, -.0505, .024, sz * .017, '#ff3b30')]));
+    const bodyM = new THREE.MeshPhysicalMaterial({roughness: .32, clearcoat: .9, clearcoatRoughness: .2});
+    const glassM = new THREE.MeshStandardMaterial({color: '#203a5c', roughness: .08, metalness: .55, envMapIntensity: 1.6});
+    const wheelM = new THREE.MeshStandardMaterial({color: '#1d1d22', roughness: .8});
+    const lightM = new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false});
+    const cars = new THREE.InstancedMesh(bodyG, bodyM, NC), cabs = new THREE.InstancedMesh(glassG, glassM, NC), wheels = new THREE.InstancedMesh(wheelG, wheelM, NC), lights = new THREE.InstancedMesh(lightG, lightM, NC);
+    const pal = ['#e74c3c', '#ffcf3a', '#3d8bfd', '#f4f1ea', '#2ecc71', '#ff8a3a', '#9b6bff', '#1abc9c', '#ff7aa2', '#5a6b7d'];
     for (let i = 0; i < NC; i++) cars.setColorAt(i, col3(pal[i % pal.length]));
-    for (const o of [cars, cabs]) { o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; scene.add(o); }
+    const shG = new THREE.PlaneGeometry(.14, .085); shG.rotateX(-Math.PI / 2); shG.translate(0, .0015, 0);
+    const shadows = new THREE.InstancedMesh(shG, new THREE.MeshBasicMaterial({map: softTex(), color: '#000', transparent: true, opacity: .42, depthWrite: false}), NC);
+    for (const o of [cars, cabs, wheels, lights, shadows]) { o.castShadow = false; o.receiveShadow = o !== lights && o !== shadows; o.frustumCulled = false; scene.add(o); }
+    const vans = st => st.map((_, i) => i % 4 === 3);
     const st = Array.from({length: NC}, (_, i) => ({r: routes[i % routes.length], s: jit(i, 40) * routes[i % routes.length].L, dir: jit(i, 41) < .5 ? 1 : -1, sp: .16 + jit(i, 42) * .1, wait: 0}));
+    const VAN = vans(st);
     let last = 0;
     parts.push(t => {
       const dt = Math.min(.1, Math.max(0, t - last)); last = t;
@@ -1917,10 +1977,13 @@ function buildLife() {
         const d = c.r.d; let k = 1; while (k < d.length - 1 && d[k] < c.s) k++;
         const a = c.r.p[k - 1], b = c.r.p[k], u = (c.s - d[k - 1]) / Math.max(1e-6, d[k] - d[k - 1]);
         const x = a.x + (b.x - a.x) * u, z = a.y + (b.y - a.y) * u, ang = Math.atan2(-(b.y - a.y) * c.dir, (b.x - a.x) * c.dir);
-        v.set(x, TOP + hW(x, z) + .001, z); e.set(0, ang, 0); q.setFromEuler(e); m.compose(v, q, one.set(1, 1, 1));
-        cars.setMatrixAt(i, m); cabs.setMatrixAt(i, m);
+        const bob = c.wait > 0 ? 0 : Math.abs(Math.sin(t * 22 + i)) * .0012;                 // petit rebond sur les pavés
+        v.set(x, TOP + hW(x, z) + .001 + bob, z); e.set(0, ang, 0); q.setFromEuler(e);
+        m.compose(v, q, VAN[i] ? one.set(1.18, 1.16, 1.02) : one.set(1, 1, 1));
+        cars.setMatrixAt(i, m); cabs.setMatrixAt(i, m); wheels.setMatrixAt(i, m); lights.setMatrixAt(i, m); shadows.setMatrixAt(i, m);
       });
-      cars.instanceMatrix.needsUpdate = true; cabs.instanceMatrix.needsUpdate = true;
+      cars.instanceMatrix.needsUpdate = true; cabs.instanceMatrix.needsUpdate = true; wheels.instanceMatrix.needsUpdate = true; lights.instanceMatrix.needsUpdate = true; shadows.instanceMatrix.needsUpdate = true;
+      lightM.color.setScalar(.55 + U_NIGHT.value * 1.6);                                    // la nuit, les phares brillent (et le halo s'en mêle)
     });
   }
   // la nuit, le café s'allume
@@ -2311,6 +2374,7 @@ B3.pause = on => { paused = !!on; if (!paused) { lastT = 0; request(); } };
 B3.cardUrl = cardUrl;
 B3.TROPH_REF = TROPH_REF; B3.OBJ = OBJ; B3.MISS = MISS;
 B3.quality = TIER;
+B3.calm = ms => { calmUntil = Math.max(calmUntil, performance.now() + ms); };
 B3.dbg = () => ({renderer, scene, camera, composer, Q, tilt, bloom, anims, pawns, shadowProxy, idleDiv, pendingPR});   // mesures de performance (tests)
 // outils de réglage (photos de test)
 // photo souvenir : une vue large de la table, rendue tout de suite, copiée dans une image 2D
