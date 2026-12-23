@@ -2,3 +2,5 @@ Les maisons de la version en ligne viennent du cadastre public (cadastre.data.go
 houses_step1.py : bâtiments réels vus sur le plateau, avec la même déformation que le dessin (layout_z_d43.npy).
 houses_step2.py : chaque bâtiment devient 1 à 4 corps de maison (+ tourelles), avec un style selon le quartier.
 houses_step3.py : sol pavé sous les maisons dans les images du plateau 3D, et data/relief.json (champ "h").
+Version 2 (sans déformation) : houses_jac.py (déformation locale du plateau autour de chaque bâtiment), puis houses_step2b.py 0.8 0.4 0.42
+(chaque bâtiment garde sa vraie forme, échelle presque identique partout, même hauteur d'étage partout), puis houses_step3.py.

@@ -14,7 +14,7 @@ for q in parts:
 zone = cv2.dilate(foot, np.ones((25, 25), np.uint8)) > 0                      # autour des maisons : ruelles, cours
 n, cc, st, _ = cv2.connectedComponentsWithStats(orange)
 keep = np.zeros(n, bool); hit = np.bincount(cc[zone & (orange > 0)].ravel(), minlength=n); keep[hit > 0] = True; keep[0] = False
-pave = keep[cc]                                                               # tout îlot orange touché par une vraie maison devient pavé
+pave = orange > 0                                                             # tous les toits dessinés (déformés par le plateau) deviennent du pavé : seules les vraies maisons 3D restent
 rng = np.random.default_rng(3)
 base = np.array([196, 178, 146], np.float32)
 noise = cv2.GaussianBlur(rng.normal(0, 1, (H // 4, W // 4)).astype(np.float32), (0, 0), 1.2)
