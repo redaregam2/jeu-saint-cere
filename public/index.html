@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-avatars">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-23-camera">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=2" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=4" crossorigin>
 <meta property="og:type" content="website">
@@ -1787,6 +1787,12 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 /* une photo de profil reste toujours ronde, quelle que soit la ligne où elle se trouve (classements…) */
 span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .arcb .ar .avt{width:28px;height:28px}
+/* une fois : comment regarder le plateau en 3D */
+.camhint{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;width:max-content;max-width:min(92vw,560px);padding:10px 16px;border-radius:16px;
+  background:#2a160cee;color:#ffffff;font-size:14px;line-height:1.4;font-weight:700;text-align:center;box-shadow:0 6px 18px #0007;border:2px solid #ffd16655;pointer-events:none;animation:camhin .35s ease-out}
+.camhint b{color:#ffd166}
+.camhint.out{opacity:0;transition:opacity .7s}
+@keyframes camhin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translateX(-50%)}}
 
 </style>
 </head>
@@ -6242,7 +6248,7 @@ async function playArcade(id) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-23-avatars';
+const BUILD = 'maury3d-2026-12-23-camera';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
