@@ -223,6 +223,7 @@ try { ACC = JSON.parse(fs.readFileSync(ACC_F, 'utf8')); ACC.list = ACC.list || [
 // le chrono du lycée est passé à 3 manches : on efface une fois ses anciens records (ils ne se comparent plus)
 if (!ACC.reset_chrono3) { ACC.list.forEach(a => { if (a.ar) delete a.ar.chrono; }); ACC.reset_chrono3 = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }
 if (!ACC.reset_cpt_a) { ACC.list.forEach(a => { if (a.ar) for (const g of ['tireuse', 'quad', 'degaine']) delete a.ar[g]; }); ACC.reset_cpt_a = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }   // tireuse, quad, dégaine refaits
+if (!ACC.reset_cpt_b) { ACC.list.forEach(a => { if (a.ar) for (const g of ['commande', 'attrape', 'pong', 'tape', 'pyramide']) delete a.ar[g]; }); ACC.reset_cpt_b = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }   // les 5 autres jeux du comptoir refaits
 let accTimer = 0;
 const saveAcc = () => { clearTimeout(accTimer); accTimer = setTimeout(() => fs.writeFile(ACC_F + '.tmp', JSON.stringify(ACC), e => { if (!e) fs.rename(ACC_F + '.tmp', ACC_F, () => {}); }), 300); };
 const AVS = [...NAMES, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];
