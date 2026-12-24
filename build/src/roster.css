@@ -229,3 +229,15 @@ body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuB
 
 .arch{margin:14px 2px 2px;font:400 17px "Titan One";color:var(--gold);letter-spacing:.01em}
 .arcc small.aw{color:#4a5a8a;opacity:1;font-size:10.5px;margin-top:-1px}
+
+/* ---------- les succès du profil */
+.prof h4 small{font:600 12px Fredoka;opacity:.7;margin-left:6px}
+.sucg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px}
+.suc{background:#ffffff0d;border:2px solid #ffffff18;border-radius:14px;padding:8px 6px 9px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.55;filter:grayscale(1)}
+.suc i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#ffffff18;color:#f6ecd6}.suc i .icn{width:21px;height:21px}
+.suc b{font:400 12.5px/1.15 "Titan One";color:#f6ecd6}.suc span{font:500 10.5px/1.25 Fredoka;color:#f6ecd6;opacity:.75}
+.suc.on{opacity:1;filter:none;border-color:var(--gold);background:linear-gradient(#f2b01e2e,#f2b01e10)}.suc.on i{background:var(--gold);color:var(--ink)}.suc.on b{color:var(--gold)}
+.sucpop{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:99;display:flex;align-items:center;gap:12px;min-width:260px;max-width:92vw;padding:10px 16px 10px 10px;border-radius:18px;background:linear-gradient(#3b1d63,#241040);border:3px solid var(--gold);box-shadow:0 10px 30px #0008;transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+.sucpop.on{transform:translate(-50%,0)}
+.sucpop>i{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--gold);color:var(--ink)}.sucpop>i .icn{width:28px;height:28px}
+.sucpop small{display:block;font:700 11px Fredoka;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}.sucpop b{display:block;font:400 17px "Titan One";color:#fff}.sucpop span{display:block;font:500 12px Fredoka;color:#e9dcff}

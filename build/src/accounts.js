@@ -21,7 +21,7 @@ function renderAccBar() {
     const k = b.dataset.ac;
     if (k === 'admin') location.hash = '#admin'; else if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
   }));
-  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; ACCT.adm = !!d.me.adm; saveAcct(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
+  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; ACCT.adm = !!d.me.adm; ACCT.st = d.me.st; saveAcct(ACCT); sucCheck(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
 }
 
 // les raccourcis de l'accueil (arcade, classement)
@@ -60,7 +60,7 @@ function openAccForm(mode) {
     e.target.disabled = true; err.textContent = '';
     try {
       const d = await api('/acc/' + mode, {name, pin: code, av});
-      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}, adm: !!d.me.adm}); qzFlush();
+      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}, adm: !!d.me.adm, st: d.me.st}); qzFlush(); sucCheck(ACCT);
       toast(mode === 'new' ? `Bienvenue ${d.me.name} !` : `Re-bonjour ${d.me.name} !`, 2200); SND.fanfare();
       openProfile(d.me.id, true, d.me);
     } catch (x) { err.textContent = x.message; e.target.disabled = false; }
@@ -101,6 +101,7 @@ async function openProfile(id, mine, pre) {
   box.innerHTML = `<div class="phero">${avHTML(a.av, true)}<div><b>${esc(a.name)}</b><span>membre depuis le ${dateFR(a.created)}</span></div></div>
     <div class="tiles">${tile(st.g || 0, 'parties en ligne')}${tile(st.w || 0, 'victoires')}${tile(pct(st.w || 0, st.g || 0), 'de victoires')}${tile(st.g ? Math.round(st.pts / st.g) : '–', 'pintes en moyenne')}${tile(st.best || '–', 'record de pintes')}${tile(st.pod || 0, 'podiums')}</div>
     <div class="tiles two">${tile(`${mo.p} pt${mo.p > 1 ? 's' : ''}`, `championnat de ${MONTHS[new Date().getMonth()]}`)}${tile(`${(st.solo || {}).w || 0} / ${(st.solo || {}).g || 0}`, 'victoires contre les bots')}</div>
+    ${sucHTML(a)}
     ${mine ? (() => { const z = Object.values(a.qz || {}), ok = z.filter(v => v === 1).length, ko = z.filter(v => v === 0).length;
       return `<h4>Cartes quiz</h4><div class="tiles two">${tile(ok, 'réponses débloquées')}${tile(ko, 'cartes ratées')}</div><div class="btns"><button type="button" id="accQz">${ic('cards')} Voir mes cartes quiz</button></div>`; })() : ''}
     ${fav ? `<div class="favp">${faceHTML(fav[0])}<span>Perso préféré : <b>${esc(fav[0])}</b> (${fav[1]} partie${fav[1] > 1 ? 's' : ''})</span></div>` : ''}
@@ -155,10 +156,10 @@ function reportGame() {
   const res = S.result.map(r => ({n: r.n, tot: r.tot, pintes: r.pintes, troph: r.troph}));
   if (NET && ROOM && NET.mine) {
     if (reportedKey === NET.gid) return; reportedKey = NET.gid;
-    api(`/room/${ROOM.code}/result`, {gid: NET.gid, res}).then(d => { if (d.counted) setTimeout(() => toast('Partie comptée dans le classement', 2800), 2500); }).catch(() => { /* pas grave */ });
+    api(`/room/${ROOM.code}/result`, {gid: NET.gid, res}).then(d => { if (d.counted) setTimeout(() => toast('Partie comptée dans le classement', 2800), 2500); sucRefresh(5600); }).catch(() => { /* pas grave */ });
   } else if (!NET && ACCT) {
     const k = 'solo' + S.t0; if (reportedKey === k) return; reportedKey = k;
-    accCall('solo', {res, me}).then(() => setTimeout(() => toast('Partie ajoutée à ton profil (contre les bots, hors classement)', 2800), 2500)).catch(() => { /* pas grave */ });
+    accCall('solo', {res, me}).then(() => { setTimeout(() => toast('Partie ajoutée à ton profil (contre les bots, hors classement)', 2800), 2500); sucRefresh(5600); }).catch(() => { /* pas grave */ });
   }
 }
 
@@ -223,7 +224,7 @@ async function playArcade(id, replay) {
   if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1, at: Date.now()}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
   let top = null;
   if (ACCT && HAS_API) {
-    try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); } catch (e) { /* hors ligne */ }
+    try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); sucCheck(ACCT); } catch (e) { /* hors ligne */ }
   }
   if (HAS_API) { try { top = (await fetch('/api/board', {cache: 'no-store'}).then(r => r.json())).arcade[id] || []; } catch (e) { top = null; } }
   if (best) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
