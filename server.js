@@ -10,7 +10,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const NAMES = ['Quentin', 'Lucas V.', 'Nathan', 'Reda', 'Flo', 'Paul', 'Momo', 'Lucas M.', 'Lilian', 'Kilian', 'Isma'];   // = l'ordre du tour
 const CLASSIC = ['Quentin', 'Lucas V.', 'Nathan', 'Reda'], MAXP = 8;
 // deux versions : « classique » (le jeu de plateau, les 4 potes) et « ultra » (mini-jeux, événements, 11 persos)
-const modeOf = r => r.mode === 'classique' ? 'classique' : 'ultra';
+const modeOf = r => r.mode === 'classique' || r.mode === 'tournoi' ? r.mode : 'ultra';   // + « tournoi » : que des mini-jeux
 const poolOf = r => modeOf(r) === 'classique' ? CLASSIC : NAMES;
 const maxOf = r => modeOf(r) === 'classique' ? CLASSIC.length : MAXP;
 const rosterOf = r => { if (!Array.isArray(r.roster)) return CLASSIC.slice(); const ro = poolOf(r).filter(n => r.roster.includes(n)); return ro.length >= 2 ? ro : CLASSIC.slice(); };
@@ -461,7 +461,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && p === '/api/room') {
       const b = await body(req); if (!okTok(b.token)) return send(res, 400, {error: 'jeton manquant'});
-      const r = {code: newCode(), created: Date.now(), host: b.token, status: 'lobby', mode: b.mode === 'classique' ? 'classique' : 'ultra', seats: Object.fromEntries(NAMES.map(n => [n, null])), roster: CLASSIC.slice(), game: null, inputs: {}, clients: new Set()};
+      const r = {code: newCode(), created: Date.now(), host: b.token, status: 'lobby', mode: b.mode === 'classique' || b.mode === 'tournoi' ? b.mode : 'ultra', seats: Object.fromEntries(NAMES.map(n => [n, null])), roster: CLASSIC.slice(), game: null, inputs: {}, clients: new Set()};
       if (b.tv === true) r.tv = b.token;                     // le mode télé : la télé crée la salle et la regarde
       rooms.set(r.code, r); persist(r);
       return send(res, 200, {code: r.code});
@@ -525,7 +525,7 @@ const server = http.createServer(async (req, res) => {
       if (m[2] === 'mode') {                        // la version (au salon) : en Classique, on repart des 4 potes du plateau
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
         if (!seated && r.host !== tok) return send(res, 403, {error: 'prends une place pour choisir'});
-        const md = b.mode === 'classique' || b.mode === 'ultra' ? b.mode : null;
+        const md = b.mode === 'classique' || b.mode === 'ultra' || b.mode === 'tournoi' ? b.mode : null;
         if (!md) return send(res, 400, {error: 'version inconnue'});
         if (md !== modeOf(r)) {
           r.mode = md;
