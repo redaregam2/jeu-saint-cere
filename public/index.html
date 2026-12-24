@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-admin">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-check">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1025,12 +1025,12 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 .pp-top::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fff1 0 14px,#0000 14px 28px);pointer-events:none}
 .pp-ico{font-size:34px;line-height:1;flex:none;filter:drop-shadow(0 3px 0 #0008)}
 .pp-tt{flex:1;min-width:0;position:relative;z-index:1}
-.pp-tt b{display:block;font:400 25px/1.05 "Lilita One";color:#fff;text-shadow:0 3px 0 #0009,0 0 2px #000}
+.pp-tt b{display:block;font:400 25px/1.05 "Lilita One";color:#fff;text-shadow:0 3px 0 #0009,0 0 2px #000;text-wrap:balance}
 .pp-tt.long b{font-size:20px}
 .pp-tt small{display:block;font-size:13px;color:#fff;opacity:.9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-kind{flex:none;position:relative;z-index:1;background:#fff;color:var(--k2);font:400 13px "Lilita One";padding:5px 10px;border-radius:999px;box-shadow:0 3px 0 #0006;display:flex;align-items:center;gap:4px;text-transform:uppercase;letter-spacing:.3px}
 .pp-mid{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;align-content:center}
-.pp-dcol{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:6px 0 0 6px}
+.pp-dcol{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:6px 0 0 6px}   /* « Essayer » respire sous la démo (son cadre doré déborde de 6 px) */
 .pp-dcol.none{display:none}
 .pp-demo{position:relative;border-radius:18px;overflow:hidden;background:#0d0705;box-shadow:0 0 0 3px #1a0e07,0 0 0 6px var(--gold),0 10px 24px #000a}
 .pp-demo canvas{display:block;width:100%;touch-action:none}
@@ -1080,6 +1080,8 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 .pp-vsb{width:100%;min-height:50px;font:400 18px "Lilita One";border-radius:16px;background:linear-gradient(#2fb36a,#1d8a4e);display:flex;align-items:center;justify-content:center;gap:8px}
 .pp-vsb small{font:600 12px system-ui,sans-serif;opacity:.85}
 .pp-act .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* sur téléphone, la carte va à l'essentiel : les étapes en icônes et le but (le texte complet reste dans « Toute la règle ») */
+@media (max-width:600px){.pp-how>h4+p{display:none}.pp-how h4{margin-bottom:8px}}
 @media (max-height:700px){.pp-how>p{font-size:13px}.pp-tt b{font-size:22px}.pp-go{min-height:52px;font-size:22px}}
 @media (min-width:760px){.pp-how>p{font-size:15px}.pp-ctl li{font-size:14.5px}}
 
@@ -1377,6 +1379,9 @@ body.tournoi .tabs [data-tab="trophees"],body.tournoi [data-pane="trophees"],bod
 .tn-big{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;text-align:center}
 .tn-big svg{width:46px;height:46px;color:#d79a00;animation:tnPlus .5s both cubic-bezier(.3,1.6,.5,1)}.tn-big b{font:400 24px "Lilita One"}.tn-big small{font:700 14px Nunito;opacity:.75}
 .tn-big+.tn-big{margin-top:6px;border-top:2px dashed #0002;padding-top:8px}
+/* tournoi : dans le menu, la règle du tournoi seule (celle du plateau ne sert à rien ici) */
+body.tournoi .rulesbox>:not(.tnr):not(a){display:none}
+body.tournoi .rulesbox>h4.tnr{margin-top:0}
 
 /* ======================================================================
    Style C « jeu mobile premium » (esprit Brawl Stars / Mario Party) : la couche finale, après toutes les autres feuilles
@@ -1388,6 +1393,11 @@ body.tournoi .tabs [data-tab="trophees"],body.tournoi [data-pane="trophees"],bod
   --press:inset 0 -4px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.45),0 4px 0 var(--ink);
   --stripes:repeating-linear-gradient(135deg,rgba(255,255,255,.065) 0 22px,transparent 22px 44px)}
 body{font-family:Nunito,system-ui,sans-serif;font-weight:700;background:var(--navy)}
+/* la zone de la barre d'iOS (sous l'écran) prend la couleur du fond de page : le bleu des menus, pas un bandeau bleu nuit */
+html,body{background-color:#2452be}
+html:has(body.has3d #setup[hidden]){background-color:#fff}
+html:has(:is(#mini,#panel,#album,#book,#qprop,#qadmin,#adminx,#podium,#bugform,#tele):not([hidden])){background-color:#2452be}
+html:has(#intro:not([hidden])){background-color:#000}
 #stage{background:var(--navy)}
 
 /* --- icônes et badges */
@@ -1425,7 +1435,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #toast{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);font:800 15px Nunito}
 
 /* --- l'accueil : fond ciel rayé, le plateau 3D se devine derrière */
-#setup{background-color:rgba(36,82,190,.93);background-image:var(--stripes)}
+#setup{background-color:#2452be;background-image:var(--stripes)}   /* opaque : on ne voit plus le jeu (et son menu) en fantôme derrière */
 
 /* ======================================================================
    ACCUEIL : deux écrans (accueil · nouvelle partie), plus la salle en ligne
@@ -1494,6 +1504,11 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .modesel button b{font:400 21px "Lilita One";color:var(--ink)}.modesel button.on b{color:var(--ink)}
 .modesel button span:not(.bdg){font:800 12px/1.3 Nunito;opacity:1;color:var(--muted)}.modesel button.on span:not(.bdg){color:var(--ink)}
 .modesel button.on::after{content:none}
+.modesel{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.modesel button,.modesel button:nth-child(3):last-child{grid-column:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:4px;padding:12px 8px 11px}
+.modesel button .bdg{width:42px;height:42px;font-size:24px;margin-bottom:2px}
+.modesel button b{font-size:19px;line-height:1}
+.modesel button span:not(.bdg){font-size:11.5px;line-height:1.25}
 .pick{gap:10px}
 .pick .pk{opacity:1;transform:none;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:var(--press);border-radius:20px;padding:12px 6px 10px}
 .pick .pk:hover{transform:none;opacity:1}
@@ -2064,6 +2079,27 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
   #adminx .ax-ib{width:36px;height:36px}#adminx .ax-head{gap:6px}
 }
 @media (min-width:761px){#adminx .ax-body.t-rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}#adminx .ax-body.t-rooms>.ax-empty{grid-column:1/-1}}
+/* estimation : les réponses de chacun, du plus proche au plus loin */
+.est-a{margin:0 0 8px;font-size:15px;line-height:1.3}
+.estl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.estl li{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 5px;border-radius:12px;background:#1c1b3a0d;font-size:15px}
+.estl li .face{width:28px;height:28px;flex:none;font-size:13px}
+.estl li b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estl li span{font:400 17px "Lilita One";font-variant-numeric:tabular-nums}
+.estl li.w{background:#22a44726;box-shadow:inset 0 0 0 2px var(--grn)}
+.estl li.w span{color:#15803d}
+/* résultats d'un mini-jeu : le classement, le gagnant et les paris forment un seul bloc centré ; « Touche pour continuer » reste en bas */
+#mini.res .mg-lanes.res{margin:auto 0 18px}
+#mini.res .mg-tap{margin-top:auto}
+#mini.res .mg-lines{margin-top:10px}
+/* le gagnant pulse sans déborder de l'écran */
+.ml.win{animation:mlWin .5s ease-out}
+@keyframes mlWin{50%{transform:scale(1.04)}}
+/* bas du menu : une rangée de tuiles compactes */
+.dfoot.one{gap:6px;padding-top:10px}
+.dfoot.one button:not(.home){min-height:58px;padding:5px 2px;font-size:11.5px;border-radius:14px}
+.dfoot.one button:not(.home) .icn{font-size:21px}
+.dfoot.one button.home{min-height:50px}
 
 /* ================================================================ le mode télé */
 #tele{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 30% 20%,#4b3bb8 0%,#2a1f7a 45%,#140f45 100%);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:Nunito,sans-serif}
@@ -2218,7 +2254,8 @@ body.manette #game .wrap,body.manette #hud,body.manette #turnpill,body.manette #
     <h4>Les cases</h4><p>Lieu : on lance le marqueur, pinte vide = effet du haut, pinte pleine = effet du bas. Maison : chez toi +5 et protégé, chez un pote −3 (rien s’il n’est pas de la partie). Pinte : +3. Quiz : bonne réponse +5 et tu gardes la carte (ses points comptent à la fin). Défi : un duel sur un mini-jeu tiré à la roulette, mise de 1 à 10 ; les autres parient 1 à 3 pintes sur le gagnant. Raccourci : 14, 25, 44.</p>
     <h4>Comptes et classement</h4><p>Crée ton compte sur l’accueil (un pseudo, un avatar, un code à 4 chiffres). Tes parties en ligne comptent pour le classement et le championnat du mois (3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e) ; les parties contre les bots vont seulement sur ton profil.</p>
     <h4>Les persos</h4><p>En ligne, 11 persos et de 2 à 8 joueurs : on choisit qui joue sur l’accueil (ou dans la salle en ligne). Chacun a son pouvoir, et les nouveaux ont leur maison sur une case « Rue ». Les pouvoirs ont été réglés sur des milliers de parties simulées pour que chacun ait autant de chances de gagner.</p>
-    <h4>Mini-jeux et événements</h4><p>Dix mini-jeux sur le téléphone : Pile 5 secondes, La tireuse, Course de quad, Dégaine !, La commande, Attrape-pintes, Beer pong, Tape-pinte, La pyramide et le Chifoumi. On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil. Les deux joueurs jouent en même temps et les autres suivent en direct. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
+    <h4>Mini-jeux et événements</h4><p>Vingt-deux mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
+    <h4 class="tnr">Le tournoi</h4><p class="tnr">Une troisième version, sans plateau à parcourir : que des mini-jeux, en 5, 8 ou 12 manches (8 en ligne). Chaque manche rapporte des pintes au classement (5, 3, 2, 1) et fait avancer ton pion. Le dernier choisit le jeu une manche sur trois, les séries de victoires te mettent en feu, certaines manches sont spéciales et les deux dernières comptent double. Podium à la fin.</p>
     <h4>Hôpital, comico, Maurice</h4><p>Hôpital : tu passes un tour. Comico : paie 5, ou fais 5-6 au dé ; au 3e tour tu sors. Tu perds ta mission dans les deux cas. Maurice se refile dès que deux pions se croisent ; arriver avec lui coûte 5 pintes.</p>
     <h4>Boutique et missions</h4><p>2 objets maximum (plus les cartes secours). Une mission à la fois : le pari (mise doublée à la Cabane), Bexor (+10 au Château), le quad de Garo (+10 chez Garo).</p>
     <h4>Fin de soirée</h4><p>Arrivée : +20, +12, +6, +3. Décompte : pintes + Barathon (5 par sous-bock) + points des cartes quiz + 10 par trophée (2 visibles, 2 cachés).</p>
@@ -2845,7 +2882,7 @@ function renderMats() {
   S.bumped = null;
   $('mats').querySelectorAll('.mhead').forEach(h => h.addEventListener('click', () => { const n = h.parentElement.dataset.n; S.open[n] = !S.open[n]; renderMats(); }));
   const cur = S.players[S.cur];
-  $('turnbox').innerHTML = S.over ? '<b>Partie terminée</b><span></span>' : `<b style="color:${PERSO[cur.n].c}">${cur.n === me ? 'À toi de jouer, ' + cur.n : 'Au tour de ' + cur.n}</b><span>Tour ${S.round}${S.endRound ? ' · fin au tour ' + S.endRound : ''}</span>`;
+  $('turnbox').innerHTML = S.over ? '<b>Partie terminée</b><span></span>' : S.mode === 'tournoi' ? `<b>Le tournoi</b><span>Manche ${Math.min(S.tnR || 1, S.tnN || 1)} / ${S.tnN || '?'}</span>` : `<b style="color:${PERSO[cur.n].c}">${cur.n === me ? 'À toi de jouer, ' + cur.n : 'Au tour de ' + cur.n}</b><span>Tour ${S.round}${S.endRound ? ' · fin au tour ' + S.endRound : ''}</span>`;
   const b = $('banner'); b.hidden = S.over; b.innerHTML = faceHTML(cur.n) + `<span style="color:${PERSO[cur.n].c}">${cur.n === me ? 'À toi, ' + cur.n : 'Au tour de ' + cur.n}</span>`;
 }
 function renderLog() { const o = $('log'); if (!o || !S) return; o.innerHTML = S.log.slice(0, 80).map(([n, m]) => `<li><i style="background:${n ? PERSO[n].c : '#b49e74'}"></i><span>${esc(m)}</span></li>`).join(''); }
@@ -2995,7 +3032,7 @@ async function move(p, k) {
     if (p.pos === SARO) nx = 10; else if (p.pos === OSAM) nx = 51; else if (p.pos === CABANE) nx = 41; else if (p.pos === POLICE) nx = CABANE;
     else if ((p.pos === 9 || p.pos === 50) && !p.bars.includes(p.pos === 9 ? SARO : OSAM) && p.pintes >= K.bar) {
       const bar = p.pos === 9 ? SARO : OSAM;
-      const go = p.bot ? wantBar(p, bar, rem) : await askP(p, who(p) + card('Embranchement', BARCOL[bar], `Détour par le ${esc(BARS[bar])} : tu prends son sous-bock (${K.bar} pintes, il en vaudra ${barPer(p)} à la fin), mais tu t’y arrêtes${rem > 1 ? ' : tu perds les ' + (rem - 1) + ' case' + (rem > 2 ? 's' : '') + ' qui te restent' : ''}.`, 'Détour'), [['Chemin normal', false, 'main'], [`Détour par le ${BARS[bar]}`, true]]);
+      const go = p.bot ? wantBar(p, bar, rem) : await askP(p, who(p) + card('Embranchement', BARCOL[bar], `Détour par le ${esc(BARS[bar])} : tu prends son sous-bock (${K.bar} pintes, il en vaudra ${barPer(p)} à la fin), mais tu t’y arrêtes${rem > 2 ? ' : tu perds les ' + (rem - 1) + ' cases qui te restent' : rem === 2 ? ' : tu perds la case qui te reste' : ''}.`, 'Détour'), [['Chemin normal', false, 'main'], [`Détour par le ${BARS[bar]}`, true]]);
       closeT(); nx = go ? bar : p.pos + 1;
       if (!go) log(p, `${p.n} ne fait pas le détour par le ${BARS[bar]}.`);
     } else if (p.pos === 40 && p.mission === 'M2') {
@@ -3313,7 +3350,7 @@ async function quiz(p) {
   if (type === 'est') {
     const guesses = [];
     for (const q of S.players) {
-      if (q.bot) guesses.push([q, Math.round(good * Math.exp((R() * 2 - 1) * .8) * 10) / 10]);
+      if (q.bot) { const yr = good >= 1000 && good <= 2100 && Number.isInteger(good), r = R() * 2 - 1, v = yr ? Math.min(2026, good + r * 45) : good * Math.exp(r * .8); guesses.push([q, yr || Math.abs(good) >= 20 ? Math.round(v) : Math.round(v * 10) / 10]); }
       else { const g = await askP(q, head() + `<p class="cap">Le plus proche gagne ${K.quiz} pintes. Ton estimation :</p>`, [['Valider', '#input', 'main']], '<p><input type="number" id="est" inputmode="decimal" aria-label="Ton estimation"></p>'); guesses.push([q, isFinite(g) ? g : 0]); }
     }
     const best = Math.min(...guesses.map(g => Math.abs(g[1] - good)));
@@ -3322,7 +3359,9 @@ async function quiz(p) {
     win.forEach((w, k) => { gain(w, K.quiz); keep(w, k === 0 ? pts : Q[drawQ()][5]); vfx('quizok', w); }); render();
     log(p, `Estimation : ${text} Réponse : ${ans}. ${guesses.map(g => g[0].n + ' ' + g[1]).join(', ')}. Gagne : ${win.map(w => w.n).join(' et ')} (+${K.quiz}).`);
     const human = S.players.find(x => !x.bot);
-    await seen(human || p, head(`<div class="body"><b>Réponse : ${esc(ans)}</b><br>${guesses.map(g => esc(g[0].n) + ' : ' + g[1]).join(' · ')}</div>`) + `<div class="stamp good">${esc(win.map(w => w.n).join(' et '))} +${K.quiz}</div>`, 2.2);
+    const fN = v => Math.abs(v) >= 10000 ? Number(v).toLocaleString('fr-FR', {maximumFractionDigits: 1}) : String(v).replace('.', ',');
+    const estL = guesses.slice().sort((a, b) => Math.abs(a[1] - good) - Math.abs(b[1] - good)).map(g => `<li class="${win.includes(g[0]) ? 'w' : ''}">${PERSO[g[0].n] ? faceHTML(g[0].n) : ''}<b>${esc(g[0].n)}</b><span>${fN(g[1])}</span></li>`).join('');
+    await seen(human || p, head(`<div class="body"><p class="est-a">Réponse : <b>${esc(ans)}</b></p><ol class="estl">${estL}</ol></div>`) + `<div class="stamp good">${esc(win.map(w => w.n).join(' et '))} +${K.quiz}</div>`, 2.2);
     return closeT();
   }
   let ok, bar = false;
@@ -3660,7 +3699,9 @@ else $('fsBtn').hidden = true;
 function dfootLayout() {
   const f = document.querySelector('.dfoot'); if (!f) return;
   const bs = [...f.querySelectorAll('button:not(.home)')].filter(b => !b.hidden), n = bs.length, per = n === 4 ? 2 : 3, last = n % per || per;
-  bs.forEach((b, i) => { b.style.gridColumn = 'span ' + 6 / (i >= n - last ? last : per); });
+  // jusqu'à 5 boutons : une seule rangée de tuiles, le contenu du menu garde de la place au-dessus
+  const one = n <= 5; f.classList.toggle('one', one); f.style.gridTemplateColumns = one ? `repeat(${n}, minmax(0, 1fr))` : '';
+  bs.forEach((b, i) => { b.style.gridColumn = one ? 'auto' : 'span ' + 6 / (i >= n - last ? last : per); });
 }
 dfootLayout();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('viewer').hidden) { $('viewer').hidden = true; } else if (!$('gallery').hidden) $('gallery').hidden = true; else closeDrawer(); pause3D(); } });
@@ -4186,7 +4227,7 @@ function juiceEv(k, p, d) {
     case 'deliver': SND.fanfare(); cutin(p.n, 'MISSION ACCOMPLIE !', '', 'gold'); break;
     case 'steal': SND.steal(); cutin(p.n, 'MISSION VOLÉE !', d ? `à ${d}` : '', 'bad'); break;
     case 'maurice': SND.maurice(); cutin(p.n, 'MAURICE !', d ? `refilé par ${d}` : 'patate chaude', 'hot'); break;
-    case 'mauriceup': SND.maurice(); cutin(p.n, 'MAURICE !', 'patate chaude : arriver avec coûte 5', 'hot'); break;
+    case 'mauriceup': SND.maurice(); cutin(p.n, 'MAURICE !', 'patate chaude : refile-le avant le Café Maury', 'hot'); break;
     case 'quizok': SND.quizOk(); break;
     case 'quizko': SND.quizKo(); break;
     case 'buy': SND.buy(); break;
@@ -10128,7 +10169,7 @@ function degaineScene(cfg, q) {
       // la boule d'herbe qui roule pendant l'attente
       if (S.ph === 'wait') { const k = (u * .22) % 1.4 - .2, x = W * k, y = py - s * .05 - Math.abs(Math.sin(u * 5)) * H * .03; g.save(); g.translate(x, y); g.rotate(u * 6); g.strokeStyle = '#a88a52'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(0, 0, W * .035, i, i + 2.4); g.stroke(); } g.restore(); }
       // les trois duels
-      for (let i = 0; i < 3; i++) { const x = W * (.38 + i * .12), y = H * .23, v = S.res[i]; rr(g, x - W * .055, y - H * .018, W * .11, H * .036, 8, v === undefined ? 'rgba(0,0,0,.22)' : v === -1 || v >= DG_SLOW ? '#c0392b' : (S.won[i] !== undefined ? S.won[i] : v < P[i].rivMs) ? '#2fb36a' : '#8a6a3a'); txf(g, v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux départ' : v >= DG_SLOW ? 'trop lent' : `${v} ms`, x, y, W * .028, '#fff', {w: 700}); }
+      for (let i = 0; i < 3; i++) { const x = W * (.38 + i * .12), y = H * .245, v = S.res[i]; rr(g, x - W * .055, y - H * .018, W * .11, H * .036, 8, v === undefined ? 'rgba(0,0,0,.22)' : v === -1 || v >= DG_SLOW ? '#c0392b' : (S.won[i] !== undefined ? S.won[i] : v < P[i].rivMs) ? '#2fb36a' : '#8a6a3a'); txf(g, v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux départ' : v >= DG_SLOW ? 'trop lent' : `${v} ms`, x, y, W * .028, '#fff', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .38, dt, W * .085); drawPops(g, dt);
     },
     value: () => { let s = 0; for (let i = 0; i < 3; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },
@@ -10841,20 +10882,20 @@ if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyE
 // un par un, et le gros bouton. La règle complète reste à un toucher.
 const GUIDE = {
   chrono: {how: 'L’objectif s’affiche en grand (« pile 4 secondes »), puis TOP : l’aiguille part et se cache vite. Compte dans ta tête et touche pile au temps demandé. 3 manches, de plus en plus de distractions.', ctl: [['hand-tap', 'Touche pile au bon moment'], ['eye-slash', 'L’aiguille se cache']], goal: 'Le plus petit écart sur les 3 manches'},
-  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait sur les 3 verres (le maté mousse beaucoup !)'},
-  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m (bats le fantôme de Garo)'},
-  degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus petit temps total (faux départ : +0,9 s)'},
-  commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes (une erreur arrête la manche)'},
+  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 3 verres'},
+  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m'},
+  degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide sur 3 duels'},
+  commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
-  attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points (lait : −2, fiente : −1)'},
-  pong: {how: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche : plus tu glisses loin, plus elle va loin. Surveille le vent !', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (le doré compte double, 2 d’affilée = une balle en plus)'},
-  tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points (dorée : +3, gendarme : −2)'},
-  pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute (15 étages jusqu’au plafond)'},
+  attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points'},
+  pong: {how: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche : plus tu glisses loin, plus elle va loin. Surveille le vent !', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (doré ×2)'},
+  tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points'},
+  pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute'},
   chaises: {how: 'La terrasse s’affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ?', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Choisis le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
   moussette: {how: 'Appuie pour nager, lâche pour t’arrêter. Quand Moussette se retourne avec sa lampe, ne bouge plus !', ctl: [['hand-grabbing', 'Maintiens : tu nages'], ['hand-withdraw', 'Lâche : tu t’arrêtes']], goal: 'Nager le plus loin en 24 secondes'},
   tennis: {how: 'Le côté où arrive la balle s’allume : touche-le quand le rond devient vert.', ctl: [['hand-tap', 'Touche le côté allumé'], ['check-circle', 'Rond doré : balle plus rapide']], goal: 'En duel : premier à 5 points'},
   courses: {how: 'Retiens la liste de courses, puis touche dans le rayon tout ce qui y était.', ctl: [['eye', 'Mémorise la liste'], ['hand-tap', 'Touche les produits']], goal: 'Le plus de bons produits (intrus : −1)'},
-  basket: {how: 'Glisse le ballon vers le panier et lâche : la longueur du geste règle la force. Le cercle est large !', ctl: [['arrow-fat-up', 'Glisse vers le panier'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de points (3 de suite : EN FEU)'},
+  basket: {how: 'Glisse le ballon vers le panier et lâche : la longueur du geste règle la force. Le cercle est large !', ctl: [['arrow-fat-up', 'Glisse vers le panier'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de points'},
   salto: {how: 'Appuie : tu sautes et tu tournes en boule. Lâche pour t’ouvrir, et entre dans l’eau bien droit.', ctl: [['hand-grabbing', 'Maintiens : tu tournes'], ['hand-withdraw', 'Lâche dans le vert']], goal: 'Les demi-tours, puis les truites'},
   transfo: {how: 'Glisse le ballon vers les poteaux : la longueur règle la force, la direction règle la visée.', ctl: [['arrow-fat-up', 'Glisse vers les poteaux'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de transformations sur 5'},
   tampon: {how: 'Les papiers défilent : tamponne seulement ceux qui sont en règle. Gare aux défauts !', ctl: [['hand-tap', 'Touche pour tamponner']], goal: 'Bon papier +1 · mauvais −2'},
@@ -10957,7 +10998,7 @@ function mgPrepShow(g, o) {
       <div class="btns">${o.fly ? `<button type="button" data-fly>${ic('map-pin')} Revoir l’arrivée</button>` : ''}<button type="button" data-back>← Les autres jeux</button></div>`
     : `<p class="pp-wait">${o.note || 'On attend les joueurs…'}</p>`;
   const el = mgShow(`<div class="pp k-${kc}">
-    <div class="pp-top"><span class="pp-ico">${g.ico}</span><div class="pp-tt${g.name.length > 17 ? ' long' : ''}"><b>${esc(g.name)}</b>${mgWhere(g.id) ? `<small>${ic('map-pin')} ${esc(mgWhere(g.id))}</small>` : ''}</div><span class="pp-kind">${ic(ki)} ${kt}</span></div>
+    <div class="pp-top"><span class="pp-ico">${g.ico}</span><div class="pp-tt${g.name.length > 14 ? ' long' : ''}"><b>${esc(g.name)}</b>${mgWhere(g.id) ? `<small>${ic('map-pin')} ${esc(mgWhere(g.id))}</small>` : ''}</div><span class="pp-kind">${ic(ki)} ${kt}</span></div>
     <div class="pp-mid">
       <div class="pp-dcol"><div class="pp-demo"><canvas></canvas><span class="pp-tag"></span><span class="pp-sc"></span><i class="pp-bar"><b></b></i></div><button type="button" class="pp-try"></button></div>
       <div class="pp-how"><h4>Comment jouer</h4><p>${esc(G.how)}</p><ul class="pp-ctl">${G.ctl.map(([i, t]) => `<li>${bdg(i, 'ye')}<span>${esc(t)}</span></li>`).join('')}</ul>${G.goal ? `<p class="pp-goal">${ic('trophy')} <span>${esc(G.goal)}</span></p>` : ''}
@@ -10971,7 +11012,7 @@ function mgPrepShow(g, o) {
   prepRow(el);
   // la démo prend toute la hauteur disponible (format portrait du jeu), la règle se range à côté
   const mid = el.querySelector('.pp-mid'), col = el.querySelector('.pp-dcol');
-  const wMax = mid.clientWidth * .58, hAv = mid.clientHeight - 16 - 44;
+  const wMax = mid.clientWidth * .54, hAv = mid.clientHeight - 16 - 54;   // 54 : « Essayer » et l'espace qui le sépare de la démo
   col.style.width = Math.round(Math.max(120, Math.min(wMax, hAv * TVW / TVH))) + 'px';
   mgDemo(el.querySelector('.pp-demo'), g);
   return el;
@@ -11064,9 +11105,9 @@ const ORDER = ['Quentin', 'Lucas V.', 'Nathan', 'Reda', 'Flo', 'Paul', 'Momo', '
 const MAXP = 8;
 // les deux versions du jeu : Classique (le jeu de plateau, tel quel) et Ultra (mini-jeux, paris, événements, 11 persos)
 const MODES = {
-  classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
-  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux et paris, événements de manche, 11 persos.'},
-  tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, des bonus, le podium.'},
+  classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel', long: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
+  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux, paris, événements', long: 'Mini-jeux et paris, événements de manche, 11 persos.'},
+  tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux, podium à la fin', long: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, le podium.'},
 };
 const modeOk = m => m === 'classique' || m === 'tournoi' ? m : 'ultra';
 const modeName = m => MODES[modeOk(m)].name;
@@ -11189,7 +11230,7 @@ function setMode(m) {
 }
 // texte d'un perso : en Classique, on enlève ce qui ne vaut qu'à 5 joueurs ou plus
 const persoD = n => modeOk(MODE) === 'classique' ? String(PERSO[n].d).replace(/ En ligne, à \d+ joueurs ou plus[^.]*\./, '') : PERSO[n].d;
-const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
+const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}" title="${esc(m.long || m.d)}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
 // salle en ligne : la version se choisit au salon (par un joueur assis ou celui qui a créé la salle)
 function lobbyModeHTML(st, mySeat) {
   const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur];
@@ -11220,6 +11261,7 @@ function renderPick() {
   if (sb) sb.innerHTML = ic('play') + (MODE === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie');
   const inf = $('pkinfo');
   if (inf && PERSO[me]) inf.innerHTML = `${faceHTML(me)}<div><b style="color:${PERSO[me].c}">${esc(me)} · ${esc(PERSO[me].pw)}</b><span>${esc(persoD(me))}</span></div>`;
+  if (inf) inf.style.display = MODE === 'tournoi' ? 'none' : '';   // en tournoi, les pouvoirs du plateau ne jouent pas
   const r = soloRoster(), box = $('rost');
   if (box) {
     box.innerHTML = pool.map(n => `<button type="button" data-n="${esc(n)}" class="rc${r.includes(n) ? ' on' : ''}${n === me ? ' me' : ''}" style="--pc:${PERSO[n].c}"${n === me ? ' disabled' : ''}>${faceHTML(n)}<b>${esc(n)}</b></button>`).join('');
@@ -11230,7 +11272,7 @@ function renderPick() {
       saveRoster(ORDER.filter(x => cur.includes(x))); renderPick();
     }));
   }
-  const nb = $('rostN'); if (nb) nb.textContent = `${r.length} joueurs : toi et ${r.length - 1} bot${r.length > 2 ? 's' : ''}. Ordre du tour : ${r.join(', ')}.`;
+  const nb = $('rostN'); if (nb) nb.textContent = `${r.length} joueurs : toi et ${r.length - 1} bot${r.length > 2 ? 's' : ''}.` + (MODE === 'tournoi' ? '' : ` Ordre du tour : ${r.join(', ')}.`);
 }
 
 // ================================================================ COMPTES, CLASSEMENT, SALLE D'ARCADE
@@ -11725,7 +11767,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-admin';
+const BUILD = 'maury3d-2026-12-24-check';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
@@ -11837,7 +11879,7 @@ function renderOnline() {
   const actions = [];
   if (stale) actions.push(`<p class="cap twist">La partie a été lancée avec une autre version du jeu : recharge la page (Ctrl + F5, ou tire vers le bas sur téléphone).</p>`);
   else if (playing) actions.push(`<p class="cap">Partie en cours${mySeat && ROOM.game.humans.includes(mySeat) ? '' : ' : tu la regardes'}.</p><div class="btns"><button type="button" class="main" id="back">Retourner à la partie</button>${mySeat || ROOM.host ? '<button type="button" id="toLobby">Arrêter et revenir au salon</button>' : ''}</div>`);
-  else actions.push(mySeat || ROOM.host ? `<label class="opt"><input type="checkbox" id="potesNet"> Ajouter les questions « entre potes »</label><div class="btns"><button type="button" class="main" id="go">Lancer la partie</button></div><p class="cap">Les places libres seront jouées par des bots.</p>` : `<p class="cap">Prends un perso, puis lancez la partie.</p>`);
+  else actions.push(mySeat || ROOM.host ? `<label class="opt"><input type="checkbox" id="potesNet"> Ajouter les questions « entre potes »</label><div class="btns"><button type="button" class="main" id="go">${ROOM.mode === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</button></div><p class="cap">Les places libres seront jouées par des bots.</p>` : `<p class="cap">Prends un perso, puis lancez la partie.</p>`);
   box.innerHTML = `<h3>Partie en ligne</h3>
     <div class="bigcode"><span>Code de la partie</span><b>${esc(code)}</b><small>Donne ce code à tes potes : ils le tapent sur l’accueil, dans « Rejoindre ».</small></div>
     <div class="share"><input type="text" readonly value="${esc(link)}" aria-label="Lien de la salle"><button type="button" id="copy">Copier le lien</button></div>
@@ -11930,7 +11972,7 @@ function teleLobby() {
       <p class="tv-scan">Scanne avec ton téléphone<br>pour prendre ton perso</p>
       <div class="tv-code"><span>ou tape le code sur <b>${esc(location.host)}</b></span><b>${esc(code)}</b></div></div>
     <div class="tv-side">
-      <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : 'lightning')}</span><div><b>Version ${ROOM.mode === 'classique' ? 'Classique' : 'Ultra'}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : 'mini-jeux, paris, événements'}</small></div></div>
+      <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : ROOM.mode === 'tournoi' ? 'trophy' : 'lightning')}</span><div><b>${ROOM.mode === 'tournoi' ? 'Le tournoi' : 'Version ' + (ROOM.mode === 'classique' ? 'Classique' : 'Ultra')}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : ROOM.mode === 'tournoi' ? 'que des mini-jeux, podium à la fin' : 'mini-jeux, paris, événements'}</small></div></div>
       <h2>${ro.length} joueurs · ${nIn ? `${nIn} sur leur téléphone` : 'en attente des téléphones…'}</h2>
       <div class="tv-ps n${ro.length}">${ro.map(card).join('')}</div>
       <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, lancez la partie depuis un téléphone…</p>
