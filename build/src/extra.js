@@ -48,6 +48,7 @@ function splash(txt, col) {
 function openDrawer(tab) {
   const d = $('drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); $('scrim').classList.add('on');
   if (matsDirty && S) renderMats();               // le tiroir des joueurs n'est mis à jour que quand on l'ouvre
+  { const sm = document.querySelector('#homeBtn small'); if (sm) sm.textContent = (typeof NET !== 'undefined' && NET) ? 'tu pourras revenir dans la partie' : 'ta partie reste sauvegardée'; }
   if (tab) showTab(tab);
 }
 function closeDrawer() { const d = $('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); $('scrim').classList.remove('on'); }
@@ -179,6 +180,7 @@ function on3DGame() {
   const c = S.players[S.cur]; if (c) B3.follow(c.n);
 }
 $('menuBtn').addEventListener('click', () => openDrawer());
+$('homeBtn').addEventListener('click', () => { closeDrawer(); openSetup(); });   // l'accueil (la partie solo reste sauvegardée : « Reprendre la partie »)
 $('closeDrawer').addEventListener('click', closeDrawer);
 $('scrim').addEventListener('click', closeDrawer);
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));

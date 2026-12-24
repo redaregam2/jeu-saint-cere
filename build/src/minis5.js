@@ -143,8 +143,8 @@ PLACE_GAMES.courses = {
 // Une pichenette vers le haut pour lancer le ballon : la longueur du geste règle la force, le côté règle la direction.
 // Le ballon change de place à chaque tir (plus près, plus loin, sur les côtés), un ballon doré tous les 5 tirs compte double,
 // et 3 paniers de suite : tu es EN FEU, chaque panier rapporte 1 point de plus jusqu'au prochain raté. Le panier se met à bouger.
-const BK_DUR = 24, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15];
-const bkHoop = (t, W) => W / 2 + (t < 8 ? 0 : t < 16 ? Math.sin((t - 8) * 1.5) * W * .17 : Math.sin((t - 16) * 2.3 + 1) * W * .24);
+const BK_DUR = 24, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15], BK_RIM = .1, BK_PULL = .22;   // cercle large, et le ballon est un peu « aimanté » vers le panier
+const bkHoop = (t, W) => W / 2 + (t < 10 ? 0 : t < 18 ? Math.sin((t - 10) * 1.15) * W * .12 : Math.sin((t - 18) * 1.6 + 1) * W * .17);
 function basketSpots(seed) { const r = mulberry(seed); return [...Array(40)].map((_, i) => ({x: i === 0 ? 0 : [-.26, -.13, 0, .13, .26][Math.floor(r() * 5)], d: i === 0 ? 1 : Math.floor(r() * 3), gold: i % 5 === 4})); }
 // les points d'un tir réussi : 1 (2 en ficelle), +1 si en feu, ×2 si ballon doré
 const bkPts = (res, fire, gold) => (res === 'swish' ? 2 : res === 'in' ? 1 : 0) ? ((res === 'swish' ? 2 : 1) + (fire ? 1 : 0)) * (gold ? 2 : 1) : 0;
@@ -164,11 +164,11 @@ function basketScene(cfg, q) {
   let W, H, S, fx, ban, start = null, plan = null, SP; const L = mkLoud(), BG = {};
   const col = pcol(q), RIMY = () => H * .3;
   const spot = i => SP[Math.min(i, SP.length - 1)], BY = i => H * [.79, .85, .91][spot(i).d], BX = i => W / 2 + spot(i).x * W, BR = i => W * [.072, .082, .092][spot(i).d];
-  const res = (p, e) => p < .84 ? 'short' : p > 1.2 ? 'long' : e < .42 && Math.abs(p - 1) < .09 ? 'swish' : e < 1 ? 'in' : e < 1.5 ? 'rim' : 'off';
+  const res = (p, e) => p < .78 ? 'short' : p > 1.28 ? 'long' : e < .38 && Math.abs(p - 1) < .1 ? 'swish' : e < 1 ? 'in' : e < 1.45 ? 'rim' : 'off';
   function throwBall(t, aim, p) {
     const i = S.throws, sp = spot(i), x0 = BX(i), pn = p / BK_DEPTH[sp.d];
     S.fly = {t0: t, aim, p: pn, x0, y0: BY(i), r0: BR(i), hx: bkHoop(t + BK_FLY, W), gold: sp.gold, fire: S.fire, i}; S.throws++; L.snd('whoosh');
-    const x1 = x0 + aim * W * .45; S.fly.x1 = x1; S.fly.e = Math.abs(x1 - S.fly.hx) / (W * .07); S.fly.res = res(pn, S.fly.e);
+    let x1 = x0 + aim * W * .45; x1 += (S.fly.hx - x1) * BK_PULL; S.fly.x1 = x1; S.fly.e = Math.abs(x1 - S.fly.hx) / (W * BK_RIM); S.fly.res = res(pn, S.fly.e);
   }
   function land(t) {
     const f = S.fly, r = f.res;
@@ -231,11 +231,11 @@ function basketScene(cfg, q) {
       rr(g, hx - W * .07, ry - H * .21, W * .14, H * .04, 4, '#16161c', '#555', 1.5); tx(g, String(Math.max(0, Math.ceil(BK_DUR - t))).padStart(2, '0'), hx, ry - H * .19, W * .04, '#ff4d4d', {st: false});
       const netT = t - S.net, wig = netT < .5 ? Math.sin(netT * 30) * 4 * (1 - netT / .5) : 0, rimT = t - S.rim, rimWig = rimT < .4 ? Math.sin(rimT * 50) * 2 * (1 - rimT / .4) : 0;
       const drawNet = () => {
-        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5; const n = 7, top = W * .072, bot = W * .042, hh = H * .075;
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5; const n = 9, top = W * (BK_RIM - .003), bot = W * .058, hh = H * .08;
         for (let i = 0; i <= n; i++) { const u = i / n; g.beginPath(); g.moveTo(hx - top + u * top * 2, ry); g.lineTo(hx - bot + ((u + .5 / n) % 1) * bot * 2 + wig, ry + hh); g.stroke(); g.beginPath(); g.moveTo(hx - top + u * top * 2, ry); g.lineTo(hx - bot + ((u - .5 / n + 1) % 1) * bot * 2 + wig, ry + hh); g.stroke(); }
         g.beginPath(); g.ellipse(hx + wig, ry + hh, bot, H * .006, 0, 0, Math.PI * 2); g.stroke();
       };
-      g.beginPath(); g.ellipse(hx, ry + rimWig, W * .075, H * .014, 0, Math.PI, 0); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
+      g.beginPath(); g.ellipse(hx, ry + rimWig, W * BK_RIM, H * .016, 0, Math.PI, 0); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
       // le ballon en vol (derrière puis devant le cercle)
       const f = S.fly; let front = true, ball = null;
       if (f) {
@@ -250,7 +250,7 @@ function basketScene(cfg, q) {
         }
       }
       if (ball && !front) drawBasketBall(g, ball.x, ball.y, ball.r, ball.spin, f.gold, f.fire, t);
-      drawNet(); g.beginPath(); g.ellipse(hx, ry + rimWig, W * .075, H * .014, 0, 0, Math.PI); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
+      drawNet(); g.beginPath(); g.ellipse(hx, ry + rimWig, W * BK_RIM, H * .016, 0, 0, Math.PI); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
       if (ball && front) drawBasketBall(g, ball.x, ball.y, ball.r, ball.spin, f.gold, f.fire, t);
       // le prochain ballon, prêt à partir (sa place change à chaque tir)
       if (!f || f.done) {
@@ -268,7 +268,7 @@ function basketScene(cfg, q) {
     snap: t => { const f = S.fly; return [t, S.pts, S.throws, f ? f.t0 : -1, f ? f.aim : 0, f ? f.p : 0, f ? f.hx / W : 0, f ? ['short', 'long', 'swish', 'in', 'rim', 'off'].indexOf(f.res) : -1, f && f.done ? 1 : 0, S.streak, S.fire ? 1 : 0, f && f.fire ? 1 : 0]; },
     apply(a) {
       const [, pts, th, ft0, aim, p, hx, ri, dn, streak, fire, ffire] = a;
-      if (ft0 >= 0 && (!S.fly || S.fly.t0 !== ft0)) { const i = Math.max(0, th - 1), x0 = BX(i); S.fly = {t0: ft0, aim, p, x0, y0: BY(i), r0: BR(i), x1: x0 + aim * W * .45, hx: hx * W, res: ['short', 'long', 'swish', 'in', 'rim', 'off'][ri], gold: spot(i).gold, fire: !!ffire}; }
+      if (ft0 >= 0 && (!S.fly || S.fly.t0 !== ft0)) { const i = Math.max(0, th - 1), x0 = BX(i); S.fly = {t0: ft0, aim, p, x0, y0: BY(i), r0: BR(i), x1: x0 + aim * W * .45 + (hx * W - x0 - aim * W * .45) * BK_PULL, hx: hx * W, res: ['short', 'long', 'swish', 'in', 'rim', 'off'][ri], gold: spot(i).gold, fire: !!ffire}; }
       if (S.fly && dn && !S.fly.done) { S.fly.done = a[0]; const r = S.fly.res; if (r === 'swish' || r === 'in') { popTxt(S.fly.hx, RIMY() - 46, `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${pts - S.pts}`, r === 'swish' ? MGOLD : MGOOD); S.net = a[0]; } else ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : 'À côté !', MBAD, null, .8); }
       if (fire && !S.fire) ban.show('EN FEU !', '#ff7a1a', null, 1);
       S.pts = pts; S.throws = th; S.streak = streak; S.fire = !!fire;
@@ -284,7 +284,7 @@ function basketScene(cfg, q) {
         else if (left >= vIn && (left >= rest || r() < left / rest || left >= vIn * 2)) k = 'mk';
         if (k !== 'miss' && i === n - 1 && left !== (k === 'sw' ? vSw : vIn)) k = left === vIn ? 'mk' : left === vSw ? 'sw' : k;
         if (k === 'sw') { left -= vSw; streak++; } else if (k === 'mk') { left -= vIn; streak++; } else streak = 0;
-        plan.push({t: .6 + i * gap + r() * gap * .3, k, p: r() < .5 ? .7 : 1.3, da: (r() < .5 ? -1 : 1) * (.03 + r() * .06)});
+        plan.push({t: .6 + i * gap + r() * gap * .3, k, p: r() < .5 ? .64 : 1.38, da: (r() < .5 ? -1 : 1) * (.03 + r() * .06)});
       }
     },
   };
@@ -295,7 +295,7 @@ PLACE_GAMES.basket = {
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => (99 - v % 100) + ' tirs',
   bot: c => {
     const sp = basketSpots(c.seed); let p = 0, streak = 0; const n = 12 + Math.floor(R() * 7);
-    for (let i = 0; i < n; i++) { const x = R(), hard = i > n * .45, rs = x < (hard ? .13 : .2) ? 'swish' : x < (hard ? .48 : .6) ? 'in' : 'off'; const pts = bkPts(rs, streak >= 3, sp[i].gold); if (pts) { p += pts; streak++; } else streak = 0; }
+    for (let i = 0; i < n; i++) { const x = R(), hard = i > n * .45, rs = x < (hard ? .17 : .24) ? 'swish' : x < (hard ? .6 : .72) ? 'in' : 'off'; const pts = bkPts(rs, streak >= 3, sp[i].gold); if (pts) { p += pts; streak++; } else streak = 0; }
     return p * 100 + Math.max(0, 99 - n);
   },
   sim: progSim(v => Math.floor(v / 100), BK_DUR * 1000), dur: () => BK_DUR * 1000,

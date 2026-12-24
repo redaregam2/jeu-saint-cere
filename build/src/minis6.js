@@ -450,24 +450,31 @@ const blSize = (k, W) => W * [.085, .074, .052, .037, .028][BL_PROD[k][3]];
 function balanceScene(cfg, q) {
   let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
   const crate = i => ({x: W * (.14 + i * .24), y: H * .875, w: W * .225, h: H * .125});
-  const OK = () => ({x: W * .5, y: H * .7, w: W * .52, h: H * .065});
+  const OK = () => ({x: W * .5, y: H * .7, w: W * .46, h: H * .065});
+  const RM = () => ({x: W * .135, y: H * .7, w: W * .2, h: H * .06}), CL = () => ({x: W * .865, y: H * .7, w: W * .2, h: H * .06});   // « Retirer » (le dernier produit) et « Vider » (tout le plateau)
   function drop(i, t) {
     if (S.done || S.n >= 30) return;
     const w = P.wts[i][S.cnt[i]]; S.cnt[i]++; S.n++; S.tot += w;
-    S.pile.push({k: P.ks[i], t, x: (Math.random() - .5) * .9, r: (Math.random() - .5) * .5});
+    S.pile.push({k: P.ks[i], i, w, t, x: (Math.random() - .5) * .9, r: (Math.random() - .5) * .5});
     S.tap = {i, t};
     L.snd('scale', BL_PROD[P.ks[i]][3] < 2 ? .8 : 1.2); L.vib(BL_PROD[P.ks[i]][3] < 2 ? 18 : 8);
+  }
+  function takeBack(t, all) {                         // on remet dans la cagette : le dernier produit, ou tout le plateau
+    if (S.done || !S.n) return;
+    for (let m = all ? S.n : 1; m > 0 && S.pile.length; m--) { const f = S.pile.pop(); S.cnt[f.i]--; S.n--; S.tot -= f.w; }
+    S.back = {t, all}; S.tap = null; L.snd('whoosh'); L.vib(12);
   }
   function finish(t) { if (S.done) return; S.done = t; S.dev = Math.abs(S.tot - P.T); const d = S.dev;
     ban.show(d === 0 ? 'PILE LE POIDS !' : d <= 10 ? 'Presque parfait !' : d <= 40 ? 'Pas mal !' : S.tot > P.T ? 'Trop lourd !' : 'Pas assez !', d <= 10 ? MGOLD : d <= 40 ? MGOOD : MBAD, `${S.tot} g pour ${P.T} g`, 1.8);
     L.snd(d <= 10 ? 'fanfare' : d <= 40 ? 'ding' : 'quizKo'); if (d <= 10) fx.burst(W / 2, H * .3, 30, ['#ffd84d', '#ffffff', '#7cf08a'], 260, .9, 300, 4); }
   const ang = v => Math.PI * .75 + clamp01(v / P.max) * Math.PI * 1.5;
   return {
-    dur: BL_DUR + 1.8, hint: 'Touche les cagettes, puis « C’est pesé ! »', bar: t => S.done ? 0 : 1 - t / BL_DUR,
+    dur: BL_DUR + 1.8, hint: 'Touche les cagettes, « Retirer » ou « Vider » si c’est trop lourd, puis « C’est pesé ! »', bar: t => S.done ? 0 : 1 - t / BL_DUR,
     init(w, h) { W = w; H = h; P = balancePlan(cfg.seed); S = {cnt: [0, 0, 0, 0], n: 0, tot: 0, needle: 0, nv: 0, pile: [], done: 0, dev: 0, tap: null}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) {
       if (this.mode || S.done) return;
       for (let i = 0; i < 4; i++) { const c = crate(i); if (Math.abs(x - c.x) < c.w / 2 + 4 && Math.abs(y - c.y) < c.h / 2 + 12) { drop(i, t); return; } }
+      for (const [b, all] of [[RM(), false], [CL(), true]]) if (Math.abs(x - b.x) < b.w / 2 + 4 && Math.abs(y - b.y) < b.h / 2 + 8) { takeBack(t, all); return; }
       const o = OK(); if (S.n && Math.abs(x - o.x) < o.w / 2 && Math.abs(y - o.y) < o.h / 2 + 8) finish(t);
     },
     step(dt, t) {
@@ -540,7 +547,10 @@ function balanceScene(cfg, q) {
       // la cagette touchée s'enfonce un peu
       if (S.tap && t - S.tap.t < .15) { const c = crate(S.tap.i); rr(g, c.x - c.w / 2, c.y - c.h / 2, c.w, c.h, 5, null, '#fff', 3); }
       // le bouton « C'est pesé ! »
-      if (!S.done) { const o = OK(); rr(g, o.x - o.w / 2, o.y - o.h / 2 + 5, o.w, o.h, 16, S.n ? '#1f8a45' : '#566078'); rr(g, o.x - o.w / 2, o.y - o.h / 2, o.w, o.h, 16, S.n ? '#36c46a' : '#7c86a0'); tx(g, 'C’est pesé !', o.x, o.y + 1, W * .055, '#fff', {st: false}); }
+      if (!S.done) {
+        const o = OK(); rr(g, o.x - o.w / 2, o.y - o.h / 2 + 5, o.w, o.h, 16, S.n ? '#1f8a45' : '#566078'); rr(g, o.x - o.w / 2, o.y - o.h / 2, o.w, o.h, 16, S.n ? '#36c46a' : '#7c86a0'); tx(g, 'C’est pesé !', o.x, o.y + 1, W * .05, '#fff', {st: false});
+        for (const [b, lab, all] of [[RM(), 'Retirer', false], [CL(), 'Vider', true]]) { const on = S.n > 0, hit = S.back && S.back.all === all && t - S.back.t < .15; rr(g, b.x - b.w / 2, b.y - b.h / 2 + 4, b.w, b.h, 14, on ? '#6f4626' : '#4c4f5e'); rr(g, b.x - b.w / 2, b.y - b.h / 2 + (hit ? 3 : 0), b.w, b.h, 14, on ? '#b07a45' : '#6c7086'); tx(g, lab, b.x, b.y + 1 + (hit ? 3 : 0), W * .036, '#fff', {st: false}); }
+      }
       else { rr(g, W * .2, H * .66, W * .6, H * .08, 16, '#0d1450ee'); tx(g, `${S.tot} g`, W / 2, H * .7, W * .075, S.dev <= 10 ? MGOLD : '#fff', {st: false}); }
       if (S.n) tx(g, `${S.n} produit${S.n > 1 ? 's' : ''}`, W * .92, H * .245, W * .034, '#fff', {a: 'right', sw: 3});
       fx.draw(g); ban.draw(g, W, H * .16, dt, W * .085); drawPops(g, dt);
@@ -550,6 +560,7 @@ function balanceScene(cfg, q) {
     snap: t => [t, S.tot, S.n, S.done, ...S.cnt, ...S.pile.slice(-8).map(f => P.ks.indexOf(f.k))],
     apply(a) {
       const [, tot, n, done, c0, c1, c2, c3, ...ks] = a;
+      if (n < S.n) S.pile.length = Math.max(0, n);         // le joueur a retiré des produits
       if (n > S.n) { for (let i = S.n; i < n; i++) { const k = P.ks[ks[Math.max(0, ks.length - (n - i))]] || P.ks[0]; S.pile.push({k, t: a[0], x: (Math.random() - .5) * .9, r: (Math.random() - .5) * .5}); } }
       if (done && !S.done) { S.done = done; S.dev = Math.abs(tot - P.T); ban.show(S.dev <= 10 ? 'Presque parfait !' : `${tot} g`, S.dev <= 10 ? MGOLD : '#fff', `pour ${P.T} g`, 1.4); }
       S.tot = tot; S.n = n; S.cnt = [c0, c1, c2, c3];
@@ -571,7 +582,7 @@ function balanceScene(cfg, q) {
   };
 }
 PLACE_GAMES.balance = {
-  name: 'La balance', rule: 'Une cliente de la halle passe commande : « 1,25 kg, s’il vous plaît ! ». Touche les cagettes de produits du Lot pour remplir le plateau, en surveillant l’aiguille (elle bouge encore un peu après chaque produit). Quand tu penses avoir pile le poids : « C’est pesé ! ». Le poids demandé et les produits changent à chaque partie.',
+  name: 'La balance', rule: 'Une cliente de la halle passe commande : « 1,25 kg, s’il vous plaît ! ». Touche les cagettes de produits du Lot pour remplir le plateau, en surveillant l’aiguille (elle bouge encore un peu après chaque produit). Trop lourd ? « Retirer » enlève le dernier produit, « Vider » remet tout dans les cagettes. Quand tu penses avoir pile le poids : « C’est pesé ! ». Le poids demandé et les produits changent à chaque partie.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 999999, 999999)), key: v => -v,
   fmt: v => (Math.floor(v / 100) === 0 ? 'Pile !' : 'à ' + Math.floor(v / 100) + ' g'), sub: v => 'en ' + nf((v % 100) / 5, 1) + ' s',
   bot: c => {                                          // le bot pèse vraiment, mais lit l'aiguille avec un peu d'erreur

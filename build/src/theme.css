@@ -248,6 +248,8 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .dfoot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:66px;padding:6px 4px;font:900 12.5px/1.15 Nunito;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:var(--press);border-radius:16px}
 .dfoot button .icn{font-size:24px}
 .dfoot button.main{background:var(--yel);color:var(--ink);border-color:var(--ink)}
+.dfoot button.home{grid-column:1/-1;flex-direction:row;gap:10px;min-height:54px;background:var(--sky);color:#fff;font-size:15px}
+.dfoot button.home span{text-align:left}.dfoot button.home small{display:block;font:700 11.5px Nunito;opacity:.85}
 .dfoot button.off,.setupcard .links button.off{opacity:1;text-decoration:none;background:#e4e8f5;color:#6b7394}
 .dfoot button span{text-align:center}
 /* les grands panneaux (compte, classement, arcade, profil) */
