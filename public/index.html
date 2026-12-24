@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-comptoir2">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-admincompte">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1150,6 +1150,7 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 .accbar button{min-height:0;padding:6px 12px;border-radius:99px;font:600 13.5px Nunito;background:#ffffff14;color:#ffffff;border:2px solid #ffffff2a;display:flex;align-items:center;gap:6px}
 .accbar .accme{background:#ffc92822;border-color:var(--gold)}.accbar .accme b{font:400 14px "Lilita One";color:var(--gold)}
 .accbar .accnew{background:var(--gold);color:var(--ink);border-color:#1c1b3a}
+.accbar .accadm{padding:6px 10px;background:#7d3fb8;border-color:#c9a2f2;color:#fff}.accbar .accadm .icn{width:18px;height:18px}
 .avt{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;display:inline-grid;place-items:center;border:2px solid var(--pc,#ffc928);background:var(--pc,#243088);font:400 13px "Lilita One";color:#fff}
 .avt img{width:100%;height:100%;object-fit:cover;display:block}
 .avt.emo{background:#243088;border-color:#ffc928;font-size:15px}
@@ -4549,9 +4550,10 @@ const BUGREP = (() => {
 const ADMX = (() => {
   let data = null, tab = 'bugs', timer = 0, onlyOpen = true;
   const key = () => { try { return localStorage.getItem('jeuSCadmin') || ''; } catch (e) { return ''; } };
+  const accAdm = () => typeof ACCT !== 'undefined' && ACCT && ACCT.adm && ACCT.tok;   // connecté avec le compte admin : pas besoin de la clé
   function el() { let e = $('adminx'); if (!e) { e = document.createElement('div'); e.id = 'adminx'; e.hidden = true; document.body.appendChild(e); } return e; }
   async function call(method, b) {
-    const res = await fetch('api/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key()}, body: b ? JSON.stringify(b) : undefined});
+    const res = await fetch('api/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key(), ...(accAdm() ? {'X-Acc-Tok': ACCT.tok} : {})}, body: b ? JSON.stringify(b) : undefined});
     const d = await res.json().catch(() => ({})); if (!res.ok) throw new Error(d.error || 'erreur ' + res.status); return d;
   }
   const close = () => { el().hidden = true; clearInterval(timer); history.replaceState(null, '', location.pathname + location.search); };
@@ -4569,7 +4571,7 @@ const ADMX = (() => {
   }
   async function load() {
     el().hidden = false;
-    if (!key()) return login();
+    if (!key() && !accAdm()) return login();
     try { data = await call('GET'); } catch (e) { return login(e.message); }
     render(); clearInterval(timer); timer = setInterval(async () => { if (el().hidden) return clearInterval(timer); try { data = await call('GET'); render(true); } catch (e) { /* on réessaie */ } }, 20000);
   }
@@ -4642,7 +4644,7 @@ const ADMX = (() => {
   function render(soft) {
     const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0;
     el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><div class="ax-brand">Tous chez Maury · <b>admin</b></div><span class="ax-ver">version ${esc(data.build)} · en ligne depuis ${dur(data.up)} · ${data.mem} Mo</span><span class="sp"></span>
-      <button type="button" data-x="refresh" aria-label="Actualiser">${ic('arrow-clockwise')}</button><button type="button" data-x="logout">Oublier la clé</button><button type="button" class="qp-x" data-x="close" aria-label="Fermer">${ic('x')}</button></header>
+      <button type="button" data-x="refresh" aria-label="Actualiser">${ic('arrow-clockwise')}</button>${key() ? '<button type="button" data-x="logout">Oublier la clé</button>' : ''}<button type="button" class="qp-x" data-x="close" aria-label="Fermer">${ic('x')}</button></header>
       <div class="ax-kpis">${kpi(s.playing, 'parties en cours', s.playing ? 'hot' : '')}${kpi(s.online, 'joueurs connectés', s.online ? 'hot' : '')}${kpi(s.accounts, 'comptes')}${kpi(s.album, 'photos')}${kpi(s.pending, 'quiz à valider', s.pending ? 'warn' : '')}${kpi(s.bugs, 'bugs ouverts', s.bugs ? 'bad' : 'ok')}</div>
       <nav class="ax-tabs">${TABS.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${l}${k === 'bugs' && s.bugs ? ` <i>${s.bugs}</i>` : k === 'quiz' && s.pending ? ` <i>${s.pending}</i>` : k === 'serveur' && !majOk() ? ' <i>!</i>' : ''}</button>`).join('')}</nav>
       <div class="ax-body">${body()}</div></div>`;
@@ -4793,9 +4795,10 @@ const QADMIN = (() => {
   const TN = {qcm: 'QCM', vf: 'Vrai ou faux', open: 'Ouverte', est: 'Estimation'};
   let data = null;
   const key = () => { try { return localStorage.getItem('jeuSCadmin') || ''; } catch (e) { return ''; } };
+  const accAdm = () => typeof ACCT !== 'undefined' && ACCT && ACCT.adm && ACCT.tok;   // connecté avec le compte admin : pas besoin de la clé
   function el() { let e = $('qadmin'); if (!e) { e = document.createElement('div'); e.id = 'qadmin'; e.hidden = true; document.body.appendChild(e); } return e; }
   async function call(method, b) {
-    const res = await fetch('api/questions/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key()}, body: b ? JSON.stringify(b) : undefined});
+    const res = await fetch('api/questions/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key(), ...(accAdm() ? {'X-Acc-Tok': ACCT.tok} : {})}, body: b ? JSON.stringify(b) : undefined});
     const d = await res.json().catch(() => ({})); if (!res.ok) throw new Error(d.error || 'erreur ' + res.status); return d;
   }
   function login(msg) {
@@ -4807,7 +4810,7 @@ const QADMIN = (() => {
   }
   async function load() {
     el().hidden = false;
-    if (!key()) return login();
+    if (!key() && !accAdm()) return login();
     try { data = await call('GET'); } catch (e) { return login(e.message); }
     render();
   }
@@ -4824,7 +4827,7 @@ const QADMIN = (() => {
     el().innerHTML = `<div class="qa-box"><div class="qp-top"><b>Questions proposées</b><button type="button" class="qp-x" aria-label="Fermer">${ic('x')}</button></div>
       <h4>À valider (${data.pending.length})</h4>${data.pending.map(q => qhtml(q, true)).join('') || '<p class="cap">Rien en attente.</p>'}
       <h4>Dans le jeu (${data.approved.length})</h4>${data.approved.slice().reverse().map(q => qhtml(q, false)).join('') || '<p class="cap">Aucune pour l’instant.</p>'}
-      <div class="btns"><button type="button" data-a="logout">Oublier la clé sur cet appareil</button></div></div>`;
+      ${key() ? '<div class="btns"><button type="button" data-a="logout">Oublier la clé sur cet appareil</button></div>' : ''}</div>`;
     el().querySelector('.qp-x').onclick = () => { el().hidden = true; history.replaceState(null, '', location.pathname + location.search); };
     el().querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
       if (b.dataset.a === 'logout') { try { localStorage.removeItem('jeuSCadmin'); } catch (x) { /* rien */ } return login(); }
@@ -10735,13 +10738,13 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 function renderAccBar() {
   const bar = $('accbar'); if (!bar) return;
   const me = ACCT && HAS_API ? `<button type="button" class="accme" data-ac="me">${avHTML(ACCT.av)}<b>${esc(ACCT.name)}</b></button>` : HAS_API ? `<button type="button" class="accnew" data-ac="new">${ic('user-circle')}<b>Crée ton compte</b></button>` : '';
-  bar.innerHTML = me;                                  // en haut à droite : juste le compte (classement et arcade sont dans les raccourcis)
+  bar.innerHTML = (ACCT && ACCT.adm && HAS_API ? `<button type="button" class="accadm" data-ac="admin" aria-label="Interface admin" title="Interface admin">${ic('crown')}</button>` : '') + me;   // en haut à droite : le compte (et la couronne de l'admin)
   document.querySelectorAll('.needapi').forEach(x => { x.hidden = !HAS_API; });
   bar.querySelectorAll('[data-ac]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.ac;
-    if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
+    if (k === 'admin') location.hash = '#admin'; else if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
   }));
-  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; saveAcct(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
+  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; ACCT.adm = !!d.me.adm; saveAcct(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
 }
 
 // les raccourcis de l'accueil (arcade, classement)
@@ -10780,7 +10783,7 @@ function openAccForm(mode) {
     e.target.disabled = true; err.textContent = '';
     try {
       const d = await api('/acc/' + mode, {name, pin: code, av});
-      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}}); qzFlush();
+      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}, adm: !!d.me.adm}); qzFlush();
       toast(mode === 'new' ? `Bienvenue ${d.me.name} !` : `Re-bonjour ${d.me.name} !`, 2200); SND.fanfare();
       openProfile(d.me.id, true, d.me);
     } catch (x) { err.textContent = x.message; e.target.disabled = false; }
@@ -10826,10 +10829,11 @@ async function openProfile(id, mine, pre) {
     ${fav ? `<div class="favp">${faceHTML(fav[0])}<span>Perso préféré : <b>${esc(fav[0])}</b> (${fav[1]} partie${fav[1] > 1 ? 's' : ''})</span></div>` : ''}
     ${ar.length ? `<h4>Records d’arcade</h4><div class="arl">${ar.map(([g, r]) => `<div><span>${MINI[g].ico} ${esc(MINI[g].name)}</span><b>${esc(r.txt)}</b></div>`).join('')}</div>` : ''}
     <h4>Dernières parties</h4>${(a.games || []).length ? `<div class="gl">${a.games.slice(0, 15).map(gameRow).join('')}</div>` : '<p class="cap">Pas encore de partie. Lance-toi !</p>'}
-    ${mine ? `<h4>Mon avatar</h4><div class="avpick">${AVATARS.map(v => `<button type="button" data-av="${esc(v)}" class="${v === a.av ? 'on' : ''}">${avHTML(v)}</button>`).join('')}</div><div class="btns"><button type="button" id="accOut">Me déconnecter de ce téléphone</button></div>` : ''}`;
+    ${mine ? `<h4>Mon avatar</h4><div class="avpick">${AVATARS.map(v => `<button type="button" data-av="${esc(v)}" class="${v === a.av ? 'on' : ''}">${avHTML(v)}</button>`).join('')}</div><div class="btns">${ACCT && ACCT.adm ? `<button type="button" id="accAdm">${ic('crown')} Interface admin</button>` : ''}<button type="button" id="accOut">Me déconnecter de ce téléphone</button></div>` : ''}`;
   if (mine) {
     if ($('accQz')) $('accQz').addEventListener('click', () => { closePanel(); GQS = 'tout'; openGallery('quiz'); });
     box.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', async () => { try { const d = await accCall('edit', {av: b.dataset.av}); saveAcct({...ACCT, av: d.me.av}); openProfile(id, true, d.me); } catch (x) { toast(x.message, 2000); } }));
+    if ($('accAdm')) $('accAdm').addEventListener('click', () => { closePanel(); location.hash = '#admin'; });
     $('accOut').addEventListener('click', async () => { try { await accCall('logout'); } catch (x) { /* déjà déconnecté */ } saveAcct(null); closePanel(); toast('Déconnecté. Ton compte reste là, avec ton pseudo et ton code.', 3000); });
   }
 }
@@ -10959,7 +10963,7 @@ async function playArcade(id, replay) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-comptoir2';
+const BUILD = 'maury3d-2026-12-24-admincompte';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }

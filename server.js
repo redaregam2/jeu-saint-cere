@@ -102,7 +102,9 @@ try { QS = JSON.parse(fs.readFileSync(QF, 'utf8')); } catch (e) { /* pas encore 
 const saveQ = () => { const t = QF + '.tmp'; fs.writeFileSync(t, JSON.stringify(QS)); fs.renameSync(t, QF); };
 const qRate = new Map();
 const ADMIN = process.env.ADMIN_KEY || '';
-const isAdmin = req => { const k = String(req.headers['x-admin-key'] || ''); return ADMIN.length >= 8 && k.length === ADMIN.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN)); };
+const isAdminKey = req => { const k = String(req.headers['x-admin-key'] || ''); return ADMIN.length >= 8 && k.length === ADMIN.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN)); };
+// l'admin, c'est la clé du serveur… ou le compte du propriétaire (Redacraft), connecté : son jeton de compte suffit
+const isAdmin = req => isAdminKey(req) || accIsAdmin(accByTok(String(req.headers['x-acc-tok'] || '')));
 function cleanQ(b) {                                 // vérifie et nettoie une question ; renvoie [question] ou [null, erreur]
   const T = ['qcm', 'vf', 'open', 'est'];
   if (!b || !T.includes(b.type)) return [null, 'type de question inconnu'];
@@ -233,11 +235,14 @@ const keyName = s => normName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 const okName = s => /^[\p{L}\p{N} ._'’-]{2,16}$/u.test(s);
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
 const tokHash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const ADMIN_ACCS = String(process.env.ADMIN_USERS || 'Redacraft').split(',').map(x => keyName(x)).filter(Boolean);   // les comptes qui ont l'interface admin
+const accIsAdmin = a => !!a && ADMIN_ACCS.includes(a.nk);
+const admFails = new Map();                                // un compte admin : 5 codes faux en 1 h (toutes adresses confondues) et il se bloque 1 h
 const accByTok = t => typeof t === 'string' && /^[a-f0-9]{48}$/.test(t) ? ACC.list.find(a => (a.toks || []).includes(tokHash(t))) : null;
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 const blankSt = () => ({g: 0, w: 0, pod: 0, pts: 0, best: 0, perso: {}, solo: {g: 0, w: 0}});
 const pubAcc = (a, full) => ({id: a.id, name: a.name, av: a.av, created: a.created, st: a.st, mo: a.mo || {}, ar: a.ar || {}, ...(full ? {games: (a.games || []).slice(0, 25)} : {})});
-const meAcc = a => ({...pubAcc(a, true), qz: a.qz || {}});   // son propre compte : avec ses cartes quiz réussies (1) / ratées (0)
+const meAcc = a => ({...pubAcc(a, true), qz: a.qz || {}, ...(accIsAdmin(a) ? {adm: true} : {})});   // son propre compte : avec ses cartes quiz réussies (1) / ratées (0)
 function newTok(a) { const t = crypto.randomBytes(24).toString('hex'); a.toks = [tokHash(t), ...(a.toks || [])].slice(0, 8); return t; }
 const tries = new Map();
 function accApi(route, b, ip) {
@@ -257,10 +262,12 @@ function accApi(route, b, ip) {
     const nk = keyName(b.name), k = ip + '|' + nk, now = Date.now(), tr = tries.get(k) || {n: 0, t: now};
     if (now - tr.t > 10 * 60e3) { tr.n = 0; tr.t = now; }
     if (tr.n >= 6) return [429, {error: 'Trop d’essais : réessaie dans 10 minutes.'}];
-    const a = ACC.list.find(x => x.nk === nk);
+    const a = ACC.list.find(x => x.nk === nk), af = a && accIsAdmin(a) ? admFails.get(a.nk) || {n: 0, t: now} : null;
+    if (af && now - af.t > 60 * 60e3) { af.n = 0; af.t = now; }
+    if (af && af.n >= 5) return [429, {error: 'Trop d’essais sur ce compte : réessaie dans une heure.'}];
     const ok = a && /^\d{4}$/.test(String(b.pin || '')) && crypto.timingSafeEqual(Buffer.from(pinHash(b.pin, a.salt), 'hex'), Buffer.from(a.pin, 'hex'));
-    if (!ok) { tr.n++; tries.set(k, tr); return [401, {error: 'Pseudo ou code incorrect.'}]; }
-    tries.delete(k); const tok = newTok(a); saveAcc();
+    if (!ok) { tr.n++; tries.set(k, tr); if (af) { af.n++; admFails.set(a.nk, af); } return [401, {error: 'Pseudo ou code incorrect.'}]; }
+    tries.delete(k); if (af) admFails.delete(a.nk); const tok = newTok(a); saveAcc();
     return [200, {tok, me: meAcc(a)}];
   }
   const a = accByTok(b.atok);
@@ -428,14 +435,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, code, out);
     }
     if (p === '/api/admin') {
-      if (!ADMIN) return send(res, 403, {error: 'la clé admin n’est pas configurée sur le serveur'});
-      if (!isAdmin(req)) return send(res, 403, {error: 'clé admin incorrecte'});
+      if (!isAdmin(req)) return send(res, 403, {error: ADMIN ? 'clé admin incorrecte' : 'la clé admin n’est pas configurée sur le serveur'});
       if (req.method === 'GET') return send(res, 200, adminView());
       const [code, out] = adminAction(await body(req, 4096)); return send(res, code, out);
     }
     if (p === '/api/questions/admin') {
-      if (!ADMIN) return send(res, 403, {error: 'la clé admin n’est pas configurée sur le serveur'});
-      if (!isAdmin(req)) return send(res, 403, {error: 'clé admin incorrecte'});
+      if (!isAdmin(req)) return send(res, 403, {error: ADMIN ? 'clé admin incorrecte' : 'la clé admin n’est pas configurée sur le serveur'});
       if (req.method === 'GET') return send(res, 200, {pending: QS.pending.map(q => ({...pubQ(q), at: q.at})), approved: QS.approved.map(q => ({...pubQ(q), at: q.at}))});
       const [code, out] = questionsAdmin(await body(req, 16384)); return send(res, code, out);
     }
