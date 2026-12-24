@@ -243,7 +243,7 @@ function chaisesScene(cfg, q) {
     else { line(g, x, y - s * .45, x, y - s * .95, '#6b4a2b', s * .06); for (const [dx, dy, r] of [[0, -1.15, .3], [-.18, -1.02, .2], [.2, -1.0, .22], [0, -.9, .2]]) circ(g, x + dx * s, y + dy * s, r * s, '#4f8a3c'); }
   }
   function parasol(g, cx, groundY, w) {                       // les grands parasols carrés taupe
-    const top = H * .318, valB = H * .37, poleW = Math.max(2, W * .008);
+    const top = H * .325, valB = H * .375, poleW = Math.max(2, W * .008);
     line(g, cx, valB, cx, groundY, '#3b3833', poleW);
     ell(g, cx, groundY, W * .03, H * .008, '#2c2a27');
     g.beginPath(); g.moveTo(cx - w / 2, valB - H * .025); g.lineTo(cx, top); g.lineTo(cx + w / 2, valB - H * .025); g.closePath(); g.fillStyle = '#a2968a'; g.fill();
@@ -252,51 +252,62 @@ function chaisesScene(cfg, q) {
     for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(cx - w / 2 + (i + .5) * w / 8, valB, w / 16, 0, Math.PI); g.fill(); }
     line(g, cx, top - H * .012, cx, top, '#3b3833', poleW);
   }
-  function drawCafe(g) {                                      // la façade du Grand Hôtel Maury (d'après les photos) et la terrasse
-    const F = H * .45, fy = k => F * k;
-    // la façade en pierre claire
-    g.fillStyle = vgrad(g, 0, F, ['#d9d4c9', '#cbc5b8']); g.fillRect(0, 0, W, F);
-    // le toit d'ardoise et ses lucarnes (en haut, coupé par le cadre)
-    g.fillStyle = '#4f555e'; g.fillRect(0, 0, W, fy(.075));
-    for (let i = 0; i < 5; i++) { const x = W * (.1 + i * .2); rr(g, x - W * .045, -2, W * .09, fy(.07), 2, '#ecebe6', '#b9b4aa', 1.5); rr(g, x - W * .028, fy(.005), W * .056, fy(.055), 1, '#3a434e'); line(g, x, fy(.005), x, fy(.06), '#ecebe6', 1.5); }
-    rr(g, 0, fy(.075), W, fy(.022), 0, '#e6e1d6'); g.fillStyle = '#00000018'; g.fillRect(0, fy(.097), W, 3);
-    // une rangée de fenêtres : encadrement de pierre, store crème à moitié baissé, jardinière de géraniums
-    const windows = (y0, h0) => { for (let i = 0; i < 5; i++) { const x = W * (.1 + i * .2), ww = W * .1;
-      rr(g, x - ww / 2 - 4, y0 - 4, ww + 8, h0 + 8, 2, '#bdb39e'); rr(g, x - ww / 2, y0, ww, h0, 1, '#38414c');
-      rr(g, x - ww / 2, y0, ww, h0 * .5, 1, '#efe8d8'); for (let k = 1; k < 6; k++) line(g, x - ww / 2, y0 + k * h0 * .085, x + ww / 2, y0 + k * h0 * .085, '#d8cfbb', .8);
-      line(g, x, y0 + h0 * .5, x, y0 + h0, '#d9d2c4', 1.5);
-      rr(g, x - ww / 2 - 3, y0 + h0 - fy(.02), ww + 6, fy(.025), 2, '#3a3530');
-      for (let k = 0; k < 8; k++) circ(g, x - ww / 2 + 1 + k * (ww / 7), y0 + h0 - fy(.025) + (k % 2) * 2, Math.max(2, ww * .09), ['#d81e3a', '#3f8f3a', '#e8455c', '#2f7a33'][(k + i) % 4]); } };
-    windows(fy(.125), fy(.15));
-    // le nom en lettres en relief
-    g.font = `700 ${Math.min(W * .056, fy(.06))}px Georgia, "Times New Roman", serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const name = 'G R A N D   H O T E L   M A U R Y';
-    g.fillStyle = '#6f6656'; g.fillText(name, W * .46 + 1.5, fy(.325) + 1.5); g.fillStyle = '#f4eee2'; g.fillText(name, W * .46, fy(.325));
-    windows(fy(.37), fy(.14));
-    // la marquise vitrée, avec ses plantes, et les enseignes mauves « Grand Café »
-    g.fillStyle = '#5a6068'; g.beginPath(); g.moveTo(0, fy(.53)); g.lineTo(W, fy(.53)); g.lineTo(W, fy(.6)); g.lineTo(0, fy(.6)); g.closePath(); g.fill();
-    g.fillStyle = '#9fb2bf88'; for (let i = 0; i < 14; i++) { g.fillRect(i * W / 14 + 2, fy(.535), W / 14 - 4, fy(.06)); }
-    for (let i = 0; i < 11; i++) { const x = W * (.04 + i * .093), big = i % 3 === 1; for (const [dx, dy, r] of [[0, -.03, .032], [-.02, -.01, .025], [.02, -.01, .025]]) circ(g, x + dx * W, fy(.53) + dy * F * (big ? 1.6 : 1), r * W * (big ? 1.3 : 1), i % 2 ? '#3d7f3a' : '#4f8f3e'); if (i % 2) circ(g, x + W * .012, fy(.51), W * .01, '#d81e3a'); }
-    rr(g, -2, fy(.6), W + 4, fy(.07), 0, '#2f3338');
-    const sign = (cx, w, h, txt, big) => { rr(g, cx - w / 2, fy(.6) + (fy(.07) - h) / 2, w, h, 3, '#6d5878', '#e7e1ea', 1.5); g.font = big ? `700 ${h * .36}px Georgia, serif` : `italic 700 ${h * .55}px Georgia, serif`; g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText(txt, cx, fy(.635) + 1); };
-    sign(W * .18, W * .28, fy(.055), 'Grand Café'); sign(W * .82, W * .28, fy(.055), 'Grand Café');
-    rr(g, W * .38, fy(.585), W * .24, fy(.1), 3, '#6d5878', '#e7e1ea', 1.5); g.font = `700 ${fy(.03)}px Georgia, serif`; g.fillStyle = '#fff'; g.fillText('GRAND HOTEL', W / 2, fy(.62)); g.font = `700 ${fy(.04)}px Georgia, serif`; g.fillText('MAURY', W / 2, fy(.66));
-    // l'enseigne verticale « GRAND HOTEL », à droite
-    rr(g, W * .925, fy(.2), W * .055, fy(.36), 3, '#24302a', '#c9b45a', 1.5);
-    g.font = `700 ${W * .032}px Georgia, serif`; g.fillStyle = '#f2d24a'; [...'GRAND'].forEach((ch, i) => g.fillText(ch, W * .9525, fy(.23 + i * .033))); [...'HOTEL'].forEach((ch, i) => g.fillText(ch, W * .9525, fy(.405 + i * .03)));
-    // le rez-de-chaussée sous la marquise : sombre, la lumière chaude et rouge du café, les ardoises du menu
-    g.fillStyle = vgrad(g, fy(.67), F, ['#1d1c1c', '#2b2927']); g.fillRect(0, fy(.67), W, F - fy(.67));
-    for (const [x0, x1] of [[.03, .26], [.3, .45], [.55, .7], [.74, .97]]) { const gl = g.createLinearGradient(0, fy(.7), 0, F); gl.addColorStop(0, '#c8442a'); gl.addColorStop(.5, '#f08a3c'); gl.addColorStop(1, '#6b2a1a'); g.fillStyle = gl; g.fillRect(W * x0, fy(.71), W * (x1 - x0), F - fy(.72)); for (let k = 1; k < 3; k++) line(g, W * (x0 + (x1 - x0) * k / 3), fy(.71), W * (x0 + (x1 - x0) * k / 3), F, '#1d1c1c', 2); }
-    rr(g, W * .46, fy(.7), W * .08, F - fy(.7), 1, '#141313');
-    for (const x of [.28, .72]) { rr(g, W * x - W * .025, fy(.76), W * .05, fy(.13), 2, '#222b26', '#6b5a43', 1.5); for (let k = 0; k < 4; k++) line(g, W * x - W * .016, fy(.79) + k * fy(.022), W * x + W * (.012 - (k % 2) * .008), fy(.79) + k * fy(.022), '#dedbd0', 1); }
+  function drawCafe(g) {                                      // la façade du Grand Hôtel Maury (d'après les photos de face) et la terrasse
+    const F = H * .46, fy = k => F * k, BX = i => W * (.1 + i * .18);      // 5 travées ; l'enseigne verticale à l'angle droit
+    // un texte qui tient toujours dans sa largeur (jamais de lettres qui débordent)
+    const fit = (txt, x, y, maxW, size, font, col) => { g.font = `${font} ${size}px Georgia, "Times New Roman", serif`; const w0 = g.measureText(txt).width; if (w0 > maxW) { size *= maxW / w0; g.font = `${font} ${size}px Georgia, "Times New Roman", serif`; } g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y); };
+    // la pierre claire, avec ses bandeaux
+    g.fillStyle = vgrad(g, 0, F, ['#dcd6ca', '#cec7b9']); g.fillRect(0, 0, W, F);
+    g.fillStyle = '#00000010'; for (let y = fy(.03); y < fy(.6); y += fy(.045)) g.fillRect(0, y, W, 1);
+    // une fenêtre : encadrement de pierre, store crème baissé à moitié, jardinière de géraniums
+    const win = (x, y0, h0, ww) => {
+      rr(g, x - ww / 2 - 3, y0 - 3, ww + 6, h0 + 6, 2, '#c3b9a4'); rr(g, x - ww / 2, y0, ww, h0, 1, '#3a434d');
+      rr(g, x - ww / 2, y0, ww, h0 * .45, 1, '#ece4d2'); g.fillStyle = '#00000014'; g.fillRect(x - ww / 2, y0 + h0 * .45 - 2, ww, 2);
+      line(g, x, y0 + h0 * .45, x, y0 + h0, '#c9c2b4', 1.4);
+      rr(g, x - ww / 2 - 2, y0 + h0 - 4, ww + 4, 6, 2, '#3b3631');
+      for (let k = 0; k < 7; k++) circ(g, x - ww / 2 + 2 + k * (ww - 4) / 6, y0 + h0 - 6 + (k % 2) * 2, Math.max(2, ww * .1), ['#d81e3a', '#3c8a39', '#e9435d', '#2f7a33'][k % 4]);
+    };
+    // 2e étage (coupé par le haut du cadre)
+    for (let i = 0; i < 5; i++) win(BX(i), -fy(.06), fy(.2), W * .085);
+    // le bandeau et le nom en lettres de métal (une seule fois, bien lisible)
+    rr(g, 0, fy(.2), W, fy(.1), 0, '#e3ddd1'); g.fillStyle = '#00000016'; g.fillRect(0, fy(.3), W, 3);
+    g.save(); g.shadowColor = '#00000055'; g.shadowOffsetX = 1; g.shadowOffsetY = 1.5; g.shadowBlur = 1;
+    fit('GRAND HOTEL MAURY', W * .45, fy(.252), W * .74, fy(.075), '700', '#6e6455'); g.restore();
+    // 1er étage
+    for (let i = 0; i < 5; i++) win(BX(i), fy(.33), fy(.19), W * .085);
+    // la marquise vitrée (plantes et géraniums dessus)
+    g.fillStyle = '#6b7178'; g.fillRect(0, fy(.535), W, fy(.07));
+    g.fillStyle = '#a8bac699'; for (let i = 0; i < 12; i++) g.fillRect(i * W / 12 + 2, fy(.54), W / 12 - 4, fy(.06));
+    for (let i = 0; i < 9; i++) { const x = W * (.05 + i * .1125); for (const [dx, dy, r] of [[0, -.02, .028], [-.022, 0, .022], [.022, 0, .022]]) circ(g, x + dx * W, fy(.535) + dy * F, r * W, i % 2 ? '#3d7f3a' : '#4c8c3c'); circ(g, x + W * .01, fy(.522), W * .009, '#d81e3a'); circ(g, x - W * .012, fy(.53), W * .008, '#e9435d'); }
+    // le bandeau sombre de la marquise, et ses enseignes mauves
+    rr(g, -2, fy(.6), W + 4, fy(.075), 0, '#2b2f34');
+    const sign = (cx, w, y0, h) => { rr(g, cx - w / 2, y0, w, h, 3, '#6b5876'); rr(g, cx - w / 2 + 2, y0 + 2, w - 4, h - 4, 2, null, '#d8d0de', 1); };
+    for (const cx of [.18, .72]) { sign(W * cx, W * .25, fy(.608), fy(.058)); fit('Grand Café', W * cx, fy(.638), W * .21, fy(.042), 'italic 700', '#ffffff'); }
+    sign(W * .45, W * .2, fy(.585), fy(.105)); fit('GRAND HOTEL', W * .45, fy(.612), W * .16, fy(.024), '700', '#f1ecf4'); fit('MAURY', W * .45, fy(.655), W * .16, fy(.045), '700', '#ffffff');
+    // l'enseigne verticale « GRAND HOTEL », en drapeau sur l'angle droit
+    const vx = W * .935, vw = W * .06, v0 = fy(.03), v1 = fy(.58);
+    line(g, vx - vw / 2 - 3, v0 + 6, vx - vw / 2 - 3, v1 - 6, '#2b2f34', 2);
+    rr(g, vx - vw / 2, v0, vw, v1 - v0, 3, '#232b27', '#c9b45a', 1.5);
+    const letters = [...'GRAND', ' ', ...'HOTEL'], lh = (v1 - v0 - 8) / letters.length;
+    g.font = `700 ${Math.min(vw * .62, lh * .86)}px Georgia, serif`; g.fillStyle = '#f2d24a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    letters.forEach((ch, i) => g.fillText(ch, vx, v0 + 4 + lh * (i + .5)));
+    // le rez-de-chaussée sous la marquise : vitrines, lumière chaude et rouge du café, ardoises
+    g.fillStyle = vgrad(g, fy(.675), F, ['#1b1a1a', '#2a2826']); g.fillRect(0, fy(.675), W, F - fy(.675));
+    for (const [x0, x1] of [[.03, .2], [.24, .39], [.51, .66], [.7, .87]]) {
+      const gl = g.createLinearGradient(0, fy(.7), 0, F); gl.addColorStop(0, '#b8402a'); gl.addColorStop(.55, '#ee8a3e'); gl.addColorStop(1, '#6a2b1b');
+      g.fillStyle = gl; g.fillRect(W * x0, fy(.705), W * (x1 - x0), F - fy(.715)); line(g, W * (x0 + x1) / 2, fy(.705), W * (x0 + x1) / 2, F, '#1b1a1a', 2);
+    }
+    rr(g, W * .41, fy(.695), W * .08, F - fy(.695), 1, '#121111'); circ(g, W * .475, fy(.85), 1.6, '#c9b45a');
+    rr(g, W * .885, fy(.675), W * .115, F - fy(.675), 0, '#24221f');
+    for (const x of [.22, .685]) { rr(g, W * x - W * .022, fy(.77), W * .044, fy(.12), 2, '#222b26', '#6b5a43', 1.2); for (let k = 0; k < 4; k++) line(g, W * x - W * .013, fy(.795) + k * fy(.022), W * x + W * (.01 - (k % 2) * .007), fy(.795) + k * fy(.022), '#dedbd0', 1); }
     // la terrasse : dalles grises en perspective
     g.fillStyle = vgrad(g, F, H, ['#9e9a92', '#bdb8ae']); g.fillRect(0, F, W, H - F);
     g.strokeStyle = '#8e8a82'; g.lineWidth = 1;
     for (let i = 0; i < 10; i++) { const y = F + (H - F) * Math.pow(i / 10, 1.35); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     for (let i = -8; i <= 8; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * .06, F); g.lineTo(W / 2 + i * W * .2, H); g.stroke(); }
     g.fillStyle = '#00000030'; g.fillRect(0, F, W, 5);
-    // les parasols, au fond de la terrasse (ils ne cachent pas les chaises)
-    for (const x of [.17, .5, .83]) parasol(g, W * x, H * .485, W * .33);
+    // les parasols taupe, au fond de la terrasse, sous les enseignes
+    for (const x of [.17, .5, .83]) parasol(g, W * x, H * .49, W * .31);
   }
   function blind(g, k) {                                      // le rideau du café qui tombe sur la terrasse (mauve, comme les enseignes)
     if (k <= 0) return;
