@@ -305,20 +305,92 @@ function tennisScene(cfg, q) {
       S.next = t + T;
     }
   }
+  // ---- les dessins : un membre arrondi (bras, jambe), la raquette, un joueur de dos ou de face
+  function limb(g, x1, y1, x2, y2, w1, w2, c) {
+    const a = Math.atan2(y2 - y1, x2 - x1), nx = -Math.sin(a), ny = Math.cos(a);
+    g.beginPath(); g.moveTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2); g.lineTo(x2 + nx * w2 / 2, y2 + ny * w2 / 2); g.arc(x2, y2, w2 / 2, a + Math.PI / 2, a - Math.PI / 2, true); g.lineTo(x1 - nx * w1 / 2, y1 - ny * w1 / 2); g.arc(x1, y1, w1 / 2, a - Math.PI / 2, a + Math.PI / 2, true); g.closePath();
+    g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(60,30,15,.22)'; g.lineWidth = 1; g.stroke();
+  }
+  function racket(g, hx, hy, ang, L, flat, frame) {          // manche à grip, cœur en V, tamis cordé
+    const ca = Math.cos(ang), sa = Math.sin(ang), at = d => [hx + ca * d * L, hy + sa * d * L];
+    const [e1x, e1y] = at(-.08), [e2x, e2y] = at(.36), [tx, ty] = at(.52), [cx, cy] = at(.76);
+    line(g, e1x, e1y, e2x, e2y, '#202128', L * .075); for (let k = 0; k < 4; k++) { const [a1, b1] = at(-.04 + k * .09); line(g, a1 - sa * L * .035, b1 + ca * L * .035, a1 + sa * L * .035, b1 - ca * L * .035, '#ffffff55', 1); }
+    for (const sd of [-1, 1]) line(g, e2x, e2y, tx + sa * sd * L * .1 * flat, ty - ca * sd * L * .1 * flat, frame, L * .045);
+    g.save(); g.translate(cx, cy); g.rotate(ang);
+    g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
+    g.save(); g.clip(); g.strokeStyle = 'rgba(245,245,235,.75)'; g.lineWidth = .9;
+    for (let k = -5; k <= 5; k++) { g.beginPath(); g.moveTo(k * L * .045, -L * .2); g.lineTo(k * L * .045, L * .2); g.stroke(); g.beginPath(); g.moveTo(-L * .3, k * L * .032 * flat); g.lineTo(L * .3, k * L * .032 * flat); g.stroke(); }
+    g.restore();
+    g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, 0, Math.PI * 2); g.strokeStyle = frame; g.lineWidth = L * .05; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, Math.PI * 1.1, Math.PI * 1.6); g.strokeStyle = '#ffffff66'; g.lineWidth = L * .015; g.stroke();
+    g.restore();
+  }
+  // un joueur : (x, y) = entre ses pieds, s = sa taille ; pose = {hand:[x,y], ang, flat, two} en fractions de s
+  function player(g, x, y, s, back, shirt, hair, pose, bob) {
+    const skin = '#e3ad86', skinD = '#c98d66', X = v => x + v * s, Y = v => y - v * s + bob;
+    ell(g, x, y + 2, s * .2, s * .04, 'rgba(60,25,10,.3)');
+    // les jambes (genoux pliés), chaussettes et chaussures
+    for (const sd of [-1, 1]) {
+      limb(g, X(sd * .07), Y(.47), X(sd * .1), Y(.25), s * .085, s * .07, skin);
+      limb(g, X(sd * .1), Y(.25), X(sd * .085), Y(.06), s * .07, s * .05, skinD);
+      limb(g, X(sd * .085), Y(.1), X(sd * .085), Y(.05), s * .055, s * .052, '#f4f4f2');
+      ell(g, X(sd * .09), Y(.025), s * .055, s * .028, back ? '#e9e9ee' : '#ffffff'); ell(g, X(sd * .09), Y(.02), s * .05, s * .012, '#4a5ad8');
+    }
+    // le short blanc
+    g.beginPath(); g.moveTo(X(-.13), Y(.57)); g.lineTo(X(.13), Y(.57)); g.lineTo(X(.15), Y(.42)); g.lineTo(X(.02), Y(.43)); g.lineTo(X(0), Y(.47)); g.lineTo(X(-.02), Y(.43)); g.lineTo(X(-.15), Y(.42)); g.closePath(); g.fillStyle = '#f6f6f3'; g.fill(); g.strokeStyle = '#00000018'; g.stroke();
+    // le bras qui ne tient pas la raquette (derrière, s'il est de dos)
+    const sh = sd => [X(sd * .15), Y(.77)], [hx, hy] = [X(pose.hand[0]), Y(pose.hand[1])];
+    const arm = (sd, tx, ty) => { const [sx, sy] = sh(sd), mx = (sx + tx) / 2 + sd * s * .07, my = (sy + ty) / 2 + s * .04; limb(g, sx, sy, mx, my, s * .07, s * .06, skin); limb(g, mx, my, tx, ty, s * .06, s * .05, skin); circ(g, tx, ty, s * .035, skinD); limb(g, sx, sy, sx + (mx - sx) * .45, sy + (my - sy) * .45, s * .085, s * .078, shirt); };
+    const free = pose.two ? [hx - s * .02, hy + s * .03] : [X(-.19 * (pose.hand[0] > 0 ? 1 : -1)), Y(.55)];
+    const freeSd = pose.hand[0] > 0 ? -1 : 1;
+    if (back) arm(freeSd, free[0], free[1]);
+    // le torse (t-shirt à la couleur du joueur)
+    g.beginPath(); g.moveTo(X(-.17), Y(.79)); g.quadraticCurveTo(X(-.19), Y(.66), X(-.13), Y(.55)); g.lineTo(X(.13), Y(.55)); g.quadraticCurveTo(X(.19), Y(.66), X(.17), Y(.79)); g.quadraticCurveTo(X(0), Y(.84), X(-.17), Y(.79)); g.closePath();
+    const tg = g.createLinearGradient(X(-.18), 0, X(.18), 0); tg.addColorStop(0, shade(shirt, -.22)); tg.addColorStop(.5, shirt); tg.addColorStop(1, shade(shirt, -.28)); g.fillStyle = tg; g.fill();
+    if (!back) { g.beginPath(); g.moveTo(X(-.05), Y(.81)); g.lineTo(X(0), Y(.76)); g.lineTo(X(.05), Y(.81)); g.strokeStyle = '#ffffff99'; g.lineWidth = 2; g.stroke(); }
+    else { line(g, X(0), Y(.78), X(0), Y(.58), '#00000014', 2); }
+    // le cou et la tête
+    limb(g, X(0), Y(.8), X(0), Y(.85), s * .055, s * .05, skinD);
+    circ(g, X(0), Y(.91), s * .075, skin);
+    ell(g, X(-.074), Y(.905), s * .014, s * .022, skinD); ell(g, X(.074), Y(.905), s * .014, s * .022, skinD);
+    if (back) { g.beginPath(); g.arc(X(0), Y(.915), s * .076, Math.PI * .9, Math.PI * 2.1); g.fillStyle = hair; g.fill(); rr(g, X(-.076), Y(.935), s * .152, s * .018, 2, '#ffffff'); }
+    else { g.beginPath(); g.arc(X(0), Y(.925), s * .077, Math.PI, Math.PI * 2); g.fillStyle = hair; g.fill(); circ(g, X(-.026), Y(.905), s * .009, '#2a1c14'); circ(g, X(.026), Y(.905), s * .009, '#2a1c14'); g.beginPath(); g.arc(X(0), Y(.89), s * .022, .2, Math.PI - .2); g.strokeStyle = '#8a4b38'; g.lineWidth = 1.2; g.stroke(); }
+    // le bras de la raquette, et la raquette
+    const racketFirst = back && pose.behind;
+    if (racketFirst) racket(g, hx, hy, pose.ang, s * .36, pose.flat, '#e8452e');
+    arm(-freeSd, hx, hy);
+    if (pose.two && back) { const [sx, sy] = sh(freeSd); limb(g, sx, sy, hx - s * .015, hy + s * .02, s * .06, s * .05, skin); }
+    if (!racketFirst) racket(g, hx, hy, pose.ang, s * .36, pose.flat, '#e8452e');
+    if (!back) arm(freeSd, free[0], free[1]);
+  }
+  // la pose du joueur (de dos) : prêt, préparation du coup du côté de la balle, frappe et accompagnement
+  function myPose(t) {
+    const b = S.ball, ready = {hand: [.2, .57], ang: -Math.PI / 2 + .4, flat: .75};
+    const prep = sd => sd > 0 ? {hand: [.33, .7], ang: -.35, flat: .35, behind: true} : {hand: [-.3, .68], ang: Math.PI + .35, flat: .35, two: true, behind: true};
+    const follow = sd => sd > 0 ? {hand: [-.14, .84], ang: -Math.PI + .5, flat: .6, behind: true} : {hand: [.14, .84], ang: -.5, flat: .6, two: true, behind: true};
+    const TAU = Math.PI * 2, lerpA = (x, y, k) => x + ((((y - x) % TAU) + TAU * 1.5) % TAU - Math.PI) * k;   // l'angle tourne par le plus court
+    const mix = (a, c, k) => ({hand: [lerp(a.hand[0], c.hand[0], k), lerp(a.hand[1], c.hand[1], k)], ang: lerpA(a.ang, c.ang, k), flat: lerp(a.flat, c.flat, k), two: k < .5 ? a.two : c.two, behind: k < .5 ? a.behind : c.behind});
+    if (S.swing && t - S.swing.t < .35) { const u = easeOut((t - S.swing.t) / .35), sd = S.swing.side, hit = {hand: [sd * .24, .64], ang: sd > 0 ? -.1 : Math.PI + .1, flat: .95, two: sd < 0}; return u < .3 ? mix(prep(sd), hit, u / .3) : mix(hit, follow(sd), (u - .3) / .7); }
+    if (S.swing && t - S.swing.t < .7) return mix(follow(S.swing.side), ready, (t - S.swing.t - .35) / .35);
+    if (b && b.dir === 1) { const arr = b.t0 + b.T, k = clamp01((t - (arr - .6)) / .45); return mix(ready, prep(b.side), easeIO(k)); }
+    return ready;
+  }
+  let trail = [];
   return {
-    dur: TN_DUR, hint: 'Touche le côté de la balle quand elle entre dans le rond',
+    dur: TN_DUR, hint: 'Touche le côté qui s’allume quand le rond devient vert',
     init(w, h) { W = w; H = h; sides = tennisSides(cfg.seed); S = {pts: 0, k: 0, best: 0, hits: 0, i: 0, ball: null, wait: 0, next: 0, swing: null, opSwing: -9, why: ''}; fx = mkFx(); ban = mkBanner(); pops.length = 0; serve(0); },
     down(x, y, t) {
       if (this.mode) return;
       const b = S.ball; if (!b || b.dir !== 1) return;
       const arr = b.t0 + b.T, d = t - arr, side = x < W / 2 ? -1 : 1;
-      if (t < b.t0 + b.T * .55) return;                     // la balle n'a pas encore rebondi : on ne compte pas
+      if (t < Math.max(b.t0 + b.T * .55, arr - .32)) return;                     // la balle n'a pas encore rebondi : on ne compte pas
       if (d < -TN_WIN) { S.why = 'Trop tôt !'; S.swing = {t, side}; return resolve(t, 'miss'); }
       if (side !== b.side) { S.why = 'Mauvais côté !'; S.swing = {t, side}; return resolve(t, 'miss'); }
       resolve(t, Math.abs(d) <= TN_PERF ? 'perf' : 'good');
     },
     step(dt, t) {
       fx.step(dt); Lo.quiet = !!this.mode;
+      if (window.__tnDbg && !this.mode) window.__tnDbg = {S, t};   // pour les tests
       if (this.mode === 'tv') return;
       const b = S.ball;
       if (!b) { if (t >= S.wait && t < TN_DUR - 1.2) serve(t - .5); return; }
@@ -339,68 +411,79 @@ function tennisScene(cfg, q) {
     draw(g, t) {
       const dt = 1 / 60;
       bgLayer(g, W, H, BG, 'court', g => {
-      // le fond : grillage vert, projecteurs, ciel
-      g.fillStyle = vgrad(g, 0, H * .22, ['#7cc6ef', '#c9ecff']); g.fillRect(0, 0, W, H * .22);
-      for (let i = 0; i < 7; i++) circ(g, (i + .5) * W / 7 + Math.sin(i * 3) * 10, H * (.12 + (i % 3) * .02), W * .09, i % 2 ? '#3e8e4a' : '#4f9d55');
-      g.fillStyle = '#1f5f3a'; g.fillRect(0, H * .1, W, H * .12);
-      g.strokeStyle = '#ffffff22'; g.lineWidth = 1; for (let x = -H; x < W + H; x += 10) { g.beginPath(); g.moveTo(x, H * .1); g.lineTo(x + H * .12, H * .22); g.stroke(); g.beginPath(); g.moveTo(x + H * .12, H * .1); g.lineTo(x, H * .22); g.stroke(); }
-      rr(g, W * .32, H * .125, W * .36, H * .05, 6, '#0f3d26', '#ffffff55', 1.5); txf(g, 'TENNIS CLUB', W / 2, H * .151, W * .045, '#fff', {w: 700});
-      // la terre battue
-      g.fillStyle = vgrad(g, H * .2, H, ['#c4602e', '#d9723a']); g.fillRect(0, H * .2, W, H * .8);
-      g.fillStyle = '#ffffff0c'; for (let i = 0; i < 40; i++) { const v = (i * 37 % 100) / 100, x = ((i * 61) % 100) / 100; ell(g, x * W, PY(v), 18 + v * 30, 3 + v * 4, '#b55426'); }
-      g.strokeStyle = '#f7efe6'; g.lineWidth = 2.5;
-      const quad = (x0, x1, v0, v1) => { const a = P(x0, v0), b = P(x1, v0), c = P(x1, v1), d = P(x0, v1); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath(); g.stroke(); };
-      quad(-1, 1, 0, 1); quad(-.78, .78, 0, 1);
-      g.beginPath(); g.moveTo(...P(-.78, .26)); g.lineTo(...P(.78, .26)); g.moveTo(...P(-.78, .74)); g.lineTo(...P(.78, .74)); g.moveTo(...P(0, .26)); g.lineTo(...P(0, .74)); g.stroke();
-      // le filet
-      const [nlx, ny] = P(-1.08, .5), [nrx] = P(1.08, .5), nh = H * .06;
-      g.fillStyle = '#00000035'; g.fillRect(nlx, ny - 2, nrx - nlx, 6);
-      g.strokeStyle = '#2a2a2acc'; g.lineWidth = 1; for (let x = nlx; x < nrx; x += 5) { g.beginPath(); g.moveTo(x, ny - nh); g.lineTo(x, ny); g.stroke(); } for (let y = ny - nh; y < ny; y += 5) { g.beginPath(); g.moveTo(nlx, y); g.lineTo(nrx, y); g.stroke(); }
-      rr(g, nlx, ny - nh - 3, nrx - nlx, 5, 2, '#ffffff'); line(g, nlx, ny - nh - 4, nlx, ny + 2, '#2b2b33', 4); line(g, nrx, ny - nh - 4, nrx, ny + 2, '#2b2b33', 4);
+        // fin d'après-midi : ciel, arbres, brise-vent vert du club, chaise d'arbitre
+        g.fillStyle = vgrad(g, 0, H * .2, ['#86c3ec', '#ffe0b3']); g.fillRect(0, 0, W, H * .2);
+        for (let i = 0; i < 9; i++) circ(g, (i + .3) * W / 8, H * (.1 + (i % 3) * .015), W * .1, i % 2 ? '#3d7f46' : '#4b8f4f');
+        g.fillStyle = '#1e5a3a'; g.fillRect(0, H * .105, W, H * .1);
+        for (let x = 0; x <= W; x += W / 6) line(g, x, H * .1, x, H * .205, '#16402a', 3);
+        for (const [cx, t1] of [[W * .14, 'TENNIS CLUB'], [W * .86, 'SAINT-CÉRÉ']]) { rr(g, cx - W * .12, H * .13, W * .24, H * .038, 7, '#0f3a25', '#ffffff55', 1.5); txf(g, t1, cx, H * .149, W * .034, '#ffffff', {w: 700}); }
+        // la terre battue, brossée
+        g.fillStyle = vgrad(g, H * .2, H, ['#bf5a2b', '#d9733c']); g.fillRect(0, H * .2, W, H * .8);
+        for (let i = 0; i < 60; i++) { const v = (i * 37 % 100) / 100, x = ((i * 61) % 100) / 100; ell(g, x * W, PY(v), 14 + v * 34, 2 + v * 3, i % 2 ? '#c96633' : '#b9562a'); }
+        g.strokeStyle = '#f5ede2'; g.lineWidth = 2.6; g.lineJoin = 'round';
+        const quad = (x0, x1, v0, v1) => { const a = P(x0, v0), b = P(x1, v0), c = P(x1, v1), d = P(x0, v1); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath(); g.stroke(); };
+        quad(-1, 1, 0, 1); quad(-.78, .78, 0, 1);
+        g.beginPath(); g.moveTo(...P(-.78, .26)); g.lineTo(...P(.78, .26)); g.moveTo(...P(-.78, .74)); g.lineTo(...P(.78, .74)); g.moveTo(...P(0, .26)); g.lineTo(...P(0, .74)); g.moveTo(...P(0, 0)); g.lineTo(...P(0, .02)); g.moveTo(...P(0, 1)); g.lineTo(...P(0, .97)); g.stroke();
+        // le filet : ombre, mailles, bande blanche, poteaux
+        const [nlx, ny] = P(-1.1, .5), [nrx] = P(1.1, .5), nh = H * .055;
+        g.fillStyle = 'rgba(80,30,10,.3)'; g.beginPath(); g.moveTo(nlx, ny); g.lineTo(nrx, ny); g.lineTo(nrx + 6, ny + 9); g.lineTo(nlx - 6, ny + 9); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(25,25,30,.75)'; g.lineWidth = .8; for (let x = nlx; x < nrx; x += 4.5) { g.beginPath(); g.moveTo(x, ny - nh); g.lineTo(x, ny); g.stroke(); } for (let y = ny - nh; y < ny; y += 4.5) { g.beginPath(); g.moveTo(nlx, y); g.lineTo(nrx, y); g.stroke(); }
+        rr(g, nlx, ny - nh - 3, nrx - nlx, 5, 2, '#fbfbf7'); rr(g, nlx - 3, ny - nh - 5, 6, nh + 7, 2, '#2c3a33'); rr(g, nrx - 3, ny - nh - 5, 6, nh + 7, 2, '#2c3a33');
+        const ux = nrx + W * .04; line(g, ux, ny, ux + 4, ny - H * .1, '#1e5a3a', 3); line(g, ux + 14, ny, ux + 10, ny - H * .1, '#1e5a3a', 3); rr(g, ux - 2, ny - H * .12, 20, H * .025, 3, '#1e5a3a'); line(g, ux, ny - H * .06, ux + 14, ny - H * .06, '#1e5a3a', 2);
       });
       const b = S.ball;
-      // l'adversaire (au fond)
-      const opX = b ? (b.dir === 1 ? b.from : lerp(b.from, b.side, clamp01((t - b.t0) / b.T))) * .9 : 0;
-      const [ox, oy] = P(opX, opV); const os = W * .06, osw = t - S.opSwing < .25;
-      ell(g, ox, oy + os * .2, os * .7, os * .2, '#0004'); rr(g, ox - os * .35, oy - os * 1.4, os * .7, os * 1.1, os * .3, '#f4f4f4'); circ(g, ox, oy - os * 1.65, os * .32, '#e0b089');
-      line(g, ox + os * .3, oy - os * .9, ox + os * (osw ? .2 : .9), oy - os * (osw ? 1.6 : 1.2), '#6b4a2b', 3); ell(g, ox + os * (osw ? .2 : 1), oy - os * (osw ? 1.8 : 1.35), os * .3, os * .22, '#2a62d4');
-      // la balle
-      let bx = 0, bv = 0, bz = 0;
+      // l'adversaire, au fond : il se place pour renvoyer, frappe quand la balle arrive
+      const opX = b ? (b.dir === 1 ? b.from * .9 : lerp(b.from, b.side, clamp01((t - b.t0) / b.T))) * .85 : 0;
+      const [ox, oy] = P(opX, opV), os = H * .12, osw = clamp01((t - S.opSwing) / .3);
+      const opPose = t - S.opSwing < .3 ? {hand: [lerp(.28, -.15, osw), lerp(.68, .82, osw)], ang: lerp(-.3, -Math.PI + .4, osw), flat: .6} : {hand: [.24, .62], ang: -.6, flat: .6};
+      player(g, ox, oy, os, false, '#f2f2f0', '#3a2a1f', opPose, 0);
+      // la balle (ombre, traînée)
+      let ball = null;
       if (b) {
         const k = clamp01((t - b.t0) / b.T), x0 = b.dir === 1 ? b.from * .9 : b.from, x1 = b.dir === 1 ? b.side * HX : b.side * .9;
         const v0 = b.dir === 1 ? opV + .02 : myV, v1 = b.dir === 1 ? myV : opV + .02, bounce = .62;
-        bx = lerp(x0, x1, k); bv = lerp(v0, v1, k);
-        bz = b.dir === 1 ? (k < bounce ? Math.sin(k / bounce * Math.PI) * .22 + (1 - k / bounce) * .05 : Math.sin((k - bounce) / (1 - bounce) * Math.PI * .5) * BZ) : Math.sin(k * Math.PI) * .25 + (1 - k) * BZ;
-        if (b.dir === 1 && t >= b.t0 + b.T * bounce && !b.bounced) { b.bounced = 1; Lo.snd('bounce'); }
+        let bx = lerp(x0, x1, k), bv = lerp(v0, v1, k), bz = b.dir === 1 ? (k < bounce ? Math.sin(k / bounce * Math.PI) * .22 + (1 - k / bounce) * .05 : Math.sin((k - bounce) / (1 - bounce) * Math.PI * .5) * BZ) : Math.sin(k * Math.PI) * .25 + (1 - k) * BZ;
+        if (b.dir === 1 && t >= b.t0 + b.T * bounce && !b.bounced) { b.bounced = 1; Lo.snd('bounce'); const [px0, py0] = P(lerp(x0, x1, bounce), lerp(v0, v1, bounce)); fx.ring(px0, py0, '#f3c08a', W * .05, .4, 2, .35); }
         if (b.dir === 1 && t > b.t0 + b.T) { const over = t - b.t0 - b.T; bv = myV + over * .3; bz = BZ - over * .3; }
+        const [x, y] = P(bx, bv); ball = {x, y, z: bz * H, r: W * (.011 + .02 * bv)};
       }
-      // le rond où frapper (et son compte à rebours)
-      if (b && b.dir === 1) {
-        const [hx, hy0] = P(b.side * HX, myV), hy = hy0 - BZ * H + H * .05, arr = b.t0 + b.T, rem = arr - t, R0 = W * .085;
-        const ok = Math.abs(rem) <= TN_WIN, rad = R0 * (1 + Math.max(0, rem) * 1.4);
-        g.beginPath(); g.ellipse(hx, hy - H * .05, R0, R0 * .55, 0, 0, Math.PI * 2); g.strokeStyle = ok ? '#ffffff' : '#ffffff66'; g.lineWidth = ok ? 4 : 2; g.stroke();
-        if (rem > -TN_WIN) { g.beginPath(); g.ellipse(hx, hy - H * .05, rad, rad * .55, 0, 0, Math.PI * 2); g.strokeStyle = ok ? MGOLD : '#ffffff99'; g.lineWidth = 2.5; g.stroke(); }
-        g.fillStyle = b.side < 0 ? '#ffffff16' : '#ffffff00'; g.fillRect(0, H * .55, W / 2, H * .45); g.fillStyle = b.side > 0 ? '#ffffff16' : '#ffffff00'; g.fillRect(W / 2, H * .55, W / 2, H * .45);
+      // les deux zones à toucher : celle du côté de la balle s'allume, et devient verte au bon moment
+      const incoming = b && b.dir === 1 && t > b.t0 + b.T * .35, arr = b ? b.t0 + b.T : 0, rem = arr - t, inWin = incoming && Math.abs(rem) <= TN_WIN;
+      for (const sd of [-1, 1]) {
+        const on = incoming && b.side === sd, ex = sd < 0 ? 0 : W, c = on ? (inWin ? '124,240,138' : '255,255,255') : '';
+        if (on) {                                            // la moitié de l'écran à toucher s'éclaire depuis le bord
+          const gg = g.createLinearGradient(ex, 0, W / 2, 0); gg.addColorStop(0, `rgba(${c},${inWin ? .38 : .22})`); gg.addColorStop(1, `rgba(${c},0)`);
+          g.fillStyle = gg; g.fillRect(Math.min(ex, W / 2), H * .66, W / 2, H * .34);
+          const ax = sd < 0 ? W * .06 : W * .94, ay = H * .84, pul = 1 + Math.sin(t * 14) * .08;
+          for (let k = 0; k < 3; k++) { const xx = ax - sd * k * W * .035, s2 = W * .03 * pul; g.beginPath(); g.moveTo(xx - sd * s2 * .6, ay - s2); g.lineTo(xx + sd * s2 * .4, ay); g.lineTo(xx - sd * s2 * .6, ay + s2); g.strokeStyle = `rgba(${c},${.95 - k * .28})`; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); }
+          if (inWin) tx(g, 'TAPE !', sd < 0 ? W * .16 : W * .84, H * .76, W * .06, '#7cf08a', {sw: 4});
+        }
+        txf(g, sd < 0 ? '◀ REVERS' : 'COUP DROIT ▶', sd < 0 ? W * .13 : W * .87, H * .975, W * .032, on ? '#ffffff' : 'rgba(255,255,255,.5)', {w: 700});
       }
-      if (b) {
-        const [x, y] = P(bx, bv), r = W * (.012 + .022 * bv);
-        ell(g, x, y, r * 1.1, r * .4, '#0005');
-        circ(g, x, y - bz * H, r, '#e7f24a'); g.beginPath(); g.arc(x - r * .3, y - bz * H, r * .8, -.9, .9); g.strokeStyle = '#ffffffcc'; g.lineWidth = 1.2; g.stroke();
+      line(g, W / 2, H * .7, W / 2, H * .995, 'rgba(255,255,255,.12)', 2);
+      // le rond où frapper : le cercle se resserre, vert quand c'est le moment
+      if (incoming) {
+        const [hx, hy0] = P(b.side * HX, myV), hy = hy0 - BZ * H, R0 = W * .075, rad = R0 * (1 + Math.max(0, rem) * 1.5);
+        const colr = inWin ? (Math.abs(rem) <= TN_PERF ? MGOLD : '#7cf08a') : '#ffffff';
+        g.beginPath(); g.arc(hx, hy, R0, 0, Math.PI * 2); g.strokeStyle = colr; g.lineWidth = inWin ? 4 : 2.5; g.stroke();
+        if (rem > -TN_WIN) { g.beginPath(); g.arc(hx, hy, rad, 0, Math.PI * 2); g.strokeStyle = inWin ? colr : 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.stroke(); }
       }
-      // moi, de dos, en bas
-      const myX = b && b.dir === 1 ? b.side * .35 * clamp01((t - b.t0) / b.T * 1.3) : S.swing ? S.swing.side * .35 : 0;
-      const [mx, my] = P(myX * .75, .99), ms = W * .12, sw = S.swing && t - S.swing.t < .3 ? (t - S.swing.t) / .3 : -1;
-      ell(g, mx, my, ms * .6, ms * .16, '#0005');
-      line(g, mx - ms * .18, my - ms * .1, mx - ms * .2, my - ms * .6, '#e0b089', ms * .16); line(g, mx + ms * .18, my - ms * .1, mx + ms * .2, my - ms * .6, '#e0b089', ms * .16);
-      rr(g, mx - ms * .3, my - ms * .75, ms * .6, ms * .25, ms * .1, '#ffffff');
-      rr(g, mx - ms * .36, my - ms * 1.35, ms * .72, ms * .66, ms * .25, col);
-      circ(g, mx, my - ms * 1.55, ms * .25, '#5a3a22');
-      const rs = S.swing ? S.swing.side : (b && b.dir === 1 ? b.side : 1), ang = sw >= 0 ? lerp(1.9, -.6, easeOut(sw)) : 1.3;
-      const ax = mx + rs * ms * .36, ay = my - ms * 1.15, ex = ax + rs * Math.cos(ang) * ms * .9, ey = ay - Math.sin(ang) * ms * .7;
-      line(g, ax, ay, ex, ey, '#e0b089', ms * .13); line(g, ex, ey, ex + rs * Math.cos(ang) * ms * .35, ey - Math.sin(ang) * ms * .3, '#6b4a2b', 3);
-      g.beginPath(); g.ellipse(ex + rs * Math.cos(ang) * ms * .62, ey - Math.sin(ang) * ms * .55, ms * .26, ms * .18, ang * rs, 0, Math.PI * 2); g.fillStyle = '#2a62d4aa'; g.fill(); g.strokeStyle = '#1b2763'; g.lineWidth = 3; g.stroke();
-      if (S.k >= 3) tx(g, `Échange : ${S.k}`, W / 2, H * .26, W * .05, '#fff', {sw: 4});
-      fx.draw(g); ban.draw(g, W, H * .42, dt, W * .1); drawPops(g, dt);
+      if (ball) {
+        trail.push([ball.x, ball.y - ball.z]); if (trail.length > 6) trail.shift();
+        trail.forEach(([px, py], i) => circ(g, px, py, ball.r * (.4 + i * .1), `rgba(255,255,225,${i * .07})`));
+        ell(g, ball.x, ball.y, ball.r * 1.1, ball.r * .4, 'rgba(70,25,5,.35)');
+        const bg2 = g.createRadialGradient(ball.x - ball.r * .3, ball.y - ball.z - ball.r * .3, 1, ball.x, ball.y - ball.z, ball.r); bg2.addColorStop(0, '#f7ff9a'); bg2.addColorStop(1, '#c8d62a');
+        g.beginPath(); g.arc(ball.x, ball.y - ball.z, ball.r, 0, Math.PI * 2); g.fillStyle = bg2; g.fill();
+        g.beginPath(); g.arc(ball.x - ball.r * .9, ball.y - ball.z, ball.r * .85, -.8, .8); g.strokeStyle = '#ffffffdd'; g.lineWidth = Math.max(1, ball.r * .14); g.stroke();
+      } else trail = [];
+      // moi, de dos, au premier plan : je me décale vers la balle
+      const myX = b && b.dir === 1 ? b.side * .25 * clamp01((t - b.t0) / b.T * 1.4) : S.swing && t - S.swing.t < .7 ? S.swing.side * .25 : 0;
+      const [mx] = P(myX, .99), my = H * .985, bob = Math.sin(t * 7) * H * .002;
+      player(g, mx, my, H * .27, true, col, '#3b2a20', myPose(t), bob);
+      // l'aide du tout premier coup
+      if (S.i === 0 && S.hits === 0 && b && b.dir === 1) { rr(g, W * .08, H * .225, W * .84, H * .05, 12, 'rgba(13,20,80,.82)'); txf(g, 'Touche le côté qui s’allume quand le rond est vert !', W / 2, H * .25, W * .037, '#fff', {w: 600}); }
+      if (S.k >= 3) { rr(g, W / 2 - W * .17, H * .275, W * .34, H * .042, 12, 'rgba(13,20,80,.75)'); txf(g, `Échange : ${S.k}`, W / 2, H * .296, W * .045, S.k >= 8 ? MGOLD : '#fff', {w: 700}); }
+      fx.draw(g); ban.draw(g, W, H * .46, dt, W * .1); drawPops(g, dt);
     },
     value: () => S.pts * 100 + Math.min(99, S.best), live: () => S.pts,
     scoreTxt: () => `${ic('tennis-ball')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100)} point${Math.floor(v / 100) > 1 ? 's' : ''}`,
@@ -425,7 +508,7 @@ function tennisScene(cfg, q) {
   };
 }
 PLACE_GAMES.tennis = {
-  name: 'L’échange', rule: 'La balle arrive à gauche ou à droite : touche ce côté de l’écran quand elle entre dans le rond. Pile dans le temps : 2 points, sinon 1. Ça accélère à chaque échange ; trop tôt, trop tard ou mauvais côté : faute ! 25 secondes.',
+  name: 'L’échange', rule: 'La balle arrive en coup droit ou en revers : le côté de l’écran où elle arrive s’allume. Touche-le quand le rond devient vert ! Pile dans le temps (rond doré) : 2 points, sinon 1. Ça accélère à chaque échange ; trop tôt, trop tard ou mauvais côté : faute ! 25 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 99999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => 'meilleur échange : ' + v % 100,
   bot: c => { const sk = .8 + R() * .14, run = tennisRun(tennisSides(c.seed), (i, k) => R() < sk - k * .012 ? (R() < .35 ? 'perf' : 'good') : 'miss'); return run.pts * 100 + Math.min(99, run.best); },
