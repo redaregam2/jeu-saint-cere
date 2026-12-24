@@ -12,14 +12,16 @@ function mgTv(st) {
     const sc = mk(st.cfg, q), pp = [];
     const keep = pops; pops = pp; sc.init(TVW, TVH); pops = keep;
     const T = {sc, pp, mode: null, lastL: null, clock0: 0, tFix: null};
-    if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
+    const opp = st.pl.length === 2 && st.cfg && st.cfg.vs && st.pl.find(o => o !== q);
+    if (q.bot && opp && !opp.bot && st.g.mirror) { sc.mode = 'tv'; T.mode = 'wait'; T.src = opp.n; T.mir = true; }   // vrai match contre un humain : le bot est vu à travers la partie de l'autre
+    else if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
     else { sc.mode = 'tv'; T.mode = 'wait'; }
     return T;
   }
   function replay(T, v) {                                // on n'a que le résultat : on rejoue la partie d'après le score, jusqu'au bout
     const sc = T.sc, keep = pops; pops = T.pp;
     sc.mode = 'ai'; sc.ai(v, 7);
-    const end = st.g.dur(v, st.cfg) / 1000; for (let t = 0; t <= end; t += .05) sc.step(.05, t);
+    const end = sc.endT ? sc.endT() : st.g.dur(v, st.cfg) / 1000; for (let t = 0; t <= end; t += .05) sc.step(.05, t);
     T.pp.length = 0; pops = keep; T.mode = 'done'; T.tFix = end;
   }
   const draw = now => {
@@ -28,16 +30,17 @@ function mgTv(st) {
     const tb = (now - st.t0) / 1000;
     st.pl.forEach((q, i) => {
       const T = tiles[i]; if (!T) return;
-      const fin = st.fin[i] !== undefined ? st.g.ok(st.fin[i], st.cfg) : undefined;
+      const fi = T.mir ? st.pl.findIndex(o => o.n === T.src) : i, fin0 = st.fin[fi] !== undefined ? st.g.ok(st.fin[fi], st.cfg) : undefined;
+      const fin = T.mir && fin0 !== undefined ? st.g.mirror(fin0) : fin0;
       let done = false;
       if (T.sc) {
         let t = 0;
         if (T.mode === 'bot') { t = tb; done = tb * 1000 >= st.g.dur(st.botV[i], st.cfg); }
         else {
-          const L = LIVE[q.n];
+          const L = LIVE[T.src || q.n];
           if (L && L.k === st.gk && L.s && L !== T.lastL) {          // un nouvel état est arrivé du téléphone du joueur
             const a = L.s.split(',').map(Number);
-            if (a.length && a.every(isFinite)) { const keep = pops; pops = T.pp; try { T.sc.apply(a); } catch (e) { /* état abîmé : on garde l'ancien */ } pops = keep; T.clock0 = L.at - a[0] * 1000; T.mode = 'live'; }
+            if (a.length && a.every(isFinite)) { const keep = pops; pops = T.pp; try { T.sc.apply(a, T.mir); } catch (e) { /* état abîmé : on garde l'ancien */ } pops = keep; T.clock0 = L.at - a[0] * 1000; T.mode = 'live'; }
             T.lastL = L;
           }
           if (T.mode === 'wait' && fin !== undefined) replay(T, fin);
@@ -47,7 +50,7 @@ function mgTv(st) {
         const keep = pops; pops = T.pp;
         try { if (T.mode !== 'done') T.sc.step(dt, t); T.g.clearRect(0, 0, TVW, TVH); T.sc.draw(T.g, t, done); } catch (e) { /* jamais bloquant */ }
         pops = keep;
-        const sc = done ? esc(st.g.fmt(q.bot ? st.g.ok(st.botV[i], st.cfg) : fin, st.cfg)) : T.mode === 'wait' ? '…' : T.sc.scoreTxt();
+        const sc = done ? esc(st.g.fmt(q.bot && !T.mir ? st.g.ok(st.botV[i], st.cfg) : fin, st.cfg)) : T.mode === 'wait' ? '…' : T.sc.scoreTxt();
         if (T.scH !== sc) { T.scH = sc; T.s.innerHTML = sc; }
       } else {                                            // mini-jeux sans écran dessiné : la même jauge que d'habitude, en grand
         let s;

@@ -28,6 +28,8 @@
 .mg-ready h3,.mg-bet h3{font:400 26px "Titan One";margin:4px 0 6px}
 .mg-ready p,.mg-bet p{margin:4px 0 10px;font-size:15.5px;line-height:1.35}
 .mg-ready .mg-go{width:100%;min-height:64px;font:400 26px "Titan One";border-radius:18px;margin-top:4px}
+.mg-ready .mg-vs{width:100%;min-height:52px;font:400 19px "Titan One";border-radius:16px;margin-top:10px;background:linear-gradient(#2fb36a,#1d8a4e);display:flex;align-items:center;justify-content:center;gap:8px}
+.mg-ready .mg-vs + .cap{margin-top:4px;font-size:13px;opacity:.8}
 .mg-vs{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
 .mg-vs.many{flex-wrap:wrap;gap:8px}
 .mg-vs em{font:400 24px "Titan One";color:var(--red);font-style:normal}

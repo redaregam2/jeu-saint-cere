@@ -32,7 +32,7 @@ function runCanvas(head, game, send) {
       const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
       game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, Math.min(100, game.bar ? game.bar(t) * 100 : 100 - t / game.dur * 100)) + '%';
-      send(game.live(), false, game.snap && game.snap(t));
+      send(game.live(), !!game.urgent, game.snap && game.snap(t)); game.urgent = false;   // urgent : un coup à faire suivre tout de suite
       if (t >= game.dur || game.over) { finish(t); return; }
       mgRaf = requestAnimationFrame(tick);
     };

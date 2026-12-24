@@ -406,13 +406,14 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
   if (vis) await mgCount(g, title, sub);
   const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
   const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun
-  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f, s) => liveOut(st.gk, v, f, s), st.head, q)})), hk);
+  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, Object.assign((v, f, s) => liveOut(st.gk, v, f, s), {gk: st.gk}), st.head, q)})), hk);
   if (vis && !behind() && fac() !== 0) {                // on laisse les bots finir leur course à l'écran
     const need = Math.max(0, ...pl.map((q, i) => q.bot ? g.dur(botV[i], cfg) : 0)) - (performance.now() - st.t0);
     if (need > 0) await sleep(Math.min(9000, need) + 250);
   }
   cancelAnimationFrame(mgRaf);
-  return vals.map(v => g.ok(v, cfg));
+  const out = vals.map(v => g.ok(v, cfg));
+  return g.fix ? g.fix(cfg, out) : out;
 }
 function mgLanes(st) {
   let el = null;
@@ -509,7 +510,7 @@ async function duelRun(p, tgt, bet, force) {
   // 2. le duel (on rejoue en cas d'égalité parfaite)
   let w = null, vals = null, cfg = null;
   for (let t = 0; t < 5 && !w; t++) {
-    cfg = g.cfg ? g.cfg() : {};
+    cfg = g.cfg ? g.cfg(duo) : {};
     vals = await mgPlay(g, id, cfg, duo, title, sub, bets.map(b => `<p>${ic('coins')} ${esc(b.q.n)} parie ${b.amt} sur ${esc(b.on)}</p>`).join(''));
     const r = mgCmp(id, cfg, vals[0], vals[1]);
     if (r) { w = r > 0 ? p : tgt; break; }
