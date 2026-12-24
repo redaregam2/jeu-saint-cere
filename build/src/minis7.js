@@ -380,7 +380,9 @@ PLACE_GAMES.guetteur = {
 // Trois manches : « pile 4 s », « pile 7 s »… L'aiguille part, puis on ne la voit plus : les pigeons se posent dessus, le surveillant
 // se plante devant toi, puis une banderole du bac la recouvre pendant que la sonnerie et les élèves te font perdre le compte.
 // Le score : l'écart total sur les trois manches (le plus petit gagne).
-const LY_N = 3, LY_HIDE = 1.2, LY_IN = 1.1, LY_OUT = 1.5, LY_MAX = 4;
+// Chaque manche commence par l'objectif en grand (carte), puis « Prêt ? », puis TOP : l'aiguille part, se voit un instant, et se cache.
+const lyBack = k => { const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const LY_N = 3, LY_HIDE = 1.2, LY_IN = 3.2, LY_CARD = 2.1, LY_OUT = 1.5, LY_MAX = 4;
 function lyceePlan(seed) {
   const r = mulberry(seed), pick = a => a[Math.floor(r() * a.length)];
   const tg = [pick([3, 4, 5]), pick([5, 6, 7]), pick([7, 8, 9])];
@@ -509,10 +511,37 @@ function lyceeScene(cfg, q) {
         if (t - S.bell < .9) { const sh2 = Math.sin(t * 60) * 4 * (1 - (t - S.bell) / .9); g.save(); g.translate(sh2, 0); tx(g, 'DRIIIIING !', W / 2, H * .55, W * .1, MGOLD, {sw: 6}); g.restore(); }
       }
       // le panneau : la manche et l'objectif ; l'afficheur ; le bouton STOP
-      if (S.ph === 'in') { g.fillStyle = 'rgba(13,20,80,.55)'; g.fillRect(0, 0, W, H); tx(g, `Manche ${S.r + 1}/${LY_N}`, W / 2, H * .38, W * .06, '#fff', {sw: 5}); tx(g, `Pile ${tg} secondes`, W / 2, H * .46, W * .1, MGOLD, {sw: 6}); txf(g, ['les pigeons vont se poser…', 'gare au surveillant…', 'ne perds pas le compte !'][S.r], W / 2, H * .53, W * .045, '#fff', {w: 700}); }
-      rr(g, W * .28, H * .015, W * .44, H * .06, 12, 'rgba(22,22,28,.85)', '#5a5a66', 2);
-      tx(g, S.ph === 'res' || S.ph === 'end' ? mgSec(S.stops[S.stops.length - 1]) + ' s' : S.ph === 'run' && rt(t) < LY_HIDE ? mgSec(rt(t) * 1000) + ' s' : `objectif ${tg} s`, W / 2, H * .045, W * .05, S.ph === 'res' || S.ph === 'end' ? '#ffd23f' : '#ff6a5a', {st: false});
-      for (let i = 0; i < LY_N; i++) { const st = S.stops[i]; circ(g, W * (.08 + i * .06), H * .045, 8, st === undefined ? 'rgba(255,255,255,.35)' : Math.abs(st - P.tg[i] * 1000) <= 150 ? MGOLD : Math.abs(st - P.tg[i] * 1000) <= 400 ? '#ffffff' : MBAD); }
+      // « TOP ! » au départ de l'aiguille
+      if (S.ph === 'run' && rt(t) < .55) { const k = rt(t) / .55; g.save(); g.globalAlpha = 1 - k * k; g.translate(cx, cy); g.scale(1 + k * .5, 1 + k * .5); tx(g, 'TOP !', 0, 0, W * .14, MGOLD, {sw: 7}); g.restore(); }
+      // l'afficheur du haut : l'objectif à gauche (toujours là), le chrono à droite (visible, puis « ?,?? » quand l'aiguille se cache)
+      const res = S.ph === 'res' || S.ph === 'end', last = S.stops[S.stops.length - 1];
+      rr(g, W * .15, H * .01, W * .7, H * .082, 14, 'rgba(22,22,28,.88)', '#5a5a66', 2); line(g, W / 2, H * .022, W / 2, H * .08, '#5a5a66', 2);
+      txf(g, 'OBJECTIF', W * .325, H * .029, W * .034, '#c9c2b2', {w: 800}); tx(g, `${tg} s`, W * .325, H * .062, W * .07, MGOLD, {st: false});
+      txf(g, res ? 'TON STOP' : 'CHRONO', W * .675, H * .029, W * .034, '#c9c2b2', {w: 800});
+      const shown = res ? mgSec(last) + ' s' : S.ph === 'run' ? (rt(t) < LY_HIDE ? mgSec(rt(t) * 1000) : '?,??') + ' s' : '0,00 s';
+      tx(g, shown, W * .675, H * .062, W * .062, res ? (Math.abs(last - tg * 1000) <= 150 ? MGOLD : Math.abs(last - tg * 1000) <= 400 ? '#ffffff' : '#ff6a5a') : '#ff6a5a', {st: false});
+      for (let i = 0; i < LY_N; i++) { const st = S.stops[i]; circ(g, W * (.46 + i * .04), H * .108, 8.5, '#1d1d1d'); circ(g, W * (.46 + i * .04), H * .108, 7, st === undefined ? (i === S.r && S.ph !== 'end' ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.3)') : Math.abs(st - P.tg[i] * 1000) <= 150 ? MGOLD : Math.abs(st - P.tg[i] * 1000) <= 400 ? '#ffffff' : MBAD, '#1d1d1d', 1.5); }
+      // le début de manche : la carte avec l'objectif en grand, puis « Prêt ? »
+      if (S.ph === 'in') {
+        const it = t - S.t0, out = clamp01((it - (LY_IN - .25)) / .25);
+        g.fillStyle = `rgba(13,20,60,${.62 * (1 - out)})`; g.fillRect(0, 0, W, H);
+        if (it < LY_CARD) {
+          const k = lyBack(clamp01(it / .4)), lv = clamp01((it - (LY_CARD - .3)) / .3);
+          g.save(); g.globalAlpha = 1 - lv; g.translate(W / 2, H * .44); g.scale(k * (1 - lv * .3), k * (1 - lv * .3));
+          rr(g, -W * .4, -H * .17, W * .8, H * .34, 26, '#fbf6ea', '#1d1d1d', 4);
+          txf(g, `MANCHE ${S.r + 1} / ${LY_N}`, 0, -H * .12, W * .045, '#7a6a52', {w: 800});
+          tx(g, 'PILE', 0, -H * .065, W * .075, '#1d2556', {st: false});
+          tx(g, String(tg), 0, H * .015, W * .2, '#c8102e', {st: false});
+          tx(g, 'SECONDES', 0, H * .09, W * .07, '#1d2556', {st: false});
+          txf(g, ['les pigeons vont se poser sur l’horloge…', 'gare au surveillant…', 'ne perds pas le compte !'][S.r], 0, H * .14, W * .04, '#5a4a3a', {w: 700, mw: W * .74});
+          g.restore();
+        } else {
+          const pk = clamp01((it - LY_CARD) / .25), pulse = 1 + Math.sin((it - LY_CARD) * 9) * .04;
+          g.save(); g.globalAlpha = pk * (1 - out); g.translate(W / 2, H * .44); g.scale(pulse, pulse);
+          tx(g, 'Prêt ?', 0, -H * .02, W * .12, '#ffffff', {sw: 7}); txf(g, `pile ${tg} secondes, dans ta tête`, 0, H * .05, W * .045, MGOLD, {w: 800});
+          g.restore();
+        }
+      }
       if (S.ph === 'run' && !this.mode) { const pz = 1 + Math.sin(t * 6) * .02; g.save(); g.translate(W / 2, H * .93); g.scale(pz, pz); rr(g, -W * .3, -H * .04 + 6, W * .6, H * .08, 22, '#8f1515'); rr(g, -W * .3, -H * .04, W * .6, H * .08, 22, '#e63946'); tx(g, 'STOP', 0, 1, W * .085, '#fff', {st: false}); g.restore(); }
       fx.draw(g); ban.draw(g, W, H * .66, dt, W * .1); drawPops(g, dt);
     },
@@ -532,7 +561,7 @@ function lyceeScene(cfg, q) {
   };
 }
 Object.assign(MINI.chrono, {
-  name: 'Pile à l’heure', rule: 'Trois manches sur la grande horloge du lycée : « pile 4 secondes », « pile 7 secondes »… L’aiguille part, puis tu ne la vois plus : les pigeons se posent dessus, le surveillant se plante devant toi, puis une banderole la recouvre pendant que la sonnerie et les élèves te font perdre le compte. Touche l’écran pile au bon moment ! Le plus petit écart total gagne.',
+  name: 'Pile à l’heure', rule: 'Trois manches sur la grande horloge du lycée : « pile 4 secondes », « pile 7 secondes »… L’objectif s’affiche en grand, puis TOP : l’aiguille part, et tu ne la vois bientôt plus : les pigeons se posent dessus, le surveillant se plante devant toi, puis une banderole la recouvre pendant que la sonnerie et les élèves te font perdre le compte. Touche l’écran pile au bon moment ! Le plus petit écart total gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 30000, 30000)), key: v => -v,
   fmt: v => mgSec(v) + ' s', sub: () => 'd’écart sur 3 manches',
   bot: c => { const P = lyceePlan(c.seed); let s = 0; P.tg.forEach((tg, i) => { s += Math.min(LY_MAX * 1000, Math.abs(mgGauss()) * tg * (i === 2 ? 85 : 70)); }); return Math.round(s); },
