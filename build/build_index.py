@@ -23,6 +23,7 @@ LAT = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+
 EXT = 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'
 ff = ''.join(f"@font-face{{font-family:Nunito;font-weight:{w};font-display:swap;src:url(fonts/nunito-{sub}-{w}-normal.woff2) format('woff2');unicode-range:{r}}}" for w in (600, 700, 800, 900) for sub, r in (('latin', LAT), ('latin-ext', EXT)))
 ff += ''.join(f"@font-face{{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(fonts/lilita-one-{sub}-400-normal.woff2) format('woff2');unicode-range:{r}}}" for sub, r in (('latin', LAT), ('latin-ext', EXT)))
+ff += "@font-face{font-family:'Permanent Marker';font-weight:400;font-display:swap;src:url(fonts/permanent-marker-latin-400-normal.woff2) format('woff2')}"   # l'écriture au marqueur (la banderole du lycée)
 s = s[:i0] + '<link rel="preload" href="fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="fonts/nunito-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>\n<style>' + ff + '</style>' + s[j0:]
 k = s.rindex('</style>'); s = s[:k] + open(W + 'src/extra.css').read() + '\n' + open(W + 'src/minis.css').read() + '\n' + open(W + 'src/roster.css').read() + '\n' + open(W + 'src/theme.css').read() + '\n' + s[k:]
 
@@ -105,7 +106,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-24-chrono'
+BUILD_ID = 'maury3d-2026-12-24-banderole'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
