@@ -39,9 +39,10 @@ const BUGREP = (() => {
 const ADMX = (() => {
   let data = null, tab = 'bugs', timer = 0, onlyOpen = true;
   const key = () => { try { return localStorage.getItem('jeuSCadmin') || ''; } catch (e) { return ''; } };
+  const accAdm = () => typeof ACCT !== 'undefined' && ACCT && ACCT.adm && ACCT.tok;   // connecté avec le compte admin : pas besoin de la clé
   function el() { let e = $('adminx'); if (!e) { e = document.createElement('div'); e.id = 'adminx'; e.hidden = true; document.body.appendChild(e); } return e; }
   async function call(method, b) {
-    const res = await fetch('api/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key()}, body: b ? JSON.stringify(b) : undefined});
+    const res = await fetch('api/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key(), ...(accAdm() ? {'X-Acc-Tok': ACCT.tok} : {})}, body: b ? JSON.stringify(b) : undefined});
     const d = await res.json().catch(() => ({})); if (!res.ok) throw new Error(d.error || 'erreur ' + res.status); return d;
   }
   const close = () => { el().hidden = true; clearInterval(timer); history.replaceState(null, '', location.pathname + location.search); };
@@ -59,7 +60,7 @@ const ADMX = (() => {
   }
   async function load() {
     el().hidden = false;
-    if (!key()) return login();
+    if (!key() && !accAdm()) return login();
     try { data = await call('GET'); } catch (e) { return login(e.message); }
     render(); clearInterval(timer); timer = setInterval(async () => { if (el().hidden) return clearInterval(timer); try { data = await call('GET'); render(true); } catch (e) { /* on réessaie */ } }, 20000);
   }
@@ -132,7 +133,7 @@ const ADMX = (() => {
   function render(soft) {
     const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0;
     el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><div class="ax-brand">Tous chez Maury · <b>admin</b></div><span class="ax-ver">version ${esc(data.build)} · en ligne depuis ${dur(data.up)} · ${data.mem} Mo</span><span class="sp"></span>
-      <button type="button" data-x="refresh" aria-label="Actualiser">${ic('arrow-clockwise')}</button><button type="button" data-x="logout">Oublier la clé</button><button type="button" class="qp-x" data-x="close" aria-label="Fermer">${ic('x')}</button></header>
+      <button type="button" data-x="refresh" aria-label="Actualiser">${ic('arrow-clockwise')}</button>${key() ? '<button type="button" data-x="logout">Oublier la clé</button>' : ''}<button type="button" class="qp-x" data-x="close" aria-label="Fermer">${ic('x')}</button></header>
       <div class="ax-kpis">${kpi(s.playing, 'parties en cours', s.playing ? 'hot' : '')}${kpi(s.online, 'joueurs connectés', s.online ? 'hot' : '')}${kpi(s.accounts, 'comptes')}${kpi(s.album, 'photos')}${kpi(s.pending, 'quiz à valider', s.pending ? 'warn' : '')}${kpi(s.bugs, 'bugs ouverts', s.bugs ? 'bad' : 'ok')}</div>
       <nav class="ax-tabs">${TABS.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${l}${k === 'bugs' && s.bugs ? ` <i>${s.bugs}</i>` : k === 'quiz' && s.pending ? ` <i>${s.pending}</i>` : k === 'serveur' && !majOk() ? ' <i>!</i>' : ''}</button>`).join('')}</nav>
       <div class="ax-body">${body()}</div></div>`;

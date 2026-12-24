@@ -112,9 +112,10 @@ const QADMIN = (() => {
   const TN = {qcm: 'QCM', vf: 'Vrai ou faux', open: 'Ouverte', est: 'Estimation'};
   let data = null;
   const key = () => { try { return localStorage.getItem('jeuSCadmin') || ''; } catch (e) { return ''; } };
+  const accAdm = () => typeof ACCT !== 'undefined' && ACCT && ACCT.adm && ACCT.tok;   // connecté avec le compte admin : pas besoin de la clé
   function el() { let e = $('qadmin'); if (!e) { e = document.createElement('div'); e.id = 'qadmin'; e.hidden = true; document.body.appendChild(e); } return e; }
   async function call(method, b) {
-    const res = await fetch('api/questions/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key()}, body: b ? JSON.stringify(b) : undefined});
+    const res = await fetch('api/questions/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key(), ...(accAdm() ? {'X-Acc-Tok': ACCT.tok} : {})}, body: b ? JSON.stringify(b) : undefined});
     const d = await res.json().catch(() => ({})); if (!res.ok) throw new Error(d.error || 'erreur ' + res.status); return d;
   }
   function login(msg) {
@@ -126,7 +127,7 @@ const QADMIN = (() => {
   }
   async function load() {
     el().hidden = false;
-    if (!key()) return login();
+    if (!key() && !accAdm()) return login();
     try { data = await call('GET'); } catch (e) { return login(e.message); }
     render();
   }
@@ -143,7 +144,7 @@ const QADMIN = (() => {
     el().innerHTML = `<div class="qa-box"><div class="qp-top"><b>Questions proposées</b><button type="button" class="qp-x" aria-label="Fermer">${ic('x')}</button></div>
       <h4>À valider (${data.pending.length})</h4>${data.pending.map(q => qhtml(q, true)).join('') || '<p class="cap">Rien en attente.</p>'}
       <h4>Dans le jeu (${data.approved.length})</h4>${data.approved.slice().reverse().map(q => qhtml(q, false)).join('') || '<p class="cap">Aucune pour l’instant.</p>'}
-      <div class="btns"><button type="button" data-a="logout">Oublier la clé sur cet appareil</button></div></div>`;
+      ${key() ? '<div class="btns"><button type="button" data-a="logout">Oublier la clé sur cet appareil</button></div>' : ''}</div>`;
     el().querySelector('.qp-x').onclick = () => { el().hidden = true; history.replaceState(null, '', location.pathname + location.search); };
     el().querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
       if (b.dataset.a === 'logout') { try { localStorage.removeItem('jeuSCadmin'); } catch (x) { /* rien */ } return login(); }

@@ -15,13 +15,13 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 function renderAccBar() {
   const bar = $('accbar'); if (!bar) return;
   const me = ACCT && HAS_API ? `<button type="button" class="accme" data-ac="me">${avHTML(ACCT.av)}<b>${esc(ACCT.name)}</b></button>` : HAS_API ? `<button type="button" class="accnew" data-ac="new">${ic('user-circle')}<b>Crée ton compte</b></button>` : '';
-  bar.innerHTML = me;                                  // en haut à droite : juste le compte (classement et arcade sont dans les raccourcis)
+  bar.innerHTML = (ACCT && ACCT.adm && HAS_API ? `<button type="button" class="accadm" data-ac="admin" aria-label="Interface admin" title="Interface admin">${ic('crown')}</button>` : '') + me;   // en haut à droite : le compte (et la couronne de l'admin)
   document.querySelectorAll('.needapi').forEach(x => { x.hidden = !HAS_API; });
   bar.querySelectorAll('[data-ac]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.ac;
-    if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
+    if (k === 'admin') location.hash = '#admin'; else if (k === 'me') openProfile(ACCT.id, true); else if (k === 'new') openAccForm('new'); else if (k === 'board') openBoard(); else openArcade();
   }));
-  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; saveAcct(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
+  if (ACCT && HAS_API && !renderAccBar.checked) { renderAccBar.checked = true; accCall('me').then(d => { ACCT.name = d.me.name; ACCT.av = d.me.av; ACCT.ar = d.me.ar; ACCT.qz = d.me.qz || {}; ACCT.adm = !!d.me.adm; saveAcct(ACCT); qzFlush(); }).catch(e => { if (/introuvable/.test(e.message)) saveAcct(null); }); }
 }
 
 // les raccourcis de l'accueil (arcade, classement)
@@ -60,7 +60,7 @@ function openAccForm(mode) {
     e.target.disabled = true; err.textContent = '';
     try {
       const d = await api('/acc/' + mode, {name, pin: code, av});
-      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}}); qzFlush();
+      saveAcct({tok: d.tok, id: d.me.id, name: d.me.name, av: d.me.av, ar: d.me.ar, qz: d.me.qz || {}, adm: !!d.me.adm}); qzFlush();
       toast(mode === 'new' ? `Bienvenue ${d.me.name} !` : `Re-bonjour ${d.me.name} !`, 2200); SND.fanfare();
       openProfile(d.me.id, true, d.me);
     } catch (x) { err.textContent = x.message; e.target.disabled = false; }
@@ -106,10 +106,11 @@ async function openProfile(id, mine, pre) {
     ${fav ? `<div class="favp">${faceHTML(fav[0])}<span>Perso préféré : <b>${esc(fav[0])}</b> (${fav[1]} partie${fav[1] > 1 ? 's' : ''})</span></div>` : ''}
     ${ar.length ? `<h4>Records d’arcade</h4><div class="arl">${ar.map(([g, r]) => `<div><span>${MINI[g].ico} ${esc(MINI[g].name)}</span><b>${esc(r.txt)}</b></div>`).join('')}</div>` : ''}
     <h4>Dernières parties</h4>${(a.games || []).length ? `<div class="gl">${a.games.slice(0, 15).map(gameRow).join('')}</div>` : '<p class="cap">Pas encore de partie. Lance-toi !</p>'}
-    ${mine ? `<h4>Mon avatar</h4><div class="avpick">${AVATARS.map(v => `<button type="button" data-av="${esc(v)}" class="${v === a.av ? 'on' : ''}">${avHTML(v)}</button>`).join('')}</div><div class="btns"><button type="button" id="accOut">Me déconnecter de ce téléphone</button></div>` : ''}`;
+    ${mine ? `<h4>Mon avatar</h4><div class="avpick">${AVATARS.map(v => `<button type="button" data-av="${esc(v)}" class="${v === a.av ? 'on' : ''}">${avHTML(v)}</button>`).join('')}</div><div class="btns">${ACCT && ACCT.adm ? `<button type="button" id="accAdm">${ic('crown')} Interface admin</button>` : ''}<button type="button" id="accOut">Me déconnecter de ce téléphone</button></div>` : ''}`;
   if (mine) {
     if ($('accQz')) $('accQz').addEventListener('click', () => { closePanel(); GQS = 'tout'; openGallery('quiz'); });
     box.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', async () => { try { const d = await accCall('edit', {av: b.dataset.av}); saveAcct({...ACCT, av: d.me.av}); openProfile(id, true, d.me); } catch (x) { toast(x.message, 2000); } }));
+    if ($('accAdm')) $('accAdm').addEventListener('click', () => { closePanel(); location.hash = '#admin'; });
     $('accOut').addEventListener('click', async () => { try { await accCall('logout'); } catch (x) { /* déjà déconnecté */ } saveAcct(null); closePanel(); toast('Déconnecté. Ton compte reste là, avec ton pseudo et ton code.', 3000); });
   }
 }
