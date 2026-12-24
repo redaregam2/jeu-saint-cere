@@ -141,30 +141,52 @@ PLACE_GAMES.courses = {
 
 // ================================================================ 5. LE VIEUX GYMNASE : « Le panier »
 // Une pichenette vers le haut pour lancer le ballon : la longueur du geste règle la force, le côté règle la direction.
-// Le panier se met à bouger au bout de quelques secondes. Ficelle (dans le filet sans toucher) : 2 points.
-const BK_DUR = 22, BK_FLY = .8;
-const bkHoop = (t, W) => W / 2 + (t < 7 ? 0 : t < 14 ? Math.sin((t - 7) * 1.5) * W * .17 : Math.sin((t - 14) * 2.3 + 1) * W * .24);
+// Le ballon change de place à chaque tir (plus près, plus loin, sur les côtés), un ballon doré tous les 5 tirs compte double,
+// et 3 paniers de suite : tu es EN FEU, chaque panier rapporte 1 point de plus jusqu'au prochain raté. Le panier se met à bouger.
+const BK_DUR = 24, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15];
+const bkHoop = (t, W) => W / 2 + (t < 8 ? 0 : t < 16 ? Math.sin((t - 8) * 1.5) * W * .17 : Math.sin((t - 16) * 2.3 + 1) * W * .24);
+function basketSpots(seed) { const r = mulberry(seed); return [...Array(40)].map((_, i) => ({x: i === 0 ? 0 : [-.26, -.13, 0, .13, .26][Math.floor(r() * 5)], d: i === 0 ? 1 : Math.floor(r() * 3), gold: i % 5 === 4})); }
+// les points d'un tir réussi : 1 (2 en ficelle), +1 si en feu, ×2 si ballon doré
+const bkPts = (res, fire, gold) => (res === 'swish' ? 2 : res === 'in' ? 1 : 0) ? ((res === 'swish' ? 2 : 1) + (fire ? 1 : 0)) * (gold ? 2 : 1) : 0;
+function drawBasketBall(g, x, y, r, spin, gold, fire, t) {
+  if (fire) { for (let i = 0; i < 7; i++) { const a = t * 9 + i, fl = r * (1.1 + Math.sin(a * 2.1) * .2); g.beginPath(); g.ellipse(x + Math.sin(a) * r * .2, y + r * .4 - fl * .4, r * .55, fl, 0, 0, Math.PI * 2); g.fillStyle = i % 2 ? 'rgba(255,90,20,.35)' : 'rgba(255,200,40,.35)'; g.fill(); } }
+  if (gold) { const gl = g.createRadialGradient(x, y, r * .5, x, y, r * 1.7); gl.addColorStop(0, 'rgba(255,220,90,.6)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); g.fillStyle = gl; g.fillRect(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6); }
+  const bg = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.05); if (gold) { bg.addColorStop(0, '#fff2a8'); bg.addColorStop(.5, '#f0b81e'); bg.addColorStop(1, '#9a6a00'); } else { bg.addColorStop(0, '#ffb066'); bg.addColorStop(.55, '#ee6f1c'); bg.addColorStop(1, '#a8430b'); }
+  circ(g, x, y, r, bg);
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.translate(x, y); g.rotate(spin);
+  g.strokeStyle = gold ? '#6a4800' : '#3a1a06'; g.lineWidth = Math.max(1, r * .07);
+  g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke(); g.beginPath(); g.moveTo(0, -r); g.lineTo(0, r); g.stroke();
+  for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * r * .95, 0, r * .55, r * 1.05, 0, 0, Math.PI * 2); g.stroke(); }
+  g.restore();
+  circ(g, x - r * .35, y - r * .4, r * .2, 'rgba(255,255,255,.3)');
+}
 function basketScene(cfg, q) {
-  let W, H, S, fx, ban, start = null, plan = null; const L = mkLoud();
-  const col = pcol(q), BY = () => H * .84, RIMY = () => H * .3;
+  let W, H, S, fx, ban, start = null, plan = null, SP; const L = mkLoud(), BG = {};
+  const col = pcol(q), RIMY = () => H * .3;
+  const spot = i => SP[Math.min(i, SP.length - 1)], BY = i => H * [.79, .85, .91][spot(i).d], BX = i => W / 2 + spot(i).x * W, BR = i => W * [.072, .082, .092][spot(i).d];
   const res = (p, e) => p < .84 ? 'short' : p > 1.2 ? 'long' : e < .42 && Math.abs(p - 1) < .09 ? 'swish' : e < 1 ? 'in' : e < 1.5 ? 'rim' : 'off';
   function throwBall(t, aim, p) {
-    S.fly = {t0: t, aim, p, hx: bkHoop(t + BK_FLY, W)}; S.throws++; L.snd('whoosh');
-    const x1 = W / 2 + aim * W * .45; S.fly.e = Math.abs(x1 - S.fly.hx) / (W * .07); S.fly.res = res(p, S.fly.e);
+    const i = S.throws, sp = spot(i), x0 = BX(i), pn = p / BK_DEPTH[sp.d];
+    S.fly = {t0: t, aim, p: pn, x0, y0: BY(i), r0: BR(i), hx: bkHoop(t + BK_FLY, W), gold: sp.gold, fire: S.fire, i}; S.throws++; L.snd('whoosh');
+    const x1 = x0 + aim * W * .45; S.fly.x1 = x1; S.fly.e = Math.abs(x1 - S.fly.hx) / (W * .07); S.fly.res = res(pn, S.fly.e);
   }
   function land(t) {
     const f = S.fly, r = f.res;
     if (r === 'swish' || r === 'in') {
-      const p = r === 'swish' ? 2 : 1; S.pts += p; S.made++;
-      popTxt(f.hx, RIMY() - 40, r === 'swish' ? 'Ficelle ! +2' : 'Panier ! +1', r === 'swish' ? MGOLD : MGOOD);
-      L.snd(r === 'swish' ? 'swish' : 'boing'); if (r === 'swish') L.snd('bar'); L.vib(r === 'swish' ? 30 : 15); fx.burst(f.hx, RIMY() + 20, 16, ['#ff8a1e', '#ffd23f', '#ffffff'], 170, .6, 300, 4);
+      const p = bkPts(r, f.fire, f.gold); S.pts += p; S.made++; S.streak++;
+      popTxt(f.hx, RIMY() - 46, `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${p}`, f.gold || f.fire ? MGOLD : r === 'swish' ? MGOLD : MGOOD);
+      L.snd(r === 'swish' ? 'swish' : 'boing'); if (r === 'swish') L.snd('bar'); L.vib(r === 'swish' ? 30 : 15); fx.burst(f.hx, RIMY() + 20, f.fire ? 26 : 16, f.fire ? ['#ff5a14', '#ffc828', '#ffffff'] : ['#ff8a1e', '#ffd23f', '#ffffff'], 170, .6, 300, 4);
       S.net = t;
-    } else { ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : r === 'rim' ? 'Sur le cercle…' : 'À côté !', MBAD, null, .8); L.snd(r === 'rim' ? 'boing' : 'thump'); }
+      if (S.streak === 3) { S.fire = true; ban.show('EN FEU !', '#ff7a1a', '+1 par panier', 1.2); L.snd('cheer'); }
+    } else {
+      ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : r === 'rim' ? 'Sur le cercle…' : 'À côté !', MBAD, S.fire ? 'le feu s’éteint' : null, .9); L.snd(r === 'rim' ? 'boing' : 'thump');
+      S.streak = 0; S.fire = false; if (r === 'rim') S.rim = t;
+    }
     S.last = r; S.fly.done = t;
   }
   return {
     dur: BK_DUR, hint: 'Glisse le ballon vers le panier et lâche',
-    init(w, h) { W = w; H = h; S = {pts: 0, made: 0, throws: 0, fly: null, net: -9, last: ''}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; SP = basketSpots(cfg.seed); S = {pts: 0, made: 0, throws: 0, fly: null, net: -9, rim: -9, last: '', streak: 0, fire: false}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode || (S.fly && !S.fly.done)) return; start = [x, y, t]; },
     up(x, y, t) {
       if (this.mode || !start) return;
@@ -177,196 +199,343 @@ function basketScene(cfg, q) {
       if (this.mode === 'tv') return;
       if (this.mode === 'ai' && plan && !(S.fly && !S.fly.done)) {
         const nx = plan[S.throws]; if (nx && t >= nx.t) {
-          const hx = bkHoop(t + BK_FLY, W), want = (hx - W / 2) / (W * .45), left = plan.P0 - S.pts;
-          const kind = left <= 0 ? 'miss' : nx.k === 'sw' && left < 2 ? 'mk' : nx.k;          // jamais plus que son vrai score
-          throwBall(t, want + (kind === 'miss' ? nx.da : kind === 'mk' ? (nx.da > 0 ? .06 : -.06) : 0), kind === 'sw' ? 1 : kind === 'mk' ? 1.12 : nx.p);
+          const i = S.throws, hx = bkHoop(t + BK_FLY, W), want = (hx - BX(i)) / (W * .45), dep = BK_DEPTH[spot(i).d];
+          throwBall(t, want + (nx.k === 'miss' ? nx.da : nx.k === 'mk' ? (nx.da > 0 ? .06 : -.06) : 0), (nx.k === 'sw' ? 1 : nx.k === 'mk' ? 1.12 : nx.p) * dep);
         }
       }
       if (S.fly && !S.fly.done && t >= S.fly.t0 + BK_FLY) land(t);
     },
     draw(g, t) {
       const dt = 1 / 60, hx = bkHoop(t, W), ry = RIMY();
-      // le vieux gymnase : murs en brique peinte, grandes fenêtres, parquet
-      g.fillStyle = vgrad(g, 0, H * .55, ['#d8c9a8', '#c7b38c']); g.fillRect(0, 0, W, H * .55);
-      for (let i = 0; i < 4; i++) { const x = W * (.06 + i * .24); rr(g, x, H * .03, W * .17, H * .16, 4, vgrad(g, H * .03, H * .19, ['#bfe4ff', '#e9f6ff']), '#6b5a43', 3); line(g, x + W * .085, H * .03, x + W * .085, H * .19, '#6b5a43', 2); line(g, x, H * .11, x + W * .17, H * .11, '#6b5a43', 2); }
-      g.fillStyle = '#2f5d8a'; g.fillRect(0, H * .38, W, H * .17);
-      g.fillStyle = vgrad(g, H * .55, H, ['#c98d4e', '#e0a868']); g.fillRect(0, H * .55, W, H * .45);
-      g.strokeStyle = '#b07a3e'; g.lineWidth = 1; for (let i = -12; i <= 12; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * .04, H * .55); g.lineTo(W / 2 + i * W * .16, H); g.stroke(); }
-      g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.beginPath(); g.ellipse(W / 2, H * .72, W * .3, H * .07, 0, 0, Math.PI); g.stroke();
-      g.beginPath(); g.moveTo(W * .3, H * .55); g.lineTo(W * .2, H * .72); g.moveTo(W * .7, H * .55); g.lineTo(W * .8, H * .72); g.stroke();
-      rr(g, W * .04, H * .4, W * .3, H * .08, 8, '#16161c', '#5a5a66', 2); txf(g, 'VIEUX GYMNASE', W * .19, H * .423, W * .03, '#ffb703', {w: 700}); tx(g, String(S.pts).padStart(2, '0'), W * .19, H * .46, W * .05, '#ff4d4d', {st: false});
-      // le panneau et le panier
-      line(g, hx, ry - H * .15, hx, ry - H * .3, '#555', 6);
-      rr(g, hx - W * .16, ry - H * .15, W * .32, H * .15, 6, '#ffffffee', '#c8102e', 3); rr(g, hx - W * .06, ry - H * .085, W * .12, H * .07, 3, null, '#c8102e', 3);
-      const netT = t - S.net, wig = netT < .5 ? Math.sin(netT * 30) * 4 * (1 - netT / .5) : 0;
-      const drawNet = () => { g.strokeStyle = '#ffffffdd'; g.lineWidth = 1.6; for (let i = 0; i <= 6; i++) { const a = -W * .07 + i * W * .14 / 6; g.beginPath(); g.moveTo(hx + a, ry); g.lineTo(hx + a * .6 + wig, ry + H * .07); g.stroke(); } for (let j = 1; j <= 3; j++) { const k = j / 3; g.beginPath(); g.moveTo(hx - W * .07 * (1 - .4 * k) + wig * k, ry + H * .07 * k); g.lineTo(hx + W * .07 * (1 - .4 * k) + wig * k, ry + H * .07 * k); g.stroke(); } };
-      g.beginPath(); g.ellipse(hx, ry, W * .075, H * .014, 0, Math.PI, 0); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
-      // le ballon en vol (derrière ou devant le cercle selon le moment)
+      bgLayer(g, W, H, BG, 'gym', g => {
+        // le vieux gymnase : briques peintes, fenêtres hautes, gradins et supporters, bannières du club
+        g.fillStyle = vgrad(g, 0, H * .55, ['#e1d3b4', '#cdb990']); g.fillRect(0, 0, W, H * .55);
+        for (let y = 0; y < H * .55; y += H * .025) for (let x = (y / (H * .025)) % 2 ? -W * .04 : 0; x < W; x += W * .08) rr(g, x + 1, y + 1, W * .08 - 2, H * .025 - 2, 1, 'rgba(255,255,255,.08)');
+        for (let i = 0; i < 4; i++) { const x = W * (.06 + i * .24); rr(g, x, H * .02, W * .17, H * .13, 4, vgrad(g, H * .02, H * .15, ['#bfe4ff', '#f2fbff']), '#6b5a43', 3); line(g, x + W * .085, H * .02, x + W * .085, H * .15, '#6b5a43', 2); line(g, x, H * .085, x + W * .17, H * .085, '#6b5a43', 2); }
+        for (let i = 0; i < 3; i++) { const x = W * (.2 + i * .3); line(g, x, 0, x, H * .02, '#555', 2); rr(g, x - W * .05, H * .015, W * .1, H * .012, 3, '#fff8d6'); }
+        rr(g, W * .03, H * .175, W * .32, H * .05, 4, '#1d3f8a'); txf(g, 'U.S. SAINT-CÉRÉ', W * .19, H * .2, W * .032, '#ffd23f', {w: 800});
+        rr(g, W * .65, H * .175, W * .32, H * .05, 4, '#c8102e'); txf(g, 'BASKET-BALL', W * .81, H * .2, W * .032, '#fff', {w: 800});
+        // les gradins : trois rangées de supporters
+        for (let row = 0; row < 3; row++) { const y = H * (.39 + row * .045); rr(g, 0, y, W, H * .045, 0, row % 2 ? '#6b4a2e' : '#7a5636'); for (let i = 0; i < 16; i++) { const x = (i + (row % 2) * .5) * W / 15; circ(g, x, y - H * .005, W * .022, ['#f1c7a5', '#c98d66', '#e8b48c', '#8d5a3a'][(i + row) % 4]); rr(g, x - W * .028, y + H * .012, W * .056, H * .03, 4, ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#ffffff', '#8e6bbf'][(i * 3 + row) % 6]); } }
+        // le parquet en perspective, la raquette peinte, la ligne à 3 points
+        g.fillStyle = vgrad(g, H * .52, H, ['#c98d4e', '#e7b073']); g.fillRect(0, H * .52, W, H * .48);
+        g.strokeStyle = 'rgba(140,90,40,.45)'; g.lineWidth = 1; for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * .035, H * .52); g.lineTo(W / 2 + i * W * .15, H); g.stroke(); }
+        for (let k = 1; k < 8; k++) { const y = H * .52 + (k / 8) ** 1.6 * H * .48; line(g, 0, y, W, y, 'rgba(140,90,40,.18)', 1); }
+        g.fillStyle = 'rgba(29,63,138,.75)'; g.beginPath(); g.moveTo(W * .38, H * .52); g.lineTo(W * .62, H * .52); g.lineTo(W * .7, H * .7); g.lineTo(W * .3, H * .7); g.closePath(); g.fill();
+        g.strokeStyle = '#ffffffdd'; g.lineWidth = 3; g.stroke(); g.beginPath(); g.ellipse(W / 2, H * .7, W * .2, H * .04, 0, 0, Math.PI); g.stroke();
+        g.beginPath(); g.ellipse(W / 2, H * .55, W * .46, H * .3, 0, .15, Math.PI - .15); g.stroke();
+      });
+      // le panier sur son rail (il bouge) : support, panneau vitré, horloge des tirs, cercle, filet
+      line(g, hx, 0, hx, ry - H * .17, '#3a3a44', 6); line(g, hx - W * .12, ry - H * .2, hx, ry - H * .17, '#3a3a44', 3); line(g, hx + W * .12, ry - H * .2, hx, ry - H * .17, '#3a3a44', 3); line(g, 0, H * .01, W, H * .01, '#2a2a30', 5);
+      rr(g, hx - W * .17, ry - H * .17, W * .34, H * .17, 6, 'rgba(235,245,255,.75)', '#ffffff', 3); rr(g, hx - W * .06, ry - H * .095, W * .12, H * .075, 3, null, '#c8102e', 3);
+      rr(g, hx - W * .07, ry - H * .21, W * .14, H * .04, 4, '#16161c', '#555', 1.5); tx(g, String(Math.max(0, Math.ceil(BK_DUR - t))).padStart(2, '0'), hx, ry - H * .19, W * .04, '#ff4d4d', {st: false});
+      const netT = t - S.net, wig = netT < .5 ? Math.sin(netT * 30) * 4 * (1 - netT / .5) : 0, rimT = t - S.rim, rimWig = rimT < .4 ? Math.sin(rimT * 50) * 2 * (1 - rimT / .4) : 0;
+      const drawNet = () => {
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5; const n = 7, top = W * .072, bot = W * .042, hh = H * .075;
+        for (let i = 0; i <= n; i++) { const u = i / n; g.beginPath(); g.moveTo(hx - top + u * top * 2, ry); g.lineTo(hx - bot + ((u + .5 / n) % 1) * bot * 2 + wig, ry + hh); g.stroke(); g.beginPath(); g.moveTo(hx - top + u * top * 2, ry); g.lineTo(hx - bot + ((u - .5 / n + 1) % 1) * bot * 2 + wig, ry + hh); g.stroke(); }
+        g.beginPath(); g.ellipse(hx + wig, ry + hh, bot, H * .006, 0, 0, Math.PI * 2); g.stroke();
+      };
+      g.beginPath(); g.ellipse(hx, ry + rimWig, W * .075, H * .014, 0, Math.PI, 0); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
+      // le ballon en vol (derrière puis devant le cercle)
       const f = S.fly; let front = true, ball = null;
       if (f) {
-        const k = (t - f.t0) / BK_FLY, x0 = W / 2, x1 = W / 2 + f.aim * W * .45, y0 = BY();
-        if (k < 1) { const kk = clamp01(k); ball = {x: lerp(x0, x1, kk), y: lerp(y0, ry - 10 - (f.p - 1) * H * .35, kk) - Math.sin(kk * Math.PI) * H * .3 * f.p, r: W * .085 * (1 - .58 * kk)}; front = k < .5; }
+        const k = (t - f.t0) / BK_FLY, spin = (t - f.t0) * -9;
+        if (k < 1) { const kk = clamp01(k); ball = {x: lerp(f.x0, f.x1, kk), y: lerp(f.y0, ry - 10 - (f.p - 1) * H * .35, kk) - Math.sin(kk * Math.PI) * H * .3 * f.p, r: f.r0 * (1 - .58 * kk), spin}; front = k < .5; }
         else {
-          const u = Math.min(1.2, t - f.t0 - BK_FLY), r = W * .085 * .42;
-          if (f.res === 'swish' || f.res === 'in') ball = {x: lerp(x1, f.hx, clamp01(u * 5)), y: ry - 10 + u * H * .9, r}, front = false;
-          else if (f.res === 'short') ball = {x: x1, y: ry - 10 - (f.p - 1) * H * .35 + u * H * 1.1, r};
-          else ball = {x: x1 + (x1 > f.hx ? 1 : -1) * u * W * .5, y: ry - 10 + u * H * .4 - Math.sin(clamp01(u * 2.5) * Math.PI) * H * .08, r};
+          const u = Math.min(1.2, t - f.t0 - BK_FLY), r = f.r0 * .42;
+          if (f.res === 'swish' || f.res === 'in') { ball = {x: lerp(f.x1, f.hx, clamp01(u * 5)), y: ry - 10 + u * H * .9, r, spin}; front = false; }
+          else if (f.res === 'short') ball = {x: f.x1, y: ry - 10 - (f.p - 1) * H * .35 + u * H * 1.1, r, spin};
+          else ball = {x: f.x1 + (f.x1 > f.hx ? 1 : -1) * u * W * .5, y: ry - 10 + u * H * .4 - Math.sin(clamp01(u * 2.5) * Math.PI) * H * .08, r, spin};
           if (u >= 1.2) ball = null;
         }
       }
-      const drawBall = b => { ell(g, b.x, b.y + b.r * .1, b.r, b.r, '#d9620f'); circ(g, b.x, b.y, b.r, '#f07c1e'); g.strokeStyle = '#4a2208'; g.lineWidth = Math.max(1, b.r * .07); g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.moveTo(b.x - b.r, b.y); g.lineTo(b.x + b.r, b.y); g.moveTo(b.x, b.y - b.r); g.lineTo(b.x, b.y + b.r); g.stroke(); g.beginPath(); g.arc(b.x - b.r * 1.3, b.y, b.r * .95, -.8, .8); g.arc(b.x + b.r * 1.3, b.y, b.r * .95, Math.PI - .8, Math.PI + .8); g.stroke(); circ(g, b.x - b.r * .35, b.y - b.r * .35, b.r * .25, '#ffffff33'); };
-      if (ball && !front) drawBall(ball);
-      drawNet(); g.beginPath(); g.ellipse(hx, ry, W * .075, H * .014, 0, 0, Math.PI); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
-      if (ball && front) drawBall(ball);
-      // le prochain ballon, en bas, prêt à partir
+      if (ball && !front) drawBasketBall(g, ball.x, ball.y, ball.r, ball.spin, f.gold, f.fire, t);
+      drawNet(); g.beginPath(); g.ellipse(hx, ry + rimWig, W * .075, H * .014, 0, 0, Math.PI); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
+      if (ball && front) drawBasketBall(g, ball.x, ball.y, ball.r, ball.spin, f.gold, f.fire, t);
+      // le prochain ballon, prêt à partir (sa place change à chaque tir)
       if (!f || f.done) {
-        const pulse = 1 + Math.sin(t * 5) * .03; ell(g, W / 2, BY() + W * .085, W * .08, W * .02, '#0004'); drawBall({x: W / 2, y: BY(), r: W * .085 * pulse});
-        if (S.throws === 0) { const k = (t % 1.3) / 1.3; g.globalAlpha = 1 - k; line(g, W / 2, BY() - W * .12, W / 2, BY() - W * .12 - k * H * .2, '#ffffff', 5); g.beginPath(); g.moveTo(W / 2 - 12, BY() - W * .12 - k * H * .2 + 10); g.lineTo(W / 2, BY() - W * .12 - k * H * .2 - 6); g.lineTo(W / 2 + 12, BY() - W * .12 - k * H * .2 + 10); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1; }
+        const i = S.throws, sp = spot(i), x = BX(i), y = BY(i), r = BR(i) * (1 + Math.sin(t * 5) * .03);
+        ell(g, x, y + BR(i) * 1.05, BR(i) * .9, BR(i) * .22, 'rgba(0,0,0,.28)'); drawBasketBall(g, x, y, r, 0, sp.gold, S.fire, t);
+        if (sp.gold) txf(g, 'Ballon doré ×2', x, y - r - H * .025, W * .036, MGOLD, {w: 800});
+        if (S.throws === 0) { const k = (t % 1.3) / 1.3; g.globalAlpha = 1 - k; line(g, x, y - r * 1.4, x, y - r * 1.4 - k * H * .2, '#ffffff', 5); g.beginPath(); g.moveTo(x - 12, y - r * 1.4 - k * H * .2 + 10); g.lineTo(x, y - r * 1.4 - k * H * .2 - 6); g.lineTo(x + 12, y - r * 1.4 - k * H * .2 + 10); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1; }
       }
-      if (start && !this.mode) { g.globalAlpha = .5; line(g, W / 2, BY(), W / 2, BY() - 4, col, 6); g.globalAlpha = 1; }
-      fx.draw(g); ban.draw(g, W, H * .5, dt, W * .1); drawPops(g, dt);
+      // la série en cours
+      if (S.streak > 0 || S.fire) { const x = W * .5, y = H * .555; rr(g, x - W * .19, y - H * .02, W * .38, H * .04, 12, S.fire ? 'rgba(255,90,20,.9)' : 'rgba(13,20,80,.7)'); txf(g, S.fire ? `EN FEU · série de ${S.streak}` : `série : ${S.streak} / 3`, x, y, W * .036, '#fff', {w: 800}); }
+      fx.draw(g); ban.draw(g, W, H * .47, dt, W * .1); drawPops(g, dt);
     },
     value: () => S.pts * 100 + Math.max(0, 99 - S.throws), live: () => S.pts,
     scoreTxt: () => `${ic('basketball')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100)} point${Math.floor(v / 100) > 1 ? 's' : ''}`,
-    snap: t => { const f = S.fly; return [t, S.pts, S.throws, f ? f.t0 : -1, f ? f.aim : 0, f ? f.p : 0, f ? f.hx / W : 0, f ? ['short', 'long', 'swish', 'in', 'rim', 'off'].indexOf(f.res) : -1, f && f.done ? 1 : 0]; },
+    snap: t => { const f = S.fly; return [t, S.pts, S.throws, f ? f.t0 : -1, f ? f.aim : 0, f ? f.p : 0, f ? f.hx / W : 0, f ? ['short', 'long', 'swish', 'in', 'rim', 'off'].indexOf(f.res) : -1, f && f.done ? 1 : 0, S.streak, S.fire ? 1 : 0, f && f.fire ? 1 : 0]; },
     apply(a) {
-      const [, pts, th, ft0, aim, p, hx, ri, dn] = a;
-      if (ft0 >= 0 && (!S.fly || S.fly.t0 !== ft0)) S.fly = {t0: ft0, aim, p, hx: hx * W, res: ['short', 'long', 'swish', 'in', 'rim', 'off'][ri]};
-      if (S.fly && dn && !S.fly.done) { S.fly.done = a[0]; const r = S.fly.res; if (r === 'swish' || r === 'in') { popTxt(S.fly.hx, RIMY() - 40, r === 'swish' ? 'Ficelle ! +2' : 'Panier ! +1', r === 'swish' ? MGOLD : MGOOD); S.net = a[0]; } else ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : 'À côté !', MBAD, null, .8); }
-      S.pts = pts; S.throws = th;
+      const [, pts, th, ft0, aim, p, hx, ri, dn, streak, fire, ffire] = a;
+      if (ft0 >= 0 && (!S.fly || S.fly.t0 !== ft0)) { const i = Math.max(0, th - 1), x0 = BX(i); S.fly = {t0: ft0, aim, p, x0, y0: BY(i), r0: BR(i), x1: x0 + aim * W * .45, hx: hx * W, res: ['short', 'long', 'swish', 'in', 'rim', 'off'][ri], gold: spot(i).gold, fire: !!ffire}; }
+      if (S.fly && dn && !S.fly.done) { S.fly.done = a[0]; const r = S.fly.res; if (r === 'swish' || r === 'in') { popTxt(S.fly.hx, RIMY() - 46, `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${pts - S.pts}`, r === 'swish' ? MGOLD : MGOOD); S.net = a[0]; } else ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : 'À côté !', MBAD, null, .8); }
+      if (fire && !S.fire) ban.show('EN FEU !', '#ff7a1a', null, 1);
+      S.pts = pts; S.throws = th; S.streak = streak; S.fire = !!fire;
     },
-    ai(v, salt = 1) {                                          // un bot : des tirs réguliers, réussis ou ratés pour faire son score
-      const P0 = Math.floor(v / 100), th = Math.max(Math.ceil(P0 / 2), 99 - v % 100), r = seedR(cfg, 113 + salt);
-      const n = Math.min(th, 20), gap = (BK_DUR - 1.5) / Math.max(1, n);
-      let left = P0; plan = []; plan.P0 = P0;
+    ai(v, salt = 1) {                                          // un bot : ses tirs, réussis ou ratés, pour faire pile son score (avec le feu et les ballons dorés)
+      const P0 = Math.floor(v / 100), r = seedR(cfg, 113 + salt), sp = basketSpots(cfg.seed);
+      const n = Math.min(38, Math.max(1, 99 - v % 100)), gap = (BK_DUR - 1.5) / Math.max(1, n);
+      let left = P0, streak = 0; plan = [];
       for (let i = 0; i < n; i++) {
-        const rest = n - i, sw = left >= 2 * rest || (left >= 2 && r() < .25), mk = sw || left > 0 && (left >= rest || r() < left / rest);
-        if (sw) left -= 2; else if (mk) left -= 1;
-        plan.push({t: .6 + i * gap + r() * gap * .3, k: sw ? 'sw' : mk ? 'mk' : 'miss', p: r() < .5 ? .7 : 1.3, da: (r() < .5 ? -1 : 1) * (.03 + r() * .06)});
+        const fire = streak >= 3, gold = sp[i].gold, vIn = bkPts('in', fire, gold), vSw = bkPts('swish', fire, gold), rest = n - i;
+        let k = 'miss';
+        if (left >= vSw && (left >= vSw * rest * .8 || r() < .3)) k = 'sw';
+        else if (left >= vIn && (left >= rest || r() < left / rest || left >= vIn * 2)) k = 'mk';
+        if (k !== 'miss' && i === n - 1 && left !== (k === 'sw' ? vSw : vIn)) k = left === vIn ? 'mk' : left === vSw ? 'sw' : k;
+        if (k === 'sw') { left -= vSw; streak++; } else if (k === 'mk') { left -= vIn; streak++; } else streak = 0;
+        plan.push({t: .6 + i * gap + r() * gap * .3, k, p: r() < .5 ? .7 : 1.3, da: (r() < .5 ? -1 : 1) * (.03 + r() * .06)});
       }
     },
   };
 }
 PLACE_GAMES.basket = {
-  name: 'Le panier', rule: 'Glisse le ballon vers le haut et lâche : plus tu glisses loin, plus il part fort, et le côté règle la direction. Ficelle (sans toucher le cercle) : 2 points, sinon 1. Au bout de quelques secondes, le panier se met à bouger !',
+  name: 'Le panier', rule: 'Glisse le ballon vers le haut et lâche : plus tu glisses loin, plus il part fort, et le côté règle la direction. Le ballon change de place à chaque tir (plus près, plus loin, sur le côté). Panier : 1 point, ficelle (sans toucher le cercle) : 2. Trois paniers de suite et tu es EN FEU : +1 par panier jusqu’au prochain raté. Ballon doré : points doublés. Au bout de quelques secondes, le panier se met à bouger !',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 99999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => (99 - v % 100) + ' tirs',
-  bot: () => { let p = 0; const n = 12 + Math.floor(R() * 7); for (let i = 0; i < n; i++) { const x = R(), hard = i > n * .45; p += x < (hard ? .14 : .22) ? 2 : x < (hard ? .5 : .62) ? 1 : 0; } return p * 100 + Math.max(0, 99 - n); },
+  bot: c => {
+    const sp = basketSpots(c.seed); let p = 0, streak = 0; const n = 12 + Math.floor(R() * 7);
+    for (let i = 0; i < n; i++) { const x = R(), hard = i > n * .45, rs = x < (hard ? .13 : .2) ? 'swish' : x < (hard ? .48 : .6) ? 'in' : 'off'; const pts = bkPts(rs, streak >= 3, sp[i].gold); if (pts) { p += pts; streak++; } else streak = 0; }
+    return p * 100 + Math.max(0, 99 - n);
+  },
   sim: progSim(v => Math.floor(v / 100), BK_DUR * 1000), dur: () => BK_DUR * 1000,
-  viz: s => lanePts(ic('basketball'), {...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined}, 30), scene: basketScene,
+  viz: s => lanePts(ic('basketball'), {...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined}, 40), scene: basketScene,
 };
-
 // ================================================================ 6. SAUT-GRAND : « Le salto »
-// Appuie pour sauter et te mettre en boule (tu tournes), lâche pour t'ouvrir. Rentre dans l'eau bien droit !
-// Chaque demi-tour vaut un point, l'entrée parfaite un de plus. Un plat ? C'est la foulure de Micheau…
-const SA_FALL = 1.3, SA_N = 3, SA_W1 = Math.PI * 2 * 1.55, SA_W0 = .35;
+// Trois sauts, du petit rocher au grand rocher. Appuie : tu sautes et tu te mets en boule (tu tournes) ; lâche : tu t'ouvres.
+// Rentre dans l'eau bien droit : l'aiguille autour du sauteur doit être dans le vert. Sinon c'est un plat : la foulure de Micheau !
+// Après une entrée propre, on file sous l'eau : appuie pour descendre, lâche pour remonter, et attrape les truites.
+const SA_N = 3, SA_W1 = Math.PI * 2 * 1.55, SA_W0 = .35, SA_FALLS = [1.05, 1.3, 1.55], SA_UW = 2.3, SA_OK = .5, SA_PERF = .17;
+const SA_LEDGE = [['Petit rocher', .57, .3], ['Moyen rocher', .44, .27], ['Grand rocher', .31, .24]];   // [nom, hauteur (H), bord (W)]
 const saltoName = n => ['Chandelle', 'Plongeon', 'Salto !', 'Salto et demi !', 'Double salto !', 'Double et demi !', 'Triple salto !', 'Triple et demi !!'][Math.min(7, n)] || 'Incroyable !';
-function saltoScore(a) { const n = Math.max(0, Math.round(a / Math.PI)), e = Math.abs(a - n * Math.PI); return e < .5 && n > 0 ? {n, e, pts: n + (e < .17 ? 1 : 0)} : {n, e, pts: 0}; }
+function saltoScore(a) { const n = Math.max(0, Math.round(a / Math.PI)), e = Math.abs(a - n * Math.PI); return e < SA_OK ? {n, e, ok: 1, pts: n + (e < SA_PERF && n > 0 ? 1 : 0)} : {n, e, ok: 0, pts: 0}; }
+// les truites de chaque saut (les mêmes pour tout le monde) : 6 par saut, dont une dorée (3 points)
+function saltoFish(seed) { const r = mulberry(seed); return SA_FALLS.map(() => { const gold = Math.floor(r() * 6); return [...Array(6)].map((_, i) => ({i, d: .07 + r() * .5, gold: i === gold, ph: r() * 6})); }); }
+// la rotation après h secondes en boule, sur toute la chute
+function saltoAngle(h, fall) { let a = 0, w = 0; for (let u = 0; u < fall; u += 1 / 60) { const tk = u < h; w += ((tk ? SA_W1 : SA_W0) - w) * (1 - Math.exp(-(1 / 60) / (tk ? .09 : .07))); a += w / 60; } return a; }
+// ---- le plongeur : (0, 0) = son bassin, k = 0 tendu … 1 en boule, s = sa taille ; il regarde vers la droite
+function drawDiver(g, s, k, col, name, kick = 0) {
+  const skin = '#e8b48c', skinD = '#cf946a', L = (a, b) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
+  const sh = L([0, -.5], [.05, -.42]), hd = L([0, -.78], [.2, -.66]);
+  const kn = L([.02, .5], [.42, -.22]), ft = L([0, 1.0 + kick * .05], [.34, .2]), kn2 = L([-.03, .5 - kick * .04], [.36, -.18]), ft2 = L([-.05, 1.0 - kick * .08], [.28, .24]);
+  const el = L([.02, -.95], [.32, -.12]), hn = L([0, -1.32], [.42, .02]), el2 = L([-.04, -.95], [.26, -.1]), hn2 = L([-.03, -1.3], [.36, .05]);
+  const P = p => [p[0] * s, p[1] * s];
+  const leg = (a, b, w1, w2, c) => tnLimb(g, ...P(a), ...P(b), s * w1, s * w2, c);
+  leg(sh, el2, .14, .12, skinD); leg(el2, hn2, .12, .1, skinD);                    // le bras du fond
+  leg([0, .08], kn2, .2, .16, skinD); leg(kn2, ft2, .16, .12, skinD);                // la jambe du fond
+  tnLimb(g, ...P([0, .08]), ...P(sh), s * .32, s * .3, skin);                          // le torse
+  g.save(); g.translate(...P([0, .06])); g.rotate(Math.atan2(sh[0], -sh[1]) * .3); rr(g, -s * .18, -s * .1, s * .36, s * .26, s * .08, col); g.restore();   // le maillot
+  leg([0, .08], kn, .2, .16, skin); leg(kn, ft, .16, .12, skin);
+  leg(sh, el, .14, .12, skin); leg(el, hn, .12, .1, skin);
+  if (name) face(g, name, hd[0] * s, hd[1] * s, s * .24, 2); else circ(g, hd[0] * s, hd[1] * s, s * .24, skin);
+}
+// ---- une truite : (x, y) son centre, s sa longueur, dir -1 = vers la gauche
+function drawTrout(g, x, y, s, dir, gold, t) {
+  g.save(); g.translate(x, y); g.scale(dir, 1); const wig = Math.sin(t * 9) * .15;
+  if (gold) { const gl = g.createRadialGradient(0, 0, 1, 0, 0, s * .9); gl.addColorStop(0, 'rgba(255,230,120,.55)'); gl.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = gl; g.fillRect(-s, -s, s * 2, s * 2); }
+  g.beginPath(); g.moveTo(-s * .38, 0); g.lineTo(-s * .62, -s * (.2 + wig)); g.lineTo(-s * .56, 0); g.lineTo(-s * .62, s * (.2 - wig)); g.closePath(); g.fillStyle = gold ? '#e8a21e' : '#6f7a4a'; g.fill();
+  g.beginPath(); g.moveTo(s * .5, 0); g.bezierCurveTo(s * .35, -s * .22, -s * .2, -s * .2, -s * .42, 0); g.bezierCurveTo(-s * .2, s * .2, s * .35, s * .2, s * .5, 0);
+  const bg = g.createLinearGradient(0, -s * .2, 0, s * .2); if (gold) { bg.addColorStop(0, '#c97a0a'); bg.addColorStop(.5, '#ffd24a'); bg.addColorStop(1, '#fff1b0'); } else { bg.addColorStop(0, '#5d6b3c'); bg.addColorStop(.45, '#b9a77a'); bg.addColorStop(.6, '#e7a3a0'); bg.addColorStop(1, '#eef0ea'); }
+  g.fillStyle = bg; g.fill();
+  g.fillStyle = gold ? '#a85d00' : '#2b2a1e'; for (let i = 0; i < 7; i++) circ(g, s * (.3 - i * .1), -s * (.07 + (i % 2) * .04), s * .018, g.fillStyle);
+  if (!gold) for (let i = 0; i < 3; i++) circ(g, s * (.15 - i * .14), s * .02, s * .018, '#d33b3b');
+  g.beginPath(); g.moveTo(s * .05, -s * .16); g.lineTo(-s * .1, -s * .27); g.lineTo(-s * .15, -s * .15); g.fillStyle = gold ? '#e8a21e' : '#6f7a4a'; g.fill();
+  circ(g, s * .36, -s * .03, s * .035, '#fff'); circ(g, s * .37, -s * .03, s * .02, '#111');
+  g.restore();
+}
 function saltoScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
+  let W, H, S, fx, ban, plan = null, FISH; const L = mkLoud(), BG = {};
   const name = q && q.n, col = pcol(q);
-  const X0 = () => W * .3, Y0 = () => H * .3, YW = () => H * .84;
-  const pos = (t) => { const u = t - S.t0; return [X0() + u * W * .3, Y0() - u * H * .5 + u * u * H * .86]; };
+  const YW = () => H * .8, YB = () => YW() + H * .68, CAM = () => H * .55;
+  const ledge = j => SA_LEDGE[Math.min(j, SA_N - 1)];
+  const X0 = j => W * ledge(j)[2], Y0 = j => H * ledge(j)[1], XE = () => W * .7;
+  function pos(j, u) {                                     // la trajectoire du saut j, u secondes après l'appel
+    const F = SA_FALLS[j], vy = .42 * H, k = (YW() - Y0(j) + vy * F) / (F * F);
+    return [X0(j) + (XE() - X0(j)) * u / F, Y0(j) - vy * u + k * u * u];
+  }
+  const fishPos = (j, f, t) => [XE() - W * (.1 + f.i * .115) + Math.sin(t * 1.3 + f.ph) * W * .015, YW() + H * f.d + Math.sin(t * 2 + f.ph) * H * .008];
+  const uwX = (t) => XE() - (t - S.stT) * W * .29;
   function takeoff(t) { S.st = 1; S.t0 = t; S.a = 0; S.w = 0; L.snd('whoosh'); }
   function enter(t) {
-    const r = saltoScore(S.a); S.st = 2; S.stT = t; S.pts += r.pts; S.lastN = r.n; S.lastP = r.pts; S.sumE += r.e; S.j++;
-    const [x] = pos(t);
-    if (r.pts) { ban.show(r.e < .17 ? 'Parfait !' : saltoName(r.n), r.e < .17 ? MGOLD : MGOOD, `+${r.pts}`); L.snd('splash', .6); L.snd(r.n >= 4 ? 'cheer' : 'ding'); fx.burst(x, YW(), 16, ['#ffffff', '#bfe9ff'], 200, .8, 600, 4, 260); }
-    else { ban.show(r.e >= 1.1 ? 'La foulure de Micheau !' : r.n === 0 ? 'Chandelle…' : 'Plat !', MBAD, r.e >= .5 ? 'aïe aïe aïe' : '+0', 1.4); L.snd('splash', 1.5); L.snd('ooh'); L.vib(120); fx.burst(x, YW(), 34, ['#ffffff', '#bfe9ff', '#9fd4f0'], 320, 1, 700, 5, 380); }
+    const r = saltoScore(S.a), [x] = pos(S.j, SA_FALLS[S.j]);
+    S.stT = t; S.pts += r.pts; S.lastN = r.n; S.lastP = r.pts; S.lastE = r.e; S.sumE += Math.min(1.2, r.e);
+    if (r.ok) {
+      S.st = 4; S.uy = YW() + H * (r.e < SA_PERF ? .15 : .09); S.vy = H * (r.e < SA_PERF ? .5 : .32);
+      if (r.pts) ban.show(r.e < SA_PERF ? 'Entrée parfaite !' : saltoName(r.n), r.e < SA_PERF ? MGOLD : MGOOD, `+${r.pts}`, 1.1); else ban.show('Chandelle', '#fff', 'propre, mais 0 tour', 1.1);
+      L.snd('splash', .6); L.snd(r.n >= 4 ? 'cheer' : 'ding'); fx.burst(x, YW(), 16, ['#ffffff', '#bfe9ff'], 200, .8, 600, 4, 260);
+    } else {
+      S.st = 2; ban.show('PLAT ! La foulure de Micheau', MBAD, 'tu n’étais pas droit · 0 point', 1.5); L.snd('splash', 1.5); L.snd('ooh'); L.vib(140);
+      fx.burst(x, YW(), 40, ['#ffffff', '#bfe9ff', '#9fd4f0'], 340, 1, 700, 5, 400);
+    }
     fx.ring(x, YW(), '#ffffff', W * .22, .9, 3, .25);
   }
+  function catchFish(j, f, t) {
+    S.got |= 1 << (j * 6 + f.i); const p = f.gold ? 3 : 1; S.pts += p; S.fish++;
+    const [fx0, fy0] = fishPos(j, f, t); popTxt(fx0, fy0 - CAM() - 20, f.gold ? '+3 truite dorée !' : '+1 truite', f.gold ? MGOLD : '#bff3ff');
+    fx.burst(fx0, fy0 - CAM(), f.gold ? 16 : 8, f.gold ? ['#ffd84d', '#fff'] : ['#ffffff', '#bfe9ff'], 120, .5, 100, 3); L.snd(f.gold ? 'fanfare' : 'pop'); L.vib(15);
+  }
   return {
-    dur: 15, hint: 'Appuie : tu sautes et tu tournes · lâche : tu t’ouvres',
-    init(w, h) { W = w; H = h; S = {j: 0, st: 0, stT: 0, t0: 0, a: 0, w: 0, tuck: false, pts: 0, lastN: 0, lastP: 0, sumE: 0}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
-    down(x, y, t) { if (this.mode) return; S.tuck = true; if (S.st === 0 && t - S.stT > .25) takeoff(t); },
-    up() { if (this.mode) return; S.tuck = false; },
+    dur: 22, hint: 'Appuie : saut et salto · lâche quand l’aiguille est dans le vert',
+    init(w, h) { W = w; H = h; FISH = saltoFish(cfg.seed); S = {j: 0, st: 0, stT: 0, t0: 0, a: 0, w: 0, tuck: false, tk: 0, pts: 0, lastN: 0, lastP: 0, lastE: 0, sumE: 0, uy: 0, vy: 0, got: 0, fish: 0, cam: 0, hold: false}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    down(x, y, t) { if (this.mode) return; S.tuck = true; S.hold = true; if (S.st === 0 && t - S.stT > .25) takeoff(t); },
+    up() { if (this.mode) return; S.tuck = false; S.hold = false; },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'ai' && plan) {
-        const P = plan[S.j];
-        if (P && S.st === 0 && t - S.stT >= P.wait) { takeoff(t); }
-        S.tuck = !!(P && S.st === 1 && t - S.t0 < P.hold);
-      }
+      const P = plan && plan[S.j];
+      if (this.mode === 'ai' && P && S.st === 0 && t - S.stT >= P.wait) takeoff(t);
+      S.tk += ((S.tuck && S.st === 1 ? 1 : 0) - S.tk) * (1 - Math.exp(-dt / .07));
+      // la caméra descend sous l'eau, puis remonte
+      const camGoal = S.st === 4 ? CAM() : 0; S.cam += (camGoal - S.cam) * (1 - Math.exp(-dt / .18));
       if (S.st === 1) {
-        S.w += ((S.tuck ? SA_W1 : SA_W0) - S.w) * (1 - Math.exp(-dt / (S.tuck ? .09 : .07)));
-        S.a += S.w * dt;
-        if (this.mode !== 'tv' && t - S.t0 >= SA_FALL) enter(t);
+        // la rotation par pas fixes de 1/60 s, quelle que soit la cadence d'affichage (les bots rejoués tombent juste)
+        const k = Math.max(1, Math.round(dt * 60)), Fq = Math.ceil(SA_FALLS[Math.min(S.j, SA_N - 1)] * 60 - 1e-6) / 60;
+        for (let i = 0; i < k; i++) {
+          const tu = t - S.t0 - (k - 1 - i) / 60; if (tu < -1e-6 || tu > Fq + 1e-6) continue;
+          if (this.mode === 'ai' && P) S.tuck = tu < P.hold;
+          S.w += ((S.tuck ? SA_W1 : SA_W0) - S.w) * (1 - Math.exp(-(1 / 60) / (S.tuck ? .09 : .07)));
+          S.a += S.w / 60;
+        }
+        if (this.mode !== 'tv' && t - S.t0 >= SA_FALLS[S.j] - 1e-6) enter(t);
+      } else if (S.st === 4) {                             // sous l'eau : appuie pour descendre, lâche pour remonter
+        if (this.mode !== 'tv') {
+          const x = uwX(t);
+          if (this.mode === 'ai' && P) { const pts = P.path; let k = 0; while (k < pts.length - 2 && x < pts[k + 1][0]) k++; const [x1, y1] = pts[k], [x2, y2] = pts[k + 1]; S.uy = lerp(y1, y2, easeIO(clamp01((x1 - x) / Math.max(1, x1 - x2) * 1.25))); }
+          else { S.vy += (S.hold ? H * 1.7 : -H * 1.35) * dt; S.vy = Math.max(-H * .5, Math.min(H * .55, S.vy)); S.uy += S.vy * dt; }
+          S.uy = Math.max(YW() + H * .03, Math.min(YB() - H * .05, S.uy));
+          FISH[S.j].forEach(f => { if (S.got >> (S.j * 6 + f.i) & 1) return; if (this.mode === 'ai' && !(P && P.fish.includes(f.i))) return; const [fx0, fy0] = fishPos(S.j, f, t); if (Math.hypot(fx0 - (x - H * .02), fy0 - S.uy) < W * .08) catchFish(S.j, f, t); });
+          if (t - S.stT >= SA_UW) { S.st = 3; S.stT = t; }
+        }
       } else if (S.st === 0 && this.mode !== 'tv' && S.j < SA_N && t - S.stT > 3.6) { S.tuck = false; takeoff(t); }   // pas de saut : on saute tout seul
-      else if (S.st === 2 && this.mode !== 'tv' && t - S.stT > 1.25) { if (S.j >= SA_N) this.over = true; else { S.st = 0; S.stT = t; S.a = 0; S.w = 0; } }
+      else if ((S.st === 2 || S.st === 3) && this.mode !== 'tv' && t - S.stT > (S.st === 2 ? 1.5 : .55)) { S.j++; if (S.j >= SA_N) this.over = true; else { S.st = 0; S.stT = t; S.a = 0; S.w = 0; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, fx0 = W * .62, fw = W * .22;
-      bgLayer(g, W, H, BG, 'falaise', g => {
-      g.fillStyle = vgrad(g, 0, H, ['#6ec3f2', '#b8e4fb', '#dff3ff']); g.fillRect(0, 0, W, H);
-      for (const [x, y, r, c] of [[.15, .2, .2, '#4f8f3a'], [.45, .16, .22, '#5a9a40'], [.8, .2, .24, '#4a8a36'], [1, .28, .2, '#3f7f30']]) circ(g, W * x, H * y, W * r, c);
-      g.fillStyle = '#3d7a2e'; g.fillRect(0, H * .24, W, H * .2);
-      // la cascade du Saut-Grand, au fond à droite
-      g.fillStyle = '#6d6a63'; g.beginPath(); g.moveTo(W * .5, H * .26); g.lineTo(W, H * .2); g.lineTo(W, H * .84); g.lineTo(W * .5, H * .84); g.closePath(); g.fill();
-      for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#7c786f' : '#5e5b55'; g.fillRect(W * .5, H * (.3 + i * .09), W * .5, H * .035); }
-      g.fillStyle = vgrad(g, H * .24, H * .84, ['#e8f6ff', '#bfe6fb', '#ffffff']); g.fillRect(fx0, H * .24, fw, H * .6);
-      // la falaise d'où l'on saute
-      g.fillStyle = '#7a7266'; g.beginPath(); g.moveTo(0, Y0() + 6); g.lineTo(X0() + W * .03, Y0() + 6); g.lineTo(X0() - W * .02, H * .5); g.lineTo(X0() + W * .02, H * .66); g.lineTo(X0() - W * .04, H * .84); g.lineTo(0, H * .84); g.closePath(); g.fill();
-      for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#8c8478' : '#655e54'; g.fillRect(0, Y0() + 12 + i * H * .075, X0() - W * .04 - (i % 3) * 6, H * .03); }
-      g.fillStyle = '#5d9b3f'; g.fillRect(0, Y0(), X0() + W * .03, 8);
-      g.fillStyle = vgrad(g, YW(), H, ['#1d7fa3', '#0e4d68']); g.fillRect(0, YW(), W, H - YW());
+      const dt = 1 / 60, cam = S.cam, fx0 = W * .74, fw = W * .2;
+      g.save(); g.translate(0, -cam);
+      bgLayer(g, W, YB() + H * .08, BG, 'saut', g => {
+        // le ciel, les collines du causse, la cascade du Saut-Grand
+        g.fillStyle = vgrad(g, 0, H * .5, ['#5fb4ea', '#a9dcf7', '#e3f4fb']); g.fillRect(0, 0, W, H * .5);
+        circ(g, W * .82, H * .07, W * .05, '#fff7d6');
+        g.fillStyle = '#7fae6a'; g.beginPath(); g.moveTo(0, H * .24); for (let x = 0; x <= W; x += W / 8) g.lineTo(x, H * (.2 + Math.sin(x / W * 5) * .02)); g.lineTo(W, H * .35); g.lineTo(0, H * .35); g.fill();
+        for (let i = 0; i < 16; i++) circ(g, (i * 53 % 100) / 100 * W, H * (.24 + (i % 3) * .015), W * (.05 + (i % 4) * .012), ['#4c7f3a', '#5a8f44', '#3f6f31'][i % 3]);
+        // la forêt au fond du vallon, la berge d'en face
+        g.fillStyle = vgrad(g, H * .3, YW(), ['#4f8a44', '#2f5f2e']); g.fillRect(0, H * .3, W, YW() - H * .3);
+        for (let i = 0; i < 22; i++) circ(g, (i * 37 % 100) / 100 * W, H * (.33 + (i % 5) * .07), W * (.06 + (i % 3) * .02), ['#3f7a3a', '#4a8a42', '#356a32', '#5a9a4a'][i % 4]);
+        g.fillStyle = '#8d8270'; g.beginPath(); g.moveTo(0, YW()); for (let x = 0; x <= W; x += W / 10) g.lineTo(x, YW() - H * (.02 + ((x / W * 7) % 1) * .02)); g.lineTo(W, YW()); g.fill();
+        // la paroi de calcaire derrière la cascade
+        g.fillStyle = '#b9ab8e'; g.beginPath(); g.moveTo(W * .55, H * .28); g.lineTo(W, H * .2); g.lineTo(W, YW()); g.lineTo(W * .55, YW()); g.closePath(); g.fill();
+        for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(120,105,80,.35)' : 'rgba(255,250,235,.25)'; g.fillRect(W * .55, H * (.3 + i * .055), W * .45, H * .02); }
+        for (let i = 0; i < 8; i++) circ(g, W * (.58 + (i * 37 % 40) / 100), H * (.3 + (i * 23 % 45) / 100), W * .03, 'rgba(70,110,50,.8)');
+        g.fillStyle = vgrad(g, H * .22, YW(), ['#f2fbff', '#c6ecfb', '#ffffff']); g.beginPath(); g.moveTo(fx0, H * .22); g.lineTo(fx0 + fw, H * .21); g.lineTo(fx0 + fw * 1.15, YW()); g.lineTo(fx0 - fw * .15, YW()); g.closePath(); g.fill();
+        // la falaise et ses trois rochers
+        g.fillStyle = '#9d907a'; g.beginPath(); g.moveTo(0, H * .27); g.lineTo(W * .25, H * .3); g.lineTo(W * .23, H * .32); g.lineTo(W * .28, H * .44); g.lineTo(W * .25, H * .46); g.lineTo(W * .31, H * .57); g.lineTo(W * .27, H * .6); g.lineTo(W * .22, YW()); g.lineTo(0, YW()); g.closePath(); g.fill();
+        for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,55,.25)' : 'rgba(255,248,230,.18)'; g.beginPath(); g.moveTo(0, H * (.3 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.31 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.325 + i * .042)); g.lineTo(0, H * (.32 + i * .042)); g.fill(); }
+        SA_LEDGE.forEach(([nm, y, x]) => {
+          g.fillStyle = '#6f9b45'; g.beginPath(); g.ellipse(W * (x - .06), H * y + 2, W * .09, H * .012, 0, 0, Math.PI * 2); g.fill();
+          rr(g, W * (x - .2), H * y - H * .045, W * .13, H * .03, 3, '#7a5230', '#4e3220', 1.5); txf(g, nm, W * (x - .135), H * y - H * .03, W * .024, '#fff3d6', {w: 700, mw: W * .12});
+          line(g, W * (x - .135), H * y - H * .015, W * (x - .135), H * y, '#4e3220', 2);
+        });
+        for (let i = 0; i < 7; i++) { const yy = H * (.33 + i * .065); g.strokeStyle = '#4f7f35'; g.lineWidth = 2; g.beginPath(); g.moveTo(W * .02 + (i % 2) * W * .05, yy); g.quadraticCurveTo(W * .06 + (i % 2) * W * .05, yy - H * .03, W * .1 + (i % 2) * W * .05, yy - H * .01); g.stroke(); }
+        // l'eau : surface vert-turquoise, puis le fond de la vasque
+        g.fillStyle = vgrad(g, YW(), YB() + H * .08, ['#2aa3a8', '#167a8a', '#0b4c63', '#07364a']); g.fillRect(0, YW(), W, YB() + H * .08 - YW());
+        for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(W * (.1 + i * .14), YW()); g.lineTo(W * (.16 + i * .14), YW()); g.lineTo(W * (.05 + i * .14), YB()); g.lineTo(W * (-.03 + i * .14), YB()); g.fill(); }
+        for (let i = 0; i < 26; i++) ell(g, (i * 41 % 100) / 100 * W, YB() + H * .02 + (i % 3) * H * .015, W * (.03 + (i % 4) * .012), H * .012, ['#8c8a80', '#6f6d66', '#a29f93'][i % 3]);
+        for (let i = 0; i < 9; i++) { const x = (i * 29 % 100) / 100 * W; g.strokeStyle = 'rgba(70,140,80,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, YB() + H * .03); g.quadraticCurveTo(x + W * .03, YB() - H * .08, x - W * .01, YB() - H * (.14 + (i % 3) * .04)); g.stroke(); }
+        g.fillStyle = '#5c5a52'; g.beginPath(); g.ellipse(W * .1, YB() + H * .02, W * .16, H * .06, 0, Math.PI, 0); g.fill(); g.beginPath(); g.ellipse(W * .9, YB() + H * .03, W * .12, H * .05, 0, Math.PI, 0); g.fill();
       });
-      g.strokeStyle = '#ffffffcc'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = fx0 + (i + .5) * fw / 9, o = (t * 260 + i * 53) % (H * .6); g.beginPath(); g.moveTo(x, H * .24 + o); g.lineTo(x, H * .24 + o + H * .08); g.stroke(); }
-      // le bassin
-      g.strokeStyle = '#ffffff55'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); for (let x = 0; x <= W; x += 10) { const y = YW() + 10 + i * 14 + Math.sin(x * .05 + t * 2 + i) * 3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+      // la cascade qui coule, l'écume
+      g.strokeStyle = '#ffffffcc'; g.lineWidth = 2; for (let i = 0; i < 9; i++) { const x = fx0 + (i + .5) * fw / 9, o = (t * 260 + i * 53) % (YW() - H * .22); g.beginPath(); g.moveTo(x, H * .22 + o); g.lineTo(x, H * .22 + o + H * .08); g.stroke(); }
       for (let i = 0; i < 6; i++) ell(g, fx0 + fw * (i / 5), YW() + 4 + Math.sin(t * 6 + i) * 2, 16, 6, '#ffffffcc');
-      // le sauteur : sa tête (sa photo), corps en boule ou tendu
-      let x, y, a = S.a, tuck = S.tuck && S.st === 1, alpha = 1;
-      if (S.st === 1) [x, y] = pos(t);
-      else if (S.st === 2) { [x, y] = pos(S.stT); y += (t - S.stT) * 40; alpha = Math.max(0, 1 - (t - S.stT) * 3); }
-      else { x = X0() - W * .01; y = Y0() - 2; a = 0; alpha = clamp01((t - S.stT) * 4); }
-      if (alpha > 0) {
-        const s = H * .075;
-        g.save(); g.globalAlpha = alpha; g.translate(x, y - (S.st === 0 ? s * .9 : 0)); g.rotate(a);
-        if (tuck) {
-          ell(g, 0, s * .1, s * .45, s * .4, col); line(g, s * .1, s * .25, s * .45, -s * .05, '#f1c7a5', s * .2); line(g, s * .45, -s * .05, s * .3, -s * .35, '#f1c7a5', s * .18);
-          line(g, -s * .1, -s * .05, s * .35, -s * .2, '#f1c7a5', s * .15);
-          if (name) face(g, name, -s * .05, -s * .45, s * .3, 2); else circ(g, -s * .05, -s * .45, s * .3, '#f1c7a5');
-        } else {
-          line(g, -s * .08, s * .35, -s * .1, s * 1, '#f1c7a5', s * .18); line(g, s * .08, s * .35, s * .1, s * 1, '#f1c7a5', s * .18);
-          rr(g, -s * .24, -s * .25, s * .48, s * .7, s * .2, col);
-          line(g, -s * .2, -s * .2, -s * .32, -s * .95, '#f1c7a5', s * .14); line(g, s * .2, -s * .2, s * .32, -s * .95, '#f1c7a5', s * .14);
-          if (name) face(g, name, 0, -s * .6, s * .3, 2); else circ(g, 0, -s * .6, s * .3, '#f1c7a5');
+      g.strokeStyle = '#ffffff55'; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); for (let x = 0; x <= W; x += 10) { const y = YW() + 6 + i * 10 + Math.sin(x * .05 + t * 2 + i) * 3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+      // les truites de ce saut (visibles sous l'eau)
+      const j = Math.min(S.j, SA_N - 1);
+      FISH[j].forEach(f => { if (S.got >> (j * 6 + f.i) & 1) return; const [x, y] = fishPos(j, f, t); drawTrout(g, x, y, W * (f.gold ? .12 : .1), -1, f.gold, t + f.ph); });
+      // le plongeur
+      const s = H * .07;
+      if (S.st === 4) {                                    // il nage sous l'eau, vers la gauche
+        const x = uwX(t), kick = Math.sin(t * 12);
+        g.save(); g.translate(x, S.uy); g.rotate(-Math.PI / 2 + Math.max(-.4, Math.min(.4, S.vy / H)) * -.8); drawDiver(g, s, 0, col, name, kick); g.restore();
+        for (let i = 0; i < 4; i++) { const u = (t * 1.5 + i * .25) % 1; circ(g, x + W * .03 - u * W * .02, S.uy - u * H * .08, 2 + i, 'rgba(255,255,255,.55)'); }
+      } else {
+        let x, y, a = S.a, alpha = 1;
+        if (S.st === 1) [x, y] = pos(S.j, t - S.t0);
+        else if (S.st === 2) { [x, y] = pos(S.j, SA_FALLS[S.j]); y += Math.min(.4, t - S.stT) * 30; a = Math.PI / 2; alpha = Math.max(0, 1 - (t - S.stT) * 1.2); }
+        else if (S.st === 3) { x = W * .12; y = YW(); alpha = 1 - clamp01((t - S.stT) * 2); }
+        else { x = X0(S.j) - W * .03; y = Y0(S.j) - s * 1.0; a = 0; alpha = clamp01((t - S.stT) * 4); }
+        if (alpha > 0 && S.j < SA_N) {
+          // l'aiguille autour du sauteur : vert = bien droit (pieds ou tête), doré = parfait, rouge = plat
+          if (S.st === 1) {
+            const R1 = s * 1.45;
+            for (const base of [-Math.PI / 2, Math.PI / 2]) {
+              g.beginPath(); g.arc(x, y, R1, base - SA_OK, base + SA_OK); g.strokeStyle = 'rgba(80,220,120,.85)'; g.lineWidth = 7; g.stroke();
+              g.beginPath(); g.arc(x, y, R1, base - SA_PERF, base + SA_PERF); g.strokeStyle = MGOLD; g.lineWidth = 7; g.stroke();
+            }
+            for (const base of [0, Math.PI]) { g.beginPath(); g.arc(x, y, R1, base - (Math.PI / 2 - SA_OK), base + (Math.PI / 2 - SA_OK)); g.strokeStyle = 'rgba(230,60,60,.55)'; g.lineWidth = 5; g.stroke(); }
+            const e = Math.abs(S.a - Math.round(S.a / Math.PI) * Math.PI), good = e < SA_OK, ha = -Math.PI / 2 + S.a;
+            line(g, x - Math.cos(ha) * R1, y - Math.sin(ha) * R1, x + Math.cos(ha) * R1 * 1.12, y + Math.sin(ha) * R1 * 1.12, good ? (e < SA_PERF ? MGOLD : '#4fe08a') : '#ff5a5a', 3);
+            circ(g, x + Math.cos(ha) * R1 * 1.12, y + Math.sin(ha) * R1 * 1.12, 5, good ? (e < SA_PERF ? MGOLD : '#4fe08a') : '#ff5a5a');
+          }
+          g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(a); drawDiver(g, s, S.st === 1 ? S.tk : 0, col, name); g.restore();
         }
-        g.restore();
       }
-      if (S.st === 0 && S.j < SA_N) { tx(g, `Saut ${S.j + 1}/${SA_N}`, W * .7, H * .1, W * .07, '#fff', {sw: 5}); txf(g, 'Appuie pour sauter !', W * .7, H * .155, W * .045, '#fff', {w: 700}); }
-      if (S.st === 1) { const n = Math.floor(S.a / Math.PI); if (n > 0) tx(g, `${n / 2} tour${n > 2 ? 's' : ''}`.replace('.', ','), W * .82, H * .1, W * .06, MGOLD, {sw: 5}); }
-      fx.draw(g); ban.draw(g, W, H * .44, dt, W * .1); drawPops(g, dt);
+      g.restore();
+      // les textes
+      if (S.st === 0 && S.j < SA_N) { tx(g, `Saut ${S.j + 1}/${SA_N}`, W * .7, H * .08, W * .07, '#fff', {sw: 5}); txf(g, `${ledge(S.j)[0]} · appuie pour sauter !`, W * .66, H * .13, W * .04, '#fff', {w: 700, mw: W * .6}); }
+      if (S.st === 1) { const n = Math.floor(S.a / Math.PI); if (n > 0) tx(g, `${n / 2} tour${n > 2 ? 's' : ''}`.replace('.', ','), W * .82, H * .08, W * .06, MGOLD, {sw: 5}); }
+      if (S.st === 4) { rr(g, W * .1, H * .05, W * .8, H * .055, 14, 'rgba(5,40,60,.72)'); txf(g, 'Appuie pour descendre · lâche pour remonter', W / 2, H * .078, W * .038, '#fff', {w: 700, mw: W * .74}); }
+      txf(g, `${S.fish} truite${S.fish > 1 ? 's' : ''}`, W * .96, H * .97, W * .035, '#ffffffcc', {w: 700, a: 'right'});
+      fx.draw(g); ban.draw(g, W, H * .42, dt, W * .09); drawPops(g, dt);
     },
     value: () => S.pts * 100 + Math.max(0, 99 - Math.min(99, Math.round(S.sumE * 30))), live: () => S.pts,
     scoreTxt: () => `${ic('waves')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100)} point${Math.floor(v / 100) > 1 ? 's' : ''}`,
-    snap: t => [t, S.j, S.st, S.stT, S.t0, S.a, S.w, S.tuck ? 1 : 0, S.pts, S.lastN, S.lastP],
+    snap: t => [t, S.j, S.st, S.stT, S.t0, S.a, S.w, S.tuck ? 1 : 0, S.pts, S.lastN, S.lastP, Math.round(S.uy), S.got, S.lastE, S.fish],
     apply(a) {
-      const [, j, st, stT, t0, ang, w, tuck, pts, lastN, lastP] = a;
-      if (st === 2 && S.st !== 2) { const [x] = pos(stT); ban.show(lastP ? saltoName(lastN) : 'Plat !', lastP ? MGOOD : MBAD, '+' + lastP); fx.burst(x, YW(), 20, ['#ffffff', '#bfe9ff'], 220, .8, 600, 4, 260); }
-      Object.assign(S, {j, st, stT, t0, a: ang, w, tuck: !!tuck, pts, lastN, lastP});
+      const [, j, st, stT, t0, ang, w, tuck, pts, lastN, lastP, uy, got, lastE, fish] = a;
+      if ((st === 2 || st === 4) && S.st !== st && S.st !== 4) { const [x] = pos(Math.min(j, SA_N - 1), SA_FALLS[Math.min(j, SA_N - 1)]); ban.show(st === 4 ? (lastP ? saltoName(lastN) : 'Chandelle') : 'PLAT !', st === 4 ? MGOOD : MBAD, '+' + lastP); fx.burst(x, YW(), 20, ['#ffffff', '#bfe9ff'], 220, .8, 600, 4, 260); }
+      if (got !== S.got && fish > S.fish) L.snd('pop');
+      Object.assign(S, {j, st, stT, t0, a: ang, w, tuck: !!tuck, pts, lastN, lastP, uy, got, lastE, fish});
     },
-    ai(v, salt = 1) {                                          // un bot : pour chaque saut, un nombre de demi-tours et une entrée plus ou moins propre
-      let P0 = Math.floor(v / 100); const r = seedR(cfg, 131 + salt);
-      plan = [];
-      for (let j = 0; j < SA_N; j++) {
-        const rest = SA_N - j, want = j === SA_N - 1 ? P0 : Math.min(P0, Math.max(0, Math.round(P0 / rest + (r() - .5) * 2)));
-        let n, e;
-        if (want <= 0) { n = 1 + Math.floor(r() * 2); e = .7 + r() * .4; } else if (want >= 2 && r() < .5) { n = want - 1; e = r() * .14; } else { n = want; e = .2 + r() * .25; }
-        P0 -= saltoScore(n * Math.PI + e).pts;
-        const target = n * Math.PI + (r() < .5 ? -e : e);
-        let lo = 0, hi = SA_FALL;                                   // combien de temps rester en boule pour arriver pile à cet angle
-        for (let it = 0; it < 24; it++) { const h = (lo + hi) / 2; let a = 0, w = 0; for (let u = 0; u < SA_FALL; u += 1 / 60) { const tk = u < h; w += ((tk ? SA_W1 : SA_W0) - w) * (1 - Math.exp(-(1 / 60) / (tk ? .09 : .07))); a += w / 60; } if (a < target) lo = h; else hi = h; }
-        plan.push({wait: .6 + r() * .9, hold: (lo + hi) / 2});
+    ai(v, salt = 1) {                                          // un bot : pour chaque saut, ses demi-tours, son entrée, et les truites qu'il attrape
+      let P0 = Math.floor(v / 100); const r = seedR(cfg, 131 + salt), fishAll = saltoFish(cfg.seed);
+      const jumps = [];
+      for (let jj = 0; jj < SA_N; jj++) {
+        const flat = P0 < 3 * (SA_N - jj) && r() < .25 && jj < SA_N - 1;
+        const n = flat ? 1 + Math.floor(r() * 2) : Math.max(0, Math.min(jj + 2, Math.round(P0 * .55 / (SA_N - jj) + (r() - .5)))), perf = !flat && n > 0 && r() < .3;
+        const e = flat ? .78 + r() * .2 : perf ? r() * .07 : .26 + r() * .12, sc = saltoScore(n * Math.PI + e);
+        jumps.push({n, e, sc}); P0 -= sc.pts;
       }
+      // trop de points pris par les sauts : on les réduit ; le reste, ce sont les truites
+      for (let k = 0; P0 < 0 && k < 20; k++) { const jj = jumps.findIndex(x => x.sc.pts > 0); if (jj < 0) break; const J = jumps[jj]; J.n = Math.max(0, J.n - 1); J.e = .3; J.sc = saltoScore(J.n * Math.PI + J.e); P0 = Math.floor(v / 100) - jumps.reduce((s, x) => s + x.sc.pts, 0); }
+      const clean = jumps.map((x, jj) => x.sc.ok ? jj : -1).filter(jj => jj >= 0);
+      const take = jumps.map(() => []);
+      for (const jj of clean) { if (P0 <= 0) break; const F = fishAll[jj], gold = F.find(f => f.gold); if (P0 >= 3 && r() < .5) { take[jj].push(gold.i); P0 -= 3; } }
+      for (let pass = 0; pass < 6 && P0 > 0; pass++) for (const jj of clean) { if (P0 <= 0) break; const F = fishAll[jj].filter(f => !f.gold && !take[jj].includes(f.i)); if (F.length) { take[jj].push(F[Math.floor(r() * F.length)].i); P0--; } }
+      for (const jj of clean) { if (P0 >= 3 && !take[jj].includes(fishAll[jj].find(f => f.gold).i)) { take[jj].push(fishAll[jj].find(f => f.gold).i); P0 -= 3; } }
+      plan = jumps.map((J, jj) => {
+        // la rotation ne se règle qu'image par image : on prend le lâcher (en images) qui tombe dans la bonne case
+        const F = SA_FALLS[jj], want = saltoScore(J.n * Math.PI + J.e), cand = [];
+        for (let k = 0; k <= Math.ceil(F * 60); k++) { const h = (k + .5) / 60, sc = saltoScore(saltoAngle(h, F)), e = sc.e; if (sc.n === want.n && sc.ok === want.ok && sc.pts === want.pts && (want.ok ? (e < SA_PERF ? e < SA_PERF - .03 : e > SA_PERF + .03 && e < SA_OK - .03) : e > SA_OK + .05)) cand.push(h); }
+        const hold = cand.length ? cand[Math.floor(r() * cand.length)] : 0;
+        if (!cand.length) J.sc = saltoScore(saltoAngle(0, F));
+        const fishes = take[jj].map(i => fishAll[jj][i]).sort((a, b) => a.i - b.i);
+        const path = [[W * .7, YW() + H * (J.e < SA_PERF ? .15 : .09)], ...fishes.map(f => [W * .7 - W * (.1 + f.i * .115), YW() + H * f.d]), [-W, YW() + H * .06]];
+        return {wait: .6 + r() * .9, hold, fish: take[jj], path};
+      });
     },
   };
 }
 PLACE_GAMES.salto = {
-  name: 'Le salto', rule: 'Appuie pour sauter du Saut-Grand et te mettre en boule : tu tournes. Lâche pour t’ouvrir, et rentre dans l’eau bien droit (pieds ou tête en premier). Chaque demi-tour vaut 1 point, l’entrée parfaite +1. Un plat ? C’est la foulure de Micheau ! 3 sauts.',
+  name: 'Le salto', rule: 'Trois sauts au Saut-Grand, du petit au grand rocher. Appuie : tu sautes et tu te mets en boule (tu tournes). Lâche pour t’ouvrir, et rentre dans l’eau bien droit : l’aiguille autour de toi doit être dans le vert (doré = parfait). Dans le rouge, c’est un plat : la foulure de Micheau, 0 point ! Chaque demi-tour vaut 1 point. Après une entrée propre, tu files sous l’eau : appuie pour descendre, lâche pour remonter, et attrape les truites (+1, la dorée +3).',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => 'précision ' + (v % 100) + ' %',
-  bot: () => { let p = 0, e = 0; for (let j = 0; j < SA_N; j++) { const x = R(); if (x < .2) { e += .6; continue; } const n = 1 + Math.floor(R() * 3), ee = R() * .45; p += saltoScore(n * Math.PI + ee).pts; e += ee; } return p * 100 + Math.max(0, 99 - Math.round(e * 30)); },
-  sim: progSim(v => Math.floor(v / 100), 9000), dur: () => 9000,
-  viz: s => lanePts(ic('waves'), {...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined}, 18), scene: saltoScene,
+  bot: () => {
+    let p = 0, e = 0;
+    for (let j = 0; j < SA_N; j++) {
+      if (R() < .22) { e += .8; continue; }                  // un plat
+      const n = Math.floor(R() * (j + 3)), ee = R() * .45; p += saltoScore(n * Math.PI + ee).pts; e += ee;
+      for (let k = 0; k < 6; k++) if (R() < .32) p += k === 0 && R() < .4 ? 3 : 1;   // les truites
+    }
+    return p * 100 + Math.max(0, 99 - Math.round(e * 30));
+  },
+  sim: progSim(v => Math.floor(v / 100), 14000), dur: () => 14000,
+  viz: s => lanePts(ic('waves'), {...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined}, 30), scene: saltoScene,
 };

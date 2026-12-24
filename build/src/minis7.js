@@ -12,8 +12,32 @@ function prisonPlan(seed) {
   }
   return out;
 }
+// ---- les personnages vus d'en haut (un peu de biais) : (x, y) = les pieds, s = la taille
+function drawTopKid(g, x, y, s, shirt, skin, hair, run, armAng, name, txt) {
+  ell(g, x, y + s * .05, s * .42, s * .16, 'rgba(0,0,0,.28)');
+  const sw = Math.sin(run) * s * .14;
+  tnLimb(g, x - s * .12, y - s * .45, x - s * .14 + sw * .6, y - s * .04, s * .15, s * .12, '#2b2b36'); tnLimb(g, x + s * .12, y - s * .45, x + s * .14 - sw * .6, y - s * .04, s * .15, s * .12, '#2b2b36');
+  ell(g, x - s * .14 + sw * .6, y - s * .02, s * .09, s * .05, '#f4f4f4'); ell(g, x + s * .14 - sw * .6, y - s * .02, s * .09, s * .05, '#f4f4f4');
+  rr(g, x - s * .25, y - s * .58, s * .5, s * .2, 6, '#1f2b4a');
+  g.beginPath(); g.moveTo(x - s * .3, y - s * .95); g.quadraticCurveTo(x - s * .34, y - s * .62, x - s * .26, y - s * .5); g.lineTo(x + s * .26, y - s * .5); g.quadraticCurveTo(x + s * .34, y - s * .62, x + s * .3, y - s * .95); g.quadraticCurveTo(x, y - s * 1.02, x - s * .3, y - s * .95); g.closePath();
+  const sg = g.createLinearGradient(x - s * .3, 0, x + s * .3, 0); sg.addColorStop(0, shade(shirt, -.2)); sg.addColorStop(.5, shirt); sg.addColorStop(1, shade(shirt, -.28)); g.fillStyle = sg; g.fill();
+  if (txt) txf(g, txt, x, y - s * .74, s * .17, 'rgba(255,255,255,.85)', {w: 800, mw: s * .5});
+  const ar = armAng === undefined ? null : armAng;
+  tnLimb(g, x - s * .3, y - s * .9, x - s * .38 - sw * .4, y - s * .58, s * .13, s * .1, skin);
+  if (ar === null) tnLimb(g, x + s * .3, y - s * .9, x + s * .38 + sw * .4, y - s * .58, s * .13, s * .1, skin);
+  else tnLimb(g, x + s * .3, y - s * .9, x + s * .3 + Math.cos(ar) * s * .45, y - s * .9 + Math.sin(ar) * s * .45, s * .13, s * .1, skin);
+  if (name) face(g, name, x, y - s * 1.2, s * .3, 2);
+  else { circ(g, x, y - s * 1.2, s * .28, skin); g.beginPath(); g.arc(x, y - s * 1.24, s * .29, Math.PI * .95, Math.PI * 2.05); g.fillStyle = hair; g.fill(); circ(g, x - s * .09, y - s * 1.17, s * .035, '#1b1b1b'); circ(g, x + s * .09, y - s * 1.17, s * .035, '#1b1b1b'); }
+}
+function drawDodgeBall(g, x, y, r, spin) {
+  const bg = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); bg.addColorStop(0, '#ff8a6a'); bg.addColorStop(.6, '#e8402a'); bg.addColorStop(1, '#a3220f'); circ(g, x, y, r, bg);
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.translate(x, y); g.rotate(spin);
+  g.strokeStyle = '#ffd23f'; g.lineWidth = r * .22; for (const a of [0, Math.PI * 2 / 3, Math.PI * 4 / 3]) { g.beginPath(); g.arc(Math.cos(a) * r * .9, Math.sin(a) * r * .9, r * .8, a + Math.PI * .6, a + Math.PI * 1.4); g.stroke(); }
+  g.restore(); circ(g, x - r * .35, y - r * .38, r * .22, 'rgba(255,255,255,.45)');
+}
 function prisonScene(cfg, q) {
-  let W, H, pat, S, fx, ban, drag = null, plan = null; const L = mkLoud();
+  let W, H, pat, S, fx, ban, drag = null, plan = null; const L = mkLoud(), BG = {};
+  const col = pcol(q), SKN = ['#e0b089', '#c98d66', '#f1c7a5', '#8d5a3b'], HR = ['#3a2618', '#1a1a1a', '#a0692e', '#5a3a22'];
   const name = q && q.n;
   const Z = () => ({x0: W * .08, x1: W * .92, y0: H * .2, y1: H * .95});
   const PR = () => W * .065, BR = () => W * .042;
@@ -53,7 +77,7 @@ function prisonScene(cfg, q) {
         S.tx = best.cx; S.ty = best.cy;
         if (want && t >= want.t) { want.done = 1; if (t > S.inv) hit(t); }
       }
-      if (!S.out) { const sp = W * 1.6 * dt, dx = S.tx - S.x, dy = S.ty - S.y, d = Math.hypot(dx, dy); if (d > sp) { S.x += dx / d * sp; S.y += dy / d * sp; } else { S.x = S.tx; S.y = S.ty; } }
+      if (!S.out) { const sp = W * 1.6 * dt, dx = S.tx - S.x, dy = S.ty - S.y, d = Math.hypot(dx, dy); if (d > sp) { S.x += dx / d * sp; S.y += dy / d * sp; } else { S.x = S.tx; S.y = S.ty; } S.run = (S.run || 0) + Math.min(d, sp) * .09; }
       // les lanceurs visent là où tu es quand ils arment
       pat.forEach((b, i) => { if (!S.aim[i] && t >= b.t) S.aim[i] = [S.x + b.jx * W, S.y + b.jy * H]; });
       if (this.mode === 'tv' || this.mode === 'ai' || S.out) { if (S.out && t - S.out > 1.4) this.over = true; return; }
@@ -61,28 +85,49 @@ function prisonScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60, z = Z();
-      // le gymnase : le parquet bleu, les lignes, les murs rouges et le vitrage
-      g.fillStyle = '#b03a2e'; g.fillRect(0, 0, W, H); g.fillStyle = '#d9eef7'; g.fillRect(0, 0, W, H * .06);
-      g.fillStyle = '#2f6fb5'; g.fillRect(W * .03, H * .07, W * .94, H * .92);
-      g.strokeStyle = '#ffffffd0'; g.lineWidth = 3; g.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
-      g.beginPath(); g.arc(W / 2, z.y0, W * .18, 0, Math.PI); g.stroke(); line(g, W * .03, z.y0, W * .97, z.y0, '#ffffffd0', 3);
-      g.strokeStyle = '#ffd23f88'; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, (z.y0 + z.y1) / 2, W * .14, 0, Math.PI * 2); g.stroke();
-      // les adversaires qui arment leur bras (ligne de visée en pointillé)
+      bgLayer(g, W, H, BG, 'gym2', g => {
+        // le nouveau gymnase : murs à protections, gradins, vitrage, parquet clair et lignes de couleur
+        g.fillStyle = vgrad(g, 0, H * .2, ['#dfe8ef', '#c7d3dc']); g.fillRect(0, 0, W, H * .2);
+        for (let i = 0; i < 6; i++) rr(g, W * (.03 + i * .16), H * .01, W * .14, H * .05, 3, vgrad(g, H * .01, H * .06, ['#bfe4ff', '#eef8ff']), '#8a96a3', 1.5);
+        for (let row = 0; row < 2; row++) { const y = H * (.075 + row * .035); rr(g, 0, y, W, H * .035, 0, row ? '#5a6470' : '#6b7684'); for (let i = 0; i < 18; i++) { const x = (i + row * .5) * W / 17; circ(g, x, y + H * .006, W * .014, SKN[(i + row) % 4]); rr(g, x - W * .018, y + H * .015, W * .036, H * .02, 3, ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#8e6bbf'][(i * 3 + row) % 5]); } }
+        rr(g, W * .3, H * .148, W * .4, H * .032, 4, '#1d3f8a'); txf(g, 'GYMNASE DE SAINT-CÉRÉ', W / 2, H * .164, W * .03, '#ffd23f', {w: 800});
+        for (let i = 0; i < 8; i++) rr(g, i * W / 8 + 2, H * .185, W / 8 - 4, H * .012, 2, i % 2 ? '#2f6fb5' : '#e63946');
+        g.fillStyle = vgrad(g, H * .2, H, ['#e3b57a', '#d39d5e']); g.fillRect(0, H * .2, W, H * .8);
+        g.strokeStyle = 'rgba(150,100,50,.25)'; g.lineWidth = 1; for (let x = 0; x < W; x += W * .05) { g.beginPath(); g.moveTo(x, H * .2); g.lineTo(x, H); g.stroke(); }
+        for (let y = H * .2; y < H; y += H * .06) for (let x = ((y / (H * .06)) % 2) * W * .025; x < W; x += W * .1) line(g, x, y, x, y + H * .06, 'rgba(150,100,50,.18)', 1);
+        // les lignes des autres sports (hand, volley, badminton) en couleurs
+        g.strokeStyle = 'rgba(54,196,106,.55)'; g.lineWidth = 2; g.strokeRect(W * .05, H * .25, W * .9, H * .7);
+        g.strokeStyle = 'rgba(255,210,63,.6)'; g.strokeRect(W * .18, H * .35, W * .64, H * .5);
+        g.strokeStyle = 'rgba(42,98,212,.5)'; g.beginPath(); g.arc(W / 2, H * .95, W * .3, Math.PI, 0); g.stroke();
+        // le terrain de la balle au prisonnier
+        g.fillStyle = 'rgba(48,112,190,.85)'; g.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+        g.beginPath(); g.arc(W / 2, (z.y0 + z.y1) / 2, W * .14, 0, Math.PI * 2); g.stroke(); line(g, z.x0, (z.y0 + z.y1) / 2, z.x1, (z.y0 + z.y1) / 2, 'rgba(255,255,255,.5)', 2);
+      });
+      // les adversaires de Figeac : ils arment leur bras, la cible au sol, puis ils lancent
       pat.forEach((b, i) => {
         if (t < b.t - .4 || t > b.t + BP_ARM + .4) return;
-        const [x, y] = from(b), arm = t >= b.t && t < b.t + BP_ARM, A = S.aim[i];
-        const s0 = W * .05, lean = arm ? Math.sin(clamp01((t - b.t) / BP_ARM) * Math.PI) * .25 : 0;      // un joueur de l'équipe d'en face (maillot violet)
-        ell(g, x + 3, y + 5, s0, s0 * .55, '#00000035'); ell(g, x, y, s0, s0 * .62, '#4b2a86'); circ(g, x, y - s0 * .15, s0 * .52, '#e0b089'); g.beginPath(); g.arc(x, y - s0 * .15, s0 * .52, Math.PI, Math.PI * 2); g.fillStyle = '#3a2618'; g.fill();
-        if (arm && A) { const ang = Math.atan2(A[1] - y, A[0] - x) - .9 - lean * 2; line(g, x, y, x + Math.cos(ang) * s0 * 1.1, y + Math.sin(ang) * s0 * 1.1, '#e0b089', s0 * .28); }
-        if (arm && A) { g.setLineDash([6, 8]); line(g, x, y, A[0], A[1], '#ffffff66', 2); g.setLineDash([]); const ang = Math.atan2(A[1] - y, A[0] - x) - .9; circ(g, x + Math.cos(ang) * W * .065, y + Math.sin(ang) * W * .065, BR() * .9, '#ff4d2e'); circ(g, A[0], A[1], W * .03, '#ffffff22'); }
+        const [x, y] = from(b), arm = t >= b.t && t < b.t + BP_ARM, A = S.aim[i], s0 = W * .1;
+        const k = clamp01((t - b.t) / BP_ARM), toA = A ? Math.atan2(A[1] - y, A[0] - x) : Math.PI / 2, armAng = arm ? toA + Math.PI - k * 1.2 : t >= b.t + BP_ARM ? toA : undefined;
+        if (arm && A) {
+          g.setLineDash([6, 8]); line(g, x, y - s0 * .8, A[0], A[1], 'rgba(255,255,255,.45)', 2); g.setLineDash([]);
+          const rr0 = W * .045 * (1.2 - k * .4); g.beginPath(); g.arc(A[0], A[1], rr0, 0, Math.PI * 2); g.strokeStyle = `rgba(255,60,40,${.4 + k * .5})`; g.lineWidth = 3; g.stroke();
+          line(g, A[0] - rr0 * 1.3, A[1], A[0] - rr0 * .6, A[1], 'rgba(255,60,40,.8)', 2); line(g, A[0] + rr0 * .6, A[1], A[0] + rr0 * 1.3, A[1], 'rgba(255,60,40,.8)', 2);
+        }
+        drawTopKid(g, x, y + s0 * .3, s0 * .9, '#5b2a86', SKN[i % 4], HR[i % 4], 0, armAng, null, 'FIGEAC');
+        if (arm && A) drawDodgeBall(g, x + Math.cos(armAng) * s0 * .45, y + s0 * .3 - s0 * .81 + Math.sin(armAng) * s0 * .45, BR() * .9, 0);
       });
-      for (let i = 0; i < pat.length; i++) { const p = ballAt(i, t); if (!p) continue; ell(g, p[0] + 4, p[1] + 6, BR(), BR() * .6, '#00000040'); circ(g, p[0], p[1], BR(), '#ff4d2e'); g.strokeStyle = '#b3261e'; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], BR() * .7, -1, 1); g.stroke(); circ(g, p[0] - BR() * .3, p[1] - BR() * .3, BR() * .25, '#ffffff66'); }
-      // moi : ma tête
+      // les ballons en vol, avec leur traînée
+      for (let i = 0; i < pat.length; i++) { const p = ballAt(i, t); if (!p) continue; const q0 = ballAt(i, t - .05); if (q0) { g.globalAlpha = .3; drawDodgeBall(g, q0[0], q0[1], BR() * .8, t * 10); g.globalAlpha = 1; } ell(g, p[0] + 4, p[1] + BR() * 1.6, BR(), BR() * .45, 'rgba(0,0,0,.28)'); drawDodgeBall(g, p[0], p[1], BR(), t * 12 + i); }
+      // moi : le corps et ma tête, qui court quand je bouge
       const blink = t < S.inv && Math.floor(t * 12) % 2 === 0;
-      if (!blink) { ell(g, S.x + 4, S.y + 8, PR(), PR() * .6, '#00000044'); if (name) face(g, name, S.x, S.y, PR(), 3); else circ(g, S.x, S.y, PR(), '#e8584a'); }
+      if (!blink) drawTopKid(g, S.x, S.y + PR() * 1.0, PR() * 1.7, col, '#e8b48c', '#3b2a20', S.run || 0, undefined, name, null);
+      if (t - S.lastHit < .4) { const k2 = (t - S.lastHit) / .4; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + k2; line(g, S.x + Math.cos(a) * PR() * (1 + k2), S.y + Math.sin(a) * PR() * (1 + k2), S.x + Math.cos(a) * PR() * (1.4 + k2), S.y + Math.sin(a) * PR() * (1.4 + k2), '#ffd23f', 3); } }
       if (S.out) { g.fillStyle = '#000000' + Math.round(clamp01((t - S.out) / .5) * 100).toString(16).padStart(2, '0'); g.fillRect(0, 0, W, H); }
-      for (let i = 0; i < 3; i++) { const on = i < S.lives; circ(g, W * (.08 + i * .07), H * .035, W * .025, on ? '#ff4d6d' : '#ffffff33'); }
-      txf(g, `${nf(Math.min(BP_DUR, S.out || t), 1)} s`, W * .9, H * .035, W * .045, MINK, {w: 700, a: 'right'});
+      // les vies (des cœurs) et le chrono
+      rr(g, W * .02, H * .012, W * .3, H * .05, 12, 'rgba(13,20,80,.75)');
+      for (let i = 0; i < 3; i++) { const on = i < S.lives, hx = W * (.07 + i * .085), hy = H * .037, hs = W * .026; g.beginPath(); g.moveTo(hx, hy + hs * .9); g.bezierCurveTo(hx - hs * 1.6, hy - hs * .2, hx - hs * .6, hy - hs * 1.3, hx, hy - hs * .4); g.bezierCurveTo(hx + hs * .6, hy - hs * 1.3, hx + hs * 1.6, hy - hs * .2, hx, hy + hs * .9); g.fillStyle = on ? '#ff4d6d' : 'rgba(255,255,255,.2)'; g.fill(); }
+      rr(g, W * .7, H * .012, W * .28, H * .05, 12, 'rgba(13,20,80,.75)'); txf(g, `${nf(Math.min(BP_DUR, S.out || t), 1)} s`, W * .84, H * .037, W * .045, '#fff', {w: 800});
       if (t - S.lastHit < .25) { g.fillStyle = `rgba(255,60,40,${.3 * (1 - (t - S.lastHit) / .25)})`; g.fillRect(0, 0, W, H); }
       fx.draw(g); ban.draw(g, W, H * .45, dt, W * .1); drawPops(g, dt);
     },
@@ -254,33 +299,52 @@ function guetteurScene(cfg, q) {
     bar(t) { return S.ph === 'look' ? 1 - (t - S.phT) / GT_ROUND : S.ph === 'in' ? 1 : 0; },
     draw(g, t) {
       const dt = 1 / 60, z = Z(), P = RD();
-      // la place pavée vue d'en haut, avec les étals du marché
-      bgLayer(g, W, H, BG, 'place', g => {
-        g.fillStyle = '#b9ae9a'; g.fillRect(0, 0, W, H);
-        g.fillStyle = '#a89c86'; for (let y = z.y0, j = 0; y < z.y1; y += 14, j++) for (let x = z.x0 + (j % 2) * 9; x < z.x1; x += 18) rr(g, x, y, 15, 11, 4, (x * 7 + y * 3) % 5 < 2 ? '#a39780' : '#b2a690');
-        for (const [x, c] of [[.1, '#e63946'], [.5, '#2a62d4'], [.9, '#36c46a']]) { rr(g, W * x - W * .12, z.y0 - H * .02, W * .24, H * .05, 4, c); g.fillStyle = '#ffffff55'; for (let i = 0; i < 6; i++) if (i % 2) g.fillRect(W * x - W * .12 + i * W * .04, z.y0 - H * .02, W * .04, H * .05); }
+      // la place du Mercadial vue du haut des tours : pavés, fontaine, platanes, terrasse et étals du marché
+      bgLayer(g, W, H, BG, 'place2', g => {
+        g.fillStyle = '#c8bba2'; g.fillRect(0, 0, W, H);
+        for (let y = 0, j = 0; y < H; y += 12, j++) for (let x = (j % 2) * 8 - 8; x < W; x += 16) { const k = (x * 13 + y * 7) % 11; rr(g, x + 1, y + 1, 14, 10, 4, k < 3 ? '#b8aa8f' : k < 6 ? '#cfc2a8' : k < 8 ? '#bfb196' : '#d6cab1'); }
+        g.strokeStyle = 'rgba(120,105,80,.35)'; g.lineWidth = 3; g.strokeRect(z.x0 - 4, z.y0 - 4, z.x1 - z.x0 + 8, z.y1 - z.y0 + 8);
+        // la fontaine au milieu
+        const fx0 = W / 2, fy0 = (z.y0 + z.y1) / 2; circ(g, fx0, fy0, W * .1, '#9a8f7c'); circ(g, fx0, fy0, W * .085, '#5fa9c8'); circ(g, fx0, fy0, W * .03, '#9a8f7c');
+        for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(fx0, fy0, W * (.045 + i * .013), 0, Math.PI * 2); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.stroke(); }
+        // les platanes (vus d'en haut) et leur ombre
+        for (const [x, y] of [[.12, .27], [.88, .27], [.12, .83], [.88, .83]]) { circ(g, W * x + 6, H * y + 8, W * .11, 'rgba(0,0,0,.18)'); for (let i = 0; i < 7; i++) circ(g, W * x + Math.cos(i * .9) * W * .05, H * y + Math.sin(i * .9) * W * .05, W * .065, ['#4f8a3a', '#5e9a44', '#457a33'][i % 3]); circ(g, W * x - W * .02, H * y - W * .02, W * .04, 'rgba(255,255,255,.12)'); }
+        // la terrasse du café : tables et parasols ronds
+        for (let i = 0; i < 3; i++) { const x = W * (.3 + i * .2), y = z.y1 - H * .035; circ(g, x + 3, y + 4, W * .055, 'rgba(0,0,0,.18)'); for (let k = 0; k < 8; k++) { g.beginPath(); g.moveTo(x, y); g.arc(x, y, W * .055, k * Math.PI / 4, (k + 1) * Math.PI / 4); g.fillStyle = k % 2 ? '#f4efe6' : '#c8102e'; g.fill(); } circ(g, x, y, 3, '#555'); }
+        // les étals du marché (auvents rayés vus d'en haut) au bord de la place
+        [['#e63946', .16], ['#2a62d4', .5], ['#36c46a', .84]].forEach(([c, x]) => { rr(g, W * x - W * .13, z.y0 - H * .03, W * .26, H * .055, 4, c); g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 8; i++) if (i % 2) g.fillRect(W * x - W * .13 + i * W * .0325, z.y0 - H * .03, W * .0325, H * .055); rr(g, W * x - W * .13, z.y0 + H * .022, W * .26, H * .01, 2, 'rgba(0,0,0,.25)'); });
       });
-      // la foule (de haut : épaules, cheveux) ; les potes, avec leur vraie tête
+      // la foule : épaules, bras qui balancent, cheveux, bérets, paniers ; les potes ont leur vraie tête
       const tt = S.ph === 'look' ? t - S.phT : S.ph === 'got' ? S.times[S.r] - S.pen : 0;
-      if (S.ph === 'look' || S.ph === 'got') for (const p of P.people) {
-        const [x, y] = at(p, Math.max(0, tt)), r0 = HR();
-        ell(g, x + 3, y + 5, r0 * 1.25, r0 * .8, '#00000030'); ell(g, x, y + r0 * .45, r0 * 1.25, r0 * .75, p.shirt);
+      if (S.ph === 'look' || S.ph === 'got') P.people.forEach((p, i) => {
+        const [x, y] = at(p, Math.max(0, tt)), r0 = HR(), sw = Math.sin(tt * 7 + i) * r0 * .25;
+        ell(g, x + 3, y + 6, r0 * 1.3, r0 * .8, 'rgba(0,0,0,.22)');
+        ell(g, x - r0 * 1.05, y + r0 * .4 + sw, r0 * .32, r0 * .42, p.skin); ell(g, x + r0 * 1.05, y + r0 * .4 - sw, r0 * .32, r0 * .42, p.skin);
+        const sg = g.createLinearGradient(x - r0 * 1.2, 0, x + r0 * 1.2, 0); sg.addColorStop(0, shade(p.shirt, -.25)); sg.addColorStop(.5, p.shirt); sg.addColorStop(1, shade(p.shirt, -.3));
+        g.beginPath(); g.ellipse(x, y + r0 * .45, r0 * 1.2, r0 * .72, 0, 0, Math.PI * 2); g.fillStyle = sg; g.fill();
+        if (i % 7 === 3) { rr(g, x + r0 * .9, y + r0 * .5 - sw, r0 * .7, r0 * .5, 3, '#c9a26a', '#8a6a3a', 1); line(g, x + r0 * .95, y + r0 * .3 - sw, x + r0 * 1.5, y + r0 * .2 - sw, '#e0b66a', 3); }
         if (p.who) face(g, p.who, x, y - r0 * .1, r0 * .92, 1.5);
-        else { circ(g, x, y - r0 * .1, r0 * .92, p.skin); if (!p.bald) { g.beginPath(); g.arc(x, y - r0 * .1, r0 * .92, Math.PI * .95, Math.PI * 2.05); g.fillStyle = p.hair; g.fill(); } if (p.hat) { circ(g, x, y - r0 * .35, r0 * .8, '#3d405b'); } circ(g, x - r0 * .3, y + r0 * .05, r0 * .09, '#1d2556'); circ(g, x + r0 * .3, y + r0 * .05, r0 * .09, '#1d2556'); }
-      }
+        else {
+          circ(g, x, y - r0 * .1, r0 * .92, p.skin);
+          if (!p.bald) { g.beginPath(); g.arc(x, y - r0 * .1, r0 * .92, Math.PI * .95, Math.PI * 2.05); g.fillStyle = p.hair; g.fill(); }
+          if (p.hat) { circ(g, x, y - r0 * .4, r0 * .85, '#1d1d24'); circ(g, x, y - r0 * .4, r0 * .12, '#3a3a44'); }
+          circ(g, x - r0 * .3, y + r0 * .05, r0 * .09, '#1d2556'); circ(g, x + r0 * .3, y + r0 * .05, r0 * .09, '#1d2556');
+        }
+      });
       if (S.ph === 'got' && S.hitP) { const k = clamp01((t - S.phT) / .3); g.beginPath(); g.arc(S.hitP[0], S.hitP[1], HR() * (2.6 - k), 0, Math.PI * 2); g.strokeStyle = S.times[S.r] >= GT_ROUND ? MBAD : '#36c46a'; g.lineWidth = 5; g.stroke(); }
-      // le parapet de la tour, en bas
-      g.fillStyle = '#8c7f6a'; g.fillRect(0, H * .92, W, H * .08);
-      for (let i = 0; i < 7; i++) rr(g, i * W / 6 - W * .05, H * .89, W * .1, H * .05, 3, '#9c8f78');
-      // l'avis de recherche, en haut
-      rr(g, W * .04, H * .015, W * .92, H * .15, 18, '#0d1450f2', '#ffd23f', 3);
+      // le parapet crénelé de la tour, au premier plan
+      g.fillStyle = vgrad(g, H * .9, H, ['#a8987c', '#7d6f58']); g.fillRect(0, H * .925, W, H * .075);
+      for (let i = 0; i < 7; i++) { rr(g, i * W / 6 - W * .045, H * .885, W * .09, H * .06, 2, '#b2a286', '#7d6f58', 1.5); for (let j = 0; j < 2; j++) line(g, i * W / 6 - W * .045, H * (.905 + j * .02), i * W / 6 + W * .045, H * (.905 + j * .02), 'rgba(90,75,55,.35)', 1); }
+      // l'avis de recherche, en haut : papier jauni, photo, nom
+      rr(g, W * .03, H * .012, W * .94, H * .155, 10, '#f3e6c4', '#8a6a3a', 3); rr(g, W * .045, H * .02, W * .91, H * .139, 7, null, 'rgba(138,106,58,.45)', 1);
       if (S.ph === 'in' || S.ph === 'look' || S.ph === 'got') {
-        face(g, P.tgt, W * .17, H * .09, W * .085, 3);
-        txf(g, `Manche ${S.r + 1}/${GT_N} · trouve`, W * .31, H * .06, W * .042, '#ffd23f', {a: 'left', w: 600});
-        tx(g, P.tgt + ' !', W * .31, H * .11, Math.min(W * .085, 32), '#fff', {a: 'left', st: false});
+        rr(g, W * .07, H * .026, W * .2, H * .127, 4, '#fff', '#c9b48c', 1.5); face(g, P.tgt, W * .17, H * .082, W * .075, 2.5);
+        tx(g, 'RECHERCHÉ', W * .31, H * .052, W * .06, '#b3261e', {a: 'left', st: false});
+        tx(g, P.tgt, W * .31, H * .1, Math.min(W * .075, 28), '#2a1c10', {a: 'left', st: false, mw: W * .6});
+        txf(g, `Manche ${S.r + 1}/${GT_N} · trouve-le sur la place !`, W * .31, H * .14, W * .032, '#6b5030', {a: 'left', w: 700});
       }
-      if (S.ph === 'in') { g.fillStyle = '#0d1450aa'; g.fillRect(0, H * .17, W, H * .83); tx(g, `Où est ${P.tgt} ?`, W / 2, H * .5, W * .08, MGOLD, {sw: 6}); }
-      if (S.ph === 'look' && S.pen) txf(g, `+${nf(S.pen, 1)} s de pénalité`, W * .92, H * .145, W * .034, '#ff9d8a', {a: 'right', w: 600});
+      if (S.ph === 'in') { g.fillStyle = 'rgba(13,20,80,.6)'; g.fillRect(0, H * .17, W, H * .83); tx(g, `Où est ${P.tgt} ?`, W / 2, H * .5, W * .08, MGOLD, {sw: 6}); }
+      if (S.ph === 'look' && S.pen) txf(g, `+${nf(S.pen, 1)} s de pénalité`, W * .94, H * .185, W * .034, '#ff6a55', {a: 'right', w: 800});
       fx.draw(g); ban.draw(g, W, H * .55, dt, W * .1); drawPops(g, dt);
     },
     value: () => Math.round(S.tot * 1000), live: () => S.times.length,

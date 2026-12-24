@@ -1,13 +1,13 @@
 // ================================================================ 2. LA PISCINE : « 1, 2, 3… Moussette ! »
 // La nuit, on se baigne en douce chez Moussette. Garde le doigt appuyé pour nager. Moussette, au bout du bassin, compte dos tourné…
-// et se retourne d'un coup avec sa lampe torche : si tu bouges encore, t'es grillé, retour au mur. Le plus de mètres possible en 20 s.
-const MS_DUR = 20, MS_LEN = 25, MS_VMAX = 7, MS_GRACE = .16;
+// et se retourne d'un coup avec sa lampe torche : si tu bouges encore, t'es grillé, retour au mur. Le plus de mètres possible en 24 s.
+const MS_DUR = 24, MS_LEN = 25, MS_VMAX = 7, MS_GRACE = .16;
 function moussettePlan(seed) {
   const r = mulberry(seed), cyc = [];
   let t = .7;                                       // au début elle regarde (le temps de comprendre)
   cyc.push({ph: 'watch', t0: 0, d: t});
   while (t < MS_DUR + 4) {
-    const fast = cyc.length > 3 && r() < .28, say = fast ? .85 + r() * .4 : 1.3 + r() * 1.6, watch = 1.1 + r() * 1.1;
+    const fast = cyc.length > 5 && r() < .22, say = fast ? 1.6 + r() * .6 : 2.6 + r() * 2, watch = .9 + r() * .7;   // il compte longtemps : on a le temps de nager
     cyc.push({ph: 'say', t0: t, d: say}); t += say;
     cyc.push({ph: 'watch', t0: t, d: watch}); t += watch;
   }
@@ -238,7 +238,7 @@ function moussetteScene(cfg, q) {
   };
 }
 PLACE_GAMES.moussette = {
-  name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 20 secondes.',
+  name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 24 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
   fmt: v => nf(v / 100) + ' m', sub: v => Math.floor(v / 2500) ? Math.floor(v / 2500) + ' longueur' + (Math.floor(v / 2500) > 1 ? 's' : '') + ' + ' + nf(v % 2500 / 100) + ' m' : 'dans la 1re longueur',
   bot: c => {                                             // le bot nage vraiment contre la vraie Moussette (même partie), avec ses réflexes

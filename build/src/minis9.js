@@ -7,4 +7,4 @@ for (const [k, d] of Object.entries(PLACE_GAMES)) {
 }
 for (const k of Object.keys(MINI)) { MINI[k].ico = mgIco(k); MINI[k].id = k; }
 // tests : la cinématique seule
-if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyEnd(); }; MG._t = {PLACE_GAMES, MINI, TV_SCENE, drawMauryChair, tnvDec, tnvEnc}; }
+if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyEnd(); }; MG._t = {PLACE_GAMES, MINI, TV_SCENE, drawMauryChair, tnvDec, tnvEnc, drawProd, BL_PROD, balancePlan}; }

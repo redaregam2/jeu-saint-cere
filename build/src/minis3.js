@@ -47,6 +47,7 @@ function shade(hex, k) {                     // éclaircit (k > 0) ou assombrit 
 // un texte : police du jeu, contour sombre facultatif
 function tx(g, s, x, y, sz, col, o = {}) {
   g.font = `${o.w || 400} ${sz}px ${o.f || '"Titan One"'}`; g.textAlign = o.a || 'center'; g.textBaseline = o.b || 'middle';
+  if (o.mw) { const w0 = g.measureText(s).width; if (w0 > o.mw) { sz *= o.mw / w0; g.font = `${o.w || 400} ${sz}px ${o.f || '"Titan One"'}`; } }   // mw : largeur maxi
   if (o.st !== false) { g.lineJoin = 'round'; g.lineWidth = o.sw || Math.max(3, sz * .2); g.strokeStyle = o.st || MINK; g.strokeText(s, x, y); }
   g.fillStyle = col || '#fff'; g.fillText(s, x, y);
 }
