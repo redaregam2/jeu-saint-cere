@@ -9,10 +9,21 @@
 const TN_LEN = [5, 8, 12], TN_ONLINE = 8, TN_FIN = 2;
 let TN_N = 8; try { const v = +localStorage.getItem('jeuSCtn'); if (TN_LEN.includes(v)) TN_N = v; } catch (e) { /* rien */ }
 const TN_EV = {
-  or: {ico: ic('star'), name: 'Pinte en or', d: 'Le vainqueur de la manche prend 3 pintes de plus.'},
-  tout: {ico: ic('lightning'), name: 'Tout ou rien', d: 'Seul le vainqueur marque : 8 pintes. Les autres, rien du tout.'},
-  remontada: {ico: ic('arrow-fat-lines-up'), name: 'Remontada', d: 'Ceux de la moitié basse du classement marquent double.'},
+  or: {ico: ic('star'), name: 'Pinte en or', d: '+3 pour le vainqueur'},
+  tout: {ico: ic('lightning'), name: 'Tout ou rien', d: '8 pour le vainqueur, 0 pour les autres'},
+  remontada: {ico: ic('arrow-fat-lines-up'), name: 'Remontada', d: 'les derniers marquent ×2'},
 };
+// les règles en un coup d'œil : le podium des pintes, puis quatre tuiles (une icône, deux mots)
+function tnPtsHTML(n) {
+  const k = Math.min(4, n), H = [100, 82, 68, 56];
+  return `<div class="tn-pts">${[...Array(k).keys()].map(i => `<div class="tn-pt" style="--h:${H[i]}%"><b>+${tnPts(i, n)}</b><i>${ic('beer-stein')}</i><span>${i + 1}${i ? 'e' : 'er'}</span></div>`).join('')}</div>`;
+}
+function tnRulesHTML(n) {
+  const t = (ico, b, s) => `<div class="tn-tile">${ico}<b>${b}</b><small>${s}</small></div>`;
+  return tnPtsHTML(n) + `<p class="tn-case">${ic('map-pin')} 1 pinte = 1 case pour ton pion</p><div class="tn-tiles">
+    ${t(ic('hand-pointing'), 'Le dernier choisit', '1 manche sur 3')}${t(ic('fire'), 'En feu', 'série = bonus')}
+    ${t(ic('sparkle'), 'Manches spéciales', 'au hasard')}${t(ic('flag-checkered'), 'Finale ×2', `les ${TN_FIN} dernières`)}</div>`;
+}
 const tnPts = (m, n) => (n <= 2 ? [4, 1] : n === 3 ? [5, 3, 1] : [5, 3, 2, 1])[m] || 0;
 const tnOrder = () => S.players.slice().sort((a, b) => b.pintes - a.pintes || b.tn.wins - a.tn.wins || S.players.indexOf(a) - S.players.indexOf(b));
 const tnVis = () => !auto && !behind();
@@ -60,9 +71,7 @@ async function tnLoop(id) {
   if (!S.tn0) { tnInit(); S.tn0 = 1; render(); save(); }
   document.body.classList.add('tournoi');
   if (S.tnR === 1 && tnVis()) {
-    await tnPause(card('Le Tournoi du Maury', '#7d4cc9', `<p><b>${S.tnN} manches de mini-jeux</b>. À chaque manche : 5 pintes au 1er, 3 au 2e, 2 au 3e, 1 au 4e. Ton pion avance d’une case par pinte.</p>
-      <ul class="tn-rules"><li>${ic('hand-pointing')} Une manche sur trois, <b>le dernier choisit le jeu</b></li><li>${ic('fire')} Victoires d’affilée : <b>bonus « En feu »</b></li>
-      <li>${ic('sparkle')} Des <b>manches spéciales</b> tombent au hasard</li><li>${ic('flag-checkered')} <b>La finale</b> (${TN_FIN} dernières manches) compte double</li></ul>`, 'que des mini-jeux'), 'C’est parti !', 5);
+    await tnPause(card('Le Tournoi du Maury', '#7d4cc9', tnRulesHTML(S.players.length), `${S.tnN} manches`), 'C’est parti !', 5);
     if (id !== runId) return;
   }
   while (S && !S.over && id === runId && S.tnR <= S.tnN) {
@@ -81,7 +90,9 @@ async function tnRound(r, id) {
   if (tnVis()) {
     if (fin && r === S.tnN - TN_FIN + 1) cutin(before[0].n, 'LA FINALE !', 'Les points comptent double', 'gold', 1900);
     if (r === S.tnN) cutin(before[0].n, 'DERNIÈRE MANCHE !', `${before[0].n} mène avec ${before[0].pintes} pintes`, 'gold', 1900);
-    await flash(card(title, fin ? '#c8321f' : '#7d4cc9', `${ev ? `<p><b>${TN_EV[ev].ico} ${TN_EV[ev].name}</b> : ${esc(TN_EV[ev].d)}</p>` : ''}${fin ? '<p><b>Finale</b> : toutes les pintes de la manche comptent double !</p>' : ''}${!ev && !fin ? '<p>Tout le monde joue. 5, 3, 2, 1 pintes selon le classement.</p>' : ''}`, tags.length ? '' : 'mini-jeu'), ev || fin ? 2.6 : 1.4);
+    const big = (ico, name, txt) => `<div class="tn-big">${ico}<b>${esc(name)}</b><small>${esc(txt)}</small></div>`;
+    await flash(card(title, fin ? '#c8321f' : '#7d4cc9', ev ? big(TN_EV[ev].ico, TN_EV[ev].name, TN_EV[ev].d) + (fin ? big(ic('flag-checkered'), 'Finale', 'points ×2') : '')
+      : fin ? big(ic('flag-checkered'), 'Finale', 'points ×2') : tnPtsHTML(n), fin ? 'la finale' : 'mini-jeu'), ev || fin ? 2.2 : 1.3);
   }
   // le jeu : une manche sur trois, le dernier choisit parmi trois ; sinon la roulette
   let gid;
