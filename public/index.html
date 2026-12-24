@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-tennis">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-tennisvs">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=13" crossorigin>
 <meta property="og:type" content="website">
@@ -858,6 +858,8 @@ body:has(#podium:not([hidden])) .drawer{z-index:16}
 .mg-ready h3,.mg-bet h3{font:400 26px "Lilita One";margin:4px 0 6px}
 .mg-ready p,.mg-bet p{margin:4px 0 10px;font-size:15.5px;line-height:1.35}
 .mg-ready .mg-go{width:100%;min-height:64px;font:400 26px "Lilita One";border-radius:18px;margin-top:4px}
+.mg-ready .mg-vs{width:100%;min-height:52px;font:400 19px "Lilita One";border-radius:16px;margin-top:10px;background:linear-gradient(#2fb36a,#1d8a4e);display:flex;align-items:center;justify-content:center;gap:8px}
+.mg-ready .mg-vs + .cap{margin-top:4px;font-size:13px;opacity:.8}
 .mg-vs{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
 .mg-vs.many{flex-wrap:wrap;gap:8px}
 .mg-vs em{font:400 24px "Lilita One";color:var(--red);font-style:normal}
@@ -5180,13 +5182,14 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
   if (vis) await mgCount(g, title, sub);
   const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
   const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun
-  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, (v, f, s) => liveOut(st.gk, v, f, s), st.head, q)})), hk);
+  const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, Object.assign((v, f, s) => liveOut(st.gk, v, f, s), {gk: st.gk}), st.head, q)})), hk);
   if (vis && !behind() && fac() !== 0) {                // on laisse les bots finir leur course à l'écran
     const need = Math.max(0, ...pl.map((q, i) => q.bot ? g.dur(botV[i], cfg) : 0)) - (performance.now() - st.t0);
     if (need > 0) await sleep(Math.min(9000, need) + 250);
   }
   cancelAnimationFrame(mgRaf);
-  return vals.map(v => g.ok(v, cfg));
+  const out = vals.map(v => g.ok(v, cfg));
+  return g.fix ? g.fix(cfg, out) : out;
 }
 function mgLanes(st) {
   let el = null;
@@ -5283,7 +5286,7 @@ async function duelRun(p, tgt, bet, force) {
   // 2. le duel (on rejoue en cas d'égalité parfaite)
   let w = null, vals = null, cfg = null;
   for (let t = 0; t < 5 && !w; t++) {
-    cfg = g.cfg ? g.cfg() : {};
+    cfg = g.cfg ? g.cfg(duo) : {};
     vals = await mgPlay(g, id, cfg, duo, title, sub, bets.map(b => `<p>${ic('coins')} ${esc(b.q.n)} parie ${b.amt} sur ${esc(b.on)}</p>`).join(''));
     const r = mgCmp(id, cfg, vals[0], vals[1]);
     if (r) { w = r > 0 ? p : tgt; break; }
@@ -5485,7 +5488,7 @@ function runCanvas(head, game, send) {
       const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
       game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, Math.min(100, game.bar ? game.bar(t) * 100 : 100 - t / game.dur * 100)) + '%';
-      send(game.live(), false, game.snap && game.snap(t));
+      send(game.live(), !!game.urgent, game.snap && game.snap(t)); game.urgent = false;   // urgent : un coup à faire suivre tout de suite
       if (t >= game.dur || game.over) { finish(t); return; }
       mgRaf = requestAnimationFrame(tick);
     };
@@ -5815,14 +5818,16 @@ function mgTv(st) {
     const sc = mk(st.cfg, q), pp = [];
     const keep = pops; pops = pp; sc.init(TVW, TVH); pops = keep;
     const T = {sc, pp, mode: null, lastL: null, clock0: 0, tFix: null};
-    if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
+    const opp = st.pl.length === 2 && st.cfg && st.cfg.vs && st.pl.find(o => o !== q);
+    if (q.bot && opp && !opp.bot && st.g.mirror) { sc.mode = 'tv'; T.mode = 'wait'; T.src = opp.n; T.mir = true; }   // vrai match contre un humain : le bot est vu à travers la partie de l'autre
+    else if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
     else { sc.mode = 'tv'; T.mode = 'wait'; }
     return T;
   }
   function replay(T, v) {                                // on n'a que le résultat : on rejoue la partie d'après le score, jusqu'au bout
     const sc = T.sc, keep = pops; pops = T.pp;
     sc.mode = 'ai'; sc.ai(v, 7);
-    const end = st.g.dur(v, st.cfg) / 1000; for (let t = 0; t <= end; t += .05) sc.step(.05, t);
+    const end = sc.endT ? sc.endT() : st.g.dur(v, st.cfg) / 1000; for (let t = 0; t <= end; t += .05) sc.step(.05, t);
     T.pp.length = 0; pops = keep; T.mode = 'done'; T.tFix = end;
   }
   const draw = now => {
@@ -5831,16 +5836,17 @@ function mgTv(st) {
     const tb = (now - st.t0) / 1000;
     st.pl.forEach((q, i) => {
       const T = tiles[i]; if (!T) return;
-      const fin = st.fin[i] !== undefined ? st.g.ok(st.fin[i], st.cfg) : undefined;
+      const fi = T.mir ? st.pl.findIndex(o => o.n === T.src) : i, fin0 = st.fin[fi] !== undefined ? st.g.ok(st.fin[fi], st.cfg) : undefined;
+      const fin = T.mir && fin0 !== undefined ? st.g.mirror(fin0) : fin0;
       let done = false;
       if (T.sc) {
         let t = 0;
         if (T.mode === 'bot') { t = tb; done = tb * 1000 >= st.g.dur(st.botV[i], st.cfg); }
         else {
-          const L = LIVE[q.n];
+          const L = LIVE[T.src || q.n];
           if (L && L.k === st.gk && L.s && L !== T.lastL) {          // un nouvel état est arrivé du téléphone du joueur
             const a = L.s.split(',').map(Number);
-            if (a.length && a.every(isFinite)) { const keep = pops; pops = T.pp; try { T.sc.apply(a); } catch (e) { /* état abîmé : on garde l'ancien */ } pops = keep; T.clock0 = L.at - a[0] * 1000; T.mode = 'live'; }
+            if (a.length && a.every(isFinite)) { const keep = pops; pops = T.pp; try { T.sc.apply(a, T.mir); } catch (e) { /* état abîmé : on garde l'ancien */ } pops = keep; T.clock0 = L.at - a[0] * 1000; T.mode = 'live'; }
             T.lastL = L;
           }
           if (T.mode === 'wait' && fin !== undefined) replay(T, fin);
@@ -5850,7 +5856,7 @@ function mgTv(st) {
         const keep = pops; pops = T.pp;
         try { if (T.mode !== 'done') T.sc.step(dt, t); T.g.clearRect(0, 0, TVW, TVH); T.sc.draw(T.g, t, done); } catch (e) { /* jamais bloquant */ }
         pops = keep;
-        const sc = done ? esc(st.g.fmt(q.bot ? st.g.ok(st.botV[i], st.cfg) : fin, st.cfg)) : T.mode === 'wait' ? '…' : T.sc.scoreTxt();
+        const sc = done ? esc(st.g.fmt(q.bot && !T.mir ? st.g.ok(st.botV[i], st.cfg) : fin, st.cfg)) : T.mode === 'wait' ? '…' : T.sc.scoreTxt();
         if (T.scH !== sc) { T.scH = sc; T.s.innerHTML = sc; }
       } else {                                            // mini-jeux sans écran dessiné : la même jauge que d'habitude, en grand
         let s;
@@ -6587,7 +6593,378 @@ function tennisRun(sides, decide) {
   }
   return {pts, best, hits};
 }
-function tennisScene(cfg, q) {
+// ---- les dessins du tennis : un membre arrondi (bras, jambe), la raquette, un joueur de dos ou de face, ses gestes
+function tnLimb(g, x1, y1, x2, y2, w1, w2, c) {
+  const a = Math.atan2(y2 - y1, x2 - x1), nx = -Math.sin(a), ny = Math.cos(a);
+  g.beginPath(); g.moveTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2); g.lineTo(x2 + nx * w2 / 2, y2 + ny * w2 / 2); g.arc(x2, y2, w2 / 2, a + Math.PI / 2, a - Math.PI / 2, true); g.lineTo(x1 - nx * w1 / 2, y1 - ny * w1 / 2); g.arc(x1, y1, w1 / 2, a - Math.PI / 2, a + Math.PI / 2, true); g.closePath();
+  g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(60,30,15,.22)'; g.lineWidth = 1; g.stroke();
+}
+function tnRacket(g, hx, hy, ang, L, flat, frame) {          // manche à grip, cœur en V, tamis cordé
+  const ca = Math.cos(ang), sa = Math.sin(ang), at = d => [hx + ca * d * L, hy + sa * d * L];
+  const [e1x, e1y] = at(-.08), [e2x, e2y] = at(.36), [tx, ty] = at(.52), [cx, cy] = at(.76);
+  line(g, e1x, e1y, e2x, e2y, '#202128', L * .075); for (let k = 0; k < 4; k++) { const [a1, b1] = at(-.04 + k * .09); line(g, a1 - sa * L * .035, b1 + ca * L * .035, a1 + sa * L * .035, b1 - ca * L * .035, '#ffffff55', 1); }
+  for (const sd of [-1, 1]) line(g, e2x, e2y, tx + sa * sd * L * .1 * flat, ty - ca * sd * L * .1 * flat, frame, L * .045);
+  g.save(); g.translate(cx, cy); g.rotate(ang);
+  g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
+  g.save(); g.clip(); g.strokeStyle = 'rgba(245,245,235,.75)'; g.lineWidth = .9;
+  for (let k = -5; k <= 5; k++) { g.beginPath(); g.moveTo(k * L * .045, -L * .2); g.lineTo(k * L * .045, L * .2); g.stroke(); g.beginPath(); g.moveTo(-L * .3, k * L * .032 * flat); g.lineTo(L * .3, k * L * .032 * flat); g.stroke(); }
+  g.restore();
+  g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, 0, Math.PI * 2); g.strokeStyle = frame; g.lineWidth = L * .05; g.stroke();
+  g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, Math.PI * 1.1, Math.PI * 1.6); g.strokeStyle = '#ffffff66'; g.lineWidth = L * .015; g.stroke();
+  g.restore();
+}
+// un joueur : (x, y) = entre ses pieds, s = sa taille ; pose = {hand:[x,y], ang, flat, two} en fractions de s
+function tnPlayer(g, x, y, s, back, shirt, hair, pose, bob) {
+  const skin = '#e3ad86', skinD = '#c98d66', X = v => x + v * s, Y = v => y - v * s + bob;
+  ell(g, x, y + 2, s * .2, s * .04, 'rgba(60,25,10,.3)');
+  // les jambes (genoux pliés), chaussettes et chaussures
+  for (const sd of [-1, 1]) {
+    tnLimb(g, X(sd * .07), Y(.47), X(sd * .1), Y(.25), s * .085, s * .07, skin);
+    tnLimb(g, X(sd * .1), Y(.25), X(sd * .085), Y(.06), s * .07, s * .05, skinD);
+    tnLimb(g, X(sd * .085), Y(.1), X(sd * .085), Y(.05), s * .055, s * .052, '#f4f4f2');
+    ell(g, X(sd * .09), Y(.025), s * .055, s * .028, back ? '#e9e9ee' : '#ffffff'); ell(g, X(sd * .09), Y(.02), s * .05, s * .012, '#4a5ad8');
+  }
+  // le short blanc
+  g.beginPath(); g.moveTo(X(-.13), Y(.57)); g.lineTo(X(.13), Y(.57)); g.lineTo(X(.15), Y(.42)); g.lineTo(X(.02), Y(.43)); g.lineTo(X(0), Y(.47)); g.lineTo(X(-.02), Y(.43)); g.lineTo(X(-.15), Y(.42)); g.closePath(); g.fillStyle = '#f6f6f3'; g.fill(); g.strokeStyle = '#00000018'; g.stroke();
+  // le bras qui ne tient pas la raquette (derrière, s'il est de dos)
+  const sh = sd => [X(sd * .15), Y(.77)], [hx, hy] = [X(pose.hand[0]), Y(pose.hand[1])];
+  const arm = (sd, tx, ty) => { const [sx, sy] = sh(sd), mx = (sx + tx) / 2 + sd * s * .07, my = (sy + ty) / 2 + s * .04; tnLimb(g, sx, sy, mx, my, s * .07, s * .06, skin); tnLimb(g, mx, my, tx, ty, s * .06, s * .05, skin); circ(g, tx, ty, s * .035, skinD); tnLimb(g, sx, sy, sx + (mx - sx) * .45, sy + (my - sy) * .45, s * .085, s * .078, shirt); };
+  const free = pose.two ? [hx - s * .02, hy + s * .03] : [X(-.19 * (pose.hand[0] > 0 ? 1 : -1)), Y(.55)];
+  const freeSd = pose.hand[0] > 0 ? -1 : 1;
+  if (back) arm(freeSd, free[0], free[1]);
+  // le torse (t-shirt à la couleur du joueur)
+  g.beginPath(); g.moveTo(X(-.17), Y(.79)); g.quadraticCurveTo(X(-.19), Y(.66), X(-.13), Y(.55)); g.lineTo(X(.13), Y(.55)); g.quadraticCurveTo(X(.19), Y(.66), X(.17), Y(.79)); g.quadraticCurveTo(X(0), Y(.84), X(-.17), Y(.79)); g.closePath();
+  const tg = g.createLinearGradient(X(-.18), 0, X(.18), 0); tg.addColorStop(0, shade(shirt, -.22)); tg.addColorStop(.5, shirt); tg.addColorStop(1, shade(shirt, -.28)); g.fillStyle = tg; g.fill();
+  if (!back) { g.beginPath(); g.moveTo(X(-.05), Y(.81)); g.lineTo(X(0), Y(.76)); g.lineTo(X(.05), Y(.81)); g.strokeStyle = '#ffffff99'; g.lineWidth = 2; g.stroke(); }
+  else { line(g, X(0), Y(.78), X(0), Y(.58), '#00000014', 2); }
+  // le cou et la tête
+  tnLimb(g, X(0), Y(.8), X(0), Y(.85), s * .055, s * .05, skinD);
+  circ(g, X(0), Y(.91), s * .075, skin);
+  ell(g, X(-.074), Y(.905), s * .014, s * .022, skinD); ell(g, X(.074), Y(.905), s * .014, s * .022, skinD);
+  if (back) { g.beginPath(); g.arc(X(0), Y(.915), s * .076, Math.PI * .9, Math.PI * 2.1); g.fillStyle = hair; g.fill(); rr(g, X(-.076), Y(.935), s * .152, s * .018, 2, '#ffffff'); }
+  else { g.beginPath(); g.arc(X(0), Y(.925), s * .077, Math.PI, Math.PI * 2); g.fillStyle = hair; g.fill(); circ(g, X(-.026), Y(.905), s * .009, '#2a1c14'); circ(g, X(.026), Y(.905), s * .009, '#2a1c14'); g.beginPath(); g.arc(X(0), Y(.89), s * .022, .2, Math.PI - .2); g.strokeStyle = '#8a4b38'; g.lineWidth = 1.2; g.stroke(); }
+  // le bras de la raquette, et la raquette
+  const racketFirst = back && pose.behind;
+  if (racketFirst) tnRacket(g, hx, hy, pose.ang, s * .36, pose.flat, '#e8452e');
+  arm(-freeSd, hx, hy);
+  if (pose.two && back) { const [sx, sy] = sh(freeSd); tnLimb(g, sx, sy, hx - s * .015, hy + s * .02, s * .06, s * .05, skin); }
+  if (!racketFirst) tnRacket(g, hx, hy, pose.ang, s * .36, pose.flat, '#e8452e');
+  if (!back) arm(freeSd, free[0], free[1]);
+}
+// la pose du joueur (de dos) : prêt, préparation du coup du côté de la balle, frappe et accompagnement
+function tnPose(t, b, sw) {
+  const ready = {hand: [.2, .57], ang: -Math.PI / 2 + .4, flat: .75};
+  const prep = sd => sd > 0 ? {hand: [.33, .7], ang: -.35, flat: .35, behind: true} : {hand: [-.3, .68], ang: Math.PI + .35, flat: .35, two: true, behind: true};
+  const follow = sd => sd > 0 ? {hand: [-.14, .84], ang: -Math.PI + .5, flat: .6, behind: true} : {hand: [.14, .84], ang: -.5, flat: .6, two: true, behind: true};
+  const TAU = Math.PI * 2, lerpA = (x, y, k) => x + ((((y - x) % TAU) + TAU * 1.5) % TAU - Math.PI) * k;   // l'angle tourne par le plus court
+  const mix = (a, c, k) => ({hand: [lerp(a.hand[0], c.hand[0], k), lerp(a.hand[1], c.hand[1], k)], ang: lerpA(a.ang, c.ang, k), flat: lerp(a.flat, c.flat, k), two: k < .5 ? a.two : c.two, behind: k < .5 ? a.behind : c.behind});
+  if (sw && t - sw.t < .35) { const u = easeOut((t - sw.t) / .35), sd = sw.side, hit = {hand: [sd * .24, .64], ang: sd > 0 ? -.1 : Math.PI + .1, flat: .95, two: sd < 0}; return u < .3 ? mix(prep(sd), hit, u / .3) : mix(hit, follow(sd), (u - .3) / .7); }
+  if (sw && t - sw.t < .7) return mix(follow(sw.side), ready, (t - sw.t - .35) / .35);
+  if (b && b.dir === 1) { const arr = b.t0 + b.T, k = clamp01((t - (arr - .6)) / .45); return mix(ready, prep(b.side), easeIO(k)); }
+  return ready;
+}
+function tnCourt(g, W, H, P) {                      // le court de terre battue, les arbres, le filet (mis en cache)
+  const PY = v => H * (.2 + .72 * v);
+    // fin d'après-midi : ciel, arbres, brise-vent vert du club, chaise d'arbitre
+    g.fillStyle = vgrad(g, 0, H * .2, ['#86c3ec', '#ffe0b3']); g.fillRect(0, 0, W, H * .2);
+    for (let i = 0; i < 9; i++) circ(g, (i + .3) * W / 8, H * (.1 + (i % 3) * .015), W * .1, i % 2 ? '#3d7f46' : '#4b8f4f');
+    g.fillStyle = '#1e5a3a'; g.fillRect(0, H * .105, W, H * .1);
+    for (let x = 0; x <= W; x += W / 6) line(g, x, H * .1, x, H * .205, '#16402a', 3);
+    for (const [cx, t1] of [[W * .14, 'TENNIS CLUB'], [W * .86, 'SAINT-CÉRÉ']]) { rr(g, cx - W * .12, H * .13, W * .24, H * .038, 7, '#0f3a25', '#ffffff55', 1.5); txf(g, t1, cx, H * .149, W * .034, '#ffffff', {w: 700}); }
+    // la terre battue, brossée
+    g.fillStyle = vgrad(g, H * .2, H, ['#bf5a2b', '#d9733c']); g.fillRect(0, H * .2, W, H * .8);
+    for (let i = 0; i < 60; i++) { const v = (i * 37 % 100) / 100, x = ((i * 61) % 100) / 100; ell(g, x * W, PY(v), 14 + v * 34, 2 + v * 3, i % 2 ? '#c96633' : '#b9562a'); }
+    g.strokeStyle = '#f5ede2'; g.lineWidth = 2.6; g.lineJoin = 'round';
+    const quad = (x0, x1, v0, v1) => { const a = P(x0, v0), b = P(x1, v0), c = P(x1, v1), d = P(x0, v1); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath(); g.stroke(); };
+    quad(-1, 1, 0, 1); quad(-.78, .78, 0, 1);
+    g.beginPath(); g.moveTo(...P(-.78, .26)); g.lineTo(...P(.78, .26)); g.moveTo(...P(-.78, .74)); g.lineTo(...P(.78, .74)); g.moveTo(...P(0, .26)); g.lineTo(...P(0, .74)); g.moveTo(...P(0, 0)); g.lineTo(...P(0, .02)); g.moveTo(...P(0, 1)); g.lineTo(...P(0, .97)); g.stroke();
+    // le filet : ombre, mailles, bande blanche, poteaux
+    const [nlx, ny] = P(-1.1, .5), [nrx] = P(1.1, .5), nh = H * .055;
+    g.fillStyle = 'rgba(80,30,10,.3)'; g.beginPath(); g.moveTo(nlx, ny); g.lineTo(nrx, ny); g.lineTo(nrx + 6, ny + 9); g.lineTo(nlx - 6, ny + 9); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(25,25,30,.75)'; g.lineWidth = .8; for (let x = nlx; x < nrx; x += 4.5) { g.beginPath(); g.moveTo(x, ny - nh); g.lineTo(x, ny); g.stroke(); } for (let y = ny - nh; y < ny; y += 4.5) { g.beginPath(); g.moveTo(nlx, y); g.lineTo(nrx, y); g.stroke(); }
+    rr(g, nlx, ny - nh - 3, nrx - nlx, 5, 2, '#fbfbf7'); rr(g, nlx - 3, ny - nh - 5, 6, nh + 7, 2, '#2c3a33'); rr(g, nrx - 3, ny - nh - 5, 6, nh + 7, 2, '#2c3a33');
+    const ux = nrx + W * .04; line(g, ux, ny, ux + 4, ny - H * .1, '#1e5a3a', 3); line(g, ux + 14, ny, ux + 10, ny - H * .1, '#1e5a3a', 3); rr(g, ux - 2, ny - H * .12, 20, H * .025, 3, '#1e5a3a'); line(g, ux, ny - H * .06, ux + 14, ny - H * .06, '#1e5a3a', 2);
+}
+// ---------------------------------------------------------------- le vrai match, en duel : l'un contre l'autre, premier à 5 points
+// En ligne, chaque téléphone ne décide que de SES coups (frappe réussie ou faute) et les publie dans son état « live » ;
+// l'autre voit la balle partir vers lui dès qu'il le reçoit. À la fin, chacun annonce ses fautes : sa parole fait foi.
+// Contre un bot, c'est le téléphone du joueur qui fait jouer le bot. Bots entre eux : la partie sort de la graine.
+const TNV_PTS = 5, TNV_DUR = 120, TNV_BASE = 200000;
+const tnvSide = () => Math.random() < .5 ? -1 : 1;
+const tnvEnc = (p, c) => TNV_BASE + 10 * Math.min(9, p) + Math.min(9, c);
+const tnvDec = v => v >= TNV_BASE ? {p: Math.floor((v - TNV_BASE) / 10) % 10, c: (v - TNV_BASE) % 10} : {p: 0, c: TNV_PTS};
+const tnvOn = (cfg, q) => !!(cfg && Array.isArray(cfg.vs) && q && cfg.vs.indexOf(q.n) >= 0);
+// une partie entière, avec ses temps : win = la suite des gagnants des points (0/1, index dans cfg.vs), sinon tirée aux niveaux
+function tnvMatch(cfg, win) {
+  const r = seedR(cfg, win ? 909 : 404), sk = cfg.sk || [.86, .86], pts = [0, 0], pp = [];
+  let t = 0;
+  for (let n = 0; pts[0] < TNV_PTS && pts[1] < TNV_PTS && n < (win ? win.length : 2 * TNV_PTS); n++) {
+    const srv = n % 2, by = j => j % 2 ? srv : 1 - srv;   // la frappe j (1 = le service) : le serveur sur les impaires
+    let L = 1;                                            // frappes réussies ; la suivante est ratée
+    if (win) { L = 1 + Math.floor(r() * 7); if (by(L + 1) === win[n]) L++; }
+    else { let pf = 0; while (L < 24) { const pr = sk[by(L + 1)] - L * .02 - (pf ? .12 : 0); if (r() >= pr) break; pf = r() < .25; L++; } }
+    const hits = []; let th = t + .9;
+    for (let j = 1; j <= L; j++) {
+      const q = j > 1 && r() < .25 ? 2 : 1, T = tnFly(j - 1) * (q === 2 ? .85 : 1);
+      hits.push({t: th, T, by: by(j), sd: r() < .5 ? -1 : 1, q});
+      th += T + (j < L ? -.03 + r() * .08 : 0);
+    }
+    const w = 1 - by(L + 1), end = th + TN_WIN;
+    pp.push({srv, hits, w, end}); pts[w]++; t = end + 1.3;
+  }
+  return {pts, pp, end: t + .6};
+}
+// l'état du match à l'instant t, vu par le joueur me (même forme que snap)
+function tnvAt(M, t, me, HX, OX) {
+  let p = 0, c = 0, ptT = -9, ptW = 0, cur = null;
+  for (const pt of M.pp) { if (t >= pt.end) { if (pt.w === me) p++; else c++; ptT = pt.end; ptW = pt.w === me ? 1 : -1; } else { cur = pt; break; } }
+  let h = 0, sd = 0, q = 0, ball = [-1, 0, 0, 0, 0, 0, 0, 0], swt = -1, sws = 0, swsv = 0, ops = -9, oside = 0, prev = null;
+  if (cur) cur.hits.forEach((hh, j) => {
+    if (hh.t > t) return;
+    const mine = hh.by === me, x0 = prev ? (prev.mine ? -prev.sd * OX : prev.sd * HX) : (mine ? .3 : .2);
+    if (mine) { h++; sd = hh.sd; q = hh.q; swt = hh.t; sws = prev ? prev.sd : 1; swsv = prev ? 0 : 1; }
+    else { ops = hh.t; oside = prev ? prev.sd : 1; }
+    const last = j === cur.hits.length - 1;
+    ball = [hh.t, hh.T, mine ? -1 : 1, x0, mine ? -hh.sd * OX : hh.sd * HX, hh.sd, last && t > hh.t + hh.T ? 1 : 0, 0];
+    prev = {mine, sd: hh.sd};
+  });
+  return [t, 1, p, c, p + c, h, sd, q, ...ball, swt, sws, swsv, ops, oside, ptT, ptW, cur ? 0 : 1];
+}
+function tennisVsScene(cfg, q, send) {
+  let W, H, S, fx, ban, M = null, lastL = null, trail = [];
+  const Lo = mkLoud(), BG = {}, sc = {};
+  const me = cfg.vs.indexOf(q.n), opN = cfg.vs[1 - me], opBot = !!(cfg.vb && cfg.vb[1 - me]);
+  const col = pcol(q), ocol = pcol({n: opN}), first = n => String(n).split(' ')[0], myName = first(q.n), opName = first(opN);
+  const sk = cfg.sk ? cfg.sk[1 - me] : .86, gk = send ? send.gk : undefined;
+  const net = !opBot && gk !== undefined && typeof NET !== 'undefined' && !!NET;   // deux humains : par le réseau
+  const PY = v => H * (.2 + .72 * v), PW = v => W * (.27 + .43 * v), P = (x, v) => [W / 2 + x * PW(v), PY(v)];
+  const myV = .9, opV = .03, HX = .45, OX = .55, BZ = .1;
+  const nPt = () => S.p + S.c, iServe = () => nPt() % 2 === me;
+  function point(t, w, why) {                             // un point vient de se jouer (S.p ou S.c déjà compté)
+    S.ptT = t; S.ptW = w; S.h = 0; S.oh = 0; S.sd = 0; S.q = 0; S.pend = null;
+    const fin = S.p >= TNV_PTS || S.c >= TNV_PTS;
+    if (fin) ban.show(S.p > S.c ? 'Jeu, set et match !' : `${opName} gagne le set`, S.p > S.c ? MGOLD : MBAD, `${S.p} – ${S.c}`, 2.3);
+    else ban.show(w > 0 ? 'Point pour toi !' : why || `Point pour ${opName}`, w > 0 ? MGOOD : MBAD, why && w < 0 ? `point pour ${opName}` : `${S.p} – ${S.c}`, 1.3);
+    Lo.snd(w > 0 ? 'quizOk' : 'quizKo'); Lo.vib(w > 0 ? 25 : 70);
+    if (fin) { S.over = 1; S.endAt = t + 2.6; } else S.next = t + 1.8;
+    sc.urgent = true;
+  }
+  function serve(t) {
+    S.h = 1; S.q = 1; S.sd = tnvSide(); S.swing = {t, side: 1, sv: 1};
+    S.ball = {t0: t + .22, T: tnFly(0) + (net ? .1 : 0), dir: -1, x0: .3, x1: -S.sd * OX, side: S.sd, q: 1, dead: 0, hold: 0};
+    Lo.snd('whoosh'); sc.urgent = true;
+  }
+  function myHit(t, kind) {
+    const b = S.ball; S.h++; S.q = kind === 'perf' ? 2 : 1; S.sd = tnvSide();
+    const k = S.h + S.oh - 1, T = tnFly(k) * (S.q === 2 ? .85 : 1) + (net ? .1 : 0);
+    S.ball = {t0: t, T, dir: -1, x0: b.side * HX, x1: -S.sd * OX, side: S.sd, q: S.q, dead: 0, hold: 0};
+    S.swing = {t, side: b.side};
+    const [hx, hy0] = P(b.side * HX, myV), hy = hy0 - BZ * H;
+    popTxt(hx, hy - 50, kind === 'perf' ? 'Parfait !' : 'Bien !', kind === 'perf' ? MGOLD : MGOOD);
+    fx.burst(hx, hy - 20, kind === 'perf' ? 12 : 7, ['#f4e04d', '#ffffff'], 140, .4, 200, 3);
+    Lo.snd('tok', kind === 'perf' ? 1.3 : 1); Lo.vib(kind === 'perf' ? 25 : 12); sc.urgent = true;
+  }
+  function opHit(t, side, qq) {
+    const b = S.ball, sv = S.oh === 0, x0 = !sv && b && b.dir === -1 ? b.x1 : .2;
+    S.oh++; const k = S.h + S.oh - 1;
+    S.ball = {t0: t, T: tnFly(k) * (qq === 2 ? .85 : 1), dir: 1, x0, x1: side * HX, side, q: qq, dead: 0, hold: 0};
+    S.opSwing = t; S.opSide = b && b.dir === -1 ? b.side : 1; Lo.snd('tok', qq === 2 ? 1.1 : .7);
+  }
+  function readOpp(t) {                                   // ce que l'autre téléphone a publié : ses fautes, ses frappes
+    const L = LIVE[opN]; if (!L || L === lastL || L.k !== gk || !L.s) return; lastL = L;
+    const a = L.s.split(',').map(Number); if (a[1] !== 1 || !a.every(isFinite)) return;
+    S.seen = t;
+    const [, , , oc, oN, oh, osd, oq] = a;
+    while (S.p < oc && !S.over) { S.p++; if (S.ball && S.ball.dir === -1) S.ball.dead = 1; point(t, 1); }
+    if (!S.over && oN === nPt() && oh > S.oh) { S.oh = oh - 1; opHit(t, osd < 0 ? -1 : 1, oq === 2 ? 2 : 1); }
+  }
+  function myMiss(t, why) { if (S.ball) S.ball.dead = 1; S.c++; point(t, -1, why); }
+  // les positions et les gestes (déduits de la balle : les spectateurs les retrouvent pareil)
+  function opPos(t) {
+    const b = S.ball;
+    if (!b) return nPt() % 2 !== me ? .2 : 0;
+    const k = clamp01((t - b.t0) / b.T);
+    if (b.dir === -1) return lerp(b.x0 * -.3, b.x1 * (b.dead ? .7 : 1), easeOut(Math.min(1, k * 1.25)));
+    return lerp(b.x0, b.x0 * .3, clamp01((t - b.t0) / .7));
+  }
+  function myPos(t) {
+    const b = S.ball;
+    if (S.swing && S.swing.sv && t - S.swing.t < .8) return .3;
+    if (b && b.dir === 1) return b.side * .25 * clamp01((t - b.t0) / b.T * 1.4);
+    if (b && b.dir === -1) return lerp(b.x0 / HX * .25, 0, clamp01((t - b.t0) / .8));
+    return iServe() && (!S.swing || t - S.swing.t > .8) ? .3 : 0;
+  }
+  function serveBallZ(t) {                                // la balle lancée en l'air au service (avant la frappe)
+    const sw = S.swing; if (!sw || !sw.sv) return null;
+    const u = (t - sw.t) / .22; return u >= 0 && u < 1 ? u : null;
+  }
+  function myPoseNow(t) {
+    const sw = S.swing;
+    if (sw && sw.sv && t - sw.t < .7) {                  // le service : raquette derrière le dos, frappe en haut, accompagnement
+      const u = (t - sw.t) / .7, up = {hand: [.2, 1.0], ang: -Math.PI / 2 - 1.1, flat: .5, behind: true}, hit = {hand: [.14, 1.16], ang: -Math.PI / 2 + .15, flat: .95}, fol = {hand: [-.12, .62], ang: Math.PI - .4, flat: .6};
+      const mix = (a, c, k) => ({hand: [lerp(a.hand[0], c.hand[0], k), lerp(a.hand[1], c.hand[1], k)], ang: lerp(a.ang, c.ang, k), flat: lerp(a.flat, c.flat, k), behind: k < .5 ? a.behind : c.behind});
+      return u < .32 ? up : u < .45 ? mix(up, hit, (u - .32) / .13) : mix(hit, fol, easeOut((u - .45) / .55));
+    }
+    return tnPose(t, S.ball && S.ball.dir === 1 && !S.ball.dead ? S.ball : null, sw && !sw.sv ? sw : null);
+  }
+  function opPoseNow(t, opX) {
+    const hs = opX >= 0 ? 1 : -1, u = clamp01((t - S.opSwing) / .3);
+    if (t - S.opSwing < .3) return {hand: [lerp(hs * .28, -hs * .15, u), lerp(.68, .82, u)], ang: hs > 0 ? lerp(-.3, -Math.PI + .4, u) : lerp(-Math.PI + .3, -.4, u), flat: .6};
+    return {hand: [hs * .24, .62], ang: hs > 0 ? -.6 : -Math.PI + .6, flat: .6};
+  }
+  Object.assign(sc, {
+    dur: TNV_DUR, hint: `Renvoie la balle chez ${opName}, premier à ${TNV_PTS} points !`,
+    init(w, h) {
+      W = w; H = h; fx = mkFx(); ban = mkBanner(); pops.length = 0; trail = [];
+      S = {p: 0, c: 0, h: 0, oh: 0, sd: 0, q: 0, ball: null, swing: null, opSwing: -9, opSide: 1, next: 1.1, ptT: -9, ptW: 0, over: 0, endAt: 0, pend: null, seen: 0};
+    },
+    down(x, y, t) {
+      if (this.mode || S.over) return;
+      const b = S.ball; if (!b || b.dir !== 1 || b.dead) return;
+      const arr = b.t0 + b.T, d = t - arr, side = x < W / 2 ? -1 : 1;
+      if (t < Math.max(b.t0 + b.T * .55, arr - .32)) return;   // bien trop tôt : on ne compte pas
+      if (d < -TN_WIN) { S.swing = {t, side}; return myMiss(t, 'Trop tôt !'); }
+      if (side !== b.side) { S.swing = {t, side}; return myMiss(t, 'Mauvais côté !'); }
+      myHit(t, Math.abs(d) <= TN_PERF ? 'perf' : 'good');
+    },
+    step(dt, t) {
+      fx.step(dt); Lo.quiet = !!this.mode;
+      if (this.mode === 'tv') return;
+      if (this.mode === 'ai') { if (M) this.apply(tnvAt(M, t, me, HX, OX)); return; }
+      if (window.__tnDbg && !this.mode) window.__tnDbg = {S, t};   // pour les tests
+      if (net) readOpp(t);
+      if (S.over) { if (t >= S.endAt) sc.over = true; return; }
+      if (S.pend) { if (t >= S.pend.at) { S.p++; point(t, 1); } return; }
+      const b = S.ball;
+      if (!b || b.dead) {
+        if (t >= S.next) { if (iServe()) serve(t); else if (opBot) opHit(t, tnvSide(), 1); }
+        return;
+      }
+      const arr = b.t0 + b.T;
+      if (b.dir === 1 && t > arr + TN_WIN) myMiss(t, 'Raté !');
+      else if (b.dir === -1 && t >= arr && !b.hold) {
+        if (opBot) {                                      // le bot renvoie… ou pas (plus dur sur un coup parfait, et quand ça va vite)
+          const k = S.h + S.oh, pr = Math.max(.2, Math.min(.97, sk - k * .02 - (b.q === 2 ? .12 : 0)));
+          if (Math.random() < pr) opHit(t, tnvSide(), Math.random() < .22 ? 2 : 1);
+          else { b.dead = 1; S.pend = {at: t + .45}; }
+        } else b.hold = 1;                                // en ligne : la balle attend sa réponse
+      }
+    },
+    draw(g, t) {
+      const dt = 1 / 60;
+      bgLayer(g, W, H, BG, 'court', g => tnCourt(g, W, H, P));
+      const b = S.ball;
+      // le tableau d'affichage
+      { const x0 = W * .03, y0 = H * .012, w = W * .46, rh = H * .036, srvMe = nPt() % 2 === me && !S.over;
+        rr(g, x0, y0, w, rh * 2 + 8, 10, 'rgba(8,16,40,.85)', '#ffffff40', 1.5);
+        [[myName, col, S.p, srvMe], [opName, ocol, S.c, !srvMe && !S.over]].forEach(([nm, cc, v, sv], i) => {
+          const yy = y0 + 4 + rh * (i + .5);
+          circ(g, x0 + rh * .55, yy, rh * .28, cc);
+          txf(g, nm.toUpperCase(), x0 + rh * 1.05, yy, Math.min(rh * .58, W * .036), '#fff', {a: 'left', w: 700});
+          if (sv) circ(g, x0 + w - rh * 1.65, yy, rh * .16, '#e7f24a');
+          rr(g, x0 + w - rh * 1.2, yy - rh * .42, rh * 1.05, rh * .84, 5, i ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.2)');
+          tx(g, String(v), x0 + w - rh * .67, yy + 1, rh * .62, v >= TNV_PTS ? MGOLD : '#fff', {st: false});
+        });
+      }
+      // l'adversaire, au fond
+      const opX = opPos(t), [ox, oy] = P(opX * .85, opV);
+      tnPlayer(g, ox, oy, H * .12, false, ocol, '#3a2a1f', opPoseNow(t, opX), 0);
+      // la balle
+      let ball = null;
+      if (b) {
+        const k = (t - b.t0) / b.T, kk = clamp01(k), bounce = .62;
+        let bx, bv, bz;
+        if (b.dir === 1) {
+          bx = lerp(b.x0 * .9, b.x1, kk); bv = lerp(opV + .02, myV, kk);
+          bz = kk < bounce ? Math.sin(kk / bounce * Math.PI) * .22 + (1 - kk / bounce) * .05 : Math.sin((kk - bounce) / (1 - bounce) * Math.PI * .5) * BZ;
+          if (k >= bounce && !b.bounced && t >= b.t0) { b.bounced = 1; Lo.snd('bounce'); const [px0, py0] = P(lerp(b.x0 * .9, b.x1, bounce), lerp(opV + .02, myV, bounce)); fx.ring(px0, py0, '#f3c08a', W * .05, .4, 2, .35); }
+          if (k > 1) { const over = (k - 1) * b.T; bv = myV + over * .3; bz = BZ - over * .3; bx = b.x1 + over * b.side * .2; }
+        } else {
+          const ke = b.hold ? 1 : kk;
+          bx = lerp(b.x0, b.x1, ke); bv = lerp(myV, opV + .03, ke);
+          bz = ke < .45 ? Math.sin(ke / .45 * Math.PI * .5) * .2 + (1 - ke) * BZ * .6 : Math.max(.05, Math.cos((ke - .45) / .55 * Math.PI * .5) * .2) + .04;
+          if (b.hold) bz += Math.sin(t * 9) * .004;
+          if (k > 1 && b.dead) { const over = (k - 1) * b.T; bv = opV + .03 - over * .25; bz = .09 - over * .1; }
+          if (t < b.t0) { const u = serveBallZ(t); bx = .34; bv = .99; bz = u == null ? .27 : .27 + Math.sin(u * Math.PI) * .12; }
+        }
+        const over = k > 1 ? (k - 1) * b.T : 0;
+        if (!(b.dead && over > .9) && bv > -.15 && bv < 1.25) { const [x, y] = P(bx, Math.min(bv, 1.2)); ball = {x, y, z: bz * H, r: W * (.011 + .02 * Math.max(0, bv))}; }
+      }
+      // le côté à toucher et le rond (comme dans les échanges)
+      const incoming = b && b.dir === 1 && !b.dead && t > b.t0 + b.T * .35, arr = b ? b.t0 + b.T : 0, rem = arr - t, inWin = incoming && Math.abs(rem) <= TN_WIN;
+      {
+        for (const sd of [-1, 1]) {
+          const on = incoming && b.side === sd, ex = sd < 0 ? 0 : W, c2 = on ? (inWin ? '124,240,138' : '255,255,255') : '';
+          if (on) {
+            const gg = g.createLinearGradient(ex, 0, W / 2, 0); gg.addColorStop(0, `rgba(${c2},${inWin ? .38 : .22})`); gg.addColorStop(1, `rgba(${c2},0)`);
+            g.fillStyle = gg; g.fillRect(Math.min(ex, W / 2), H * .66, W / 2, H * .34);
+            const ax = sd < 0 ? W * .06 : W * .94, ay = H * .84, pul = 1 + Math.sin(t * 14) * .08;
+            for (let k = 0; k < 3; k++) { const xx = ax - sd * k * W * .035, s2 = W * .03 * pul; g.beginPath(); g.moveTo(xx - sd * s2 * .6, ay - s2); g.lineTo(xx + sd * s2 * .4, ay); g.lineTo(xx - sd * s2 * .6, ay + s2); g.strokeStyle = `rgba(${c2},${.95 - k * .28})`; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); }
+            if (inWin) tx(g, 'TAPE !', sd < 0 ? W * .16 : W * .84, H * .76, W * .06, '#7cf08a', {sw: 4});
+          }
+          txf(g, sd < 0 ? '◀ REVERS' : 'COUP DROIT ▶', sd < 0 ? W * .13 : W * .87, H * .975, W * .032, on ? '#ffffff' : 'rgba(255,255,255,.5)', {w: 700});
+        }
+        line(g, W / 2, H * .7, W / 2, H * .995, 'rgba(255,255,255,.12)', 2);
+      }
+      if (incoming) {
+        const [hx, hy0] = P(b.side * HX, myV), hy = hy0 - BZ * H, R0 = W * .075, rad = R0 * (1 + Math.max(0, rem) * 1.5);
+        const colr = inWin ? (Math.abs(rem) <= TN_PERF ? MGOLD : '#7cf08a') : '#ffffff';
+        g.beginPath(); g.arc(hx, hy, R0, 0, Math.PI * 2); g.strokeStyle = colr; g.lineWidth = inWin ? 4 : 2.5; g.stroke();
+        if (rem > -TN_WIN) { g.beginPath(); g.arc(hx, hy, rad, 0, Math.PI * 2); g.strokeStyle = inWin ? colr : 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.stroke(); }
+      }
+      if (ball) {
+        trail.push([ball.x, ball.y - ball.z]); if (trail.length > 6) trail.shift();
+        trail.forEach(([px, py], i) => circ(g, px, py, ball.r * (.4 + i * .1), `rgba(255,255,225,${i * .07})`));
+        ell(g, ball.x, ball.y, ball.r * 1.1, ball.r * .4, 'rgba(70,25,5,.35)');
+        const bg2 = g.createRadialGradient(ball.x - ball.r * .3, ball.y - ball.z - ball.r * .3, 1, ball.x, ball.y - ball.z, ball.r); bg2.addColorStop(0, '#f7ff9a'); bg2.addColorStop(1, '#c8d62a');
+        g.beginPath(); g.arc(ball.x, ball.y - ball.z, ball.r, 0, Math.PI * 2); g.fillStyle = bg2; g.fill();
+        g.beginPath(); g.arc(ball.x - ball.r * .9, ball.y - ball.z, ball.r * .85, -.8, .8); g.strokeStyle = '#ffffffdd'; g.lineWidth = Math.max(1, ball.r * .14); g.stroke();
+      } else trail = [];
+      // moi, de dos
+      const [mx] = P(myPos(t), .99), my = H * .985, bob = Math.sin(t * 7) * H * .002;
+      tnPlayer(g, mx, my, H * .27, true, col, '#3b2a20', myPoseNow(t), bob);
+      // les aides
+      if (!this.mode) {
+        if (nPt() === 0 && S.h === 0 && b && b.dir === 1 && !b.dead) { rr(g, W * .08, H * .225, W * .84, H * .05, 12, 'rgba(13,20,80,.82)'); txf(g, 'Touche le côté qui s’allume quand le rond est vert !', W / 2, H * .25, W * .037, '#fff', {w: 600}); }
+        const wait = net && !S.over && ((b && b.hold && t - (b.t0 + b.T) > 2.5) || ((!b || b.dead) && !iServe() && t > S.next + 3));
+        if (wait) { rr(g, W * .15, H * .3, W * .7, H * .05, 12, 'rgba(13,20,80,.82)'); txf(g, `En attente de ${opName}…`, W / 2, H * .325, W * .04, '#fff', {w: 600}); }
+      }
+      fx.draw(g); ban.draw(g, W, H * .46, dt, W * .085); drawPops(g, dt);
+    },
+    value: () => tnvEnc(S.p, S.c), live: () => S.p,
+    scoreTxt: () => `${ic('tennis-ball')} ${S.p} – ${S.c}`,
+    endTxt: v => { const d = tnvDec(v); return d.p > d.c ? `Gagné ${d.p} – ${d.c} !` : d.p < d.c ? `Perdu ${d.p} – ${d.c}` : `${d.p} – ${d.c}`; },
+    snap: t => { const b = S.ball, sw = S.swing; return [t, 1, S.p, S.c, nPt(), S.h, S.sd, S.q, b ? b.t0 : -1, b ? b.T : 0, b ? b.dir : 0, b ? b.x0 : 0, b ? b.x1 : 0, b ? b.side : 0, b && b.dead ? 1 : 0, b && b.hold ? 1 : 0, sw ? sw.t : -1, sw ? sw.side : 0, sw && sw.sv ? 1 : 0, S.opSwing, S.opSide, S.ptT, S.ptW, S.over ? 1 : 0]; },
+    apply(a, mir) {                                     // les spectateurs (mir : le bot d'en face, vu de son côté)
+      if (a[1] !== 1) return;
+      let [, , p, c, , , , , bt0, bT, bdir, bx0, bx1, bside, bdead, bhold, swt, sws, swsv, ops, oside, ptT, ptW, over] = a;
+      if (mir) { [p, c] = [c, p]; bdir = -bdir; bx0 = -bx0; bx1 = -bx1; [swt, ops] = [ops, swt]; [sws, oside] = [oside, sws]; swsv = 0; ptW = -ptW; bhold = 0; }
+      if (ptT !== S.ptT && ptT > 0) {
+        S.p = p; S.c = c;
+        const fin = over || p >= TNV_PTS || c >= TNV_PTS;
+        if (fin) ban.show(p > c ? 'Jeu, set et match !' : `${opName} gagne le set`, p > c ? MGOLD : MBAD, `${p} – ${c}`, 2.3);
+        else ban.show(`Point pour ${ptW > 0 ? myName : opName}`, ptW > 0 ? MGOOD : MBAD, `${p} – ${c}`, 1.3);
+      }
+      S.p = p; S.c = c; S.ptT = ptT; S.ptW = ptW; S.over = over;
+      const same = S.ball && S.ball.t0 === bt0;
+      S.ball = bt0 >= 0 && bT > 0 ? {t0: bt0, T: bT, dir: bdir, x0: bx0, x1: bx1, side: bside, dead: bdead, hold: bhold, q: 1, bounced: same ? S.ball.bounced : 0} : null;
+      S.swing = swt >= 0 ? {t: swt, side: sws, sv: swsv} : null; S.opSwing = ops; S.opSide = oside;
+    },
+    endT: () => M ? M.end : 0,
+    ai(v) {                                             // rejoué : bots entre eux (la vraie partie), sinon d'après le score
+      if (cfg.vb && cfg.vb[0] && cfg.vb[1]) { M = tnvMatch(cfg); return; }
+      const d = tnvDec(v), r = seedR(cfg, 77), wins = [];
+      const a = Array(d.p).fill(me).concat(Array(d.c).fill(1 - me)), lastW = d.p > d.c ? me : d.c > d.p ? 1 - me : null;
+      if (lastW !== null) a.splice(a.indexOf(lastW), 1);
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      if (lastW !== null) a.push(lastW);
+      wins.push(...a); M = tnvMatch(cfg, wins.length ? wins : [me]);
+    },
+  });
+  return sc;
+}
+function tennisScene(cfg, q, send) {
+  if (tnvOn(cfg, q)) return tennisVsScene(cfg, q, send);   // en duel : le vrai match
   let W, H, sides, S, fx, ban, plan = null; const Lo = mkLoud(), BG = {};
   const col = pcol(q);
   // le court en perspective : y = 0 (fond) .. 1 (devant) ; x = -1..1
@@ -6612,76 +6989,7 @@ function tennisScene(cfg, q) {
       S.next = t + T;
     }
   }
-  // ---- les dessins : un membre arrondi (bras, jambe), la raquette, un joueur de dos ou de face
-  function limb(g, x1, y1, x2, y2, w1, w2, c) {
-    const a = Math.atan2(y2 - y1, x2 - x1), nx = -Math.sin(a), ny = Math.cos(a);
-    g.beginPath(); g.moveTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2); g.lineTo(x2 + nx * w2 / 2, y2 + ny * w2 / 2); g.arc(x2, y2, w2 / 2, a + Math.PI / 2, a - Math.PI / 2, true); g.lineTo(x1 - nx * w1 / 2, y1 - ny * w1 / 2); g.arc(x1, y1, w1 / 2, a - Math.PI / 2, a + Math.PI / 2, true); g.closePath();
-    g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(60,30,15,.22)'; g.lineWidth = 1; g.stroke();
-  }
-  function racket(g, hx, hy, ang, L, flat, frame) {          // manche à grip, cœur en V, tamis cordé
-    const ca = Math.cos(ang), sa = Math.sin(ang), at = d => [hx + ca * d * L, hy + sa * d * L];
-    const [e1x, e1y] = at(-.08), [e2x, e2y] = at(.36), [tx, ty] = at(.52), [cx, cy] = at(.76);
-    line(g, e1x, e1y, e2x, e2y, '#202128', L * .075); for (let k = 0; k < 4; k++) { const [a1, b1] = at(-.04 + k * .09); line(g, a1 - sa * L * .035, b1 + ca * L * .035, a1 + sa * L * .035, b1 - ca * L * .035, '#ffffff55', 1); }
-    for (const sd of [-1, 1]) line(g, e2x, e2y, tx + sa * sd * L * .1 * flat, ty - ca * sd * L * .1 * flat, frame, L * .045);
-    g.save(); g.translate(cx, cy); g.rotate(ang);
-    g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
-    g.save(); g.clip(); g.strokeStyle = 'rgba(245,245,235,.75)'; g.lineWidth = .9;
-    for (let k = -5; k <= 5; k++) { g.beginPath(); g.moveTo(k * L * .045, -L * .2); g.lineTo(k * L * .045, L * .2); g.stroke(); g.beginPath(); g.moveTo(-L * .3, k * L * .032 * flat); g.lineTo(L * .3, k * L * .032 * flat); g.stroke(); }
-    g.restore();
-    g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, 0, Math.PI * 2); g.strokeStyle = frame; g.lineWidth = L * .05; g.stroke();
-    g.beginPath(); g.ellipse(0, 0, L * .25, L * .17 * flat, 0, Math.PI * 1.1, Math.PI * 1.6); g.strokeStyle = '#ffffff66'; g.lineWidth = L * .015; g.stroke();
-    g.restore();
-  }
-  // un joueur : (x, y) = entre ses pieds, s = sa taille ; pose = {hand:[x,y], ang, flat, two} en fractions de s
-  function player(g, x, y, s, back, shirt, hair, pose, bob) {
-    const skin = '#e3ad86', skinD = '#c98d66', X = v => x + v * s, Y = v => y - v * s + bob;
-    ell(g, x, y + 2, s * .2, s * .04, 'rgba(60,25,10,.3)');
-    // les jambes (genoux pliés), chaussettes et chaussures
-    for (const sd of [-1, 1]) {
-      limb(g, X(sd * .07), Y(.47), X(sd * .1), Y(.25), s * .085, s * .07, skin);
-      limb(g, X(sd * .1), Y(.25), X(sd * .085), Y(.06), s * .07, s * .05, skinD);
-      limb(g, X(sd * .085), Y(.1), X(sd * .085), Y(.05), s * .055, s * .052, '#f4f4f2');
-      ell(g, X(sd * .09), Y(.025), s * .055, s * .028, back ? '#e9e9ee' : '#ffffff'); ell(g, X(sd * .09), Y(.02), s * .05, s * .012, '#4a5ad8');
-    }
-    // le short blanc
-    g.beginPath(); g.moveTo(X(-.13), Y(.57)); g.lineTo(X(.13), Y(.57)); g.lineTo(X(.15), Y(.42)); g.lineTo(X(.02), Y(.43)); g.lineTo(X(0), Y(.47)); g.lineTo(X(-.02), Y(.43)); g.lineTo(X(-.15), Y(.42)); g.closePath(); g.fillStyle = '#f6f6f3'; g.fill(); g.strokeStyle = '#00000018'; g.stroke();
-    // le bras qui ne tient pas la raquette (derrière, s'il est de dos)
-    const sh = sd => [X(sd * .15), Y(.77)], [hx, hy] = [X(pose.hand[0]), Y(pose.hand[1])];
-    const arm = (sd, tx, ty) => { const [sx, sy] = sh(sd), mx = (sx + tx) / 2 + sd * s * .07, my = (sy + ty) / 2 + s * .04; limb(g, sx, sy, mx, my, s * .07, s * .06, skin); limb(g, mx, my, tx, ty, s * .06, s * .05, skin); circ(g, tx, ty, s * .035, skinD); limb(g, sx, sy, sx + (mx - sx) * .45, sy + (my - sy) * .45, s * .085, s * .078, shirt); };
-    const free = pose.two ? [hx - s * .02, hy + s * .03] : [X(-.19 * (pose.hand[0] > 0 ? 1 : -1)), Y(.55)];
-    const freeSd = pose.hand[0] > 0 ? -1 : 1;
-    if (back) arm(freeSd, free[0], free[1]);
-    // le torse (t-shirt à la couleur du joueur)
-    g.beginPath(); g.moveTo(X(-.17), Y(.79)); g.quadraticCurveTo(X(-.19), Y(.66), X(-.13), Y(.55)); g.lineTo(X(.13), Y(.55)); g.quadraticCurveTo(X(.19), Y(.66), X(.17), Y(.79)); g.quadraticCurveTo(X(0), Y(.84), X(-.17), Y(.79)); g.closePath();
-    const tg = g.createLinearGradient(X(-.18), 0, X(.18), 0); tg.addColorStop(0, shade(shirt, -.22)); tg.addColorStop(.5, shirt); tg.addColorStop(1, shade(shirt, -.28)); g.fillStyle = tg; g.fill();
-    if (!back) { g.beginPath(); g.moveTo(X(-.05), Y(.81)); g.lineTo(X(0), Y(.76)); g.lineTo(X(.05), Y(.81)); g.strokeStyle = '#ffffff99'; g.lineWidth = 2; g.stroke(); }
-    else { line(g, X(0), Y(.78), X(0), Y(.58), '#00000014', 2); }
-    // le cou et la tête
-    limb(g, X(0), Y(.8), X(0), Y(.85), s * .055, s * .05, skinD);
-    circ(g, X(0), Y(.91), s * .075, skin);
-    ell(g, X(-.074), Y(.905), s * .014, s * .022, skinD); ell(g, X(.074), Y(.905), s * .014, s * .022, skinD);
-    if (back) { g.beginPath(); g.arc(X(0), Y(.915), s * .076, Math.PI * .9, Math.PI * 2.1); g.fillStyle = hair; g.fill(); rr(g, X(-.076), Y(.935), s * .152, s * .018, 2, '#ffffff'); }
-    else { g.beginPath(); g.arc(X(0), Y(.925), s * .077, Math.PI, Math.PI * 2); g.fillStyle = hair; g.fill(); circ(g, X(-.026), Y(.905), s * .009, '#2a1c14'); circ(g, X(.026), Y(.905), s * .009, '#2a1c14'); g.beginPath(); g.arc(X(0), Y(.89), s * .022, .2, Math.PI - .2); g.strokeStyle = '#8a4b38'; g.lineWidth = 1.2; g.stroke(); }
-    // le bras de la raquette, et la raquette
-    const racketFirst = back && pose.behind;
-    if (racketFirst) racket(g, hx, hy, pose.ang, s * .36, pose.flat, '#e8452e');
-    arm(-freeSd, hx, hy);
-    if (pose.two && back) { const [sx, sy] = sh(freeSd); limb(g, sx, sy, hx - s * .015, hy + s * .02, s * .06, s * .05, skin); }
-    if (!racketFirst) racket(g, hx, hy, pose.ang, s * .36, pose.flat, '#e8452e');
-    if (!back) arm(freeSd, free[0], free[1]);
-  }
-  // la pose du joueur (de dos) : prêt, préparation du coup du côté de la balle, frappe et accompagnement
-  function myPose(t) {
-    const b = S.ball, ready = {hand: [.2, .57], ang: -Math.PI / 2 + .4, flat: .75};
-    const prep = sd => sd > 0 ? {hand: [.33, .7], ang: -.35, flat: .35, behind: true} : {hand: [-.3, .68], ang: Math.PI + .35, flat: .35, two: true, behind: true};
-    const follow = sd => sd > 0 ? {hand: [-.14, .84], ang: -Math.PI + .5, flat: .6, behind: true} : {hand: [.14, .84], ang: -.5, flat: .6, two: true, behind: true};
-    const TAU = Math.PI * 2, lerpA = (x, y, k) => x + ((((y - x) % TAU) + TAU * 1.5) % TAU - Math.PI) * k;   // l'angle tourne par le plus court
-    const mix = (a, c, k) => ({hand: [lerp(a.hand[0], c.hand[0], k), lerp(a.hand[1], c.hand[1], k)], ang: lerpA(a.ang, c.ang, k), flat: lerp(a.flat, c.flat, k), two: k < .5 ? a.two : c.two, behind: k < .5 ? a.behind : c.behind});
-    if (S.swing && t - S.swing.t < .35) { const u = easeOut((t - S.swing.t) / .35), sd = S.swing.side, hit = {hand: [sd * .24, .64], ang: sd > 0 ? -.1 : Math.PI + .1, flat: .95, two: sd < 0}; return u < .3 ? mix(prep(sd), hit, u / .3) : mix(hit, follow(sd), (u - .3) / .7); }
-    if (S.swing && t - S.swing.t < .7) return mix(follow(S.swing.side), ready, (t - S.swing.t - .35) / .35);
-    if (b && b.dir === 1) { const arr = b.t0 + b.T, k = clamp01((t - (arr - .6)) / .45); return mix(ready, prep(b.side), easeIO(k)); }
-    return ready;
-  }
+  const myPose = t => tnPose(t, S.ball, S.swing);
   let trail = [];
   return {
     dur: TN_DUR, hint: 'Touche le côté qui s’allume quand le rond devient vert',
@@ -6717,33 +7025,13 @@ function tennisScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60;
-      bgLayer(g, W, H, BG, 'court', g => {
-        // fin d'après-midi : ciel, arbres, brise-vent vert du club, chaise d'arbitre
-        g.fillStyle = vgrad(g, 0, H * .2, ['#86c3ec', '#ffe0b3']); g.fillRect(0, 0, W, H * .2);
-        for (let i = 0; i < 9; i++) circ(g, (i + .3) * W / 8, H * (.1 + (i % 3) * .015), W * .1, i % 2 ? '#3d7f46' : '#4b8f4f');
-        g.fillStyle = '#1e5a3a'; g.fillRect(0, H * .105, W, H * .1);
-        for (let x = 0; x <= W; x += W / 6) line(g, x, H * .1, x, H * .205, '#16402a', 3);
-        for (const [cx, t1] of [[W * .14, 'TENNIS CLUB'], [W * .86, 'SAINT-CÉRÉ']]) { rr(g, cx - W * .12, H * .13, W * .24, H * .038, 7, '#0f3a25', '#ffffff55', 1.5); txf(g, t1, cx, H * .149, W * .034, '#ffffff', {w: 700}); }
-        // la terre battue, brossée
-        g.fillStyle = vgrad(g, H * .2, H, ['#bf5a2b', '#d9733c']); g.fillRect(0, H * .2, W, H * .8);
-        for (let i = 0; i < 60; i++) { const v = (i * 37 % 100) / 100, x = ((i * 61) % 100) / 100; ell(g, x * W, PY(v), 14 + v * 34, 2 + v * 3, i % 2 ? '#c96633' : '#b9562a'); }
-        g.strokeStyle = '#f5ede2'; g.lineWidth = 2.6; g.lineJoin = 'round';
-        const quad = (x0, x1, v0, v1) => { const a = P(x0, v0), b = P(x1, v0), c = P(x1, v1), d = P(x0, v1); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath(); g.stroke(); };
-        quad(-1, 1, 0, 1); quad(-.78, .78, 0, 1);
-        g.beginPath(); g.moveTo(...P(-.78, .26)); g.lineTo(...P(.78, .26)); g.moveTo(...P(-.78, .74)); g.lineTo(...P(.78, .74)); g.moveTo(...P(0, .26)); g.lineTo(...P(0, .74)); g.moveTo(...P(0, 0)); g.lineTo(...P(0, .02)); g.moveTo(...P(0, 1)); g.lineTo(...P(0, .97)); g.stroke();
-        // le filet : ombre, mailles, bande blanche, poteaux
-        const [nlx, ny] = P(-1.1, .5), [nrx] = P(1.1, .5), nh = H * .055;
-        g.fillStyle = 'rgba(80,30,10,.3)'; g.beginPath(); g.moveTo(nlx, ny); g.lineTo(nrx, ny); g.lineTo(nrx + 6, ny + 9); g.lineTo(nlx - 6, ny + 9); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(25,25,30,.75)'; g.lineWidth = .8; for (let x = nlx; x < nrx; x += 4.5) { g.beginPath(); g.moveTo(x, ny - nh); g.lineTo(x, ny); g.stroke(); } for (let y = ny - nh; y < ny; y += 4.5) { g.beginPath(); g.moveTo(nlx, y); g.lineTo(nrx, y); g.stroke(); }
-        rr(g, nlx, ny - nh - 3, nrx - nlx, 5, 2, '#fbfbf7'); rr(g, nlx - 3, ny - nh - 5, 6, nh + 7, 2, '#2c3a33'); rr(g, nrx - 3, ny - nh - 5, 6, nh + 7, 2, '#2c3a33');
-        const ux = nrx + W * .04; line(g, ux, ny, ux + 4, ny - H * .1, '#1e5a3a', 3); line(g, ux + 14, ny, ux + 10, ny - H * .1, '#1e5a3a', 3); rr(g, ux - 2, ny - H * .12, 20, H * .025, 3, '#1e5a3a'); line(g, ux, ny - H * .06, ux + 14, ny - H * .06, '#1e5a3a', 2);
-      });
+      bgLayer(g, W, H, BG, 'court', g => tnCourt(g, W, H, P));
       const b = S.ball;
       // l'adversaire, au fond : il se place pour renvoyer, frappe quand la balle arrive
       const opX = b ? (b.dir === 1 ? b.from * .9 : lerp(b.from, b.side, clamp01((t - b.t0) / b.T))) * .85 : 0;
       const [ox, oy] = P(opX, opV), os = H * .12, osw = clamp01((t - S.opSwing) / .3);
       const opPose = t - S.opSwing < .3 ? {hand: [lerp(.28, -.15, osw), lerp(.68, .82, osw)], ang: lerp(-.3, -Math.PI + .4, osw), flat: .6} : {hand: [.24, .62], ang: -.6, flat: .6};
-      player(g, ox, oy, os, false, '#f2f2f0', '#3a2a1f', opPose, 0);
+      tnPlayer(g, ox, oy, os, false, '#f2f2f0', '#3a2a1f', opPose, 0);
       // la balle (ombre, traînée)
       let ball = null;
       if (b) {
@@ -6786,7 +7074,7 @@ function tennisScene(cfg, q) {
       // moi, de dos, au premier plan : je me décale vers la balle
       const myX = b && b.dir === 1 ? b.side * .25 * clamp01((t - b.t0) / b.T * 1.4) : S.swing && t - S.swing.t < .7 ? S.swing.side * .25 : 0;
       const [mx] = P(myX, .99), my = H * .985, bob = Math.sin(t * 7) * H * .002;
-      player(g, mx, my, H * .27, true, col, '#3b2a20', myPose(t), bob);
+      tnPlayer(g, mx, my, H * .27, true, col, '#3b2a20', myPose(t), bob);
       // l'aide du tout premier coup
       if (S.i === 0 && S.hits === 0 && b && b.dir === 1) { rr(g, W * .08, H * .225, W * .84, H * .05, 12, 'rgba(13,20,80,.82)'); txf(g, 'Touche le côté qui s’allume quand le rond est vert !', W / 2, H * .25, W * .037, '#fff', {w: 600}); }
       if (S.k >= 3) { rr(g, W / 2 - W * .17, H * .275, W * .34, H * .042, 12, 'rgba(13,20,80,.75)'); txf(g, `Échange : ${S.k}`, W / 2, H * .296, W * .045, S.k >= 8 ? MGOLD : '#fff', {w: 700}); }
@@ -6815,11 +7103,31 @@ function tennisScene(cfg, q) {
   };
 }
 PLACE_GAMES.tennis = {
-  name: 'L’échange', rule: 'La balle arrive en coup droit ou en revers : le côté de l’écran où elle arrive s’allume. Touche-le quand le rond devient vert ! Pile dans le temps (rond doré) : 2 points, sinon 1. Ça accélère à chaque échange ; trop tôt, trop tard ou mauvais côté : faute ! 25 secondes.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 99999, 0)), key: v => v,
-  fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => 'meilleur échange : ' + v % 100,
-  bot: c => { const sk = .8 + R() * .14, run = tennisRun(tennisSides(c.seed), (i, k) => R() < sk - k * .012 ? (R() < .35 ? 'perf' : 'good') : 'miss'); return run.pts * 100 + Math.min(99, run.best); },
-  sim: progSim(v => Math.floor(v / 100), TN_DUR * 1000), dur: () => TN_DUR * 1000,
+  name: 'L’échange', rule: 'La balle arrive en coup droit ou en revers : le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert pour la renvoyer. Pile dans le temps (rond doré), ta balle part plus vite ! En duel, vous jouez l’un contre l’autre : le premier à 5 points gagne le set. Quand tout le monde joue : enchaîne le plus de renvois possible en 25 secondes.',
+  cfg: duo => {                                              // en duel (duo) : le vrai match, à deux humains en ligne ou contre un bot
+    const c = {seed: Math.floor(R() * 2e9)};
+    if (Array.isArray(duo) && duo.length === 2) {
+      const sk = [.8 + R() * .12, .8 + R() * .12];          // tirés à chaque duel : même suite de R() partout
+      if (duo.filter(q => !q.bot).length < 2 || (typeof NET !== 'undefined' && NET)) Object.assign(c, {vs: duo.map(q => q.n), vb: duo.map(q => q.bot ? 1 : 0), sk});
+    }
+    return c;
+  },
+  ok: v => Math.round(mgNum(v, 0, 999999, 0)), key: v => { if (v < TNV_BASE) return v; const d = tnvDec(v); return 100 + d.p - d.c; },
+  fmt: v => { const n = v >= TNV_BASE ? tnvDec(v).p : Math.floor(v / 100); return n + ' pt' + (n > 1 ? 's' : ''); },
+  sub: v => { if (v >= TNV_BASE) { const d = tnvDec(v); return `set ${d.p}–${d.c}`; } return 'meilleur échange : ' + v % 100; },
+  // les deux résultats d'un vrai match, mis d'accord : chacun fait foi pour ses fautes ; contre un bot, le joueur fait foi pour tout
+  fix: (c, vals) => {
+    if (!c.vs || vals.length !== 2) return vals;
+    const d = vals.map(tnvDec), hu = c.vb.map(b => !b); let A = d[0], B = d[1];
+    if (hu[0] && hu[1]) { A = {p: d[1].c, c: d[0].c}; B = {p: d[0].c, c: d[1].c}; }
+    else if (hu[0]) B = {p: d[0].c, c: d[0].p};
+    else if (hu[1]) A = {p: d[1].c, c: d[1].p};
+    return [tnvEnc(A.p, A.c), tnvEnc(B.p, B.c)];
+  },
+  mirror: v => { const d = tnvDec(v); return tnvEnc(d.c, d.p); }, vsArcade: true,
+  bot: (c, q) => {
+    if (c.vs) { if (!(c.vb[0] && c.vb[1])) return tnvEnc(0, 0); const m = tnvMatch(c), i = Math.max(0, c.vs.indexOf(q && q.n)); return tnvEnc(m.pts[i], m.pts[1 - i]); } const sk = .8 + R() * .14, run = tennisRun(tennisSides(c.seed), (i, k) => R() < sk - k * .012 ? (R() < .35 ? 'perf' : 'good') : 'miss'); return run.pts * 100 + Math.min(99, run.best); },
+  sim: progSim(v => v >= TNV_BASE ? tnvDec(v).p : Math.floor(v / 100), TN_DUR * 1000), dur: (v, c) => c && c.vs ? (c.vb[0] && c.vb[1] ? tnvMatch(c).end * 1000 : 0) : TN_DUR * 1000,
   viz: s => lanePts(ic('tennis-ball'), { ...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined }, 40), scene: tennisScene,
 };
 
@@ -7928,13 +8236,13 @@ TV_SCENE.chrono = lyceeScene;
 // ---------------------------------------------------------------- on range les jeux des lieux avec les autres
 for (const [k, d] of Object.entries(PLACE_GAMES)) {
   const {scene, ...rest} = d;
-  MINI[k] = {...rest, play: (cfg, send, head, q) => runCanvas(head, scene(cfg, q), send)};
+  MINI[k] = {...rest, play: (cfg, send, head, q) => runCanvas(head, scene(cfg, q, send), send)};
   TV_SCENE[k] = scene;
   if (!MINI_IDS.includes(k)) MINI_IDS.push(k);
 }
 for (const k of Object.keys(MINI)) { MINI[k].ico = mgIco(k); MINI[k].id = k; }
 // tests : la cinématique seule
-if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyEnd(); }; MG._t = {PLACE_GAMES, MINI, TV_SCENE, drawMauryChair}; }
+if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyEnd(); }; MG._t = {PLACE_GAMES, MINI, TV_SCENE, drawMauryChair, tnvDec, tnvEnc}; }
 
 // ================================================================ PLEIN ÉCRAN SUR TÉLÉPHONE
 // iPhone : Apple interdit à un site de cacher les barres de Safari ; la seule vraie solution est d'ajouter le jeu
@@ -8332,6 +8640,24 @@ function openArcade() {
     ${[['Les lieux du village', g => PLACE_GAMES[g] || g === 'chrono'], ['Au comptoir', g => !PLACE_GAMES[g] && g !== 'chrono']].map(([h, f]) => `<h4 class="arch">${esc(h)}</h4><div class="arcg">${arcIds().filter(f).map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small class="aw">${esc(mgWhere(g))}</small><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`).join('')}`, 'arcp');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
 }
+// le vrai match contre un bot, comme en duel (sans record)
+async function arcadeVs(id) {
+  const g = MINI[id], meN = PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda');
+  const pool = Object.keys(PERSO).filter(n => n !== meN), opN = pool[Math.floor(Math.random() * pool.length)];
+  const R0 = R; R = Math.random; const cfg = g.cfg([{n: meN}, {n: opN, bot: true}]); R = R0;
+  const head = mgHead(g, 'Salle d’arcade', `${meN} contre ${opN}`);
+  await mgCount(g, 'Salle d’arcade', '');
+  const v = g.ok(await g.play(cfg, () => {}, head, {n: meN}), cfg), win = g.key(v, cfg) > 100, sub = g.sub(v, cfg);
+  if (win) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
+  const again = await new Promise(res => {
+    const m = mgShow(mgHead(g, 'Salle d’arcade', '') + `<div class="arcres"><span class="big">${win ? bdg('trophy', 'ye') : g.ico}</span><b>${win ? 'Gagné' : 'Perdu'} contre ${esc(opN)}</b><small>${esc(sub || '')}</small>
+      <div class="btns"><button type="button" class="main" data-again>Rejouer</button><button type="button" data-back>Les autres jeux</button></div></div>`, 'res');
+    m.querySelector('[data-again]').addEventListener('click', () => res(true), {once: true});
+    m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
+  });
+  if (again) return arcadeVs(id);
+  mgClose(); openArcade();
+}
 async function playArcade(id, replay) {
   const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
   const rec = () => (ACCT && ACCT.ar && ACCT.ar[id]) || ARCREC[id];
@@ -8341,12 +8667,14 @@ async function playArcade(id, replay) {
   // la règle, puis « Jouer » (ou revoir l'arrivée sur le lieu)
   let go;
   while ((go = await new Promise(res => {
-    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button><div class="btns">${mgCanFly(id) ? `<button type="button" data-fly>${ic('map-pin')} Revoir l’arrivée</button>` : ''}<button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
+    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button>${g.vsArcade ? `<button type="button" class="main mg-vs" data-vs>${ic('tennis-ball')} Match contre un bot</button><p class="cap">Comme en duel : premier à 5 points</p>` : ''}<div class="btns">${mgCanFly(id) ? `<button type="button" data-fly>${ic('map-pin')} Revoir l’arrivée</button>` : ''}<button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
     m.querySelector('.mg-go').addEventListener('click', () => res(true), {once: true});
     m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
     const f = m.querySelector('[data-fly]'); if (f) f.addEventListener('click', () => res('fly'), {once: true});
+    const vb = m.querySelector('[data-vs]'); if (vb) vb.addEventListener('click', () => res('vs'), {once: true});
   })) === 'fly') { mgFlyEnd(); await sleep(250); await mgFly(id); }
   if (!go) { mgClose(); openArcade(); return; }
+  if (go === 'vs') return arcadeVs(id);
   const R0 = R; R = Math.random; const cfg = g.cfg ? g.cfg() : {}; R = R0;           // n'abîme pas le tirage d'une partie en cours
   const head = mgHead(g, 'Salle d’arcade', r0 ? 'record : ' + r0.txt : '');
   await mgCount(g, 'Salle d’arcade', '');
@@ -8373,7 +8701,7 @@ async function playArcade(id, replay) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-tennis';
+const BUILD = 'maury3d-2026-12-24-tennisvs';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
