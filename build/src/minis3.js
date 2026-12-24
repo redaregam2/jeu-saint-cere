@@ -13,8 +13,8 @@ const MG_PLACE = {
   tampon: ['Mairie', {place: 'mairie', zoom: 1.1}], balance: ['La Halle', {place: 'halle', zoom: 1.2}], prisonnier: ['Nouveau gymnase', {place: 'ngym'}],
   controle: ['Collège Jean Lurçat', {place: 'college', zoom: .85}], guetteur: ['Tours de Saint-Laurent', {spot: 'tours', zoom: .9}],
   vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
-  tireuse: ['Saro’s bar', {tile: 60}], commande: ['O’sam Pub', {tile: 61}], pong: ['Dyonisos', {tile: 37}],
-  quad: ['Le quad de Garo', {tile: 47}], degaine: ['Place du Mercadial', {place: 'mercadial', zoom: .34, az: -.5, pol: .95}], attrape: ['Jardin public', {place: 'jardin', zoom: .5, az: -.2, pol: .88}],
+  tireuse: ['Café Maury', {spot: 'cafe', az: 1.05, zoom: 1.15}], commande: ['Café Maury', {spot: 'cafe', az: 1.45, zoom: 1.2}], pong: ['Café Maury', {spot: 'cafe', az: 1.8, zoom: 1.3}],
+  quad: ['Le quad de Garo', {place: 'quad', zoom: .5, near: .34, up: 2.2, az: .9, pol: .95}], degaine: ['Place du Mercadial', {place: 'mercadial', zoom: .34, az: -.5, pol: .95}], attrape: ['Jardin public', {place: 'jardin', zoom: .5, az: -.2, pol: .88}],
 };
 const mgWhere = id => (MG_PLACE[id] || [''])[0];
 let mgFlying = false;

@@ -194,7 +194,7 @@ function followGoal(p) {
   Object.assign(goal, {tx: v.x, tz: v.z + (portrait ? .55 : .35), pol: portrait ? .62 : .74, az: homeAz(), dist: fitDist(portrait ? 2.05 : 3.1)});
 }
 function shake(a) { if (fac() > 0 && !reduced) { shakeAmp = Math.max(shakeAmp, a); request(); } }
-let camY = 0;                                         // hauteur visée en plus (photos de figurines)
+let camY = 0, flyCamY = false;                                         // hauteur visée en plus (photos de figurines)
 function updateCamera(dt) {
   const k = 1 - Math.exp(-dt * camSpeed);
   let moving = false;
@@ -1874,11 +1874,12 @@ function buildCafe(sx, sy, rotDeg) {
 // ---------------------------------------------------------------- les lieux importants, à côté de leur case : église Sainte-Spérie, halle,
 // mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
 const placeNight = [];                               // [matière, intensité la nuit]
-const PLACE_LIFT = {mercadial: .6};                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
+const PLACE_LIFT = {mercadial: .6};
+const PLACE_SOCLE = {quad: '#8d6d49'}, PLACE_H = {};      // couleur du socle quand le lieu est posé sur une pente ; hauteur du sol de chaque lieu                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
-  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL'};
+  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO'};
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
-  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff']};
+  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff']};
 function placeSignAtlas(keys) {
   const RH = 64, rows = {};
   const tex = canvasTex(1024, 1024, (g, w) => {
@@ -1975,6 +1976,61 @@ function buildPlaces() {
       for (const x of [-10.5, -6, -1.5, 3]) { win(x, 1.3, 6.8, 1.1, 2.3); arch(.55, .35, null, x, 3.6, 6.8, 0, 'glass'); }
       for (const x of [-9.5, -4, 1.5, 6]) { win(x, 6.8, 2.8, 1, 1.2); win(x, 3.4, -6.8, 1.2, 3.2); arch(.6, .35, null, x, 6.6, -6.8, 0, 'glass'); }
       tree(-10, 8.6, .9, '#6b3a4a'); tree(-3, 8.8, .9); tree(4, 8.6, .9, '#6b3a4a');
+    },
+    quad() {
+      // le quad de Garo : un beau quad rouge, gros pneus à crampons, garde-boue, porte-bagages, guidon et phares,
+      // garé sur son carré de terre battue (traces de pneus, une caisse, un jerrican, le casque posé dessus)
+      const RED = '#d0322a', RED2 = '#a82720', BLK = '#1d1e21', GRY = '#3a3e44', MET = '#a7adb4', MUD = '#6d4c2e';
+      box(21, .6, 12.4, '#a07e57', 0, -.45, 0); box(21.6, .3, 13, '#8a6b48', 0, -.5, 0);
+      for (const z of [-2.5, 2.5]) for (let i = 0; i < 7; i++) box(2.2, .03, .9, '#86664a', -9 + i * 3, .15, z + Math.sin(i) * .3, .1 * Math.sin(i * 2));
+      for (let i = 0; i < 9; i++) rock(.35 + (i % 3) * .12, .2, .3, ['#b9ad98', '#9d927f', '#c7bca6'][i % 3], -9.5 + i * 2.3, .15, (i % 2 ? 5.4 : -5.5) + (i % 3) * .2, i);
+      const Q = (geo, c, x, y, z, ry = 0, rx = 0, rz = 0) => put('solid', geo, c, x, y + .15, z, ry, rx, rz);
+      // les quatre roues : pneu, jante, crampons
+      for (const [wx, wz] of [[3.3, 2.45], [3.3, -2.45], [-3.1, 2.45], [-3.1, -2.45]]) {
+        Q(new THREE.CylinderGeometry(1.3, 1.3, 1.15, 16), BLK, wx, 1.3, wz, 0, Math.PI / 2);
+        Q(new THREE.CylinderGeometry(.68, .68, 1.2, 10), MET, wx, 1.3, wz, 0, Math.PI / 2);
+        Q(new THREE.CylinderGeometry(.25, .25, 1.24, 6), GRY, wx, 1.3, wz, 0, Math.PI / 2);
+        for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; Q(new THREE.BoxGeometry(.34, .24, 1.2), '#151517', wx + Math.cos(a) * 1.32, 1.3 + Math.sin(a) * 1.32, wz, 0, 0, a + Math.PI / 2); }
+        Q(new THREE.DodecahedronGeometry(.28, 0), MUD, wx + .6, .55, wz + (wz > 0 ? .5 : -.5));
+      }
+      // châssis, moteur, bras de suspension, repose-pieds, pot d'échappement
+      Q(new THREE.BoxGeometry(7.4, .45, 2.2), GRY, 0, 1.45, 0);
+      Q(new THREE.BoxGeometry(2, 1.15, 1.7), '#555a61', .1, 1.55, 0); Q(new THREE.CylinderGeometry(.35, .35, 1.9, 8), MET, .1, 2.1, 0, 0, Math.PI / 2);
+      for (const [x0, x1] of [[2.2, 3.3], [-2, -3.1]]) for (const g of [-1, 1]) { Q(new THREE.BoxGeometry(.18, .18, 2.2), BLK, (x0 + x1) / 2, 1.3, g * 1.3, 0, 0, 0); Q(new THREE.CylinderGeometry(.13, .13, 1.4, 6), '#e0b72e', x1 + (x0 > 0 ? -.45 : .45), 2.1, g * 1.55, 0, 0, x0 > 0 ? .35 : -.35); }
+      for (const g of [-1, 1]) Q(new THREE.BoxGeometry(2, .14, .95), '#2a2c30', -.1, 1.75, g * 1.65);
+      Q(new THREE.CylinderGeometry(.22, .26, 2.4, 8), MET, -3.4, 2.15, -1.3, 0, 0, Math.PI / 2 - .1); Q(new THREE.CylinderGeometry(.15, .15, .3, 8), BLK, -4.65, 2.25, -1.3, 0, 0, Math.PI / 2);
+      // carrosserie : garde-boue avant et arrière, nez, réservoir, selle
+      Q(new THREE.BoxGeometry(3, .42, 5.9), RED, 3.25, 2.75, 0, 0, 0, .08);
+      for (const g of [-1, 1]) Q(new THREE.BoxGeometry(2.6, .9, .35), RED2, 3.3, 2.45, g * 2.85, 0, 0, .1);
+      Q(new THREE.BoxGeometry(1.5, 1.05, 2.7), RED, 4.6, 2.2, 0, 0, 0, -.35);
+      for (const g of [-1, 1]) { Q(new THREE.BoxGeometry(.2, .42, .62), '#fff4c8', 5.28, 2.35, g * .75, 0, 0, -.35); box(.15, .38, .55, null, 5.33, 2.18, g * .75, 0, 'glass'); }
+      Q(new THREE.BoxGeometry(3.1, .42, 5.9), RED, -3.15, 2.75, 0, 0, 0, -.06);
+      for (const g of [-1, 1]) Q(new THREE.BoxGeometry(2.7, .9, .35), RED2, -3.15, 2.45, g * 2.85, 0, 0, -.08);
+      Q(new THREE.BoxGeometry(2.5, 1.15, 2.1), RED, 1, 2.75, 0, 0, 0, -.1); Q(new THREE.BoxGeometry(.9, .2, 1.4), BLK, 1.1, 3.4, 0, 0, 0, -.1);
+      Q(new THREE.BoxGeometry(3.2, .55, 1.7), BLK, -1.25, 3.05, 0); Q(new THREE.BoxGeometry(3.1, .2, 1.8), '#2b2b2e', -1.25, 2.85, 0);
+      for (const [x, z] of [[-3.6, 1.2], [3.6, -1.3], [-2.6, -2.6], [2.8, 2.7]]) Q(new THREE.BoxGeometry(.5, .12, .4), MUD, x, 2.98, z);
+      // porte-bagages en tubes noirs, avant et arrière
+      for (const x0 of [3.4, -3.3]) {
+        for (const g of [-1, 1]) Q(new THREE.BoxGeometry(2.2, .12, .12), BLK, x0, 3.15, g * 1.9);
+        for (const dx of [-1.05, 0, 1.05]) Q(new THREE.BoxGeometry(.12, .12, 3.9), BLK, x0 + dx, 3.15, 0);
+        for (const [dx, g] of [[-.9, -1], [-.9, 1], [.9, -1], [.9, 1]]) Q(new THREE.BoxGeometry(.12, .45, .12), BLK, x0 + dx, 2.85, g * 1.9);
+      }
+      // pare-buffle avant, feux arrière, bandes blanches sur les garde-boue
+      for (const g of [-1, 1]) Q(new THREE.BoxGeometry(.14, 1.2, .14), BLK, 5.55, 1.75, g * .95, 0, 0, -.25);
+      Q(new THREE.BoxGeometry(.14, .14, 2.1), BLK, 5.7, 2.35, 0); Q(new THREE.BoxGeometry(.14, .14, 2.1), BLK, 5.45, 1.3, 0);
+      for (const g of [-1, 1]) Q(new THREE.BoxGeometry(.12, .25, .45), '#ff3b30', -4.72, 2.62, g * 2.2);
+      for (const [x, rz] of [[3.25, .08], [-3.15, -.06]]) for (const g of [-1, 1]) Q(new THREE.BoxGeometry(2.4, .1, .05), '#f4f1ea', x, 2.55, g * 3.04, 0, 0, rz);
+      // la colonne de direction, le guidon, les poignées, les rétros, le phare du guidon
+      Q(new THREE.CylinderGeometry(.13, .13, 1.6, 6), GRY, 2.05, 3.55, 0, 0, 0, .32);
+      Q(new THREE.BoxGeometry(.16, .16, 3.4), MET, 1.8, 4.3, 0); Q(new THREE.BoxGeometry(.5, .2, .2), MET, 1.95, 4.22, 0);
+      for (const g of [-1, 1]) { Q(new THREE.CylinderGeometry(.14, .14, .7, 6), BLK, 1.8, 4.3, g * 1.75, 0, Math.PI / 2); Q(new THREE.CylinderGeometry(.03, .03, .7, 4), BLK, 1.75, 4.65, g * 1.35, 0, 0, .2); Q(new THREE.BoxGeometry(.06, .22, .38), GRY, 1.68, 5, g * 1.4); }
+      Q(new THREE.BoxGeometry(.7, .55, 1.1), RED, 2.2, 4, 0, 0, 0, -.2); box(.1, .3, .7, null, 2.58, 4, 0, 0, 'glass');
+      // la caisse en bois (comme sur la case), le jerrican, le casque
+      box(2.2, 1.9, 2.2, '#b07a45', -7.2, 0, 3.4, .3); for (const y of [.1, .9, 1.7]) box(2.28, .18, 2.28, '#8d5c31', -7.2, y, 3.4, .3);
+      put('solid', new THREE.BoxGeometry(2.9, .18, .3), '#8d5c31', -7.2, 1.05, 3.4 + .05, .3, 0, .72);
+      ball(.62, '#f2c230', -7.2, 2.4, 3.4); box(.62, .2, .5, '#2a2c30', -6.95, 2.3, 3.75, .3);
+      box(1.1, 1.4, .7, '#c62a22', -7.4, 0, -3.6, -.2); box(.25, .3, .25, '#d9b23a', -7.6, 1.4, -3.6, -.2); box(.6, .15, .14, '#c62a22', -7.25, 1.55, -3.6, -.2);
+      cyl(.08, .08, 2.4, 5, '#6b4a2f', 8.4, 0, 4.6); sign('quad', .55, 8.4, 2.55, 4.68, 0);
     },
     mercadial() {
       // la place du Mercadial : grande place pavée, fermée au nord par une rangée de maisons (pierre à balcon, colombages de brique,
@@ -2474,8 +2530,8 @@ function buildPlaces() {
     let hmin = 9, hmax = -9;
     for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]]) { const hh = hAt(x + lx * ca - lz * sa, y + lx * sa + lz * ca); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
     base.compose(V.set((x - 500) * U, TOP + hmax + (PLACE_LIFT[k] || 0) * U * sc, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U * sc, U * sc, U * sc));
-    here = {x, y, ar, h0: hmax};
-    if (hmax - hmin > .002 && k !== 'cascade') box(w / sc, ((hmax - hmin) / U + .5) / sc, d / sc, '#cbbf9f', 0, -((hmax - hmin) / U + .4) / sc, 0);    // socle sur le relief
+    here = {x, y, ar, h0: hmax}; PLACE_H[k] = TOP + hmax + (PLACE_LIFT[k] || 0) * U * sc;
+    if (hmax - hmin > .002 && k !== 'cascade') box(w / sc, ((hmax - hmin) / U + .5) / sc, d / sc, PLACE_SOCLE[k] || '#cbbf9f', 0, -((hmax - hmin) / U + .4) / sc, 0);    // socle sur le relief
     B[k]();
   }
   const merge = (list, uv) => {
@@ -2944,7 +3000,8 @@ B3.flyTo = t => {
   const v = bw(f.x, f.y), portrait = camera.aspect < .9;
   if (flySpin) anims.delete(flySpin);
   mode = 'free'; userUntil = performance.now() + 1e9; showRecenter(false); camSpeed = 2.3;
-  Object.assign(goal, {tx: v.x, tz: v.z, pol: t.pol || .96, az: homeAz() + (t.az != null ? t.az : -.32), dist: clamp(fitDist(f.r * U * (portrait ? 1.25 : 1.05)) * (t.zoom || 1), 1.25, 4)});
+  flyCamY = t.up != null && t.place && PLACE_H[t.place] != null; if (flyCamY) camY = PLACE_H[t.place] - (TER ? hW(v.x, v.z) * .8 : 0) + t.up * U;   // viser l'objet, pas le sol
+  Object.assign(goal, {tx: v.x, tz: v.z, pol: t.pol || .96, az: homeAz() + (t.az != null ? t.az : -.32), dist: clamp(fitDist(f.r * U * (portrait ? 1.25 : 1.05)) * (t.zoom || 1), t.near || 1.25, 4)});
   flySpin = dt => { goal.az += dt * .06; return true; };
   anims.add(flySpin);
   // les figurines plantées juste devant le bâtiment cacheraient tout : on les range le temps du plan
@@ -2960,6 +3017,7 @@ B3.flyTo = t => {
   return true;
 };
 B3.flyEnd = () => {
+  if (flyCamY) { camY = 0; flyCamY = false; }
   if (!flySpin) return;
   anims.delete(flySpin); flySpin = null;
   for (const n of flyHide) if (pawns[n] && (!lastS || lastS.players.some(p => p.n === n))) pawns[n].g.visible = true;
@@ -3274,7 +3332,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=16').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=17').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
