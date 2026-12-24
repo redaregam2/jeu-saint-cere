@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-tnpodium">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-tnregles">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1417,6 +1417,18 @@ body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuB
 body.tournoi #turnpill{display:none}
 /* en tournoi : rien du jeu de plateau (ni l'onglet Trophées, ni les sous-bocks, missions et objets dans la fiche des joueurs) */
 body.tournoi .tabs [data-tab="trophees"],body.tournoi [data-pane="trophees"],body.tournoi .mat .more,body.tournoi .mat .mini{display:none!important}
+/* le tournoi en un coup d'œil */
+.tn-pts{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:126px;margin:4px 0 2px}
+.tn-pt{flex:0 1 66px;height:var(--h);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding-top:6px;border-radius:12px 12px 4px 4px;background:linear-gradient(180deg,#ffd23f,#f0a21b);box-shadow:inset 0 -4px 0 #0002,0 3px 0 var(--ink,#1a2160);border:2px solid var(--ink,#1a2160)}
+.tn-pt:nth-child(2){background:linear-gradient(180deg,#eef1f6,#b9c2cf)}.tn-pt:nth-child(3){background:linear-gradient(180deg,#f0b27a,#c47a3c)}.tn-pt:nth-child(4){background:linear-gradient(180deg,#d9d2c3,#a89f8f)}
+.tn-pt b{font:400 22px "Lilita One";line-height:1;color:#1a2160}.tn-pt i svg{width:18px;height:18px;color:#1a2160;opacity:.75}.tn-pt span{font:800 11px Nunito;color:#1a2160;opacity:.7;margin-top:auto;padding-bottom:4px}
+.tn-case{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 8px!important;font:800 13px Nunito!important;opacity:.8}.tn-case svg{width:16px;height:16px}
+.tn-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tn-tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:#7d4cc914;border:2px solid #7d4cc933}
+.tn-tile svg{grid-row:1/3;width:26px;height:26px;color:#7d4cc9}.tn-tile b{font:800 13.5px/1.1 Nunito}.tn-tile small{font:600 11.5px/1.2 Nunito;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tn-tile{min-width:0}
+.tn-big{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;text-align:center}
+.tn-big svg{width:46px;height:46px;color:#d79a00;animation:tnPlus .5s both cubic-bezier(.3,1.6,.5,1)}.tn-big b{font:400 24px "Lilita One"}.tn-big small{font:700 14px Nunito;opacity:.75}
+.tn-big+.tn-big{margin-top:6px;border-top:2px dashed #0002;padding-top:8px}
 
 /* ======================================================================
    Style C « jeu mobile premium » (esprit Brawl Stars / Mario Party) : la couche finale, après toutes les autres feuilles
@@ -11492,10 +11504,21 @@ function sucRefresh(delay = 0) {
 const TN_LEN = [5, 8, 12], TN_ONLINE = 8, TN_FIN = 2;
 let TN_N = 8; try { const v = +localStorage.getItem('jeuSCtn'); if (TN_LEN.includes(v)) TN_N = v; } catch (e) { /* rien */ }
 const TN_EV = {
-  or: {ico: ic('star'), name: 'Pinte en or', d: 'Le vainqueur de la manche prend 3 pintes de plus.'},
-  tout: {ico: ic('lightning'), name: 'Tout ou rien', d: 'Seul le vainqueur marque : 8 pintes. Les autres, rien du tout.'},
-  remontada: {ico: ic('arrow-fat-lines-up'), name: 'Remontada', d: 'Ceux de la moitié basse du classement marquent double.'},
+  or: {ico: ic('star'), name: 'Pinte en or', d: '+3 pour le vainqueur'},
+  tout: {ico: ic('lightning'), name: 'Tout ou rien', d: '8 pour le vainqueur, 0 pour les autres'},
+  remontada: {ico: ic('arrow-fat-lines-up'), name: 'Remontada', d: 'les derniers marquent ×2'},
 };
+// les règles en un coup d'œil : le podium des pintes, puis quatre tuiles (une icône, deux mots)
+function tnPtsHTML(n) {
+  const k = Math.min(4, n), H = [100, 82, 68, 56];
+  return `<div class="tn-pts">${[...Array(k).keys()].map(i => `<div class="tn-pt" style="--h:${H[i]}%"><b>+${tnPts(i, n)}</b><i>${ic('beer-stein')}</i><span>${i + 1}${i ? 'e' : 'er'}</span></div>`).join('')}</div>`;
+}
+function tnRulesHTML(n) {
+  const t = (ico, b, s) => `<div class="tn-tile">${ico}<b>${b}</b><small>${s}</small></div>`;
+  return tnPtsHTML(n) + `<p class="tn-case">${ic('map-pin')} 1 pinte = 1 case pour ton pion</p><div class="tn-tiles">
+    ${t(ic('hand-pointing'), 'Le dernier choisit', '1 manche sur 3')}${t(ic('fire'), 'En feu', 'série = bonus')}
+    ${t(ic('sparkle'), 'Manches spéciales', 'au hasard')}${t(ic('flag-checkered'), 'Finale ×2', `les ${TN_FIN} dernières`)}</div>`;
+}
 const tnPts = (m, n) => (n <= 2 ? [4, 1] : n === 3 ? [5, 3, 1] : [5, 3, 2, 1])[m] || 0;
 const tnOrder = () => S.players.slice().sort((a, b) => b.pintes - a.pintes || b.tn.wins - a.tn.wins || S.players.indexOf(a) - S.players.indexOf(b));
 const tnVis = () => !auto && !behind();
@@ -11543,9 +11566,7 @@ async function tnLoop(id) {
   if (!S.tn0) { tnInit(); S.tn0 = 1; render(); save(); }
   document.body.classList.add('tournoi');
   if (S.tnR === 1 && tnVis()) {
-    await tnPause(card('Le Tournoi du Maury', '#7d4cc9', `<p><b>${S.tnN} manches de mini-jeux</b>. À chaque manche : 5 pintes au 1er, 3 au 2e, 2 au 3e, 1 au 4e. Ton pion avance d’une case par pinte.</p>
-      <ul class="tn-rules"><li>${ic('hand-pointing')} Une manche sur trois, <b>le dernier choisit le jeu</b></li><li>${ic('fire')} Victoires d’affilée : <b>bonus « En feu »</b></li>
-      <li>${ic('sparkle')} Des <b>manches spéciales</b> tombent au hasard</li><li>${ic('flag-checkered')} <b>La finale</b> (${TN_FIN} dernières manches) compte double</li></ul>`, 'que des mini-jeux'), 'C’est parti !', 5);
+    await tnPause(card('Le Tournoi du Maury', '#7d4cc9', tnRulesHTML(S.players.length), `${S.tnN} manches`), 'C’est parti !', 5);
     if (id !== runId) return;
   }
   while (S && !S.over && id === runId && S.tnR <= S.tnN) {
@@ -11564,7 +11585,9 @@ async function tnRound(r, id) {
   if (tnVis()) {
     if (fin && r === S.tnN - TN_FIN + 1) cutin(before[0].n, 'LA FINALE !', 'Les points comptent double', 'gold', 1900);
     if (r === S.tnN) cutin(before[0].n, 'DERNIÈRE MANCHE !', `${before[0].n} mène avec ${before[0].pintes} pintes`, 'gold', 1900);
-    await flash(card(title, fin ? '#c8321f' : '#7d4cc9', `${ev ? `<p><b>${TN_EV[ev].ico} ${TN_EV[ev].name}</b> : ${esc(TN_EV[ev].d)}</p>` : ''}${fin ? '<p><b>Finale</b> : toutes les pintes de la manche comptent double !</p>' : ''}${!ev && !fin ? '<p>Tout le monde joue. 5, 3, 2, 1 pintes selon le classement.</p>' : ''}`, tags.length ? '' : 'mini-jeu'), ev || fin ? 2.6 : 1.4);
+    const big = (ico, name, txt) => `<div class="tn-big">${ico}<b>${esc(name)}</b><small>${esc(txt)}</small></div>`;
+    await flash(card(title, fin ? '#c8321f' : '#7d4cc9', ev ? big(TN_EV[ev].ico, TN_EV[ev].name, TN_EV[ev].d) + (fin ? big(ic('flag-checkered'), 'Finale', 'points ×2') : '')
+      : fin ? big(ic('flag-checkered'), 'Finale', 'points ×2') : tnPtsHTML(n), fin ? 'la finale' : 'mini-jeu'), ev || fin ? 2.2 : 1.3);
   }
   // le jeu : une manche sur trois, le dernier choisit parmi trois ; sinon la roulette
   let gid;
@@ -11648,7 +11671,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-tnpodium';
+const BUILD = 'maury3d-2026-12-24-tnregles';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
