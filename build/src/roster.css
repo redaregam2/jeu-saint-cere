@@ -127,13 +127,47 @@
 /* ================================================================ l'intro de partie */
 #intro{position:fixed;inset:0;z-index:14;pointer-events:auto;cursor:pointer;color:#fff;overflow:hidden}
 #intro[hidden]{display:none}
-#intro .lb{position:absolute;left:0;right:0;height:11vh;background:#070403;transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.9,.3,1)}
+#intro .lb{position:absolute;left:0;right:0;height:11vh;z-index:2;background:#070403;transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.9,.3,1)}
 #intro .lb.t{top:0;transform-origin:top}#intro .lb.b{bottom:0;transform-origin:bottom}
 #intro.on .lb{transform:scaleY(1)}
 #intro::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,#0706038a 100%);pointer-events:none}
-#intro .ititle{position:absolute;left:0;right:0;top:calc(11vh + 3vh);display:flex;flex-direction:column;align-items:center;line-height:.95;z-index:1;opacity:0;transform:translateY(-14px) scale(.92)}
-#intro.on .ititle{animation:ititle 3.4s .5s cubic-bezier(.2,.9,.3,1) forwards}
-@keyframes ititle{0%{opacity:0;transform:translateY(-14px) scale(.92)}14%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px) scale(1.04)}}
+#intro .ititle{position:absolute;left:0;right:0;top:calc(11vh + 1.5vh);display:flex;flex-direction:column;align-items:center;line-height:.95;z-index:1}
+#intro.on .ititle{animation:ititle 5.2s .3s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes ititle{0%,90%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translateY(-6vh) scale(1.18);filter:blur(6px)}}
+/* le logo animé, façon générique After Effects : les lettres tombent et s'écrasent, les traits de vitesse fusent, « Tous chez » s'écrit, un reflet passe */
+#intro .lg{width:min(92vw,820px,120vh);height:auto;overflow:visible;filter:drop-shadow(0 1.4vh 2.2vh #000a)}
+#intro .lg *{transform-box:fill-box}
+#intro .lg-lt{transform-origin:50% 100%;opacity:0}
+#intro.on .lg-lt{animation:lgDrop .7s calc(.35s + var(--i) * .075s) cubic-bezier(.3,1.5,.5,1) both}
+@keyframes lgDrop{0%{opacity:0;transform:translateY(-180%) scale(.8,1.35)}40%{opacity:1;transform:translateY(6%) scale(1.22,.72)}62%{transform:translateY(-10%) scale(.92,1.1)}80%{transform:translateY(0) scale(1.05,.95)}100%{opacity:1;transform:none}}
+#intro .lg-ln{transform-origin:100% 50%;opacity:0}
+#intro.on .lg-ln{animation:lgShoot .55s calc(.95s + var(--i) * .08s) cubic-bezier(.15,.9,.25,1.15) both}
+@keyframes lgShoot{0%{opacity:0;transform:translateX(30%) scaleX(0)}35%{opacity:1}100%{opacity:1;transform:none}}
+#intro .lg-wipe{transform-origin:0 50%;transform:scaleX(0)}
+#intro.on .lg-wipe{animation:lgWipe .6s 1.2s cubic-bezier(.45,0,.2,1) forwards}
+@keyframes lgWipe{to{transform:scaleX(1)}}
+#intro .lg-tc{transform-origin:50% 60%}
+#intro.on .lg-tc{animation:lgPop .8s 1.15s cubic-bezier(.3,1.6,.45,1) both}
+@keyframes lgPop{0%{transform:rotate(-9deg) scale(.7) translateY(18%)}100%{transform:none}}
+#intro .lg-shine{transform:skewX(-18deg) translateX(0);opacity:0}
+#intro.on .lg-shine{animation:lgShine 2.6s 1.75s ease-in-out both}
+@keyframes lgShine{0%{opacity:1;transform:skewX(-18deg) translateX(0)}32%{opacity:1;transform:skewX(-18deg) translateX(1100px)}33%,58%{opacity:0;transform:skewX(-18deg) translateX(0)}59%{opacity:1}90%,100%{opacity:1;transform:skewX(-18deg) translateX(1100px)}}
+#intro .lg-st{transform-origin:50% 50%;opacity:0}
+#intro.on .lg-st{animation:lgStar 1.1s calc(1.85s + var(--i) * .22s) ease-out both}
+@keyframes lgStar{0%{opacity:0;transform:scale(0) rotate(-90deg)}35%{opacity:1;transform:scale(1.25) rotate(20deg)}100%{opacity:0;transform:scale(.4) rotate(90deg)}}
+#intro .lg-all{transform-origin:50% 50%}
+#intro.on .lg-all{animation:lgPunch .55s .92s cubic-bezier(.3,1.4,.5,1),lgBreath 1.6s 2.1s ease-in-out infinite alternate}
+@keyframes lgPunch{0%{transform:none}30%{transform:scale(1.07) rotate(-1deg)}100%{transform:none}}
+#intro .lg-burst{opacity:0}
+#intro.on .lg-burst{animation:lgBurst .7s .9s cubic-bezier(.2,1.2,.4,1) both}
+@keyframes lgBurst{0%{opacity:0;transform:scale(.2)}45%{opacity:1}100%{opacity:.75;transform:none}}
+#intro .lg-spin{transform-box:view-box;transform-origin:0 0}
+#intro.on .lg-spin{animation:lgSpin 14s .9s linear infinite}
+@keyframes lgSpin{to{transform:rotate(360deg)}}
+@keyframes lgBreath{from{transform:none}to{transform:translateY(-1.5%) rotate(-.6deg) scale(1.015)}}
+#intro .ititle small{opacity:0}
+#intro.on .ititle small{animation:lgKick .6s 1.7s ease-out both}
+@keyframes lgKick{from{opacity:0;letter-spacing:.7em}to{opacity:1;letter-spacing:.28em}}
 #intro .ititle small{font:600 clamp(12px,2.2vw,16px) Fredoka;letter-spacing:.28em;text-transform:uppercase;color:#ffe3a8;text-shadow:0 2px 10px #000c;margin-bottom:6px}
 #intro .ititle b{font:400 clamp(30px,6vw,56px) "Titan One";color:#fff;-webkit-text-stroke:6px #1b0f08;paint-order:stroke fill;transform:rotate(-4deg)}
 #intro .ititle b.big{font-size:clamp(54px,12vw,116px);color:#ffd34a;background:linear-gradient(180deg,#fff1a6,#ffc93a 55%,#f08a1e);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:0;filter:drop-shadow(0 0 0 #1b0f08) drop-shadow(3px 3px 0 #1b0f08) drop-shadow(-3px -3px 0 #1b0f08) drop-shadow(3px -3px 0 #1b0f08) drop-shadow(-3px 3px 0 #1b0f08) drop-shadow(0 10px 18px #000a);margin-top:-2px}

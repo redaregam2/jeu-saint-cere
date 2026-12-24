@@ -105,7 +105,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-24-teletel'
+BUILD_ID = 'maury3d-2026-12-24-intro'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -434,6 +434,7 @@ rep("async function probeApi() {", "// ---------- mode télé\nvar QRGEN = " + o
 k = s.rindex('</style>'); s = s[:k] + open(W + 'src/tele.css').read() + '\n' + s[k:]
 for a, b in PAL.items():
     s = s.replace(a, b).replace(a.upper(), b)
+s = s.replace("'__LOGOANIM__'", json.dumps(open(W + 'src/logo_anim.svg').read()))   # après les couleurs : le logo garde les siennes
 ICONS = json.load(open(W + 'src/icons.json'))
 used = set(re.findall(r"""(?:\bic|\bbdg)\(['"]([a-z0-9-]+)['"]""", s)) | set(re.findall(r'data-ic="([a-z0-9-]+)"', s)) | set(ICONS['always'])
 missing = sorted(n for n in used if n not in ICONS['set'])
