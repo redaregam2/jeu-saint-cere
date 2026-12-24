@@ -28,7 +28,7 @@ async function mgFly(id) {
   const g = MINI[id];
   mgShow(`<div class="mg-fly"><div class="mf-card">${g.ico}<div><small>${ic('map-pin')} ${esc(P[0])}</small><b>${esc(g.name)}</b></div></div></div>`, 'fly');
   SND.whoosh();
-  await sleep(fac() === 0 ? 300 : 2500);
+  await sleep(fac() === 0 ? 300 : 4000);                 // le temps de faire le tour du bâtiment en 3D
 }
 function mgFlyEnd() { if (mgFlying && window.B3 && B3.flyEnd) B3.flyEnd(); mgFlying = false; document.body.classList.remove('mgfly'); }
 

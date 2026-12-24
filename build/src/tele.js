@@ -35,7 +35,7 @@ function telePhoneHelp() {
 function teleIntro(msg, force) {
   if (!force && teleIsPhone()) { telePhoneHelp(); return; }
   teleSet(true); const el = teleEl(); el.hidden = false; $('setup').hidden = true;
-  el.innerHTML = `<div class="tv-intro"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
+  el.innerHTML = `<div class="tv-intro">${logoHTML('t', 'tv-logo alogo on')}
     <h1>${ic('television')} Mode télé</h1><p>La télé montre le plateau, les mini-jeux et met l’ambiance.<br>Les téléphones servent de manettes.</p>
     <button type="button" class="tv-go" id="tvGo" autofocus>${ic('play')}<span>Commencer</span></button>
     ${msg ? `<p class="tv-err">${esc(msg)}</p>` : ''}<button type="button" class="tv-link" id="tvOut">Retour au jeu normal</button></div>`;

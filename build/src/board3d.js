@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {buildIntroPath, introTimeline, introSample, smooth01, angNear} from './intro_path.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -3012,15 +3011,17 @@ B3.flyTo = t => {
   mode = 'free'; userUntil = performance.now() + 1e9; showRecenter(false); camSpeed = 2.3;
   flyCamY = t.up != null && t.place && PLACE_H[t.place] != null; if (flyCamY) camY = PLACE_H[t.place] - (TER ? hW(v.x, v.z) * .8 : 0) + t.up * U;   // viser l'objet, pas le sol
   Object.assign(goal, {tx: v.x, tz: v.z, pol: t.pol || .96, az: homeAz() + (t.az != null ? t.az : -.32), dist: clamp(fitDist(f.r * U * (portrait ? 1.25 : 1.05)) * (t.zoom || 1), t.near || 1.25, 4)});
-  flySpin = dt => { goal.az += dt * .06; return true; };
+  let spunT = 0;                                          // un vrai tour autour du modèle : lent au départ, puis ~8°/s (~40° en tout)
+  flySpin = dt => { spunT += dt; goal.az += dt * (.05 + .13 * clamp((spunT - .4) / 1.4, 0, 1)); return true; };
   anims.add(flySpin);
   // les figurines plantées juste devant le bâtiment cacheraient tout : on les range le temps du plan
   flyHide.clear();
   // … et aussi celles qui se trouvent entre la caméra et le lieu (de près, une figurine posée sur la case voisine remplit l'écran)
-  const sp = Math.sin(goal.pol) * goal.dist, eye = new THREE.Vector3(v.x + sp * Math.sin(goal.az), v.y + Math.cos(goal.pol) * goal.dist, v.z + sp * Math.cos(goal.az)), seg = new THREE.Line3(v, eye), near = new THREE.Vector3();
+  const sp = Math.sin(goal.pol) * goal.dist, near = new THREE.Vector3();
+  const segs = [0, .3, .6, .9].map(d => new THREE.Line3(v, new THREE.Vector3(v.x + sp * Math.sin(goal.az + d), v.y + Math.cos(goal.pol) * goal.dist, v.z + sp * Math.cos(goal.az + d))));   // tout l'arc du tour
   for (const n in pawns) {
     const P = pawns[n]; if (!P.g.visible) continue;
-    const inView = P.g.position.distanceTo(v) < Math.max(.55, goal.dist * .55) || seg.closestPointToPoint(P.g.position, true, near).distanceTo(P.g.position) < Math.max(.4, goal.dist * .3);
+    const inView = P.g.position.distanceTo(v) < Math.max(.55, goal.dist * .55) || segs.some(seg => seg.closestPointToPoint(P.g.position, true, near).distanceTo(P.g.position) < Math.max(.4, goal.dist * .3));
     if (inView) { flyHide.add(n); P.g.visible = false; }
   }
   request();
@@ -3133,51 +3134,38 @@ B3.reset = () => {
 };
 
 // ---------------------------------------------------------------- l'intro de partie : un plan-séquence au-dessus de Saint-Céré
-// la caméra part du café Maury (l'arrivée), remonte tout le chemin jaune à l'envers comme un drone, ralentit devant chaque
-// lieu modélisé (Spar, mairie, église, piscine…), finit au collège sur la case départ, où les figurines tombent une à une
+// le café Maury (l'arrivée, pendant que le logo se monte) → un grand survol de la ville → le collège et la case départ,
+// où les figurines tombent une à une. Peu de points, une rotation lente : pas de tournis.
 let introRun = null;
-let introPath = null;
-const INTRO_OPT = {smooth: 1.2, slow: .5, turn: 2, maxTurn: 50, look: 1.7, side: .35};
-function buildIntroFlight() {                             // les cases de l'arrivée (59) au départ (0), et les lieux modélisés
-  const LAST = Math.min(59, BOARD.pos.length - 1), W = (x, y) => { const v = bw(x, y, 0); return [v.x, v.z]; };
-  const pts = []; for (let i = LAST; i >= 0; i--) pts.push(W(BOARD.pos[i][0], BOARD.pos[i][1]));
-  const spots = ((RELIEF && RELIEF.places) || []).filter(p => !/^(tennis2|parking)$/.test(p[0])).map(p => W(p[1], p[2]));
-  const SP = (RELIEF && RELIEF.spots) || {};
-  for (const k of ['tours', 'cafe']) if (SP[k]) spots.push(W(SP[k][0], SP[k][1]));
-  return buildIntroPath(pts, spots, INTRO_OPT);
-}
-B3.intro = (names, dur = 13) => new Promise(res => {
+const catmull = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
+B3.intro = (names, dur = 7) => new Promise(res => {
   if (!B3.ok || fac() === 0 || reduced) { res(); return; }
   B3.skipIntro(); B3.idleSpin(false);
-  if (!introPath) introPath = buildIntroFlight();
-  const portrait = camera.aspect < .9;
-  const FLY = [.04, .8], LAND = [.66, .86], POP = [.86, .97]; // en part de la durée
-  const TL = introTimeline(introPath, dur * (FLY[1] - FLY[0]), INTRO_OPT);
-  const SP = (RELIEF && RELIEF.spots) || {};
-  const cv = SP.cafe ? bw(SP.cafe[0], SP.cafe[1], 0) : null, cafe = cv ? [cv.x, cv.z] : [TL.tx[0], TL.tz[0]];
-  const p0 = BOARD.pos[0], sv = bw(p0[0], p0[1], 0), st = [sv.x, sv.z];
-  const D = portrait ? 3.6 : 3.2, PO = .98;               // le drone : distance et inclinaison pendant le vol
-  const a0 = TL.az[0];
-  const OPEN = {tx: cafe[0], tz: cafe[1], dist: portrait ? 2.6 : 2.2, pol: 1.1, az: a0 + Math.PI - 1.2};   // face au café Maury
-  const endAz = TL.az[TL.M];
-  const END = {tx: st[0], tz: st[1] + .25, dist: portrait ? 4.4 : 4.0, pol: .92, az: angNear(0, endAz)};
+  const SP = (RELIEF && RELIEF.spots) || {}, home = homeAz(), portrait = camera.aspect < .9;
+  const W = (x, y) => { const v = bw(x, y, 0); return [v.x, v.z]; };
+  const cafe = SP.cafe ? W(SP.cafe[0], SP.cafe[1]) : [-1.5, .8];
+  const p0 = BOARD.pos[0], st = W(p0[0], p0[1]);
+  const mid = [(cafe[0] + st[0]) / 2, (cafe[1] + st[1]) / 2];
+  const K = [                                             // tx, tz, dist, pol, az
+    [cafe[0], cafe[1], portrait ? 2.8 : 2.4, 1.1, home + .85],
+    [cafe[0] + .3, cafe[1] + .2, portrait ? 3.8 : 3.4, 1.0, home + .7],
+    [mid[0], mid[1] + .5, portrait ? 7.6 : 6.8, .78, home + .4],
+    [st[0], st[1] + .2, portrait ? 3.6 : 3.2, 1.0, home + .15],
+    [st[0], st[1] + .25, portrait ? 4.4 : 4.0, .92, home],
+  ];
+  const seg = K.length - 1;
   const order = names.filter(n => pawns[n]);
   for (const n of order) { pawns[n].hold = true; pawns[n].g.scale.setScalar(.001); }
   let popped = 0;
   mode = 'free'; userUntil = performance.now() + 1e9; showRecenter(false);
-  const mix = (a, b, f) => a + (b - a) * f;
   const step = dt => {
     if (introRun !== step) return false;
     if (!step.manual) step.t = (performance.now() - step.t0) / 1000 / dur;          // à l'horloge : même un téléphone lent finit à l'heure
-    const u = Math.min(1, step.t);
-    const fl = introSample(TL, (u - FLY[0]) / (FLY[1] - FLY[0]));
-    let c = {tx: fl.tx, tz: fl.tz, dist: D, pol: PO, az: fl.az};
-    const o = smooth01((u - .02) / .3);                    // l'ouverture : on tourne autour du café, puis on plonge sur le chemin
-    if (o < 1) c = {tx: mix(OPEN.tx, c.tx, o), tz: mix(OPEN.tz, c.tz, o), dist: mix(OPEN.dist, c.dist, o), pol: mix(OPEN.pol, c.pol, o), az: mix(OPEN.az, c.az, o)};
-    const l = smooth01((u - LAND[0]) / (LAND[1] - LAND[0]));   // l'atterrissage sur la case départ
-    if (l > 0) c = {tx: mix(c.tx, END.tx, l), tz: mix(c.tz, END.tz, l), dist: mix(c.dist, END.dist, l), pol: mix(c.pol, END.pol, l), az: mix(c.az, END.az, l)};
-    Object.assign(cam, c); Object.assign(goal, cam);
-    const want = Math.floor(clamp((u - POP[0]) / (POP[1] - POP[0]), 0, 1) * order.length + (u > POP[0] ? 1 : 0));
+    const u = Math.min(1, step.t), e = easeInOut(u) * seg, i = Math.min(seg - 1, Math.floor(e)), f = e - i;
+    const at = k => K[Math.max(0, Math.min(seg, k))];
+    const v = j => catmull(at(i - 1)[j], at(i)[j], at(i + 1)[j], at(i + 2)[j], f);
+    Object.assign(cam, {tx: v(0), tz: v(1), dist: v(2), pol: v(3), az: v(4)}); Object.assign(goal, cam);
+    const want = Math.floor(clamp((u - .68) / .22, 0, 1) * order.length + (u > .68 ? 1 : 0));
     while (popped < Math.min(want, order.length)) {
       const P = pawns[order[popped]], k = popped++;
       P.hold = false;
