@@ -43,7 +43,7 @@ const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => { for (;;) { const c = Array.from(crypto.randomBytes(5), b => ALPH[b % ALPH.length]).join(''); if (!rooms.has(c)) return c; } };
 const online = (r, tok) => !!tok && [...r.clients].some(c => c.tok === tok);
 const view = (r, tok) => ({
-  code: r.code, status: r.status, host: r.host === tok, roster: rosterOf(r), mode: modeOf(r),
+  code: r.code, status: r.status, host: r.host === tok, roster: rosterOf(r), mode: modeOf(r), tv: !!r.tv && online(r, r.tv), tvMe: !!r.tv && r.tv === tok,
   seats: Object.fromEntries(NAMES.map(n => [n, r.seats[n] ? (r.seats[n] === tok ? 'me' : 'taken') : null])),
   online: Object.fromEntries(NAMES.map(n => [n, !!r.seats[n] && online(r, r.seats[n])])),
   game: r.game, inputs: r.inputs,
@@ -401,6 +401,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p === '/api/ping') return send(res, 200, {ok: true});
+    if (p === '/tv' || p === '/tele' || p === '/télé') { res.writeHead(302, {Location: '/#tele'}); return res.end(); }   // l'adresse courte à taper sur la télé
     if (p === '/api/board' && req.method === 'GET') return send(res, 200, board());
     if (p === '/api/acc/view' && req.method === 'GET') { const a = ACC.list.find(x => x.id === url.searchParams.get('id')); return a ? send(res, 200, {acc: pubAcc(a, true)}) : send(res, 404, {error: 'introuvable'}); }
     const acm = p.match(/^\/api\/acc\/(new|login|me|logout|edit|arcade|solo|quiz)$/);
@@ -461,6 +462,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && p === '/api/room') {
       const b = await body(req); if (!okTok(b.token)) return send(res, 400, {error: 'jeton manquant'});
       const r = {code: newCode(), created: Date.now(), host: b.token, status: 'lobby', mode: b.mode === 'classique' ? 'classique' : 'ultra', seats: Object.fromEntries(NAMES.map(n => [n, null])), roster: CLASSIC.slice(), game: null, inputs: {}, clients: new Set()};
+      if (b.tv === true) r.tv = b.token;                     // le mode télé : la télé crée la salle et la regarde
       rooms.set(r.code, r); persist(r);
       return send(res, 200, {code: r.code});
     }
