@@ -46,6 +46,7 @@ function splash(txt, col) {
 }
 // ---------- tiroir
 function openDrawer(tab) {
+  dfootLayout();
   const d = $('drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); $('scrim').classList.add('on');
   if (matsDirty && S) renderMats();               // le tiroir des joueurs n'est mis à jour que quand on l'ouvre
   { const sm = document.querySelector('#homeBtn small'); if (sm) sm.textContent = (typeof NET !== 'undefined' && NET) ? 'tu pourras revenir dans la partie' : 'ta partie reste sauvegardée'; }
@@ -190,4 +191,11 @@ $('viewBtn').addEventListener('click', () => { if (HAS3D) B3.overview(); });
 $('recenter').addEventListener('click', () => { if (HAS3D) B3.recenter(); });
 if (document.documentElement.requestFullscreen) $('fsBtn').addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); });
 else $('fsBtn').hidden = true;
+// le bas du menu : les boutons visibles se partagent toute la largeur (2 par ligne s'il y en a 4, sinon 3, la dernière ligne s'étire)
+function dfootLayout() {
+  const f = document.querySelector('.dfoot'); if (!f) return;
+  const bs = [...f.querySelectorAll('button:not(.home)')].filter(b => !b.hidden), n = bs.length, per = n === 4 ? 2 : 3, last = n % per || per;
+  bs.forEach((b, i) => { b.style.gridColumn = 'span ' + 6 / (i >= n - last ? last : per); });
+}
+dfootLayout();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('viewer').hidden) { $('viewer').hidden = true; } else if (!$('gallery').hidden) $('gallery').hidden = true; else closeDrawer(); pause3D(); } });
