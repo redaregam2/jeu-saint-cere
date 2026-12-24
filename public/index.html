@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-chrono">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-banderole">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -30,7 +30,7 @@
 <title>Tous chez Maury ! — en ligne</title>
 <link rel="preload" href="fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/nunito-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-ext-900-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}</style>
+<style>@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-900-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-ext-900-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url(fonts/lilita-one-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:'Permanent Marker';font-weight:400;font-display:swap;src:url(fonts/permanent-marker-latin-400-normal.woff2) format('woff2')}</style>
 <style>
 /* VOICE occasion : un jeu de l'oie maison entre potes, au comptoir
    IDEA le plateau imprimé posé sur une table de bar, avec devant chacun son plateau perso (façon Terraforming Mars)
@@ -8974,7 +8974,7 @@ PLACE_GAMES.guetteur = {
 
 // ================================================================ LE LYCÉE : « Pile à l'heure », sur la grande horloge de la façade
 // Trois manches : « pile 4 s », « pile 7 s »… L'aiguille part, puis on ne la voit plus : les pigeons se posent dessus, le surveillant
-// se plante devant toi, puis une banderole du bac la recouvre pendant que la sonnerie et les élèves te font perdre le compte.
+// se plante devant toi, puis une banderole de manif (un drap peint à la main) la recouvre pendant que la sonnerie et les élèves te font perdre le compte.
 // Le score : l'écart total sur les trois manches (le plus petit gagne).
 // Chaque manche commence par l'objectif en grand (carte), puis « Prêt ? », puis TOP : l'aiguille part, se voit un instant, et se cache.
 const lyBack = k => { const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
@@ -8985,6 +8985,49 @@ function lyceePlan(seed) {
   const bells = [1.8 + r() * 1.5, 3.6 + r() * 2.4].map(x => Math.min(x, tg[2] - .6));
   const shouts = [...Array(6)].map((_, i) => ({t: 1.6 + i * (.55 + r() * .5), n: 1 + Math.floor(r() * 9), w: Math.floor(r() * 4)}));
   return {tg, bells, shouts};
+}
+let lySheetCv = null, lySheetKey = '';
+const LY_BAN = ['MACRON,', 'TU CASSES L’ÉCOLE !', 'MOBILISATION', 'GÉNÉRALE !'];
+function lySheet(ww, hh) {                                        // le drap peint (dessiné une fois, gardé tant que la taille ne change pas)
+  const ok = !document.fonts || document.fonts.check('400 40px "Permanent Marker"');
+  if (!ok && document.fonts) document.fonts.load('400 40px "Permanent Marker"').catch(() => {});
+  const dpr = Math.min(2.5, window.devicePixelRatio || 1), key = `${Math.round(ww)}x${Math.round(hh)}x${dpr}:${ok}`;
+  if (lySheetCv && lySheetKey === key) return lySheetCv;
+  const c = document.createElement('canvas'); c.width = Math.ceil(ww * dpr); c.height = Math.ceil(hh * dpr);
+  const g = c.getContext('2d'); g.scale(dpr, dpr);
+  const r = mulberry(7177), font = ok ? '"Permanent Marker"' : '"Comic Sans MS","Chalkboard SE","Marker Felt",cursive';
+  // le drap : blanc cassé, les plis du placard (en croix) et les tirages des coins
+  g.fillStyle = '#f4f2eb'; g.fillRect(0, 0, ww, hh);
+  const band = (x, y, w, h, vert) => { const gr = vert ? g.createLinearGradient(x, 0, x + w, 0) : g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.47, 'rgba(60,50,40,.08)'); gr.addColorStop(.53, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); };
+  for (const f of [.26, .51, .76]) band(0, hh * f - hh * .035, ww, hh * .07, false);
+  for (const f of [.34, .67]) band(ww * f - ww * .02, 0, ww * .04, hh, true);
+  g.lineCap = 'round';
+  for (const sd of [0, 1]) for (let i = 0; i < 5; i++) {
+    const a = (sd ? Math.PI - .5 : .5) + (r() - .5) * .5, L = hh * (.25 + r() * .35), xs = sd ? ww : 0;
+    g.strokeStyle = `rgba(60,50,40,${.04 + r() * .04})`; g.lineWidth = 3 + r() * 6; g.beginPath(); g.moveTo(xs, 0); g.quadraticCurveTo(xs + Math.cos(a) * L * .5 + (r() - .5) * 20, Math.sin(a) * L * .5, xs + Math.cos(a) * L, Math.sin(a) * L); g.stroke();
+  }
+  // les lettres, une par une : taille, pente et ligne qui dansent un peu, une deuxième couche de peinture, quelques coulures
+  let fs = hh * .19; g.font = `400 ${fs}px ${font}`;
+  fs = Math.min(fs, fs * ww * .93 / Math.max(...LY_BAN.map(l => g.measureText(l).width)));
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  LY_BAN.forEach((ln, li) => {
+    g.font = `400 ${fs}px ${font}`;
+    const ch = [...ln], wd = ch.map(c2 => g.measureText(c2).width), tot = wd.reduce((a, b) => a + b, 0), slope = (r() - .5) * .05;
+    let x = (ww - tot) / 2 + (r() - .5) * ww * .03; const yl = hh * (.17 + li * .215);
+    ch.forEach((c2, i) => {
+      const cx = x + wd[i] / 2, cy = yl + slope * (cx - ww / 2) + (r() - .5) * fs * .09, sz = fs * (.9 + r() * .18);
+      g.save(); g.translate(cx, cy); g.rotate((r() - .5) * .13); g.font = `400 ${sz}px ${font}`;
+      g.fillStyle = g.strokeStyle = 'rgba(24,22,20,.92)'; g.lineJoin = 'round'; g.lineWidth = sz * (.03 + r() * .025); g.strokeText(c2, 0, 0); g.fillText(c2, 0, 0);
+      g.globalAlpha = .3 + r() * .2; g.fillText(c2, fs * .018, fs * .012); g.restore();
+      if (c2.trim() && /[A-ZÉ]/.test(c2) && r() < .13) {
+        const dx = x + wd[i] * (.25 + r() * .5), dy = cy + sz * .3, L = fs * (.18 + r() * .5), lw = Math.max(1.2, fs * .035);
+        g.strokeStyle = 'rgba(24,22,20,.85)'; g.lineWidth = lw; g.beginPath(); g.moveTo(dx, dy); g.lineTo(dx + (r() - .5) * 2, dy + L); g.stroke();
+        g.beginPath(); g.arc(dx, dy + L, lw * .9, 0, Math.PI * 2); g.fillStyle = 'rgba(24,22,20,.85)'; g.fill();
+      }
+      x += wd[i] * (1 + (r() - .5) * .07);
+    });
+  });
+  lySheetCv = c; lySheetKey = key; return c;
 }
 function lyceeScene(cfg, q) {
   let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
@@ -9018,20 +9061,28 @@ function lyceeScene(cfg, q) {
     g.restore();
     if (k >= 1) { const bx = W * .62, by = H * .1; rr(g, bx - W * .33, by - H * .03, W * .66, H * .06, 14, '#ffffff', '#2b3a55', 2); g.beginPath(); g.moveTo(bx - W * .05, by + H * .03); g.lineTo(bx - W * .1, by + H * .07); g.lineTo(bx - W * .0, by + H * .03); g.fillStyle = '#fff'; g.fill(); txf(g, ['Tu fais quoi, là ?', 'T’es pas en cours, toi ?', 'Carnet de correspondance !'][Math.floor(t / 1.6) % 3], bx, by, W * .042, '#1d2556', {w: 700}); }
   }
-  // la banderole du bac, déroulée depuis les fenêtres du haut
+  // la banderole de la 3e manche : un drap blanc froissé, accroché par les coins, peint à la main au marqueur noir (comme dans
+  // les vraies manifs). Le drap et ses lettres sont dessinés une fois dans une image, puis on la déroule par-dessus l'horloge.
   function drawBanner(g, t, k) {
-    const y0 = H * .12, hh = (CR() * 2.6) * easeOut(k), x0 = W * .12, ww = W * .76;
+    const y0 = H * .12, hf = CR() * 2.6, hh = hf * easeOut(k), x0 = W * .12, ww = W * .76;
     if (hh <= 2) return;
-    g.save(); g.beginPath(); g.rect(x0, y0, ww, hh); g.clip();
-    const wave = Math.sin(t * 2) * 4; g.fillStyle = '#f7f3ea'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + ww, y0); g.lineTo(x0 + ww, y0 + hh + wave); g.quadraticCurveTo(x0 + ww / 2, y0 + hh - wave, x0, y0 + hh + wave); g.closePath(); g.fill();
-    for (let i = 0; i < 5; i++) line(g, x0 + ww * (.1 + i * .2), y0, x0 + ww * (.12 + i * .2), y0 + hh, 'rgba(0,0,0,.05)', 6);
-    tx(g, 'BAC 2027', W / 2, y0 + CR() * .75, W * .12, '#c8102e', {st: false}); tx(g, 'ON LÂCHE RIEN !', W / 2, y0 + CR() * 1.45, W * .075, '#1d3f8a', {st: false}); txf(g, '♥ la Terminale B ♥', W / 2, y0 + CR() * 2.05, W * .045, '#36a35a', {w: 800});
+    const sheet = lySheet(ww, hf), sw = Math.sin(t * 1.3) * W * .006, wave = Math.sin(t * 2) * 4;
+    // les cordes aux coins, nouées à la corniche
+    for (const [cx0, d] of [[x0, -1], [x0 + ww, 1]]) { line(g, cx0, y0, cx0 + d * W * .025, y0 - H * .02, '#8a6a3a', 3); circ(g, cx0, y0 + 1, 4, '#7a5a2e'); }
+    g.save();
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + ww / 2, y0 + H * .008, x0 + ww, y0);
+    g.lineTo(x0 + ww + sw, y0 + hh + wave); g.quadraticCurveTo(x0 + ww / 2 + sw, y0 + hh - wave + H * .01, x0 + sw, y0 + hh + wave); g.closePath();
+    g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 12; g.shadowOffsetY = 5; g.fillStyle = '#f3f1ea'; g.fill(); g.shadowColor = 'transparent';
+    g.clip(); g.drawImage(sheet, x0 + sw * .5, y0, ww, hf);
     g.restore();
-    line(g, x0 - 4, y0, x0 + ww + 4, y0, '#7a5230', 6);
+    if (k < 1) {                                                // le rouleau qui reste en bas pendant qu'on déroule
+      const ry = y0 + hh + wave, rh = Math.max(6, H * .014) * (1 - easeOut(k) * .6);
+      rr(g, x0 - 2 + sw, ry - rh / 2, ww + 4, rh, rh / 2, '#e9e5da', 'rgba(0,0,0,.25)', 1.5);
+    }
   }
   return {
     dur: 40, hint: 'Touche l’écran pile au bon moment',
-    init(w, h) { W = w; H = h; P = lyceePlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, t0: 0, stops: [], dev: 0, bell: -9}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { if (document.fonts) document.fonts.load('400 40px "Permanent Marker"').catch(() => {}); W = w; H = h; P = lyceePlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, t0: 0, stops: [], dev: 0, bell: -9}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode) return; stop(t); },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
@@ -11305,7 +11356,7 @@ function sucRefresh(delay = 0) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-chrono';
+const BUILD = 'maury3d-2026-12-24-banderole';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
