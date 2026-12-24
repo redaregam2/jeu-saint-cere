@@ -374,7 +374,7 @@ PLACE_GAMES.quad = {
 // « SAUCISSE ! », « SAMEDI ! »… touche sur un faux signal et c'est le faux départ. Le temps total sur les trois duels compte.
 const DG_IN = 1.5, DG_RES = 1.8, DG_SLOW = 1500, DG_FALSE = 900, DG_FAKE = ['SAUCISSE !', 'SAMEDI !', 'SALADE !', 'SANGRIA !', 'SALUT !', 'SAINT-CÉRÉ !', 'SARDINE !'];
 function dgPlan(seed) {
-  const r = mulberry((seed ^ 0x2d9a5c) >>> 0), who = Object.keys(PERSO).sort(() => r() - .5);
+  const r = mulberry((seed ^ 0x2d9a5c) >>> 0), r2 = mulberry((seed ^ 0x7e11d) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5);
   return [0, 1, 2].map(i => {
     const delay = 1.7 + r() * 2.4, fakes = [];
     for (let f = 0; f < i; f++) fakes.push({t: .5 + (delay - 1.1) * (f + .5 + r() * .3) / i, w: DG_FAKE[Math.floor(r() * DG_FAKE.length)]});
@@ -502,7 +502,7 @@ PLACE_GAMES.degaine = {
 
 // ================================================================ 4. LA COMMANDE : le carnet du serveur, au Café Maury
 // Un pote passe commande pour sa table. Le carnet reste ouvert quelques secondes : retiens tout. Puis sers les bonnes boissons
-// (dans n'importe quel ordre) avant la fin du temps. Manche 2 : il change d'avis en cours de route. Manche 3 : coup de feu,
+// (dans n'importe quel ordre) avant la fin du temps. Manche 2 : une commande plus longue. Manche 3 : coup de feu,
 // 5 boissons et l'étagère rangée autrement. Une boisson qui n'était pas commandée, et la manche s'arrête là.
 const CMD_D = [
   {id: 'pinte', nm: 'Pinte', un: 'une pinte'}, {id: 'peche', nm: 'Pinte pêche', un: 'une pinte pêche'}, {id: 'mate', nm: 'Maté', un: 'un maté'},
@@ -511,17 +511,16 @@ const CMD_D = [
 const CMD_N = [3, 4, 5], CMD_SERVE = 8, CMD_ARR = .8, CMD_CHG = 2.4, CMD_RES = 1.5, CMD_CAP = [62, 58, 54];
 const cmdMem = m => 1.4 + .6 * m;
 function cmdPlan(seed) {
-  const r = mulberry((seed ^ 0x6c0a3d) >>> 0), who = Object.keys(PERSO).sort(() => r() - .5);
+  const r = mulberry((seed ^ 0x6c0a3d) >>> 0), r2 = mulberry((seed ^ 0x51a7e) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5);
   const rounds = CMD_N.map((m, i) => {
     const ord = []; while (ord.length < m) { const d = Math.floor(r() * 6); if (ord.filter(x => x === d).length < 2) ord.push(d); }
     const fin = ord.slice(); let chg = null;
-    if (i === 1) { const j = Math.floor(r() * m); let d; do d = Math.floor(r() * 6); while (d === ord[j] || ord.filter(x => x === d).length >= 2); fin[j] = d; chg = [ord[j], d]; }
     return {ord, fin, chg};
   });
   const shelf = [0, 1, 2, 3, 4, 5].sort(() => r() - .5); if (shelf.every((d, i) => d === i)) shelf.reverse();
   return {rounds, who, shelf};
 }
-const cmdPhases = r => [CMD_ARR, cmdMem(CMD_N[r]), r === 1 ? CMD_CHG : 0];    // avant le service : arrivée, carnet, changement
+const cmdPhases = r => [CMD_ARR, cmdMem(CMD_N[r]), 0];                        // avant le service : arrivée, carnet (plus de changement d'avis)
 // ce que fait un bot pour obtenir pile « v » : manches réussies d'abord (les plus courtes), puis une erreur
 function cmdBot(cfg, v) {
   const P = cmdPlan(cfg.seed), r = seedR(cfg, 53); let n = Math.floor(v / 1000), b = v % 1000;
@@ -666,7 +665,7 @@ function commandeScene(cfg, q) {
 }
 const cmdEnds = (c, v) => { let e = 0; return cmdBot(c, v).map((p, i) => (e += cmdPhases(i).reduce((x, y) => x + y, 0) + p.end + CMD_RES)); };
 PLACE_GAMES.commande = {
-  name: 'La commande', rule: 'Au Café Maury, un pote passe commande pour sa table. Le carnet reste ouvert quelques secondes : retiens tout ! Puis touche les bonnes boissons sur l’étagère (dans n’importe quel ordre) avant la fin du temps. Manche 2 : il change d’avis en cours de route. Manche 3 : coup de feu, cinq boissons et l’étagère rangée autrement. Une boisson qui n’était pas commandée, et la manche s’arrête là. Chaque bonne boisson compte, et le temps gagné sur les commandes parfaites départage.',
+  name: 'La commande', rule: 'Au Café Maury, un pote passe commande pour sa table. Le carnet reste ouvert quelques secondes : retiens tout ! Puis touche les bonnes boissons sur l’étagère (dans n’importe quel ordre) avant la fin du temps. Trois boissons, puis quatre, puis cinq au coup de feu de la manche 3… avec l’étagère rangée autrement ! Une boisson qui n’était pas commandée, et la manche s’arrête là. Chaque bonne boisson compte, et le temps gagné sur les commandes parfaites départage.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 12999, 0)), key: v => v,
   fmt: v => `${Math.floor(v / 1000)}/12`, sub: v => v % 1000 ? `bonus rapidité : ${nf((v % 1000) / 10, 1)} s` : Math.floor(v / 1000) === 12 ? 'toutes les boissons' : 'boissons bien servies',
   bot: () => { let n = 0, b = 0; CMD_N.forEach((m, i) => { if (R() < [.8, .62, .48][i]) { n += m; const tm = Math.min(7.9, Math.max(.61 + m * .4, .6 + m * .55 + mgGauss() * .35)); b += Math.min(CMD_CAP[i], Math.floor((CMD_SERVE - tm) * 10)); } else n += Math.floor(R() * m); }); return n * 1000 + b; },
@@ -964,7 +963,7 @@ PLACE_GAMES.pong = {
 const TP_DUR = 25, TP_FRZ = 13.5, TP_FRZD = 2.4, TP_PTS = {pote: 1, gold: 3, flic: -2};
 const TP_SPOTS = [[.2, .27], [.5, .27], [.8, .27], [.2, .5], [.5, .5], [.8, .5], [.2, .74], [.5, .76], [.8, .74]];
 function tpPlan(seed) {
-  const r = mulberry((seed ^ 0x2b8e5f) >>> 0), who = Object.keys(PERSO).sort(() => r() - .5), ev = [], busy = TP_SPOTS.map(() => 0); let t = .8, wi = 0;
+  const r = mulberry((seed ^ 0x2b8e5f) >>> 0), r2 = mulberry((seed ^ 0x3c09b) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5), ev = [], busy = TP_SPOTS.map(() => 0); let t = .8, wi = 0;
   while (t < TP_DUR - .9) {
     if (t > TP_FRZ - .9 && t < TP_FRZ + TP_FRZD + .2) { t = TP_FRZ + TP_FRZD + .3; continue; }
     const free = TP_SPOTS.map((s, i) => i).filter(i => busy[i] < t); if (!free.length) { t += .1; continue; }
