@@ -167,11 +167,13 @@ let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '
 const ARC_RESET = {chrono: 1798088400000};
 if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
+// tous les jeux ensemble, par ordre alphabétique (sans « Le », « La », « L’ »… ni le « 1, 2, 3… » de Moussette)
+const arcKey = g => MINI[g].name.replace(/^(1, 2, 3… |Les |Le |La |L’|L')/i, '');
 function openArcade() {
   if (NET && S && !S.over) { toast('Termine d’abord ta partie en ligne.', 2200); return; }
   const recOf = g => (ACCT && ACCT.ar && ACCT.ar[g]) || ARCREC[g];
   const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
-    ${[['Les lieux du village', g => PLACE_GAMES[g] || g === 'chrono'], ['Au comptoir', g => !PLACE_GAMES[g] && g !== 'chrono']].map(([h, f]) => `<h4 class="arch">${esc(h)}</h4><div class="arcg">${arcIds().filter(f).map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small class="aw">${esc(mgWhere(g))}</small><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`).join('')}`, 'arcp');
+    <div class="arcg">${arcIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr')).map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small class="aw">${esc(mgWhere(g))}</small><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`, 'arcp');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
 }
 // le vrai match contre un bot, comme en duel (sans record)
