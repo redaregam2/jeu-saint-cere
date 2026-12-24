@@ -165,7 +165,7 @@ function reportGame() {
 let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
 // le chrono du lycée est passé à 3 manches (décembre 2026) : ses anciens records ne se comparent plus
 // les jeux du comptoir refaits (décembre 2026) : nouvelles règles, nouveaux records
-const ARC_RESET = {chrono: 1798088400000, tireuse: 1798097012706, quad: 1798097012706, degaine: 1798097012706};
+const ARC_RESET = {chrono: 1798088400000, tireuse: 1798097012706, quad: 1798097012706, degaine: 1798097012706, commande: 1798098099989, attrape: 1798098099989, pong: 1798098099989, tape: 1798098099989, pyramide: 1798098099989};
 if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 // tous les jeux ensemble, par ordre alphabétique (sans « Le », « La », « L’ »… ni le « 1, 2, 3… » de Moussette)

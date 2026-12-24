@@ -9,12 +9,12 @@ const GUIDE = {
   tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait sur les 3 verres (le maté mousse beaucoup !)'},
   quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m (bats le fantôme de Garo)'},
   degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus petit temps total (faux départ : +0,9 s)'},
-  commande: {how: 'La commande s’affiche 3 secondes. Ensuite, refais-la dans l’ordre, sans te tromper.', ctl: [['eye', 'Mémorise la commande'], ['hand-tap', 'Touche les boissons dans l’ordre']], goal: 'Tout juste, et le plus vite'},
+  commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). Manche 2 : il change d’avis. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes (une erreur arrête la manche)'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
-  attrape: {how: 'Des pintes tombent du ciel : déplace ton plateau pour les attraper. Évite le lait !', ctl: [['hand-swipe-right', 'Glisse pour bouger le plateau']], goal: 'Le plus de pintes (le lait : −2)'},
-  pong: {how: '6 balles pour 6 gobelets. Pose le doigt sur la balle, glisse vers le haut et lâche.', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (attention au vent)'},
-  tape: {how: 'Des pintes sortent des fenêtres du Café Maury : tape-les avant qu’elles ne rentrent.', ctl: [['hand-tap', 'Tape les pintes'], ['warning', 'Jamais les flics !']], goal: 'Le plus de pintes tapées'},
-  pyramide: {how: 'Une pinte glisse au-dessus de la pile : touche pour la lâcher. Ce qui dépasse tombe.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La pile la plus haute (12 étages max)'},
+  attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points (lait : −2, fiente : −1)'},
+  pong: {how: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche : plus tu glisses loin, plus elle va loin. Surveille le vent !', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (le doré compte double, 2 d’affilée = une balle en plus)'},
+  tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points (dorée : +3, gendarme : −2)'},
+  pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute (15 étages jusqu’au plafond)'},
   chaises: {how: 'La terrasse s’affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ?', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Choisis le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
   moussette: {how: 'Appuie pour nager, lâche pour t’arrêter. Quand Moussette se retourne avec sa lampe, ne bouge plus !', ctl: [['hand-grabbing', 'Maintiens : tu nages'], ['hand-withdraw', 'Lâche : tu t’arrêtes']], goal: 'Nager le plus loin en 24 secondes'},
   tennis: {how: 'Le côté où arrive la balle s’allume : touche-le quand le rond devient vert.', ctl: [['hand-tap', 'Touche le côté allumé'], ['check-circle', 'Rond doré : balle plus rapide']], goal: 'En duel : premier à 5 points'},
@@ -39,30 +39,6 @@ const ptap = (g, x, y, on, t) => {                       // le doigt : un rond b
   g.restore();
 };
 const DEMO2D = {
-  commande(g, W, H, t, c, v) {
-    barBg(g, W, H, '#43234c', '#1c0e22');
-    const ms = t * 1000, n = Math.floor(v / 10000), seq = c.seq;
-    if (ms < 3000) {
-      ptx(g, 'Retiens', W / 2, 70, 34, '#ffd24b'); ptx(g, 'la commande !', W / 2, 108, 26, '#ffffff');
-      seq.forEach((d, i) => emo(g, DRINK[d], 70 + (i % 3) * 100, 230 + Math.floor(i / 3) * 110, 78));
-      g.fillStyle = '#00000055'; rrect(g, 40, 430, W - 80, 14, 7); g.fill(); g.fillStyle = '#ffd24b'; rrect(g, 40, 430, (W - 80) * (1 - ms / 3000), 14, 7); g.fill();
-      return;
-    }
-    const k = Math.floor((ms - 3000) / 560), got = Math.min(k, n), bad = k > n && n < 6;
-    ptx(g, 'Refais-la dans l’ordre', W / 2, 66, 21, '#ffffff');
-    for (let i = 0; i < 6; i++) {
-      const x = 34 + i * 54, y = 128; g.fillStyle = '#ffffff1f'; rrect(g, x - 22, y - 24, 44, 48, 10); g.fill();
-      if (i < got) emo(g, DRINK[seq[i]], x, y, 38);
-      if (bad && i === n) ptx(g, '✕', x, y, 30, '#ff5a4a');
-    }
-    const tgt = seq[Math.min(5, got)];
-    DRINK.forEach((d, i) => {
-      const x = W / 2 + (i % 2 ? 72 : -72), y = 300 + Math.floor(i / 2) * 140, on = k <= n && k < 6 && i === tgt && (ms - 3000) % 560 < 260;
-      g.fillStyle = on ? '#ffd24b' : '#ffffff26'; rrect(g, x - 62, y - 58, 124, 116, 22); g.fill(); emo(g, d, x, y, 78);
-      if (on) ptap(g, x + 26, y + 30, true, t);
-    });
-    if (k > n) ptx(g, n === 6 ? 'Parfait !' : 'Raté !', W / 2, 560, 32, n === 6 ? '#7cf08a' : '#ff7a66');
-  },
   chifoumi(g, W, H, t, c, v) {
     barBg(g, W, H, '#2b4170', '#131d38');
     const ms = t * 1000, shake = ms < 1200, other = HANDS.find(h => beats(v, h)) || HANDS[0], dy = shake ? -Math.abs(Math.sin(ms / 400 * Math.PI)) * 44 : 0;
