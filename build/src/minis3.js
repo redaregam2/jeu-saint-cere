@@ -14,7 +14,7 @@ const MG_PLACE = {
   controle: ['Collège Jean Lurçat', {place: 'college', zoom: .85}], guetteur: ['Tours de Saint-Laurent', {spot: 'tours', zoom: .9}],
   vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
   tireuse: ['Saro’s bar', {tile: 60}], commande: ['O’sam Pub', {tile: 61}], pong: ['Dyonisos', {tile: 37}],
-  quad: ['Le quad de Garo', {tile: 47}], degaine: ['Place du Mercadial', {tile: 50}], attrape: ['Jardin public', {place: 'jardin', zoom: .5, az: -.2, pol: .88}],
+  quad: ['Le quad de Garo', {tile: 47}], degaine: ['Place du Mercadial', {place: 'mercadial', zoom: .34, az: -.5, pol: .95}], attrape: ['Jardin public', {place: 'jardin', zoom: .5, az: -.2, pol: .88}],
 };
 const mgWhere = id => (MG_PLACE[id] || [''])[0];
 let mgFlying = false;

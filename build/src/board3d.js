@@ -1875,9 +1875,9 @@ function buildCafe(sx, sy, rotDeg) {
 // mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
 const placeNight = [];                               // [matière, intensité la nuit]
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
-  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC'};
+  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL'};
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
-  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff']};
+  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff']};
 function placeSignAtlas(keys) {
   const RH = 64, rows = {};
   const tex = canvasTex(1024, 1024, (g, w) => {
@@ -1974,6 +1974,97 @@ function buildPlaces() {
       for (const x of [-10.5, -6, -1.5, 3]) { win(x, 1.3, 6.8, 1.1, 2.3); arch(.55, .35, null, x, 3.6, 6.8, 0, 'glass'); }
       for (const x of [-9.5, -4, 1.5, 6]) { win(x, 6.8, 2.8, 1, 1.2); win(x, 3.4, -6.8, 1.2, 3.2); arch(.6, .35, null, x, 6.6, -6.8, 0, 'glass'); }
       tree(-10, 8.6, .9, '#6b3a4a'); tree(-3, 8.8, .9); tree(4, 8.6, .9, '#6b3a4a');
+    },
+    mercadial() {
+      // la place du Mercadial : grande place pavée, fermée au nord par une rangée de maisons (pierre à balcon, colombages de brique,
+      // pans de bois blancs), à l'ouest la grande maison à colombages et son toit pentu, à l'est la maison de pierre et sa tourelle ;
+      // la fontaine, les jeunes arbres, les bancs de pierre et les terrasses des restaurants
+      const PAV = '#dccfb2', PAV2 = '#cbb998', COB = '#a8917a', STN = '#cdb48a', TMB = '#4a3324', BRK = '#c98a63', PLA = '#efe6d4', SHU = '#f3f0ea', TIL = '#9a5d45', SLA = '#5d646f', LAMP = '#23262b';
+      box(50, .3, 38, PAV, 0, -.25, 0);
+      for (let i = -11; i <= 11; i++) box(.07, .02, 28, PAV2, i * 2.05, .05, 2.5);
+      box(50, .32, 3.6, COB, 0, -.25, 17.2); box(3.4, .32, 28, COB, 15.4, -.25, 2.6);
+      box(50, .36, .5, '#8f7a63', 0, -.25, 18.75); box(.5, .36, 38, '#8f7a63', -24.75, -.25, 0); box(.5, .36, 38, '#8f7a63', 24.75, -.25, 0);
+      const F = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (u, e) => [x + c * u + s * e, z - s * u + c * e]; };
+      const house = o => {
+        const {x, z, w, d, ry = 0, H, wall, gH = 0, gC = STN, rh = 3.2, rc = TIL, rk = 'gable', cols = 2, rows = 2, shut = SHU, tim = null, jet = 0, dorm = 0, chim = 0, awn = 0, bal = false, shop = true, arches = 0} = o;
+        const P = F(x, z, ry), fz = d / 2;
+        if (gH) { const [a, b] = P(0, 0); box(w, gH, d, gC, a, 0, b, ry); }
+        { const [a, b] = P(0, jet / 2); box(w, H - gH, d + jet, wall, a, gH, b, ry); roof(w + .7, d + jet + .8, rh, rc, a, H, b, rk, ry); }
+        const y0 = gH, fh = (H - y0) / rows, ww = Math.min(1.15, w / cols * .42), us = [];
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+          const u = -w / 2 + (c + .5) * w / cols, y = y0 + r * fh + fh * .24, wh = fh * .52; us.push(u);
+          const [wx, wz] = P(u, fz + jet); win(wx, y, wz, ww, wh, ry);
+          if (shut) for (const g of [-1, 1]) { const [sx, sz] = P(u + g * (ww / 2 + .27), fz + jet + .13); box(.48, wh, .1, shut, sx, y, sz, ry); }
+        }
+        if (tim) {
+          const e = fz + jet + .07, n = Math.max(2, Math.round(w / 1.15));
+          for (let i = 0; i <= n; i++) { const [px, pz] = P(-w / 2 + i * w / n, e); box(.17, H - y0, .1, tim, px, y0, pz, ry); }
+          for (let r = 0; r <= rows; r++) { const [bx2, bz] = P(0, e); box(w + .1, .2, .12, tim, bx2, y0 + r * fh - .1, bz, ry); }
+          for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) {
+            const u = -w / 2 + (i + .5) * w / n, pw = w / n; if (us.some(q => Math.abs(q - u) < pw * .55 + ww / 2)) continue;
+            const [dx, dz] = P(u, e); put('solid', new THREE.BoxGeometry(Math.hypot(pw, fh) * .97, .15, .09), tim, dx, y0 + (r + .5) * fh, dz, ry, 0, Math.atan2(fh, pw) * ((i + r) % 2 ? 1 : -1));
+          }
+          if (jet) for (let i = 0; i <= n; i++) { const [cx2, cz] = P(-w / 2 + i * w / n, fz + jet / 2); put('solid', new THREE.BoxGeometry(.18, .5, jet + .1), tim, cx2, y0 - .2, cz, ry, .6); }
+        }
+        if (gH && shop) {
+          const k = Math.max(1, Math.round(w / 3.2));
+          for (let i = 0; i < k; i++) {
+            const u = -w / 2 + (i + .5) * w / k, [sx, sz] = P(u, fz);
+            if (i < arches) { win(sx, .3, sz, 1.4, 1.6, ry); arch(.7, .36, null, sx, 1.9, sz, ry, 'glass'); continue; }
+            win(sx, .2, sz, Math.min(2.2, w / k * .7), gH * .72, ry);
+            if (i < awn) { const [ax, az] = P(u, fz + .55); put('solid', new THREE.BoxGeometry(Math.min(2.4, w / k * .8), .08, 1.1), '#f6f3ec', ax, gH * .82, az, ry, .45); }
+          }
+        }
+        for (let i = 0; i < dorm; i++) {
+          const u = -w / 2 + (i + .5) * w / dorm, [dx, dz] = P(u, fz + jet - 1.1);
+          box(1.2, 1.1, 1.3, wall, dx, H + .1, dz, ry); roof(1.5, 1.6, .7, rc, dx, H + 1.2, dz, 'gable', ry + Math.PI / 2);
+          const [gx, gz] = P(u, fz + jet - .45); win(gx, H + .3, gz, .6, .65, ry);
+        }
+        for (let i = 0; i < chim; i++) { const [cx2, cz] = P(-w * .3 + i * w * .6, -d * .15); box(.75, rh + 1.3, .9, '#b9a07c', cx2, H, cz, ry); }
+        if (bal) {
+          const [bx2, bz] = P(0, fz + .45), yb = y0 + fh * .02; box(w * .82, .14, .9, '#cdb795', bx2, yb, bz, ry);
+          const [rx2, rz] = P(0, fz + .88); box(w * .82, .55, .05, '#eeeeea', rx2, yb + .14, rz, ry); box(w * .84, .07, .1, '#eeeeea', rx2, yb + .68, rz, ry);
+        }
+        return P;
+      };
+      // la rangée nord
+      house({x: -11.5, z: -15.5, w: 5, d: 7, H: 9.5, wall: '#dac7a4', cols: 2, rows: 3, gH: 2.8, gC: '#cbb58f', rc: SLA, rh: 3});
+      const PB = house({x: -5.2, z: -15.5, w: 7.6, d: 7, H: 11, wall: '#d6bb88', gH: 3, gC: '#c9a874', cols: 3, rows: 3, rc: SLA, rk: 'hip', rh: 3.8, dorm: 2, chim: 2, awn: 2, bal: true});
+      house({x: 1.6, z: -15.5, w: 6.4, d: 7, H: 8.2, wall: BRK, gH: 3, gC: '#b9a283', tim: TMB, jet: .55, cols: 2, rows: 2, shut: '#6d4a36', rk: 'hip', rh: 3.3, dorm: 1});
+      house({x: 8.4, z: -15.5, w: 7.2, d: 7, H: 9.2, wall: PLA, gH: 2.7, tim: TMB, cols: 3, rows: 2, rh: 3.2});
+      house({x: 14.4, z: -15.5, w: 4.8, d: 7, H: 8.6, wall: '#e8dcc6', gH: 2.7, tim: TMB, cols: 2, rows: 2, rh: 3});
+      { const [lx, lz] = PB(3.9, 3.6); sign('mercadial', .55, lx + .25, 4.1, lz, 0); }
+      // à l'ouest : la grande maison à colombages, son toit très pentu et sa haute cheminée ; et sa voisine
+      house({x: -21, z: -3.6, w: 13, d: 8, ry: Math.PI / 2, H: 7.2, wall: BRK, gH: 3.4, gC: '#cdb488', tim: TMB, jet: .5, cols: 4, rows: 1, shut: null, rk: 'hip', rh: 6.4, dorm: 2, arches: 2});
+      box(.95, 5.2, 1.1, '#b29a78', -21, 9.6, -3.6);
+      house({x: -21, z: 6.4, w: 7, d: 8, ry: Math.PI / 2, H: 8.4, wall: '#d4c3a3', cols: 2, rows: 3, gH: 2.6, rh: 3});
+      // à l'est : la maison de pierre aux volets gris, ses lucarnes, et la tourelle ; au nord-est une maison de pierre
+      house({x: 21, z: 1.5, w: 15, d: 7, ry: -Math.PI / 2, H: 7.4, wall: '#d7cab4', gH: 2.7, gC: '#c9b896', cols: 4, rows: 2, shut: '#b9c3b2', rk: 'hip', rh: 4, dorm: 3, awn: 3});
+      house({x: 20.8, z: -14.5, w: 8.4, d: 9, H: 8.8, wall: '#d2c0a0', cols: 2, rows: 3, gH: 2.7, rk: 'hip', rh: 3.4});
+      cyl(1.5, 1.6, 10, 12, '#c9b593', 17.4, 0, -8.6); put('solid', new THREE.ConeGeometry(2, 3.4, 12), '#7d5140', 17.4, 11.7, -8.6);
+      for (const y of [3, 6.5]) win(17.4, y, -7, .55, 1, 0);
+      // la fontaine : marche ronde, vasque, colonne ouvragée et son couronnement
+      { const fx = 4.5, fz = .5, k = 1.3;
+        cyl(2.8 * k, 2.8 * k, .22, 18, '#cdbb98', fx, 0, fz); cyl(2.25 * k, 2.35 * k, .8, 18, '#d8c6a2', fx, .22, fz); cyl(2 * k, 2 * k, .08, 18, '#5fa3bf', fx, .9, fz, 'water');
+        cyl(.5 * k, .55 * k, .5 * k, 8, '#bba985', fx, .9, fz); cyl(.26 * k, .34 * k, 2.6 * k, 8, '#a99676', fx, .9 + .5 * k, fz); cyl(.55 * k, .3 * k, .3 * k, 8, '#a99676', fx, .9 + 1.4 * k, fz);
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; put('solid', new THREE.BoxGeometry(.55 * k, .1 * k, .1 * k), '#8f8066', fx + Math.cos(a) * .4 * k, .9 + 1.15 * k, fz + Math.sin(a) * .4 * k, -a); }
+        cyl(.62 * k, .3 * k, .45 * k, 8, '#a99676', fx, .9 + 3.1 * k, fz); ball(.3 * k, '#9c8a6e', fx, .9 + 3.8 * k, fz); cyl(.05 * k, .05 * k, .7 * k, 5, '#6d6152', fx, .9 + 4 * k, fz);
+      }
+      // les jeunes arbres (l'un dans sa grille), les bancs de pierre, quelques réverbères muraux
+      for (const [tx, tz, s] of [[11.5, -5, 1.35], [9.2, 6, 1]]) { box(.25 * s, 2.4 * s, .25 * s, '#6b4a2f', tx, 0, tz); ball(1.7 * s, '#78a548', tx, 3.2 * s, tz); ball(1.2 * s, '#6c9a40', tx + .8 * s, 2.8 * s, tz + .3 * s); ball(1.1 * s, '#86b252', tx - .6 * s, 3.7 * s, tz - .4 * s); }
+      for (const [gx, gz] of [[-.45, -.45], [.45, -.45], [.45, .45], [-.45, .45]]) box(.05, 1.2, .05, LAMP, 9.2 + gx, 0, 6 + gz);
+      for (const [bx2, bz, ry] of [[-11, 6, 0], [-2.5, 9.5, 0], [.5, -5.5, 0], [12.5, 10, Math.PI / 2], [-14, -3, Math.PI / 2]]) { box(2.3, .45, .75, '#ebe2d1', bx2, 0, bz, ry); box(2.35, .1, .8, '#a9774b', bx2, .45, bz, ry); }
+      for (const [lx, lz] of [[-8.5, -11.85], [4.9, -11.7], [11.9, -11.85], [17.2, 5.5]]) { box(.12, .9, .5, LAMP, lx, 4.3, lz); box(.38, .5, .38, null, lx, 4.6, lz + .2, 0, 'glass'); }
+      // les terrasses : tables, chaises en rotin, parasols blancs (à l'est, et au coin nord-ouest)
+      const table = (tx, tz) => {
+        cyl(.06, .06, .72, 5, LAMP, tx, 0, tz); cyl(.5, .5, .05, 10, '#2e3236', tx, .72, tz);
+        for (let i = 0; i < 3; i++) { const a = i * 2.1 + tx, cx2 = tx + Math.cos(a) * .95, cz = tz + Math.sin(a) * .95; box(.5, .45, .5, '#c9a46a', cx2, 0, cz, -a); box(.5, .55, .1, '#b8925a', cx2 + Math.cos(a) * .25, .45, cz + Math.sin(a) * .25, -a + Math.PI / 2); }
+      };
+      const parasol = (px, pz) => { cyl(.05, .05, 2.4, 5, '#d8d4cc', px, 0, pz); put('solid', new THREE.ConeGeometry(1.9, .55, 8), '#f6f3ec', px, 2.6, pz); };
+      for (const [tx, tz] of [[14, -4.5], [14.5, -1], [14, 2.5], [14.6, 6], [13.5, 9.5]]) table(tx, tz);
+      parasol(13.3, -2.6); parasol(13.6, 4.3);
+      for (const [tx, tz] of [[-12.3, -9.6], [-9.2, -9.8]]) table(tx, tz);
+      parasol(-10.8, -9.7);
     },
     jardin() {
       // le jardin public : un long plateau en pointe, perché sur ses murs de pierre au-dessus de la Bave ; devant, la placette
@@ -3097,7 +3188,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=15').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=16').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
