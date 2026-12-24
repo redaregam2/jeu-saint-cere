@@ -7,7 +7,7 @@ const ALBUM = (() => {
   const dateFR = t => { const d = new Date(t); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; };
   const loadImg = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
   let shot = null, shotKey = null, stream = null, facing = 'user', timer = true, info = null, lastPhoto = null;
-  async function boardShot() { let bg = (typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.snapshot) ? B3.snapshot() : null; if (!bg) bg = await loadImg('img/board_1024.webp?v=5'); return compose(bg, bg ? bg.width : 1, bg ? bg.height : 1, info, false); }
+  async function boardShot() { let bg = (typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.snapshot) ? B3.snapshot() : null; if (!bg) bg = await loadImg('img/board_1024.webp?v=6'); return compose(bg, bg ? bg.width : 1, bg ? bg.height : 1, info, false); }
 
   // ---------------------------------------------------------------- les infos de la partie à imprimer sur la photo
   async function gather(r) {

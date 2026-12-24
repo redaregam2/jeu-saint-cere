@@ -1994,10 +1994,7 @@ function buildPlaces() {
       };
       const leafy = (x, z, s, c, y = H0) => { box(.42 * s, 2.2 * s, .42 * s, '#6b4a2f', x, y, z); ball(1.7 * s, c, x, y + 3 * s, z); ball(1.25 * s, c, x + .95 * s, y + 2.5 * s, z + .4 * s); ball(1.15 * s, c, x - .85 * s, y + 2.6 * s, z - .3 * s); ball(1.05 * s, c, x + .2 * s, y + 3.9 * s, z - .5 * s); };
       const conifer = (x, z, h, c = '#2f5a34', y = H0) => { box(.3, h * .25, .3, '#5a3a24', x, y, z); for (let i = 0; i < 3; i++) put('solid', new THREE.ConeGeometry(h * (.26 - i * .06), h * (.5 - i * .08), 7), i % 2 ? '#2a5230' : c, x, y + h * (.32 + i * .2), z, i); };
-      // le lit de la Bave : galets et eau, sur le côté est et autour de la pointe
-      box(30, .1, 66, '#a9a08b', 0, 0, 0);
-      put('water', new THREE.BoxGeometry(4.4, .16, 54), '#3c8db0', 12.6, .1, -5); put('water', new THREE.BoxGeometry(30, .16, 4.4), '#3c8db0', 0, .1, -30.6);
-      for (let i = 0; i < 14; i++) ball(.25 + (i % 3) * .08, ['#b8ae98', '#9e9682', '#c9bfa8'][i % 3], 10.2 + (i % 2) * .5, .15, -24 + i * 3.2);
+      // (sur le plateau, le jardin longe la Bave dessinée : son mur de pierre tombe droit dans la rivière)
       // le plateau du parc : murs de calcaire tout autour, pelouse dessus
       const outline = [[-14.5, 25.4], [9.6, 25.4], [9.6, -19], [5, -25.5], [-1.5, -28.5], [-8.5, -26], [-14.5, -19]];
       prism(outline, 0, H0, GR, ST);
@@ -2006,7 +2003,7 @@ function buildPlaces() {
       for (let i = 1; i < outline.length - 1; i++) { const a = outline[i], b = outline[i + 1]; if (a[0] > 9 || b[0] > -14) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.6)); seg(a[0], a[1], b[0], b[1], .04, .04, '#9aa39a', H0 + .62); for (let u = 0; u <= n; u++) box(.06, .64, .06, '#8a918a', lerp(a[0], b[0], u / n), H0, lerp(a[1], b[1], u / n)); } }
       box(1.9, 1.3, 1.5, '#cdbfa2', 2.2, H0, -24.2, .35); roof(2.1, 1.7, .45, '#7d6a58', 2.2, H0 + 1.3, -24.2, 'shed', .35); box(1.2, .6, .03, '#5aa0c8', 2.45, H0 + .35, -23.42, .35);
       // la placette devant (bitume), les places de stationnement, les arceaux à vélos
-      box(30, H0, 7.2, ASPH, 0, 0, 29.2); box(30, .1, .3, '#b7b2a8', 0, H0, 25.75);
+      box(24.1, H0, 7.4, ASPH, -2.45, 0, 29.1); box(24.1, .1, .3, '#b7b2a8', -2.45, H0, 25.75);
       for (let i = 0; i < 6; i++) { const x = -12.5 + i * 3.6; seg(x, 32.6, x + 1.2, 27.2, .1, .02, '#f2f2f2', H0); }
       for (let i = 0; i < 6; i++) { const x = -12 + i * 2.6; box(.07, .55, .07, '#1e1e1e', x - .3, H0, 26.6); box(.07, .55, .07, '#1e1e1e', x + .3, H0, 26.6); box(.67, .07, .07, '#1e1e1e', x, H0 + .55, 26.6); }
       // le muret de pierre, la grille verte, le portail ouvert, ses piliers
@@ -2306,14 +2303,14 @@ function buildPlaces() {
       pg.computeVertexNormals(); put('pool', pg, null, 0, 0, 0);
     },
   };
-  for (const [k, x, y, a, w, d] of PL) {
+  for (const [k, x, y, a, w, d, sc = 1] of PL) {          // sc : échelle du modèle (un lieu un peu serré entre deux cases est construit plus petit)
     if (!B[k]) continue;
     const ar = a * Math.PI / 180, ca = Math.cos(ar), sa = Math.sin(ar);
     let hmin = 9, hmax = -9;
     for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]]) { const hh = hAt(x + lx * ca - lz * sa, y + lx * sa + lz * ca); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
-    base.compose(V.set((x - 500) * U, TOP + hmax, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U, U, U));
+    base.compose(V.set((x - 500) * U, TOP + hmax, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U * sc, U * sc, U * sc));
     here = {x, y, ar, h0: hmax};
-    if (hmax - hmin > .002 && k !== 'cascade') box(w, (hmax - hmin) / U + .5, d, '#cbbf9f', 0, -(hmax - hmin) / U - .4, 0);    // socle sur le relief
+    if (hmax - hmin > .002 && k !== 'cascade') box(w / sc, ((hmax - hmin) / U + .5) / sc, d / sc, '#cbbf9f', 0, -((hmax - hmin) / U + .4) / sc, 0);    // socle sur le relief
     B[k]();
   }
   const merge = (list, uv) => {
@@ -3099,8 +3096,8 @@ B3.init = async (o) => {
   camera = new THREE.PerspectiveCamera(40, 1, .1, 140);
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
-  [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=5').then(r => r.json()), fetch('data/tiles.json?v=5').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=14').then(r => r.json()).catch(() => null),
+  [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
+    fetch('data/relief.json?v=15').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
@@ -3108,7 +3105,7 @@ B3.init = async (o) => {
   try { buildLandmarks(); } catch (e) { console.warn('monuments', e); }
   try { bakeStaticShadows(scene.children.slice()); } catch (e) { console.warn('ombres fixes', e); }
   try { if (Q.ambient) buildLife(); } catch (e) { console.warn('vie', e); }
-  loadTex('img/board_512.webp?v=5').then(t => { if (t && !boardTex) setBoardTexture(t); });   // image légère d'abord (85 Ko), la grande ensuite
+  loadTex('img/board_512.webp?v=6').then(t => { if (t && !boardTex) setBoardTexture(t); });   // image légère d'abord (85 Ko), la grande ensuite
   makeChipAssets(); makeDiceAssets(); makePawns(); buildSigns(); buildTownLights(); buildSiren();
   fx.glow = new Sparks(TIER === 2 ? 700 : 400, true); fx.puff = new Sparks(160, false); fx.conf = new Confetti(TIER === 0 ? 120 : 220);
   scene.add(fx.glow.points, fx.puff.points, fx.conf.mesh);
@@ -3123,7 +3120,7 @@ B3.init = async (o) => {
   overviewGoal(); Object.assign(cam, goal);
   B3.ok = true; request();
   later(.3, warmup);
-  later(.6, () => loadTex(`img/board_${big ? 4096 : 2048}.webp?v=5`).then(t => { if (t) setBoardTexture(t); }));
+  later(.6, () => loadTex(`img/board_${big ? 4096 : 2048}.webp?v=6`).then(t => { if (t) setBoardTexture(t); }));
   return true;
 };
 B3.pause = on => { paused = !!on; if (!paused) { lastT = 0; request(); } };
