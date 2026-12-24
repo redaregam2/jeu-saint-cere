@@ -340,12 +340,11 @@ async function mgRoulette(id, title, sub, pool) {
 }
 function mgReady(g, pl, sub) {
   return new Promise(res => {
-    const vs = pl.length === 2 ? `<div class="mg-vs">${mgFace(pl[0])}<em>VS</em>${mgFace(pl[1])}</div>` : `<div class="mg-vs many">${pl.map(mgFace).join('')}</div>`;
-    const el = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(g.id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(g.id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}${vs}${sub ? `<p class="cap">${esc(sub)}</p>` : ''}<button type="button" class="main mg-go">Prêt !</button><small class="mg-auto">Ça part tout seul dans <b>15</b> s</small></div>`, 'ready');
-    let n = 15, tm = 0;
-    const done = () => { clearInterval(tm); res(1); };
-    tm = setInterval(() => { n--; const b = el.querySelector('.mg-auto b'); if (b) b.textContent = Math.max(0, n); if (n <= 0) done(); }, 1000);
-    el.querySelector('.mg-go').addEventListener('click', done, {once: true});
+    const el = mgPrepShow(g, {pl, sub, mode: 'ready'});
+    let n = 20, tm = 0;
+    const done = () => { clearInterval(tm); prepMine(el); res(1); };
+    tm = setInterval(() => { if (!el.isConnected) { clearInterval(tm); res(1); return; } n--; const b = el.querySelector('.pp-auto b'); if (b) b.textContent = Math.max(0, n); if (n <= 0) done(); }, 1000);
+    el.querySelector('.pp-go').addEventListener('click', done, {once: true});
   });
 }
 function mgBet(g, q, duo) {
@@ -379,13 +378,20 @@ function readBet(v, q, duo) {
 // pendant la préparation : qui est prêt, qui parie encore
 function mgWaitHk(list, g, title, sub) {
   const ok = list.map(() => false); let on = false;
+  Object.assign(PREP, {el: null, list, ok, kind: title === 'Tout le monde joue' ? 'all' : 'duel'});   // l'écran d'avant-partie suit qui est prêt
   const draw = () => {
+    prepRow();
     const box = on && $('mini') && $('mini').querySelector('.mg-wait'); if (!box) return;
     box.innerHTML = list.map((e, i) => `<div class="mw${ok[i] ? ' ok' : ''}" style="--pc:${PERSO[e.p.n].c}">${faceHTML(e.p.n)}<b>${mgWho(e.p)}</b><span>${ok[i] ? (e.role === 'bet' ? 'a parié ' + ic('check') : 'prêt ' + ic('check')) : NET && NET.away(e.p.n) ? 'déconnecté…' : e.role === 'bet' ? 'parie…' : 'lit la règle…'}</span></div>`).join('');
   };
   return {
     done: i => { ok[i] = true; draw(); },
-    view: () => { if (auto || behind()) return; on = true; mgShow(mgHead(g, title, sub) + '<p class="mg-note">On attend tout le monde…</p><div class="mg-wait"></div>', 'wait'); draw(); },
+    view: () => {
+      if (auto || behind()) return;
+      if (PREP.el && PREP.el.isConnected) { prepMine(PREP.el); prepRow(); return; }      // on garde l'écran d'avant-partie (démo, essai)
+      const mineI = list.findIndex(e => mgMine(e.p));
+      mgPrepShow(g, {sub, mode: 'watch', note: mineI >= 0 && list[mineI].role === 'bet' ? `${ic('coins')} Pari enregistré : on attend les joueurs…` : 'On attend les joueurs…'});
+    },
   };
 }
 async function mgCount(g, title, sub) {

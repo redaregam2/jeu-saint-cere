@@ -202,8 +202,8 @@ async function playArcade(id, replay) {
   // la règle, puis « Jouer » (ou revoir l'arrivée sur le lieu)
   let go;
   while ((go = await new Promise(res => {
-    const m = mgShow(`<div class="mg-ready"><div class="big">${g.ico}</div><h3>${esc(g.name)}</h3>${mgWhere(id) ? `<p class="mg-where">${ic('map-pin')} ${esc(mgWhere(id))}</p>` : ''}<p>${esc(g.rule)}</p>${g.leg ? `<p class="mg-leg">${g.leg}</p>` : ''}<p class="cap">${r0 ? ic('trophy') + ' Ton record : <b>' + esc(r0.txt) + '</b>' : 'Pas encore de record : à toi de jouer !'}</p><button type="button" class="main mg-go">Jouer !</button>${g.vsArcade ? `<button type="button" class="main mg-vs" data-vs>${ic('tennis-ball')} Match contre un bot</button><p class="cap">Comme en duel : premier à 5 points</p>` : ''}<div class="btns">${mgCanFly(id) ? `<button type="button" data-fly>${ic('map-pin')} Revoir l’arrivée</button>` : ''}<button type="button" data-back>← Les autres jeux</button></div></div>`, 'ready');
-    m.querySelector('.mg-go').addEventListener('click', () => res(true), {once: true});
+    const m = mgPrepShow(g, {kind: 'arcade', mode: 'arcade', pl: [{n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}], rec: r0, fly: mgCanFly(id), vs: !!g.vsArcade});
+    m.querySelector('.pp-go').addEventListener('click', () => res(true), {once: true});
     m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
     const f = m.querySelector('[data-fly]'); if (f) f.addEventListener('click', () => res('fly'), {once: true});
     const vb = m.querySelector('[data-vs]'); if (vb) vb.addEventListener('click', () => res('vs'), {once: true});
