@@ -12,6 +12,7 @@ const MG_PLACE = {
   salto: ['Saut-Grand', {place: 'cascade', az: -.6, zoom: .8}], transfo: ['Stade municipal', {place: 'stade', zoom: .85}],
   tampon: ['Mairie', {place: 'mairie', zoom: 1.1}], balance: ['La Halle', {place: 'halle', zoom: 1.2}], prisonnier: ['Nouveau gymnase', {place: 'ngym'}],
   controle: ['Collège Jean Lurçat', {place: 'college', zoom: .85}], guetteur: ['Tours de Saint-Laurent', {spot: 'tours', zoom: .9}],
+  vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
   tireuse: ['Saro’s bar', {tile: 60}], commande: ['O’sam Pub', {tile: 61}], pong: ['Dyonisos', {tile: 37}],
   quad: ['Le quad de Garo', {tile: 47}], degaine: ['Place du Mercadial', {tile: 50}], attrape: ['Jardin public', {tile: 8}],
 };

@@ -2106,22 +2106,22 @@ function buildPlaces() {
       box(.3, 3.6, .3, '#cfcfcf', 9.5, 0, 6.6); box(1.6, 1.1, .12, '#ffffff', 9.5, 3, 6.4); cyl(.45, .45, .1, 10, '#ff7a1a', 9.5, 3, 5.9);
     },
     ngym() {
-      // la halle des sports : grand volume au toit clair + aile basse en retour (le L), cour gravillonnée dans l'angle
+      // la halle des sports : grand volume au toit clair + aile basse en retour (le L, à droite quand on la regarde), cour gravillonnée dans l'angle
       box(26, .4, 18, '#d8ccb0', 0, -.3, 0);                                                   // cour
       const hz = -4, HD = 10, fz = hz + HD / 2;                                                // la halle (fond), sa façade côté cour en fz
       box(26, 3.2, HD, '#d9cfba', 0, 0, hz);                                                   // soubassement en pierre
-      for (let i = 0; i < 9; i++) { const x = -11.4 + i * 2.85; win(x, .7, fz + .02, 1.5, 1.9); box(.5, 3.2, .3, '#eee8dc', x + 1.42, 0, fz + .05); }
+      for (let i = 0; i < 9; i++) { const x = 11.4 - i * 2.85; win(x, .7, fz + .02, 1.5, 1.9); box(.5, 3.2, .3, '#eee8dc', x - 1.42, 0, fz + .05); }
       box(26, 4.2, HD - .6, '#8f3b2a', 0, 3.2, hz - .3);                                       // bardage rouge
       win(0, 6.1, fz - .5, 25.4, 1.2);                                                         // bandeau vitré sous le toit
       put('solid', new THREE.BoxGeometry(27.6, .5, HD + 3.4), '#c3c6c6', 0, 7.65, hz + 1.2, 0, -.05);   // grand toit en débord
       box(27.4, .15, 3, '#b07a4a', 0, 7.25, fz + 1.2);                                         // sous-face bois de l'auvent
       for (let i = 0; i < 9; i++) cyl(.12, .12, 7.3, 6, '#f2f2f2', -12 + i * 3, 0, fz + 2.5);   // fins poteaux blancs
-      box(1.2, 3.2, .1, '#f3efe6', -6.5, 3.6, fz + 2.6); box(1, 1, .12, '#e0392f', -6.5, 5.6, fz + 2.62);   // la bannière
-      sign('ngym', 1, 4, 4.8, fz + .25);
-      box(7, 4.6, 8.5, '#cfc6b3', -9.5, 0, 4.75); box(7.4, .4, 8.9, '#5d6268', -9.5, 4.6, 4.75);   // l'aile basse du L
-      for (let i = 0; i < 3; i++) win(-5.95, 1.2, 2 + i * 2.6, 1.6, 1.8, Math.PI / 2);
-      box(3, 2.6, .3, '#2e3a44', -9.5, 0, 9.05);
-      tree(11, 7.2, .8); tree(5, 8, .7, '#3f7a35');
+      box(1.2, 3.2, .1, '#f3efe6', 6.5, 3.6, fz + 2.6); box(1, 1, .12, '#e0392f', 6.5, 5.6, fz + 2.62);   // la bannière
+      sign('ngym', 1, -4, 4.8, fz + .25);
+      box(7, 4.6, 8.5, '#cfc6b3', 9.5, 0, 4.75); box(7.4, .4, 8.9, '#5d6268', 9.5, 4.6, 4.75);   // l'aile basse du L
+      for (let i = 0; i < 3; i++) win(5.95, 1.2, 2 + i * 2.6, 1.6, 1.8, -Math.PI / 2);
+      box(3, 2.6, .3, '#2e3a44', 9.5, 0, 9.05);
+      tree(-11, 7.2, .8); tree(-5, 8, .7, '#3f7a35');
     },
     lycee() {
       // le grand bâtiment (fond, côté rue derrière) et la grande cour devant
