@@ -3134,26 +3134,39 @@ B3.reset = () => {
 };
 
 // ---------------------------------------------------------------- l'intro de partie : un plan-séquence au-dessus de Saint-Céré
-// le café Maury (l'arrivée, pendant que le logo se monte) → un grand survol de la ville → le collège et la case départ,
-// où les figurines tombent une à une. Peu de points, une rotation lente : pas de tournis.
+// sous le logo flouté : le café Maury → on s'élève vers Saint-Laurent-les-Tours, petit tour des tours → grand survol de la
+// ville → descente sur le collège et la case départ, où les figurines tombent une à une. La caméra tourne toujours dans le
+// même sens, lentement (~80° en tout), et passe par des points à des instants fixés : vitesse douce et continue (Hermite).
 let introRun = null;
-const catmull = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return .5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); };
-B3.intro = (names, dur = 7) => new Promise(res => {
+B3.intro = (names, dur = 10.6) => new Promise(res => {
   if (!B3.ok || fac() === 0 || reduced) { res(); return; }
   B3.skipIntro(); B3.idleSpin(false);
   const SP = (RELIEF && RELIEF.spots) || {}, home = homeAz(), portrait = camera.aspect < .9;
   const W = (x, y) => { const v = bw(x, y, 0); return [v.x, v.z]; };
-  const cafe = SP.cafe ? W(SP.cafe[0], SP.cafe[1]) : [-1.5, .8];
+  const cafe = SP.cafe ? W(SP.cafe[0], SP.cafe[1]) : [-1.5, .8], tours = SP.tours ? W(SP.tours[0], SP.tours[1]) : [1.3, -4.5];
   const p0 = BOARD.pos[0], st = W(p0[0], p0[1]);
-  const mid = [(cafe[0] + st[0]) / 2, (cafe[1] + st[1]) / 2];
-  const K = [                                             // tx, tz, dist, pol, az
-    [cafe[0], cafe[1], portrait ? 2.8 : 2.4, 1.1, home + .85],
-    [cafe[0] + .3, cafe[1] + .2, portrait ? 3.8 : 3.4, 1.0, home + .7],
-    [mid[0], mid[1] + .5, portrait ? 7.6 : 6.8, .78, home + .4],
-    [st[0], st[1] + .2, portrait ? 3.6 : 3.2, 1.0, home + .15],
-    [st[0], st[1] + .25, portrait ? 4.4 : 4.0, .92, home],
-  ];
-  const seg = K.length - 1;
+  const L = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  const up = L(cafe, tours, .38), town = L(tours, st, .45);
+  const pd = x => portrait ? x * 1.15 : x;
+  const K = [                                             // s, tx, tz, dist, pol, az
+    [0, cafe[0], cafe[1], pd(2.6), 1.08, home + 1.35],
+    [2.4, up[0], up[1], pd(5.2), .88, home + 1.15],
+    [4.3, tours[0], tours[1] + .35, pd(3.2), .95, home + .9],
+    [5.6, tours[0] + .08, tours[1] + .25, pd(3.0), .97, home + .5],
+    [7.4, town[0] - .1, town[1], pd(6.6), .8, home + .22],
+    [9.0, st[0], st[1] + .2, pd(3.3), 1.0, home + .07],
+    [10.0, st[0], st[1] + .25, portrait ? 4.4 : 4.0, .92, home],
+  ].map(r => [r[0] * dur / 10.6, ...r.slice(1)]);
+  const n = K.length, M = K.map((r, i) => r.map((_, j) => (i === 0 || i === n - 1 || j === 0) ? 0 : (K[i + 1][j] - K[i - 1][j]) / (K[i + 1][0] - K[i - 1][0])));
+  const camAt = t => {
+    t = clamp(t, 0, K[n - 1][0]);
+    let i = 0; while (i < n - 2 && t > K[i + 1][0]) i++;
+    const h = K[i + 1][0] - K[i][0], s = h > 0 ? (t - K[i][0]) / h : 1, s2 = s * s, s3 = s2 * s;
+    const a = 2 * s3 - 3 * s2 + 1, b = s3 - 2 * s2 + s, c = -2 * s3 + 3 * s2, d = s3 - s2;
+    const v = j => a * K[i][j] + b * h * M[i][j] + c * K[i + 1][j] + d * h * M[i + 1][j];
+    return {tx: v(1), tz: v(2), dist: v(3), pol: v(4), az: v(5)};
+  };
+  const POP = [.81, .96];
   const order = names.filter(n => pawns[n]);
   for (const n of order) { pawns[n].hold = true; pawns[n].g.scale.setScalar(.001); }
   let popped = 0;
@@ -3161,11 +3174,9 @@ B3.intro = (names, dur = 7) => new Promise(res => {
   const step = dt => {
     if (introRun !== step) return false;
     if (!step.manual) step.t = (performance.now() - step.t0) / 1000 / dur;          // à l'horloge : même un téléphone lent finit à l'heure
-    const u = Math.min(1, step.t), e = easeInOut(u) * seg, i = Math.min(seg - 1, Math.floor(e)), f = e - i;
-    const at = k => K[Math.max(0, Math.min(seg, k))];
-    const v = j => catmull(at(i - 1)[j], at(i)[j], at(i + 1)[j], at(i + 2)[j], f);
-    Object.assign(cam, {tx: v(0), tz: v(1), dist: v(2), pol: v(3), az: v(4)}); Object.assign(goal, cam);
-    const want = Math.floor(clamp((u - .68) / .22, 0, 1) * order.length + (u > .68 ? 1 : 0));
+    const u = Math.min(1, step.t);
+    Object.assign(cam, camAt(u * dur)); Object.assign(goal, cam);
+    const want = Math.floor(clamp((u - POP[0]) / (POP[1] - POP[0]), 0, 1) * order.length + (u > POP[0] ? 1 : 0));
     while (popped < Math.min(want, order.length)) {
       const P = pawns[order[popped]], k = popped++;
       P.hold = false;

@@ -16,7 +16,8 @@ function logoHTML(pfx, cls) {
   const start = () => requestAnimationFrame(() => requestAnimationFrame(go));   // après le premier dessin de la page
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();
 })();
-const INTRO_DUR = 7;                                     // le plan-séquence (board3d.js) ; les têtes arrivent à partir de 68 %
+const INTRO_DUR = 10.6;                                  // le plan-séquence (board3d.js) ; les têtes arrivent à partir de 81 %
+let introStop = null;                                     // l'intro en cours (une partie qui démarre sans intro la coupe)
 function playIntro(names) {
   return new Promise(res => {
     if (!HAS3D || !window.B3 || !B3.intro || auto) { res(); return; }
@@ -24,21 +25,23 @@ function playIntro(names) {
     if (!el) { el = document.createElement('div'); el.id = 'intro'; document.body.appendChild(el); }
     const n = names.length;
     el.innerHTML = `<div class="lb t"></div><div class="lb b"></div>
+      <div class="iblur"></div>
       <div class="ititle">${logoHTML('i', 'alogo on')}<small>Saint-Céré · ce soir</small></div>
-      <div class="iroster">${names.map((x, i) => `<div class="ip" style="--pc:${PERSO[x].c};--d:${(INTRO_DUR * (.68 + i * .2 / n)).toFixed(2)}s">${faceHTML(x)}<span>${esc(x)}</span></div>`).join('')}</div>
+      ${[['Saint-Laurent-les-Tours', 4.0, 2.0], ['Saint-Céré', 6.4, 1.9]].map(([t, a, d]) => `<div class="ilt" style="--t0:${(a * INTRO_DUR / 10.6).toFixed(2)}s;--dd:${d}s"><i><b></b><b></b><b></b></i><span>${t}</span></div>`).join('')}
+      <div class="iroster">${names.map((x, i) => `<div class="ip" style="--pc:${PERSO[x].c};--d:${(INTRO_DUR * (.81 + i * .15 / n)).toFixed(2)}s">${faceHTML(x)}<span>${esc(x)}</span></div>`).join('')}</div>
       <div class="iskip">Touche l'écran pour passer</div>`;
     el.hidden = false; el.classList.remove('out', 'on'); void el.offsetWidth; el.classList.add('on');
     let done = false;
     const end = () => {
-      if (done) return; done = true; B3.skipIntro();
+      if (done) return; done = true; if (introStop === end) introStop = null; B3.skipIntro();
       el.classList.add('out'); setTimeout(() => { el.hidden = true; el.classList.remove('on', 'out'); }, 650); res();
     };
-    el.onclick = end;
+    el.onclick = end; introStop = end;
     B3.intro(names, INTRO_DUR).then(end);
     setTimeout(end, INTRO_DUR * 1000 + 3000);                                  // filet de sécurité : on ne bloque jamais la partie
   });
 }
 function introThen(fresh, go, id) {
-  if (!fresh || !HAS3D || auto || (typeof behind === 'function' && behind())) { go(); return; }
+  if (!fresh || !HAS3D || auto || (typeof behind === 'function' && behind())) { if (introStop) introStop(); go(); return; }
   playIntro(S.players.map(p => p.n)).then(() => { if (id === runId) go(); });
 }

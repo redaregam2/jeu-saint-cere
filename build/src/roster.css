@@ -131,11 +131,26 @@
 #intro .lb.t{top:0;transform-origin:top}#intro .lb.b{bottom:0;transform-origin:bottom}
 #intro.on .lb{transform:scaleY(1)}
 #intro::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,#0706038a 100%);pointer-events:none}
-#intro .ititle{position:absolute;left:0;right:0;top:calc(11vh + 1.5vh);display:flex;flex-direction:column;align-items:center;line-height:.95;z-index:1}
-#intro.on .ititle{animation:ititle 4.6s .3s cubic-bezier(.5,0,.75,0) forwards}
-@keyframes ititle{0%,90%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translateY(-6vh) scale(1.18);filter:blur(6px)}}
+#intro .ititle{position:absolute;inset:11vh 0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.95;z-index:1;padding-bottom:2vh}
+#intro.on .ititle{animation:ititle .6s 2.75s cubic-bezier(.5,0,.8,.3) forwards}
+@keyframes ititle{to{opacity:0;transform:scale(1.32);filter:blur(10px)}}
+/* derrière le logo, la ville floutée ; le flou se dissipe quand le logo s'en va, et on découvre le vol déjà lancé */
+#intro .iblur{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at 50% 50%,#0d07042e 20%,#0d070499 100%);-webkit-backdrop-filter:blur(16px) saturate(1.15) brightness(.82);backdrop-filter:blur(16px) saturate(1.15) brightness(.82)}
+#intro.on .iblur{animation:iblur .9s 2.7s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes iblur{to{opacity:0}}
+/* les bandeaux de lieu, façon générique : les trois traits de vitesse du logo + le nom */
+#intro .ilt{position:absolute;left:max(4vw,14px);top:calc(11vh + 2.2vh);display:flex;align-items:center;gap:10px;z-index:1;opacity:0}
+#intro.on .ilt{animation:ilt var(--dd) var(--t0) linear both}
+@keyframes ilt{0%{opacity:0;transform:translateX(-24px)}10%{opacity:1;transform:none}88%{opacity:1;transform:none}100%{opacity:0;transform:translateX(10px)}}
+#intro .ilt i{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#intro .ilt b{display:block;height:5px;border-radius:3px;box-shadow:0 0 0 1.5px #231a12;transform-origin:100% 50%}
+#intro .ilt b:nth-child(1){width:18px;background:#f2c230}#intro .ilt b:nth-child(2){width:28px;background:#e06a24}#intro .ilt b:nth-child(3){width:22px;background:#c8321f}
+#intro.on .ilt b{animation:iltBar .45s calc(var(--t0) + .05s) cubic-bezier(.15,.9,.25,1.15) both}
+#intro.on .ilt b:nth-child(2){animation-delay:calc(var(--t0) + .1s)}#intro.on .ilt b:nth-child(3){animation-delay:calc(var(--t0) + .15s)}
+@keyframes iltBar{from{transform:scaleX(0)}to{transform:none}}
+#intro .ilt span{font:400 clamp(18px,3.4vw,30px) "Lilita One";color:#fbf3df;-webkit-text-stroke:5px #231a12;paint-order:stroke fill;text-shadow:0 3px 0 #231a12;white-space:nowrap}
 /* le logo animé, façon générique After Effects : les lettres tombent et s'écrasent, les traits de vitesse fusent, « Tous chez » s'écrit, un reflet passe */
-#intro .lg{width:min(92vw,820px,120vh);height:auto;overflow:visible;filter:drop-shadow(0 1.4vh 2.2vh #000a)}
+#intro .lg{width:min(86vw,740px,105vh);height:auto;overflow:visible;filter:drop-shadow(0 1.4vh 2.2vh #000a)}
 /* le logo animé (intro, accueil, télé) : sans la classe .on il est posé, fini, immobile */
 .alogo .lg{display:block;overflow:visible}
 .alogo .lg *{transform-box:fill-box}
@@ -192,7 +207,7 @@
 @keyframes introout{to{opacity:0}}
 #intro.out .lb{transform:scaleY(0)}
 @media (prefers-reduced-motion:reduce){#intro{display:none!important}}
-body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuBtn){opacity:0;transition:opacity .4s}
+body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuBtn,#toast,#table,#cutin,#recenter){opacity:0;transition:opacity .4s}
 
 /* ================================================================ signaler un bug */
 #bugform{position:fixed;inset:0;z-index:34;background:#0d0704cc;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
