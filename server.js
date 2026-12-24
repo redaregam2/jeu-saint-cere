@@ -241,7 +241,7 @@ const admFails = new Map();                                // un compte admin : 
 const accByTok = t => typeof t === 'string' && /^[a-f0-9]{48}$/.test(t) ? ACC.list.find(a => (a.toks || []).includes(tokHash(t))) : null;
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 const blankSt = () => ({g: 0, w: 0, pod: 0, pts: 0, best: 0, perso: {}, solo: {g: 0, w: 0}});
-const pubAcc = (a, full) => ({id: a.id, name: a.name, av: a.av, created: a.created, st: a.st, mo: a.mo || {}, ar: a.ar || {}, ...(full ? {games: (a.games || []).slice(0, 25)} : {})});
+const pubAcc = (a, full) => ({id: a.id, name: a.name, av: a.av, created: a.created, st: a.st, mo: a.mo || {}, ar: a.ar || {}, qn: Object.values(a.qz || {}).filter(v => v === 1).length, ...(full ? {games: (a.games || []).slice(0, 25)} : {})});
 const meAcc = a => ({...pubAcc(a, true), qz: a.qz || {}, ...(accIsAdmin(a) ? {adm: true} : {})});   // son propre compte : avec ses cartes quiz réussies (1) / ratées (0)
 function newTok(a) { const t = crypto.randomBytes(24).toString('hex'); a.toks = [tokHash(t), ...(a.toks || [])].slice(0, 8); return t; }
 const tries = new Map();
