@@ -26,6 +26,7 @@ const tnVis = () => !auto && !behind();
 const tnFinale = r => r > S.tnN - TN_FIN;
 function tnInit() {
   S.tnN = NET ? TN_ONLINE : TN_N; S.tnR = 1; S.tnDeck = []; S.round = 1; S.cur = 0;
+  S.troph = []; S.mcard = {}; S.maurice = 0; S.log = [];        // rien du jeu de plateau sur la table : ni trophées, ni missions, ni Maurice
   for (const p of S.players) { p.pintes = 0; p.pos = 0; p.tn = {wins: 0, pods: 0, last: 0, fin: 0, streak: 0, best: 0}; }
   log(null, `Tournoi en ${S.tnN} manches : que des mini-jeux, la finale compte double.`);
 }
@@ -67,8 +68,8 @@ async function tnLoop(id) {
   document.body.classList.add('tournoi');
   if (S.tnR === 1 && tnVis()) {
     await tnPause(card('Le Tournoi du Maury', '#7d4cc9', `<p><b>${S.tnN} manches de mini-jeux</b>. À chaque manche : 5 pintes au 1er, 3 au 2e, 2 au 3e, 1 au 4e. Ton pion avance d’une case par pinte.</p>
-      <ul class="tn-rules"><li>${ic('hand-pointing')} Une manche sur trois, <b>le dernier choisit le jeu</b>.</li><li>${ic('fire')} Victoires d’affilée : <b>bonus « En feu »</b>.</li>
-      <li>${ic('sparkle')} Des <b>manches spéciales</b> tombent au hasard.</li><li>${ic('flag-checkered')} <b>La finale</b> (${TN_FIN} dernières manches) compte double.</li>
+      <ul class="tn-rules"><li>${ic('hand-pointing')} Une manche sur trois, <b>le dernier choisit le jeu</b></li><li>${ic('fire')} Victoires d’affilée : <b>bonus « En feu »</b></li>
+      <li>${ic('sparkle')} Des <b>manches spéciales</b> tombent au hasard</li><li>${ic('flag-checkered')} <b>La finale</b> (${TN_FIN} dernières manches) compte double</li>
       <li>${ic('confetti')} À la fin, <b>3 bonus surprises</b> de ${TN_BONUS} pintes…</li></ul>`, 'que des mini-jeux'), 'C’est parti !', 5);
     if (id !== runId) return;
   }

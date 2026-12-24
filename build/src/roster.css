@@ -330,3 +330,5 @@ body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuB
 @keyframes tnBar{from{width:0}}
 @keyframes tnPlus{from{opacity:0;transform:scale(.4)}}
 body.tournoi #turnpill{display:none}
+/* en tournoi : rien du jeu de plateau (ni l'onglet Trophées, ni les sous-bocks, missions et objets dans la fiche des joueurs) */
+body.tournoi .tabs [data-tab="trophees"],body.tournoi [data-pane="trophees"],body.tournoi .mat .more,body.tournoi .mat .mini{display:none!important}
