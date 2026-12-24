@@ -163,6 +163,9 @@ function reportGame() {
 
 // ---------------------------------------------------------------- la salle d'arcade : les mini-jeux en solo, pour battre ses records
 let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
+// le chrono du lycée est passé à 3 manches (décembre 2026) : ses anciens records ne se comparent plus
+const ARC_RESET = {chrono: 1798088400000};
+if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 function openArcade() {
   if (NET && S && !S.over) { toast('Termine d’abord ta partie en ligne.', 2200); return; }
@@ -191,7 +194,8 @@ async function arcadeVs(id) {
 }
 async function playArcade(id, replay) {
   const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
-  const rec = () => (ACCT && ACCT.ar && ACCT.ar[id]) || ARCREC[id];
+  const okRec = r => r && !(ARC_RESET[id] && !r.v2 && !(r.at > ARC_RESET[id])) ? r : null;
+  const rec = () => okRec(ACCT && ACCT.ar && ACCT.ar[id]) || okRec(ARCREC[id]);
   const r0 = rec();
   // comme en partie : la caméra s'envole jusqu'au lieu du jeu (pas en « Rejouer »)
   if (!replay) await mgFly(id);
@@ -212,7 +216,7 @@ async function playArcade(id, replay) {
   const v = g.ok(await g.play(cfg, () => {}, head, {n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}), cfg);
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
-  if (!ARCREC[id] || k > ARCREC[id].k) { ARCREC[id] = {k, txt}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
+  if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
   let top = null;
   if (ACCT && HAS_API) {
     try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); } catch (e) { /* hors ligne */ }
