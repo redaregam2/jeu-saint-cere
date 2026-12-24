@@ -1806,9 +1806,8 @@ function facadeTex() {                              // la façade du Grand Hôte
     g.fillStyle = '#e9e1cf'; g.fillRect(300, 160, 424, 34); g.strokeStyle = '#8a7350'; g.lineWidth = 3; g.strokeRect(300, 160, 424, 34);
     g.fillStyle = '#5a4630'; g.font = '700 26px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GRAND HOTEL MAURY', 512, 178);
     // auvent vert « Grand Café », rez-de-chaussée vitré
-    g.fillStyle = '#20453a'; g.fillRect(0, 336, w, 34);
-    g.fillStyle = '#e8d28a'; g.font = '400 22px "Lilita One", sans-serif';
-    for (const [x, t] of [[150, 'Grand Café'], [512, 'GRAND CAFÉ'], [874, 'Grand Café']]) g.fillText(t, x, 354);
+    g.fillStyle = '#2f3338'; g.fillRect(0, 336, w, 34);                                            // la marquise et ses enseignes mauves
+    for (const [x, ww, t] of [[150, 220, 'Grand Café'], [512, 260, 'GRAND HOTEL MAURY'], [874, 220, 'Grand Café']]) { g.fillStyle = '#6d5878'; g.fillRect(x - ww / 2, 339, ww, 28); g.fillStyle = '#ffffff'; g.font = x === 512 ? '700 18px Georgia, serif' : 'italic 700 22px Georgia, serif'; g.fillText(t, x, 354); }
     g.fillStyle = '#2b2a2a'; g.fillRect(0, 370, w, h - 370);
     for (let i = 0; i < 7; i++) {
       const x = 30 + i * 140, gl = g.createLinearGradient(0, 380, 0, h); gl.addColorStop(0, '#f6c66b'); gl.addColorStop(1, '#a8652a');
@@ -1821,7 +1820,7 @@ function sideTex() {
   return canvasTex(256, 512, (g, w, h) => {
     g.fillStyle = '#d3c9b4'; g.fillRect(0, 0, w, h);
     for (const y0 of [50, 200]) { g.fillStyle = '#b9a47e'; g.fillRect(90, y0 - 6, 76, 120); g.fillStyle = '#f4f1ea'; g.fillRect(96, y0, 64, 60); g.fillStyle = '#3c4652'; g.fillRect(100, y0 + 60, 56, 50); }
-    g.fillStyle = '#20453a'; g.fillRect(0, 336, w, 34); g.fillStyle = '#2b2a2a'; g.fillRect(0, 370, w, h - 370);
+    g.fillStyle = '#2f3338'; g.fillRect(0, 336, w, 34); g.fillStyle = '#2b2a2a'; g.fillRect(0, 370, w, h - 370);
   });
 }
 function mansard(w, d, hh, inset) {
@@ -1846,15 +1845,15 @@ function buildCafe(sx, sy, rotDeg) {
     const pg = new THREE.Mesh(new THREE.CylinderGeometry(0, .03, .022, 4, 1), roofM); pg.rotation.y = Math.PI / 4; pg.scale.set(1, 1, .7); pg.position.set(x, H + .073, D / 2 - .02); g.add(pg);
   }
   for (const x of [-W / 2 + .03, W / 2 - .03]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(.028, .07, .05), new THREE.MeshStandardMaterial({color: '#a39274', roughness: .9})); ch.position.set(x, H + .07, 0); g.add(ch); }
-  const awn = new THREE.Mesh(new THREE.BoxGeometry(W + .02, .012, .05), new THREE.MeshStandardMaterial({color: '#21463b', roughness: .5})); awn.position.set(0, H * .3, D / 2 + .022); g.add(awn);
-  const vs = new THREE.Mesh(new THREE.BoxGeometry(.012, .09, .03), new THREE.MeshStandardMaterial({color: '#21463b', emissive: '#ffd34a', emissiveIntensity: 0})); vs.position.set(W / 2 - .005, H * .62, D / 2 + .02); g.add(vs);
-  // terrasse : parasols rouges
-  const pm = new THREE.MeshStandardMaterial({color: '#e0392f', roughness: .55}), pole = new THREE.MeshStandardMaterial({color: '#d9d4c8'});
+  const awn = new THREE.Mesh(new THREE.BoxGeometry(W + .02, .012, .05), new THREE.MeshStandardMaterial({color: '#4a5058', roughness: .4, metalness: .3})); awn.position.set(0, H * .3, D / 2 + .022); g.add(awn);
+  const vs = new THREE.Mesh(new THREE.BoxGeometry(.012, .09, .03), new THREE.MeshStandardMaterial({color: '#24302a', emissive: '#ffd34a', emissiveIntensity: 0})); vs.position.set(W / 2 - .005, H * .62, D / 2 + .02); g.add(vs);
+  // terrasse : les grands parasols carrés couleur taupe (comme les vrais)
+  const pm = new THREE.MeshStandardMaterial({color: '#a2968a', roughness: .8}), pole = new THREE.MeshStandardMaterial({color: '#3b3833'});
   for (let i = 0; i < 4; i++) {
     const p = new THREE.Group(); p.position.set(-W / 2 + .07 + i * (W - .14) / 3, 0, D / 2 + .085);
-    const c = new THREE.Mesh(new THREE.ConeGeometry(.055, .028, 8), pm); c.position.y = .085; p.add(c);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(.058, .022, 4), pm); c.rotation.y = Math.PI / 4; c.position.y = .086; p.add(c);
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, .085, 5), pole); st.position.y = .042; p.add(st);
-    const tb = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .02, 8), pole); tb.position.set(.03, .01, .015); p.add(tb);
+    const tb = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .02, 8), new THREE.MeshStandardMaterial({color: '#25252a', roughness: .5})); tb.position.set(.03, .01, .015); p.add(tb);
     g.add(p);
   }
   // l'ardoise du barème d'arrivée, sur un chevalet en terrasse (côté case d'arrivée)
