@@ -220,6 +220,8 @@ const okVal = v => v === null || typeof v === 'boolean' || (typeof v === 'number
 const ACC_F = path.join(DATA, 'accounts.json');
 let ACC = {list: [], recent: []};
 try { ACC = JSON.parse(fs.readFileSync(ACC_F, 'utf8')); ACC.list = ACC.list || []; ACC.recent = ACC.recent || []; } catch (e) { /* pas encore de comptes */ }
+// le chrono du lycée est passé à 3 manches : on efface une fois ses anciens records (ils ne se comparent plus)
+if (!ACC.reset_chrono3) { ACC.list.forEach(a => { if (a.ar) delete a.ar.chrono; }); ACC.reset_chrono3 = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }
 let accTimer = 0;
 const saveAcc = () => { clearTimeout(accTimer); accTimer = setTimeout(() => fs.writeFile(ACC_F + '.tmp', JSON.stringify(ACC), e => { if (!e) fs.rename(ACC_F + '.tmp', ACC_F, () => {}); }), 300); };
 const AVS = [...NAMES, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];

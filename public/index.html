@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-vitrail">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-horloge">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=13" crossorigin>
 <meta property="og:type" content="website">
@@ -8637,83 +8637,171 @@ PLACE_GAMES.guetteur = {
   scene: guetteurScene,
 };
 
-// ================================================================ LE LYCÉE : « Pile 5 secondes », sur la grande horloge de la façade
-// L'aiguille part… et au bout d'1,5 s, les pigeons du lycée se posent sur l'horloge ! Touche STOP pile à 5,00 s.
+// ================================================================ LE LYCÉE : « Pile à l'heure », sur la grande horloge de la façade
+// Trois manches : « pile 4 s », « pile 7 s »… L'aiguille part, puis on ne la voit plus : les pigeons se posent dessus, le surveillant
+// se plante devant toi, puis une banderole du bac la recouvre pendant que la sonnerie et les élèves te font perdre le compte.
+// Le score : l'écart total sur les trois manches (le plus petit gagne).
+const LY_N = 3, LY_HIDE = 1.2, LY_IN = 1.1, LY_OUT = 1.5, LY_MAX = 4;
+function lyceePlan(seed) {
+  const r = mulberry(seed), pick = a => a[Math.floor(r() * a.length)];
+  const tg = [pick([3, 4, 5]), pick([5, 6, 7]), pick([7, 8, 9])];
+  const bells = [1.8 + r() * 1.5, 3.6 + r() * 2.4].map(x => Math.min(x, tg[2] - .6));
+  const shouts = [...Array(6)].map((_, i) => ({t: 1.6 + i * (.55 + r() * .5), n: 1 + Math.floor(r() * 9), w: Math.floor(r() * 4)}));
+  return {tg, bells, shouts};
+}
 function lyceeScene(cfg, q) {
-  let W, H, S, fx, ban, aiStop = null; const L = mkLoud(), BG = {};
+  let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
   const birds = [...Array(9)].map((_, i) => ({a: i / 9 * Math.PI * 2 + .3, r: .3 + (i % 3) * .28, s: .8 + (i % 4) * .12, side: i % 2 ? 1 : -1, d: i * .04}));
-  const CX = () => W / 2, CY = () => H * .3, CR = () => W * .27;
-  function stop(t) {
-    if (S.stop >= 0) return;
-    S.stop = Math.round(Math.min(9, t) * 1000); S.at = t;
-    const d = Math.abs(S.stop - 5000);
-    ban.show(d <= 50 ? 'Incroyable !' : d <= 150 ? 'Bien joué !' : d <= 400 ? 'Pas mal' : 'Raté…', d <= 150 ? MGOLD : d <= 400 ? '#ffffff' : MBAD, `écart ${mgSec(d)} s`, 1.3);
+  const CX = () => W / 2, CY = () => H * .3, CR = () => W * .25;
+  const rt = t => t - S.t0 - LY_IN;                              // le temps de la manche (0 quand l'aiguille part)
+  function stop(t, auto) {
+    if (S.ph !== 'run') return;
+    const tg = P.tg[S.r] * 1000, st = Math.round(Math.min(P.tg[S.r] + LY_MAX, Math.max(0, rt(t))) * 1000), d = Math.abs(st - tg);
+    S.stops.push(st); S.dev += d; S.ph = 'res'; S.phT = t;
+    ban.show(d <= 50 ? 'PILE !' : d <= 150 ? 'Très bien !' : d <= 400 ? 'Pas mal' : auto ? 'Trop tard !' : 'Raté…', d <= 150 ? MGOLD : d <= 400 ? '#ffffff' : MBAD, d <= 50 ? `${mgSec(st)} s` : `${mgSec(d)} s trop ${st < tg ? 'tôt' : 'tard'}`, 1.3);
     L.snd('stamp'); L.vib(40); if (d <= 150) L.snd('quizOk');
     fx.burst(CX(), CY(), 12, ['#9aa0aa', '#ffffff', '#6e7480'], 220, .7, -120, 4);
   }
+  // le surveillant, de très près : il se plante devant l'horloge, bras croisés, avec son trousseau
+  function drawSurveillant(g, t, k) {
+    const x = lerp(-W * .6, W * .5, easeOut(k)), y = CY() + W * .02, s = W * .95;
+    g.save(); g.translate(x, y);
+    g.beginPath(); g.moveTo(-s * .5, H); g.lineTo(-s * .5, s * .38); g.quadraticCurveTo(-s * .48, s * .2, -s * .22, s * .16); g.lineTo(s * .22, s * .16); g.quadraticCurveTo(s * .48, s * .2, s * .5, s * .38); g.lineTo(s * .5, H); g.closePath();
+    const jg = g.createLinearGradient(-s * .5, 0, s * .5, 0); jg.addColorStop(0, '#2b3a55'); jg.addColorStop(.5, '#3c5076'); jg.addColorStop(1, '#24324a'); g.fillStyle = jg; g.fill();
+    g.beginPath(); g.moveTo(-s * .1, s * .16); g.lineTo(0, s * .34); g.lineTo(s * .1, s * .16); g.fillStyle = '#e9edf3'; g.fill(); g.beginPath(); g.moveTo(-s * .03, s * .2); g.lineTo(0, s * .42); g.lineTo(s * .03, s * .2); g.fillStyle = '#9a2b2b'; g.fill();
+    rr(g, -s * .44, s * .46, s * .88, s * .16, s * .07, '#33466a'); rr(g, -s * .44, s * .46, s * .88, s * .16, s * .07, null, 'rgba(0,0,0,.25)', 2);   // les bras croisés
+    circ(g, -s * .3, s * .54, s * .06, '#e3ad86'); circ(g, s * .3, s * .54, s * .06, '#e3ad86');
+    for (let i = 0; i < 4; i++) { const a = Math.sin(t * 6 + i) * .2; line(g, s * .36, s * .6, s * .36 + Math.sin(a + i * .4) * s * .05, s * .68 + i * s * .015, '#c9c2b2', 3); }
+    rr(g, -s * .07, s * .06, s * .14, s * .12, 4, '#d9a07c');
+    circ(g, 0, -s * .06, s * .2, '#e3ad86'); g.beginPath(); g.arc(0, -s * .1, s * .205, Math.PI * 1.05, Math.PI * 1.95); g.fillStyle = '#5a4a3a'; g.fill();
+    for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * s * .075, -s * .07, s * .05, 0, Math.PI * 2); g.strokeStyle = '#2a2a2a'; g.lineWidth = 3; g.stroke(); circ(g, sd * s * .075, -s * .07, s * .015, '#2a2a2a'); }
+    line(g, -s * .025, -s * .07, s * .025, -s * .07, '#2a2a2a', 3);
+    g.beginPath(); g.moveTo(-s * .09, s * .02); g.quadraticCurveTo(0, -s * .02, s * .09, s * .02); g.quadraticCurveTo(0, s * .04, -s * .09, s * .02); g.fillStyle = '#4a3a2a'; g.fill();
+    line(g, -s * .12, -s * .14, -s * .04, -s * .125, '#4a3a2a', 4); line(g, s * .04, -s * .125, s * .12, -s * .14, '#4a3a2a', 4);
+    g.restore();
+    if (k >= 1) { const bx = W * .62, by = H * .1; rr(g, bx - W * .33, by - H * .03, W * .66, H * .06, 14, '#ffffff', '#2b3a55', 2); g.beginPath(); g.moveTo(bx - W * .05, by + H * .03); g.lineTo(bx - W * .1, by + H * .07); g.lineTo(bx - W * .0, by + H * .03); g.fillStyle = '#fff'; g.fill(); txf(g, ['Tu fais quoi, là ?', 'T’es pas en cours, toi ?', 'Carnet de correspondance !'][Math.floor(t / 1.6) % 3], bx, by, W * .042, '#1d2556', {w: 700}); }
+  }
+  // la banderole du bac, déroulée depuis les fenêtres du haut
+  function drawBanner(g, t, k) {
+    const y0 = H * .12, hh = (CR() * 2.6) * easeOut(k), x0 = W * .12, ww = W * .76;
+    if (hh <= 2) return;
+    g.save(); g.beginPath(); g.rect(x0, y0, ww, hh); g.clip();
+    const wave = Math.sin(t * 2) * 4; g.fillStyle = '#f7f3ea'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + ww, y0); g.lineTo(x0 + ww, y0 + hh + wave); g.quadraticCurveTo(x0 + ww / 2, y0 + hh - wave, x0, y0 + hh + wave); g.closePath(); g.fill();
+    for (let i = 0; i < 5; i++) line(g, x0 + ww * (.1 + i * .2), y0, x0 + ww * (.12 + i * .2), y0 + hh, 'rgba(0,0,0,.05)', 6);
+    tx(g, 'BAC 2027', W / 2, y0 + CR() * .75, W * .12, '#c8102e', {st: false}); tx(g, 'ON LÂCHE RIEN !', W / 2, y0 + CR() * 1.45, W * .075, '#1d3f8a', {st: false}); txf(g, '♥ la Terminale B ♥', W / 2, y0 + CR() * 2.05, W * .045, '#36a35a', {w: 800});
+    g.restore();
+    line(g, x0 - 4, y0, x0 + ww + 4, y0, '#7a5230', 6);
+  }
   return {
-    dur: 10.6, hint: 'Touche l’écran pile à 5,00 secondes',
-    init(w, h) { W = w; H = h; S = {stop: -1, at: 0}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    dur: 40, hint: 'Touche l’écran pile au bon moment',
+    init(w, h) { W = w; H = h; P = lyceePlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, t0: 0, stops: [], dev: 0, bell: -9}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode) return; stop(t); },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'ai' && aiStop != null && S.stop < 0 && t * 1000 >= aiStop) stop(aiStop / 1000);
-      if (this.mode !== 'tv' && S.stop < 0 && t >= 9) stop(9);
-      if (S.stop >= 0 && t - S.at > 1.4) this.over = true;
+      if (S.ph === 'in' && t - S.t0 >= LY_IN) { S.ph = 'run'; S.phT = t; L.snd('tok'); }
+      if (S.ph === 'run' && S.r === 2) for (const b of P.bells) if (rt(t) >= b && rt(t - dt) < b) { S.bell = t; L.snd('whistle'); L.vib([60, 40, 60]); }
+      if (this.mode === 'tv') return;
+      if (this.mode === 'ai' && plan && S.ph === 'run' && rt(t) * 1000 >= plan[S.r]) stop(S.t0 + LY_IN + plan[S.r] / 1000);
+      if (S.ph === 'run' && rt(t) >= P.tg[S.r] + LY_MAX) stop(t, true);
+      if (S.ph === 'res' && t - S.phT >= LY_OUT) { if (S.r >= LY_N - 1) { S.ph = 'end'; this.over = true; } else { S.r++; S.ph = 'in'; S.t0 = t; } }
     },
     bar: () => 1,
     draw(g, t) {
-      const dt = 1 / 60, cx = CX(), cy = CY(), R0 = CR(), run = S.stop < 0 ? t : S.stop / 1000;
-      bgLayer(g, W, H, BG, 'lycee', g => {
-      // le ciel, la façade classique en pierre du lycée
-      g.fillStyle = vgrad(g, 0, H, ['#8fc7ef', '#d7eefc']); g.fillRect(0, 0, W, H);
-      g.fillStyle = '#e8dcc3'; g.fillRect(W * .04, H * .2, W * .92, H * .8);
-      g.fillStyle = '#d9cbb0'; g.beginPath(); g.moveTo(W * .12, H * .2); g.lineTo(W / 2, H * .03); g.lineTo(W * .88, H * .2); g.closePath(); g.fill();
-      g.strokeStyle = '#bfae8e'; g.lineWidth = 3; g.stroke();
-      line(g, W * .04, H * .2, W * .96, H * .2, '#bfae8e', 5);
-      for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {                                  // les fenêtres
-        const x = W * (.09 + i * .145), y = H * (.6 + row * .12);
-        if (row === 2 && (i === 2 || i === 3)) continue;
-        rr(g, x, y, W * .09, H * .085, 3, '#4a6a8a', '#bfae8e', 3); line(g, x + W * .045, y, x + W * .045, y + H * .085, '#bfae8e', 2); line(g, x, y + H * .04, x + W * .09, y + H * .04, '#bfae8e', 2);
-      }
-      rr(g, W * .37, H * .84, W * .26, H * .16, 6, '#5a3a22'); g.beginPath(); g.arc(W / 2, H * .84, W * .13, Math.PI, 0); g.fillStyle = '#5a3a22'; g.fill();
-      rr(g, W * .2, H * .51, W * .6, H * .055, 6, '#fbf6ea', '#bfae8e', 2); txf(g, 'LYCÉE JEAN LURÇAT', W / 2, H * .538, W * .048, '#4a3a22', {w: 700});
-      line(g, W * .86, H * .02, W * .86, H * .2, '#666', 3);                                              // le drapeau
-      circ(g, cx, cy, R0 + 12, '#6b5a43'); circ(g, cx, cy, R0 + 6, '#c9a34a'); circ(g, cx, cy, R0, '#fbf8ef');
-      for (let i = 0; i < 100; i++) { const a = -Math.PI / 2 + i / 100 * Math.PI * 2, big = i % 10 === 0; line(g, cx + Math.cos(a) * R0 * (big ? .82 : .9), cy + Math.sin(a) * R0 * (big ? .82 : .9), cx + Math.cos(a) * R0 * .96, cy + Math.sin(a) * R0 * .96, i === 50 ? '#c8102e' : '#333', big ? 3 : 1); if (big) tx(g, String(i / 10), cx + Math.cos(a) * R0 * .68, cy + Math.sin(a) * R0 * .68, R0 * .16, i === 50 ? '#c8102e' : '#333', {st: false}); }
+      const dt = 1 / 60, cx = CX(), cy = CY(), R0 = CR(), tg = P.tg[Math.min(S.r, LY_N - 1)];
+      const run = S.ph === 'run' ? rt(t) : S.ph === 'res' || S.ph === 'end' ? S.stops[S.stops.length - 1] / 1000 : 0;
+      bgLayer(g, W, H, BG, 'lycee2', g => {
+        // le ciel, la façade en pierre de taille : fronton, corniches, deux étages de fenêtres à volets, la porte, la cour et ses platanes
+        g.fillStyle = vgrad(g, 0, H * .7, ['#7fbfee', '#d4ecfb']); g.fillRect(0, 0, W, H * .7);
+        g.fillStyle = '#e9dec6'; g.fillRect(W * .03, H * .17, W * .94, H * .55);
+        for (let y = H * .17, j = 0; y < H * .72; y += H * .028, j++) line(g, W * .03, y, W * .97, y, 'rgba(160,140,105,.22)', 1);
+        g.fillStyle = '#ddd0b4'; g.beginPath(); g.moveTo(W * .1, H * .17); g.lineTo(W / 2, H * .02); g.lineTo(W * .9, H * .17); g.closePath(); g.fill(); g.strokeStyle = '#bba982'; g.lineWidth = 4; g.stroke();
+        rr(g, W * .02, H * .165, W * .96, H * .018, 2, '#cdbd98'); rr(g, W * .02, H * .47, W * .96, H * .014, 2, '#cdbd98');
+        for (const x of [.03, .26, .74, .97]) rr(g, W * x - W * .018, H * .17, W * .036, H * .55, 2, '#e1d4b8', '#c9b791', 1);
+        for (let row = 0; row < 2; row++) for (let i = 0; i < 6; i++) {
+          if (row === 0 && (i === 2 || i === 3)) continue;
+          const x = W * (.07 + i * .147), y = H * (.21 + row * .3) + (row ? 0 : H * .04), wh = H * .1;
+          rr(g, x - W * .018, y, W * .018, wh, 2, '#3f6e5a'); rr(g, x + W * .085, y, W * .018, wh, 2, '#3f6e5a');
+          rr(g, x, y, W * .085, wh, 3, '#56789a', '#bba982', 3); line(g, x + W * .0425, y, x + W * .0425, y + wh, '#d8ccb0', 2); line(g, x, y + wh * .45, x + W * .085, y + wh * .45, '#d8ccb0', 2);
+          rr(g, x - W * .01, y + wh, W * .105, H * .01, 2, '#cdbd98');
+        }
+        rr(g, W * .2, H * .45, W * .6, H * .05, 6, '#fbf7ec', '#bba982', 2); txf(g, 'LYCÉE JEAN LURÇAT', W / 2, H * .475, W * .046, '#4a3a22', {w: 800});
+        g.fillStyle = '#5a3a22'; g.beginPath(); g.moveTo(W * .4, H * .72); g.lineTo(W * .4, H * .61); g.arc(W / 2, H * .61, W * .1, Math.PI, 0); g.lineTo(W * .6, H * .72); g.closePath(); g.fill(); line(g, W / 2, H * .56, W / 2, H * .72, '#26338e', 2);
+        line(g, W * .86, H * .02, W * .86, H * .17, '#666', 3);
+        // la cour : bitume, marelle, platanes
+        g.fillStyle = vgrad(g, H * .72, H, ['#9a958c', '#7d786f']); g.fillRect(0, H * .72, W, H * .28);
+        for (let i = 0; i < 4; i++) rr(g, W * (.08 + i * .045), H * .8, W * .04, H * .03, 2, null, 'rgba(255,255,255,.55)', 2);
+        for (const x of [.08, .92]) { rr(g, W * x - 4, H * .66, 8, H * .12, 2, '#6b5a43'); for (let i = 0; i < 6; i++) circ(g, W * x + Math.cos(i) * W * .05, H * .64 + Math.sin(i * 1.7) * H * .03, W * .06, ['#4f8a3a', '#5e9a44', '#457a33'][i % 3]); }
+        // la grande horloge, graduée en secondes (un tour = 10 s)
+        circ(g, cx, cy, R0 + 13, '#6b5a43'); circ(g, cx, cy, R0 + 7, '#c9a34a'); circ(g, cx, cy, R0, '#fbf8ef');
+        for (let i = 0; i < 100; i++) { const a = -Math.PI / 2 + i / 100 * Math.PI * 2, big = i % 10 === 0; line(g, cx + Math.cos(a) * R0 * (big ? .82 : .9), cy + Math.sin(a) * R0 * (big ? .82 : .9), cx + Math.cos(a) * R0 * .96, cy + Math.sin(a) * R0 * .96, '#333', big ? 3 : 1); if (big) tx(g, String(i / 10), cx + Math.cos(a) * R0 * .68, cy + Math.sin(a) * R0 * .68, R0 * .16, '#333', {st: false}); }
       });
       const wv = Math.sin(t * 5) * 3; for (const [k, c] of [[0, '#1450b8'], [1, '#ffffff'], [2, '#e02b3a']]) { g.fillStyle = c; g.fillRect(W * .86 + k * W * .04, H * .025 + wv * (k / 3), W * .04, H * .045); }
-      // la grande horloge, graduée en secondes (un tour = 10 s) : le cadran est dans le décor
-      if (S.stop >= 0) { const a0 = -Math.PI / 2 + Math.PI, a1 = -Math.PI / 2 + run / 10 * Math.PI * 2; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R0 * .95, Math.min(a0, a1), Math.max(a0, a1)); g.closePath(); g.fillStyle = Math.abs(S.stop - 5000) <= 150 ? '#ffd23f88' : '#ff6a5566'; g.fill(); }
-      const ah = -Math.PI / 2 + run / 10 * Math.PI * 2, hideH = S.stop < 0 ? clamp01((t - 1.5) / .25) : 0;      // une fois les pigeons posés, plus d'aiguille
-      if (hideH < 1) { g.globalAlpha = 1 - hideH; line(g, cx - Math.cos(ah) * R0 * .15, cy - Math.sin(ah) * R0 * .15, cx + Math.cos(ah) * R0 * .9, cy + Math.sin(ah) * R0 * .9, '#c8102e', 4); g.globalAlpha = 1; }
+      // les élèves dans la cour (et aux fenêtres pendant la 3e manche)
+      for (let i = 0; i < 7; i++) { const x = W * (.2 + i * .1) + Math.sin(t * .7 + i * 2) * W * .03, y = H * (.86 + (i % 3) * .03); ell(g, x, y + 10, 9, 3, 'rgba(0,0,0,.2)'); rr(g, x - 6, y - 8, 12, 16, 4, ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#8e6bbf', '#f4a261', '#ffffff'][i]); circ(g, x, y - 13, 6, ['#f1c7a5', '#c98d66', '#e8b48c', '#8d5a3a'][i % 4]); }
+      // le repère de l'objectif sur le cadran
+      const aT = -Math.PI / 2 + (tg % 10) / 10 * Math.PI * 2;
+      line(g, cx + Math.cos(aT) * R0 * .55, cy + Math.sin(aT) * R0 * .55, cx + Math.cos(aT) * R0 * .97, cy + Math.sin(aT) * R0 * .97, '#c8102e', 5);
+      // le résultat : l'écart entre l'objectif et ton STOP
+      if (S.ph === 'res' || S.ph === 'end') { const st = S.stops[S.stops.length - 1] / 1000, a1 = -Math.PI / 2 + st / 10 * Math.PI * 2, d = Math.abs(st - tg) * 1000; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R0 * .95, Math.min(aT, a1), Math.max(aT, a1)); g.closePath(); g.fillStyle = d <= 150 ? 'rgba(255,210,63,.55)' : 'rgba(255,106,85,.45)'; g.fill(); }
+      const hidden = S.ph === 'run' && rt(t) >= LY_HIDE, ah = -Math.PI / 2 + run / 10 * Math.PI * 2;
+      if (!hidden) { line(g, cx - Math.cos(ah) * R0 * .15, cy - Math.sin(ah) * R0 * .15, cx + Math.cos(ah) * R0 * .9, cy + Math.sin(ah) * R0 * .9, '#1d1d1d', 4); }
       circ(g, cx, cy, 8, '#222');
-      // les pigeons du lycée : ils se posent sur l'horloge à 1,5 s… et s'envolent au STOP
-      const land = clamp01((t - 1.5) / .4), gone = S.stop >= 0 ? clamp01((t - S.at) / .5) : 0;
-      if (land > 0) for (const b of birds) {
-        const k = clamp01((land - b.d) / (1 - b.d)), fly = 1 - easeOut(k), x = cx + Math.cos(b.a) * b.r * R0 + b.side * fly * W * .8 + gone * b.side * W * .9, y = cy + Math.sin(b.a) * b.r * R0 - fly * H * .1 - gone * H * .5;
-        const s = R0 * .36 * b.s, flap = (fly > .02 || gone > 0) ? Math.sin(t * 30 + b.a * 5) : 0;
-        g.save(); g.translate(x, y); g.scale(b.side, 1);
-        ell(g, 0, 0, s * .55, s * .38, '#8d939e'); circ(g, s * .42, -s * .2, s * .22, '#7c828d'); ell(g, s * .42, -s * .05, s * .14, s * .1, '#5fa88a');
-        g.beginPath(); g.moveTo(s * .62, -s * .2); g.lineTo(s * .76, -s * .14); g.lineTo(s * .62, -s * .1); g.fillStyle = '#e8a33a'; g.fill(); circ(g, s * .48, -s * .26, s * .04, '#ff6a2a');
-        g.beginPath(); g.moveTo(-s * .1, -s * .05); g.lineTo(-s * .55, -s * (.15 + flap * .45)); g.lineTo(-s * .45, s * .12); g.closePath(); g.fillStyle = '#6e7480'; g.fill();
-        g.beginPath(); g.moveTo(-s * .5, s * .05); g.lineTo(-s * .8, s * .2); g.lineTo(-s * .5, s * .22); g.fillStyle = '#5c6270'; g.fill();
-        g.restore();
+      const hk = S.ph === 'run' ? clamp01((rt(t) - LY_HIDE) / .35) : S.ph === 'res' ? 1 - clamp01((t - S.phT) / .4) : 0;
+      // manche 1 : les pigeons se posent sur l'horloge
+      if (S.r === 0 && hk > 0) {
+        const gone = S.ph === 'res' ? clamp01((t - S.phT) / .5) : 0, land = S.ph === 'run' ? hk : 1;
+        for (const b of birds) {
+          const k = clamp01((land - b.d) / (1 - b.d)), fly = 1 - easeOut(k), x = cx + Math.cos(b.a) * b.r * R0 + b.side * fly * W * .8 + gone * b.side * W * .9, y = cy + Math.sin(b.a) * b.r * R0 - fly * H * .1 - gone * H * .5;
+          const s = R0 * .4 * b.s, flap = (fly > .02 || gone > 0) ? Math.sin(t * 30 + b.a * 5) : Math.sin(t * 2 + b.a) * .1;
+          g.save(); g.translate(x, y); g.scale(b.side, 1);
+          ell(g, 0, 0, s * .55, s * .38, '#8d939e'); circ(g, s * .42, -s * .2, s * .22, '#7c828d'); ell(g, s * .42, -s * .05, s * .14, s * .1, '#5fa88a');
+          g.beginPath(); g.moveTo(s * .62, -s * .2); g.lineTo(s * .76, -s * .14); g.lineTo(s * .62, -s * .1); g.fillStyle = '#e8a33a'; g.fill(); circ(g, s * .48, -s * .26, s * .04, '#ff6a2a');
+          g.beginPath(); g.moveTo(-s * .1, -s * .05); g.lineTo(-s * .55, -s * (.15 + flap * .45)); g.lineTo(-s * .45, s * .12); g.closePath(); g.fillStyle = '#6e7480'; g.fill();
+          g.beginPath(); g.moveTo(-s * .5, s * .05); g.lineTo(-s * .8, s * .2); g.lineTo(-s * .5, s * .22); g.fillStyle = '#5c6270'; g.fill();
+          g.restore();
+        }
       }
-      // l'afficheur et le gros bouton STOP
-      rr(g, W * .3, H * .405, W * .4, H * .075, 12, '#16161c', '#5a5a66', 2);
-      tx(g, S.stop >= 0 ? mgSec(S.stop) + ' s' : t < 1.5 ? mgSec(t * 1000) + ' s' : '?,?? s', W / 2, H * .443, W * .07, S.stop >= 0 ? '#ffd23f' : '#ff4d4d', {st: false});
-      if (S.stop < 0 && !this.mode) { const pz = 1 + Math.sin(t * 6) * .02; g.save(); g.translate(W / 2, H * .9); g.scale(pz, pz); rr(g, -W * .3, -H * .045 + 6, W * .6, H * .09, 22, '#8f1515'); rr(g, -W * .3, -H * .045, W * .6, H * .09, 22, '#e63946'); tx(g, 'STOP', 0, 1, W * .09, '#fff', {st: false}); g.restore(); }
-      fx.draw(g); ban.draw(g, W, H * .68, dt, W * .1); drawPops(g, dt);
+      // manche 2 : le surveillant (l'aiguille tourne derrière lui)
+      if (S.r === 1 && hk > 0) drawSurveillant(g, t, hk);
+      // manche 3 : la banderole, la sonnerie, les élèves qui comptent à côté
+      if (S.r === 2 && hk > 0) {
+        drawBanner(g, t, hk);
+        if (S.ph === 'run') for (const sh of P.shouts) { const u = rt(t) - sh.t; if (u > 0 && u < .7) { const x = W * (.14 + sh.w * .24), y = H * .62; rr(g, x - W * .07, y - H * .03, W * .14, H * .05, 12, '#fff', '#1d2556', 2); tx(g, `${sh.n} !`, x, y - H * .005, W * .055, '#1d2556', {st: false}); } }
+        if (t - S.bell < .9) { const sh2 = Math.sin(t * 60) * 4 * (1 - (t - S.bell) / .9); g.save(); g.translate(sh2, 0); tx(g, 'DRIIIIING !', W / 2, H * .55, W * .1, MGOLD, {sw: 6}); g.restore(); }
+      }
+      // le panneau : la manche et l'objectif ; l'afficheur ; le bouton STOP
+      if (S.ph === 'in') { g.fillStyle = 'rgba(13,20,80,.55)'; g.fillRect(0, 0, W, H); tx(g, `Manche ${S.r + 1}/${LY_N}`, W / 2, H * .38, W * .06, '#fff', {sw: 5}); tx(g, `Pile ${tg} secondes`, W / 2, H * .46, W * .1, MGOLD, {sw: 6}); txf(g, ['les pigeons vont se poser…', 'gare au surveillant…', 'ne perds pas le compte !'][S.r], W / 2, H * .53, W * .045, '#fff', {w: 700}); }
+      rr(g, W * .28, H * .015, W * .44, H * .06, 12, 'rgba(22,22,28,.85)', '#5a5a66', 2);
+      tx(g, S.ph === 'res' || S.ph === 'end' ? mgSec(S.stops[S.stops.length - 1]) + ' s' : S.ph === 'run' && rt(t) < LY_HIDE ? mgSec(rt(t) * 1000) + ' s' : `objectif ${tg} s`, W / 2, H * .045, W * .05, S.ph === 'res' || S.ph === 'end' ? '#ffd23f' : '#ff6a5a', {st: false});
+      for (let i = 0; i < LY_N; i++) { const st = S.stops[i]; circ(g, W * (.08 + i * .06), H * .045, 8, st === undefined ? 'rgba(255,255,255,.35)' : Math.abs(st - P.tg[i] * 1000) <= 150 ? MGOLD : Math.abs(st - P.tg[i] * 1000) <= 400 ? '#ffffff' : MBAD); }
+      if (S.ph === 'run' && !this.mode) { const pz = 1 + Math.sin(t * 6) * .02; g.save(); g.translate(W / 2, H * .93); g.scale(pz, pz); rr(g, -W * .3, -H * .04 + 6, W * .6, H * .08, 22, '#8f1515'); rr(g, -W * .3, -H * .04, W * .6, H * .08, 22, '#e63946'); tx(g, 'STOP', 0, 1, W * .085, '#fff', {st: false}); g.restore(); }
+      fx.draw(g); ban.draw(g, W, H * .66, dt, W * .1); drawPops(g, dt);
     },
-    value: () => S.stop >= 0 ? S.stop : 9000, live: () => S.stop >= 0 ? 1 : 0,
-    scoreTxt: () => `${ic('timer')} ${S.stop >= 0 ? mgSec(S.stop) : '?,??'} s`, endTxt: v => `${mgSec(v)} s`,
-    snap: t => [t, S.stop],
-    apply(a) { if (a[1] >= 0 && S.stop < 0) { S.stop = a[1]; S.at = a[0]; const d = Math.abs(S.stop - 5000); ban.show(d <= 150 ? 'Bien joué !' : 'Raté…', d <= 150 ? MGOLD : MBAD, `écart ${mgSec(d)} s`, 1.3); } },
-    ai(v) { aiStop = v; },
+    value: () => Math.min(30000, S.dev + (LY_N - S.stops.length) * LY_MAX * 1000), live: () => S.stops.length,
+    scoreTxt: () => `${ic('timer')} ${S.stops.length ? 'écart ' + mgSec(S.dev) + ' s' : '?,??'}`, endTxt: v => `écart total ${mgSec(v)} s`,
+    snap: t => [t, S.r, ['in', 'run', 'res', 'end'].indexOf(S.ph), S.phT, S.t0, S.dev, S.bell, ...S.stops],
+    apply(a) {
+      const [, r, ph, phT, t0, dev, bell, ...stops] = a, P2 = ['in', 'run', 'res', 'end'][ph] || 'in';
+      if (stops.length > S.stops.length) { const st = stops[stops.length - 1], d = Math.abs(st - P.tg[stops.length - 1] * 1000); ban.show(d <= 150 ? 'Très bien !' : d <= 400 ? 'Pas mal' : 'Raté…', d <= 150 ? MGOLD : d <= 400 ? '#fff' : MBAD, `${mgSec(d)} s d’écart`, 1.2); }
+      Object.assign(S, {r, ph: P2, phT, t0, dev, bell, stops});
+    },
+    ai(v, salt = 1) {                                          // un bot : ses trois STOP, un peu tôt ou un peu tard, pour faire son écart total
+      const r = seedR(cfg, 291 + salt), w = [...Array(LY_N)].map(() => .4 + r()), sw = w.reduce((a, b) => a + b, 0);
+      plan = w.map((x, i) => { const d = Math.min(LY_MAX * 1000 - 10, Math.round(v * x / sw)), tg = P.tg[i] * 1000; return Math.max(50, r() < .5 && tg - d > 300 ? tg - d : tg + d); });
+      const fixd = plan.reduce((s, p, i) => s + Math.abs(p - P.tg[i] * 1000), 0) - v; if (fixd) plan[LY_N - 1] += (plan[LY_N - 1] > P.tg[LY_N - 1] * 1000 ? -fixd : fixd);
+    },
   };
 }
-Object.assign(MINI.chrono, {rule: 'L’aiguille de la grande horloge du lycée démarre… et au bout d’1,5 s, les pigeons se posent dessus ! Touche l’écran le plus près possible de 5,00 s.', play: (cfg, send, head, q) => runCanvas(head, lyceeScene(cfg, q), send)});
+Object.assign(MINI.chrono, {
+  name: 'Pile à l’heure', rule: 'Trois manches sur la grande horloge du lycée : « pile 4 secondes », « pile 7 secondes »… L’aiguille part, puis tu ne la vois plus : les pigeons se posent dessus, le surveillant se plante devant toi, puis une banderole la recouvre pendant que la sonnerie et les élèves te font perdre le compte. Touche l’écran pile au bon moment ! Le plus petit écart total gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 30000, 30000)), key: v => -v,
+  fmt: v => mgSec(v) + ' s', sub: () => 'd’écart sur 3 manches',
+  bot: c => { const P = lyceePlan(c.seed); let s = 0; P.tg.forEach((tg, i) => { s += Math.min(LY_MAX * 1000, Math.abs(mgGauss()) * tg * (i === 2 ? 85 : 70)); }); return Math.round(s); },
+  sim: (v, c, t) => { const P = lyceePlan(c.seed), end = (P.tg.reduce((a, b) => a + b, 0) + LY_N * (LY_IN + LY_OUT)) * 1000; return t >= end ? {fin: v} : {v: 0}; },
+  dur: (v, c) => { const P = lyceePlan(c.seed); return (P.tg.reduce((a, b) => a + b, 0) + LY_N * (LY_IN + LY_OUT)) * 1000 + 300; },
+  viz: s => s.fin !== undefined ? `<span class="mv-tag">${ic('timer')} ${mgSec(s.fin)} s</span>` : s.wait ? '<span class="mv-txt dim">…</span>' : '<span class="mv-chrono">' + ic('timer') + ' ?,??</span>',
+  play: (cfg, send, head, q) => runCanvas(head, lyceeScene(cfg, q), send),
+});
 TV_SCENE.chrono = lyceeScene;
 
 // ================================================================ 13. L'ÉGLISE SAINTE-SPÉRIE : « Le vitrail »
@@ -9370,6 +9458,9 @@ function reportGame() {
 
 // ---------------------------------------------------------------- la salle d'arcade : les mini-jeux en solo, pour battre ses records
 let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
+// le chrono du lycée est passé à 3 manches (décembre 2026) : ses anciens records ne se comparent plus
+const ARC_RESET = {chrono: 1798088400000};
+if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 function openArcade() {
   if (NET && S && !S.over) { toast('Termine d’abord ta partie en ligne.', 2200); return; }
@@ -9398,7 +9489,8 @@ async function arcadeVs(id) {
 }
 async function playArcade(id, replay) {
   const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
-  const rec = () => (ACCT && ACCT.ar && ACCT.ar[id]) || ARCREC[id];
+  const okRec = r => r && !(ARC_RESET[id] && !r.v2 && !(r.at > ARC_RESET[id])) ? r : null;
+  const rec = () => okRec(ACCT && ACCT.ar && ACCT.ar[id]) || okRec(ARCREC[id]);
   const r0 = rec();
   // comme en partie : la caméra s'envole jusqu'au lieu du jeu (pas en « Rejouer »)
   if (!replay) await mgFly(id);
@@ -9419,7 +9511,7 @@ async function playArcade(id, replay) {
   const v = g.ok(await g.play(cfg, () => {}, head, {n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}), cfg);
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
-  if (!ARCREC[id] || k > ARCREC[id].k) { ARCREC[id] = {k, txt}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
+  if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
   let top = null;
   if (ACCT && HAS_API) {
     try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); } catch (e) { /* hors ligne */ }
@@ -9439,7 +9531,7 @@ async function playArcade(id, replay) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-vitrail';
+const BUILD = 'maury3d-2026-12-24-horloge';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
