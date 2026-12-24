@@ -1880,16 +1880,25 @@ const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE'
   college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO'};
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
   college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff']};
+const SIGN_IMG = {spar: ['img/spar_logo.webp?v=1', 1280 / 204]};   // enseignes faites d'une image plutôt que d'un texte
 function placeSignAtlas(keys) {
   const RH = 64, rows = {};
   const tex = canvasTex(1024, 1024, (g, w) => {
     g.font = '400 40px "Lilita One", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-    keys.forEach((k, i) => {
+    keys.filter(k => !SIGN_IMG[k]).forEach((k, i) => {
       const t = PLACE_SIGNS[k], [bg, fg] = SIGN_COL[k] || ['#333', '#fff'], tw = Math.min(w - 8, g.measureText(t).width + 44), y = i * RH;
       g.fillStyle = bg; g.fillRect(0, y + 2, tw, RH - 4);
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(2, y + 4, tw - 4, RH - 8);
       g.fillStyle = fg; g.fillText(t, tw / 2, y + RH / 2 + 2, tw - 30);
       rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y + RH) / 1024, v1: 1 - y / 1024, ar: tw / RH};
+    });
+    // les enseignes en image (le logo fourni) : une bande deux fois plus haute sous les autres, remplie quand l'image arrive
+    let y = keys.filter(k => !SIGN_IMG[k]).length * RH;
+    keys.filter(k => SIGN_IMG[k]).forEach(k => {
+      const [src, ar] = SIGN_IMG[k], h = RH * 2, tw = Math.min(w, Math.round(h * ar)), y0 = y; y += h;
+      g.fillStyle = '#ffffff'; g.fillRect(0, y0, tw, h);
+      rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y0 + h) / 1024, v1: 1 - y0 / 1024, ar: tw / h};
+      const img = new Image(); img.onload = () => { g.drawImage(img, 0, y0, tw, h); if (tex) tex.needsUpdate = true; }; img.src = src;
     });
   });
   tex.anisotropy = maxAniso || 4;
@@ -2466,8 +2475,8 @@ function buildPlaces() {
       box(16, .4, 11, '#9b9b98', 0, -.3, 0);
       for (let i = 0; i < 5; i++) box(.15, .05, 2.4, '#ffffff', -6 + i * 3, .11, 3.8);
       box(12, 4.2, 6.5, '#f3f1ec', 0, 0, -2); box(12.4, .4, 6.9, '#6f7378', 0, 4.2, -2);
-      win(0, .1, 1.3, 7.6, 2.7); box(12.2, 1.1, .3, '#dcdcdc', 0, 2.95, 1.3);
-      sign(name, 1, 0, 3.5, 1.5);
+      win(0, .1, 1.3, 7.6, 2.7); if (SIGN_IMG[name]) box(12.2, 1.35, .3, '#ffffff', 0, 2.85, 1.3); else box(12.2, 1.1, .3, '#dcdcdc', 0, 2.95, 1.3);
+      if (SIGN_IMG[name]) sign(name, 1.2, 0, 3.52, 1.47); else sign(name, 1, 0, 3.5, 1.5);
       for (const x of [-6.05, 6.05]) win(x, 1.4, -2, 3, 1.2, Math.PI / 2); box(3, 3, .3, '#9aa0a6', 2, 0, -5.3);
     },
     spar() { B.shopi('spar'); },
@@ -3332,7 +3341,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=17').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=18').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;

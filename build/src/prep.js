@@ -6,9 +6,9 @@
 // un par un, et le gros bouton. La règle complète reste à un toucher.
 const GUIDE = {
   chrono: {how: 'L’aiguille part, puis tu ne la vois plus : compte dans ta tête et touche pile au temps demandé. 3 manches, de plus en plus de distractions.', ctl: [['hand-tap', 'Touche pile au bon moment'], ['eye-slash', 'L’aiguille se cache']], goal: 'Le plus petit écart sur les 3 manches'},
-  tireuse: {how: 'Garde le doigt appuyé pour remplir la pinte, et lâche pile sur le trait. Ça monte de plus en plus vite !', ctl: [['hand-grabbing', 'Maintiens pour tirer'], ['hand-withdraw', 'Lâche sur le trait']], goal: 'Au plus près du trait : si ça déborde, perdu'},
-  quad: {how: 'Tape l’écran le plus vite possible pendant 5 secondes : à chaque tape, ton quad avance.', ctl: [['hand-tap', 'Tape, tape, tape !'], ['hand-peace', 'À deux doigts : plus vite']], goal: 'Le plus de tapes en 5 secondes'},
-  degaine: {how: 'Ne bouge pas… Attends le signal « SANTÉ ! », puis touche l’écran le plus vite possible.', ctl: [['hourglass', 'Attends le signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide (trop tôt : faux départ)'},
+  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait sur les 3 verres (le maté mousse beaucoup !)'},
+  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m (bats le fantôme de Garo)'},
+  degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus petit temps total (faux départ : +0,9 s)'},
   commande: {how: 'La commande s’affiche 3 secondes. Ensuite, refais-la dans l’ordre, sans te tromper.', ctl: [['eye', 'Mémorise la commande'], ['hand-tap', 'Touche les boissons dans l’ordre']], goal: 'Tout juste, et le plus vite'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
   attrape: {how: 'Des pintes tombent du ciel : déplace ton plateau pour les attraper. Évite le lait !', ctl: [['hand-swipe-right', 'Glisse pour bouger le plateau']], goal: 'Le plus de pintes (le lait : −2)'},
@@ -39,49 +39,6 @@ const ptap = (g, x, y, on, t) => {                       // le doigt : un rond b
   g.restore();
 };
 const DEMO2D = {
-  tireuse(g, W, H, t, c, v) {
-    barBg(g, W, H, '#4c2b16', '#1e1009');
-    const ms = t * 1000, s = MINI.tireuse.sim(v, c, ms), fin = s.fin !== undefined, lv = fin ? (v > 100 ? 104 : v) : s.v || 0;
-    g.fillStyle = '#7b3b1d'; rrect(g, W / 2 - 7, 18, 14, 40, 6); g.fill();
-    g.fillStyle = '#c9cdd3'; rrect(g, W / 2 - 62, 52, 124, 26, 11); g.fill(); g.fillStyle = '#9aa1a9'; g.fillRect(W / 2 - 9, 76, 18, 36);
-    const gx = W / 2 - 74, gy = 176, gw = 148, gh = 300, fh = gh * Math.min(100, lv) / 100;
-    g.fillStyle = '#ffffff1c'; rrect(g, gx, gy, gw, gh, 16); g.fill();
-    if (!fin && ms > 700) { g.fillStyle = '#ffc94acc'; g.fillRect(W / 2 - 4, 112, 8, gy + gh - fh - 112); }
-    if (fh > 1) {
-      const gr = g.createLinearGradient(0, gy + gh - fh, 0, gy + gh); gr.addColorStop(0, '#ffcb4d'); gr.addColorStop(1, '#df8913');
-      g.fillStyle = gr; rrect(g, gx + 5, gy + gh - fh, gw - 10, fh - 5, 12); g.fill();
-      g.fillStyle = '#fffaf2'; rrect(g, gx + 5, gy + gh - fh - 13, gw - 10, 18, 9); g.fill();
-    }
-    if (fin && v > 100) { g.fillStyle = '#fffaf2'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(gx + 10 + i * 32, gy - 8 + (i % 2) * 6, 16, 0, 7); g.fill(); } rrect(g, gx - 6, gy, 14, 120, 7); g.fill(); }
-    g.strokeStyle = '#ffffffaa'; g.lineWidth = 4; rrect(g, gx, gy, gw, gh, 16); g.stroke();
-    const ly = gy + gh - gh * c.line / 100; g.setLineDash([10, 7]); g.strokeStyle = '#ff4d3a'; g.lineWidth = 4;
-    g.beginPath(); g.moveTo(gx - 14, ly); g.lineTo(gx + gw + 14, ly); g.stroke(); g.setLineDash([]);
-    ptx(g, 'le trait', gx + gw - 18, ly - 18, 17, '#ff9a7c');
-    ptx(g, fin ? (v > 100 ? 'Ça déborde !' : MINI.tireuse.fmt(v, c)) : ms < 700 ? 'Appuie…' : 'Maintiens…', W / 2, 520, fin ? 30 : 26, fin ? (v > 100 ? '#ff7a66' : '#ffd24b') : '#ffffff');
-    ptap(g, W / 2, 565, !fin && ms > 300, t);
-  },
-  quad(g, W, H, t, c, v) {
-    barBg(g, W, H, '#8cc152', '#4d7a2c');
-    const ms = t * 1000, s = MINI.quad.sim(v, c, ms), fin = s.fin !== undefined, n = fin ? v : s.v || 0;
-    g.fillStyle = '#b38c5d'; rrect(g, 14, 196, W - 28, 118, 22); g.fill();
-    g.strokeStyle = '#ffffff66'; g.lineWidth = 4; g.setLineDash([16, 14]); g.beginPath(); g.moveTo(26, 255); g.lineTo(W - 26, 255); g.stroke(); g.setLineDash([]);
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#222' : '#fff'; g.fillRect(W - 44 + j * 10, 200 + i * 14, 10, 14); }
-    const x = 30 + (W - 150) * Math.min(1, n / 45);
-    if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, x, 214, 88, 80);
-    if (!fin) for (let i = 0; i < 3; i++) { g.fillStyle = '#c9b08a99'; g.beginPath(); g.arc(x - 8 - i * 14, 286 - i * 4 + Math.sin(t * 20 + i) * 3, 8 - i * 2, 0, 7); g.fill(); }
-    ptx(g, String(n), W / 2, 110, 66, '#ffd24b'); ptx(g, 'tapes', W / 2, 160, 22, '#ffffff');
-    g.fillStyle = '#00000044'; rrect(g, 30, 340, W - 60, 14, 7); g.fill(); g.fillStyle = '#ffd24b'; rrect(g, 30, 340, (W - 60) * Math.max(0, 1 - ms / 5000), 14, 7); g.fill();
-    if (fin) ptx(g, 'Arrivé !', W / 2, 440, 38, '#ffffff');
-    else { const k = Math.floor(t * 9) % 2; ptap(g, W / 2 - 44, 480, k === 0, t); ptap(g, W / 2 + 44, 480, k === 1, t + .3); ptx(g, 'TAPE !', W / 2, 545, 30, '#ffffff'); }
-  },
-  degaine(g, W, H, t, c, v) {
-    const ms = t * 1000, sig = ms >= c.delay, hit = v >= 9999 ? c.delay - 500 : c.delay + v, done = ms >= hit;
-    barBg(g, W, H, sig ? '#ffb43a' : '#45294d', sig ? '#c2401f' : '#171021');
-    emo(g, 'cowboy', W / 2, 220, 170);
-    if (!sig && !done) ptx(g, 'Attends…', W / 2, 410, 40, '#ffffff');
-    if (sig) ptx(g, 'SANTÉ !', W / 2, 410, 60, '#ffe066');
-    if (done) { ptap(g, W / 2, 500, ms - hit < 300, t); ptx(g, v >= 9999 ? 'Faux départ !' : v + ' ms', W / 2, 560, 30, v >= 9999 ? '#ff7a66' : '#ffffff'); }
-  },
   commande(g, W, H, t, c, v) {
     barBg(g, W, H, '#43234c', '#1c0e22');
     const ms = t * 1000, n = Math.floor(v / 10000), seq = c.seq;

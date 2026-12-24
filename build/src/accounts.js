@@ -164,7 +164,8 @@ function reportGame() {
 // ---------------------------------------------------------------- la salle d'arcade : les mini-jeux en solo, pour battre ses records
 let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
 // le chrono du lycée est passé à 3 manches (décembre 2026) : ses anciens records ne se comparent plus
-const ARC_RESET = {chrono: 1798088400000};
+// les jeux du comptoir refaits (décembre 2026) : nouvelles règles, nouveaux records
+const ARC_RESET = {chrono: 1798088400000, tireuse: 1798097012706, quad: 1798097012706, degaine: 1798097012706};
 if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 // tous les jeux ensemble, par ordre alphabétique (sans « Le », « La », « L’ »… ni le « 1, 2, 3… » de Moussette)
@@ -196,7 +197,7 @@ async function arcadeVs(id) {
 }
 async function playArcade(id, replay) {
   const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
-  const okRec = r => r && !(ARC_RESET[id] && !r.v2 && !(r.at > ARC_RESET[id])) ? r : null;
+  const okRec = r => { if (!r) return null; const T = ARC_RESET[id]; if (!T) return r; if (r.at) return r.at > T ? r : null; return id === 'chrono' && r.v2 ? r : null; };
   const rec = () => okRec(ACCT && ACCT.ar && ACCT.ar[id]) || okRec(ARCREC[id]);
   const r0 = rec();
   // comme en partie : la caméra s'envole jusqu'au lieu du jeu (pas en « Rejouer »)
@@ -218,7 +219,7 @@ async function playArcade(id, replay) {
   const v = g.ok(await g.play(cfg, () => {}, head, {n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}), cfg);
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
-  if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
+  if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1, at: Date.now()}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
   let top = null;
   if (ACCT && HAS_API) {
     try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); } catch (e) { /* hors ligne */ }

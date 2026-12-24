@@ -105,9 +105,9 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-24-arcade'
+BUILD_ID = 'maury3d-2026-12-24-comptoir1'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
-rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=17" crossorigin>\n<meta property="og:type"')
+rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
 rep("api(`/room/${code}/start`, {ver: BUILD})", "api(`/room/${code}/start`, {ver: BUILD, opts: {potes: !!$('potesNet')?.checked}})")
 rep("else actions.push(mySeat || ROOM.host ? `<div class=\"btns\"><button type=\"button\" class=\"main\" id=\"go\">Lancer la partie</button></div>",
@@ -176,7 +176,7 @@ rep("""  $('pick').innerHTML = NAMES.map(n => `<button type="button" data-n="${n
 
 # ---------------------------------------------------------------- le code ajouté (avant la salle en ligne)
 LT = {str(int(k)): [v['vide'], v['pleine']] for k, v in C2.LTX.items()}
-rep("// ---------- la salle en ligne", 'const LTXT = ' + json.dumps(LT, ensure_ascii=False) + ';\n' + open(W + 'src/ui.js').read() + '\n' + open(W + 'src/extra.js').read() + '\n' + open(W + 'src/juice.js').read() + '\n' + open(W + 'src/intro.js').read() + '\n' + open(W + 'src/book.js').read() + '\n' + open(W + 'src/album.js').read() + '\n' + open(W + 'src/admin.js').read() + '\n' + open(W + 'src/quizprop.js').read() + '\n' + open(W + 'src/minis.js').read() + '\n' + open(W + 'src/minis2.js').read() + '\n' + open(W + 'src/minitv.js').read() + '\n' + open(W + 'src/minis3.js').read() + '\n' + open(W + 'src/minis4.js').read() + '\n' + open(W + 'src/minis5.js').read() + '\n' + open(W + 'src/minis6.js').read() + '\n' + open(W + 'src/minis7.js').read() + '\n' + open(W + 'src/minis8.js').read() + '\n' + open(W + 'src/minis9.js').read() + '\n' + open(W + 'src/prep.js').read() + '\n' + open(W + 'src/pwa.js').read() + "\n// ---------- la salle en ligne")
+rep("// ---------- la salle en ligne", 'const LTXT = ' + json.dumps(LT, ensure_ascii=False) + ';\n' + open(W + 'src/ui.js').read() + '\n' + open(W + 'src/extra.js').read() + '\n' + open(W + 'src/juice.js').read() + '\n' + open(W + 'src/intro.js').read() + '\n' + open(W + 'src/book.js').read() + '\n' + open(W + 'src/album.js').read() + '\n' + open(W + 'src/admin.js').read() + '\n' + open(W + 'src/quizprop.js').read() + '\n' + open(W + 'src/minis.js').read() + '\n' + open(W + 'src/minis2.js').read() + '\n' + open(W + 'src/minitv.js').read() + '\n' + open(W + 'src/minis3.js').read() + '\n' + open(W + 'src/minis4.js').read() + '\n' + open(W + 'src/minis5.js').read() + '\n' + open(W + 'src/minis6.js').read() + '\n' + open(W + 'src/minis7.js').read() + '\n' + open(W + 'src/minis8.js').read() + '\n' + open(W + 'src/minis10.js').read() + '\n' + open(W + 'src/minis9.js').read() + '\n' + open(W + 'src/prep.js').read() + '\n' + open(W + 'src/pwa.js').read() + "\n// ---------- la salle en ligne")
 
 # ---------------------------------------------------------------- en ligne : chacun attend le joueur dont c'est le tour (comme autour d'une vraie table)
 rep("const behind = () => FAST || (!!NET && NET.k in NET.got);",
