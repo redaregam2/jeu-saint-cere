@@ -16,8 +16,24 @@ function teleQR(txt, px) {                                    // le QR code, des
     return `<svg viewBox="0 0 ${s} ${s}" width="${px}" height="${px}" shape-rendering="crispEdges" aria-label="QR code de la salle"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#1a1022"/></svg>`;
   } catch (e) { return ''; }
 }
+// un téléphone (écran tactile, petit) n'est pas une télé : on lui explique quoi faire au lieu de lancer le mode télé
+const teleIsPhone = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } };
+function telePhoneHelp() {
+  const el = teleEl(); el.hidden = false; $('setup').hidden = true; const url = location.host + '/tv';
+  el.innerHTML = `<div class="tv-intro tv-phone"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
+    <h1>${ic('television')} Mode télé</h1>
+    <p>Le mode télé se lance <b>sur la télé</b>, pas sur le téléphone.</p>
+    <ol class="tv-steps"><li><b>1</b><span>Sur la télé (ou un PC branché dessus), ouvre le navigateur internet.</span></li>
+      <li><b>2</b><span>Tape l’adresse :<strong>${esc(url)}</strong></span></li>
+      <li><b>3</b><span>Un QR code s’affiche sur la télé : scanne-le avec ce téléphone pour prendre ton perso.</span></li></ol>
+    <button type="button" class="tv-go small" id="tvBack">${ic('arrow-left')}<span>Retour à l’accueil</span></button>
+    <button type="button" class="tv-link" id="tvAnyway">Ce n’est pas un téléphone ? Lancer quand même ici</button></div>`;
+  $('tvBack').addEventListener('click', () => { teleSet(false); el.hidden = true; history.replaceState(null, '', location.pathname); openSetup(); });
+  $('tvAnyway').addEventListener('click', () => teleIntro('', true));
+}
 // ---------------------------------------------------------------- 1. l'écran d'accueil de la télé (avant la salle)
-function teleIntro(msg) {
+function teleIntro(msg, force) {
+  if (!force && teleIsPhone()) { telePhoneHelp(); return; }
   teleSet(true); const el = teleEl(); el.hidden = false; $('setup').hidden = true;
   el.innerHTML = `<div class="tv-intro"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
     <h1>${ic('television')} Mode télé</h1><p>La télé montre le plateau, les mini-jeux et met l’ambiance.<br>Les téléphones servent de manettes.</p>
@@ -101,6 +117,7 @@ function teleManetteDraw() {
 function teleBoot() {
   window.addEventListener('hashchange', () => { if (/^#(tele|tv)$/.test(location.hash) && !(ROOM && ROOM.code)) teleIntro(); });
   if (/^#(tele|tv)$/.test(location.hash)) { teleIntro(); return true; }
+  if (TELE && teleIsPhone()) teleSet(false);                 // un téléphone resté coincé en « télé » : on le libère
   if (TELE) document.body.classList.add('tele');
   return false;
 }
