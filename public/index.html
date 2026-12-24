@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-tele">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-menu">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1573,11 +1573,12 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
   background:var(--yel);color:var(--ink);font:400 17px "Lilita One";text-decoration:none}
 .rulesbox a.big.alb{background:#fff}.rulesbox a.big.qpl{background:var(--pur);color:#fff}
 .rulesbox a.big .icn{font-size:22px}
-.dfoot{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:3px solid var(--ink);background:#fff;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.dfoot{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border-top:3px solid var(--ink);background:#fff;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
 .dfoot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:66px;padding:6px 4px;font:900 12.5px/1.15 Nunito;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:var(--press);border-radius:16px}
 .dfoot button .icn{font-size:24px}
 .dfoot button.main{background:var(--yel);color:var(--ink);border-color:var(--ink)}
-.dfoot button.home{grid-column:1/-1;flex-direction:row;gap:10px;min-height:54px;background:var(--sky);color:#fff;font-size:15px}
+.dfoot button[hidden]{display:none!important}
+.dfoot button.home{grid-column:1/-1!important;flex-direction:row;gap:10px;min-height:54px;background:var(--sky);color:#fff;font-size:15px}
 .dfoot button.home span{text-align:left}.dfoot button.home small{display:block;font:700 11.5px Nunito;opacity:.85}
 .dfoot button.off,.setupcard .links button.off{opacity:1;text-decoration:none;background:#e4e8f5;color:#6b7394}
 .dfoot button span{text-align:center}
@@ -2067,7 +2068,7 @@ body.manette #game .wrap,body.manette #hud,body.manette #turnpill,body.manette #
     <button id="galleryBtn" type="button" class="main"><svg class="icn" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M200,88V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V88A16,16,0,0,1,40,72H184A16,16,0,0,1,200,88Zm16-48H64a8,8,0,0,0,0,16H216V176a8,8,0,0,0,16,0V56A16,16,0,0,0,216,40Z"/></svg><span>Cartes</span></button>
     <button id="fsBtn" type="button"><svg class="icn" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M109.66,146.34a8,8,0,0,1,0,11.32L83.31,184l18.35,18.34A8,8,0,0,1,96,216H48a8,8,0,0,1-8-8V160a8,8,0,0,1,13.66-5.66L72,172.69l26.34-26.35A8,8,0,0,1,109.66,146.34ZM83.31,72l18.35-18.34A8,8,0,0,0,96,40H48a8,8,0,0,0-8,8V96a8,8,0,0,0,13.66,5.66L72,83.31l26.34,26.35a8,8,0,0,0,11.32-11.32ZM208,40H160a8,8,0,0,0-5.66,13.66L172.69,72,146.34,98.34a8,8,0,0,0,11.32,11.32L184,83.31l18.34,18.35A8,8,0,0,0,216,96V48A8,8,0,0,0,208,40Zm3.06,112.61a8,8,0,0,0-8.72,1.73L184,172.69l-26.34-26.35a8,8,0,0,0-11.32,11.32L172.69,184l-18.35,18.34A8,8,0,0,0,160,216h48a8,8,0,0,0,8-8V160A8,8,0,0,0,211.06,152.61Z"/></svg><span>Plein écran</span></button>
     <button id="speedBtn" type="button"><svg class="icn" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M240,152v24a16,16,0,0,1-16,16H115.93a4,4,0,0,1-3.24-6.35L174.27,101a8.21,8.21,0,0,0-1.37-11.3,8,8,0,0,0-11.37,1.61l-72,99.06A4,4,0,0,1,86.25,192H32a16,16,0,0,1-16-16V153.13c0-1.79,0-3.57.13-5.33a4,4,0,0,1,4-3.8H48a8,8,0,0,0,8-8.53A8.17,8.17,0,0,0,47.73,128H23.92a4,4,0,0,1-3.87-5c12-43.84,49.66-77.13,95.52-82.28a4,4,0,0,1,4.43,4V72a8,8,0,0,0,8.53,8A8.17,8.17,0,0,0,136,71.73V44.67a4,4,0,0,1,4.43-4A112.18,112.18,0,0,1,236.23,123a4,4,0,0,1-3.88,5H208.27a8.17,8.17,0,0,0-8.25,7.47,8,8,0,0,0,8,8.53h27.92a4,4,0,0,1,4,3.86C240,149.23,240,150.61,240,152Z"/></svg><span>Bots : normale</span></button>
-    <button id="newBtn" type="button"><svg class="icn" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM184,136H136v48a8,8,0,0,1-16,0V136H72a8,8,0,0,1,0-16h48V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z"/></svg><span>Nouvelle partie</span></button>
+    <button id="newBtn" type="button" hidden><svg class="icn" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM184,136H136v48a8,8,0,0,1-16,0V136H72a8,8,0,0,1,0-16h48V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z"/></svg><span>Nouvelle partie</span></button>
     <button id="sndBtn2" type="button">Sons</button>
     <button id="musBtn2" type="button">Musique</button>
   </div>
@@ -3344,6 +3345,7 @@ function splash(txt, col) {
 }
 // ---------- tiroir
 function openDrawer(tab) {
+  dfootLayout();
   const d = $('drawer'); d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); $('scrim').classList.add('on');
   if (matsDirty && S) renderMats();               // le tiroir des joueurs n'est mis à jour que quand on l'ouvre
   { const sm = document.querySelector('#homeBtn small'); if (sm) sm.textContent = (typeof NET !== 'undefined' && NET) ? 'tu pourras revenir dans la partie' : 'ta partie reste sauvegardée'; }
@@ -3488,6 +3490,13 @@ $('viewBtn').addEventListener('click', () => { if (HAS3D) B3.overview(); });
 $('recenter').addEventListener('click', () => { if (HAS3D) B3.recenter(); });
 if (document.documentElement.requestFullscreen) $('fsBtn').addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); });
 else $('fsBtn').hidden = true;
+// le bas du menu : les boutons visibles se partagent toute la largeur (2 par ligne s'il y en a 4, sinon 3, la dernière ligne s'étire)
+function dfootLayout() {
+  const f = document.querySelector('.dfoot'); if (!f) return;
+  const bs = [...f.querySelectorAll('button:not(.home)')].filter(b => !b.hidden), n = bs.length, per = n === 4 ? 2 : 3, last = n % per || per;
+  bs.forEach((b, i) => { b.style.gridColumn = 'span ' + 6 / (i >= n - last ? last : per); });
+}
+dfootLayout();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('viewer').hidden) { $('viewer').hidden = true; } else if (!$('gallery').hidden) $('gallery').hidden = true; else closeDrawer(); pause3D(); } });
 
 // ================================================================ « jus » de jeu vidéo
@@ -11177,7 +11186,7 @@ function sucRefresh(delay = 0) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-tele';
+const BUILD = 'maury3d-2026-12-24-menu';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
