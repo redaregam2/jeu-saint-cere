@@ -8,6 +8,7 @@ const SND = (() => {
   let ctx = null, out, sfx, mus, rev, nbuf;
   let pref = {}; try { pref = JSON.parse(localStorage.getItem('jeuSCson') || '{}') || {}; } catch (e) { /* rien */ }
   const st = {sfx: pref.sfx !== false, mus: pref.mus !== false};
+  let hushed = false;                                   // mode télé : le téléphone se tait (la télé fait le son), sans toucher aux réglages
   const save = () => { try { localStorage.setItem('jeuSCson', JSON.stringify(st)); } catch (e) { /* rien */ } };
   function impulse(sec, dec) {
     const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -20,8 +21,8 @@ const SND = (() => {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3.5; comp.attack.value = .004; comp.release.value = .2; comp.connect(ctx.destination);
     out = ctx.createGain(); out.gain.value = .9; out.connect(comp);
-    sfx = ctx.createGain(); sfx.gain.value = st.sfx ? 1 : 0; sfx.connect(out);
-    mus = ctx.createGain(); mus.gain.value = st.mus ? .3 : 0; mus.connect(out);
+    sfx = ctx.createGain(); sfx.gain.value = st.sfx && !hushed ? 1 : 0; sfx.connect(out);
+    mus = ctx.createGain(); mus.gain.value = st.mus && !hushed ? .3 : 0; mus.connect(out);
     rev = ctx.createConvolver(); rev.buffer = impulse(1.8, 3);
     const rg = ctx.createGain(); rg.gain.value = .25; rev.connect(rg); rg.connect(out);
     const n = ctx.sampleRate * 2; nbuf = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -259,7 +260,7 @@ const SND = (() => {
     const x = slot(want); x.el.play().catch(() => {}); fade(x, .95, first ? 1.5 : 4);
   }
   function mStart() {
-    if (!ensure() || mOn || !st.mus) return; mOn = true;
+    if (!ensure() || mOn || !st.mus || hushed) return; mOn = true;
     if (useFiles) {
       // iPhone : chaque lecteur doit démarrer une première fois pendant un geste ; on lance les deux, le thème inutile repart aussitôt en pause
       for (const k of ['jour', 'nuit']) { const x = slot(k); const pr = x.el.play(); if (pr) pr.then(() => { if (slotNow !== k) x.el.pause(); }).catch(() => {}); }
@@ -273,9 +274,11 @@ const SND = (() => {
     slotNow = null;
   }
   S.music = on => on ? mStart() : mStop();
+  S.hush = on => { on = !!on; if (on === hushed) return; hushed = on; if (sfx) sfx.gain.value = st.sfx && !hushed ? 1 : 0; if (mus) mus.gain.value = st.mus && !hushed ? .3 : 0; if (hushed) mStop(); else if (st.mus && ctx && ctx.state === 'running') mStart(); };
+  S.hushed = () => hushed;
   S.mInfo = () => ({files: useFiles, on: mOn, slot: slotNow, mood, playing: Object.fromEntries(Object.entries(slots).map(([k, x]) => [k, !x.el.paused && +x.g.gain.value.toFixed(2)]))});   // tests
   S.mood = n => { mood = n; };
-  S.duck = (v, sec) => { if (!ctx || !mus) return; const t = now(); mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(st.mus ? .3 * v : 0, t, .15); if (sec) mus.gain.setTargetAtTime(st.mus ? .3 : 0, t + sec, .5); };
+  S.duck = (v, sec) => { if (!ctx || !mus) return; const t = now(); mus.gain.cancelScheduledValues(t); mus.gain.setTargetAtTime(st.mus && !hushed ? .3 * v : 0, t, .15); if (sec) mus.gain.setTargetAtTime(st.mus && !hushed ? .3 : 0, t + sec, .5); };
   // ---------------------------------------------------------------- réglages, déblocage (les navigateurs exigent un geste)
   // Téléphones : seul un vrai geste (doigt levé, clic) a le droit d'allumer le son, pas le simple contact.
   // iPhone : sans ça, le bouton « silencieux » coupe tout ; on passe la page en mode « lecture » comme un lecteur audio.
@@ -303,8 +306,8 @@ const SND = (() => {
   S.state = () => ctx ? ctx.state : 'none';
   S.toggle = kind => {
     st[kind] = !st[kind]; save(); ensure();
-    if (kind === 'sfx' && sfx) sfx.gain.value = st.sfx ? 1 : 0;
-    if (kind === 'mus') { if (mus) mus.gain.value = st.mus ? .3 : 0; if (st.mus) mStart(); else mStop(); }
+    if (kind === 'sfx' && sfx) sfx.gain.value = st.sfx && !hushed ? 1 : 0;
+    if (kind === 'mus') { if (mus) mus.gain.value = st.mus && !hushed ? .3 : 0; if (st.mus) mStart(); else mStop(); }
     return st[kind];
   };
   S.st = st;

@@ -52,7 +52,7 @@ const DEMO2D = {
 function mgDemo(box, g) {
   const cv = box.querySelector('canvas'), mk = TV_SCENE[g.id], d2 = DEMO2D[g.id];
   if (!cv || (!mk && !d2)) { box.parentNode.classList.add('none'); return; }
-  const W = TVW, H = TVH, dpr = Math.min(2, window.devicePixelRatio || 1), w = box.clientWidth || 160, k = w * dpr / W;
+  const W = TVW, H = TVH, dpr = Math.min(3, (window.devicePixelRatio || 1) * (document.body.classList.contains('tele') ? 1.6 : 1)), w = box.clientWidth || 160, k = w * dpr / W;
   cv.width = Math.round(w * dpr); cv.height = Math.round(w * H / W * dpr); cv.style.height = Math.round(w * H / W) + 'px';
   const ctx = cv.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0);
   const tag = box.querySelector('.pp-tag'), scEl = box.querySelector('.pp-sc'), bar = box.querySelector('.pp-bar b'), tryB = box.parentNode.querySelector('.pp-try');

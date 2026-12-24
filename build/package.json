@@ -1,16 +1,10 @@
 {
-  "name": "npm3",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "name": "jeu-saint-cere-build",
+  "private": true,
+  "description": "Outils de construction du jeu en ligne (bundle 3D, QR code)",
   "dependencies": {
-    "esbuild": "^0.28.2",
-    "three": "^0.187.0"
+    "esbuild": "*",
+    "qrcode-generator": "1.4.4",
+    "three": "0.187.0"
   }
 }

@@ -73,7 +73,7 @@ function mgTv(st) {
         <div class="tvh">${faceHTML(q.n)}<b>${esc(q.n)}<small>${mgMine(q) ? 'toi' : q.bot ? 'bot' : 'en direct'}</small></b></div>
         <div class="tvz">${mk ? '<canvas></canvas>' : '<div class="viz"></div>'}<span class="tvs"></span><i class="tvo">Terminé !</i></div></div>`).join('')}${st.pl.length === 2 ? '<b class="tvvs">VS</b>' : ''}</div>
         <p class="mg-note"><i class="live"></i> En direct</p>${st.note ? `<div class="mg-lines bets">${st.note}</div>` : ''}`, 'tv');
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(3, (window.devicePixelRatio || 1) * (document.body.classList.contains('tele') ? 1.6 : 1));
       st.pl.forEach((q, i) => {
         const box = el.querySelector(`.tvc[data-i="${i}"]`), T = mk ? sceneFor(q, i) : {};
         T.el = box; T.s = box.querySelector('.tvs'); T.v = box.querySelector('.viz');
