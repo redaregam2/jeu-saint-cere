@@ -583,13 +583,13 @@ function juicePodium(r, fresh) {
   const el = $('podium'); if (!el || auto || !r || !r.length) return;
   const twist = S.leaderBefore && S.leaderBefore !== r[0].n;
   const place = [1, 0, 2, ...r.map((_, i) => i).slice(3)];                          // ordre d'affichage : 2e, 1er, 3e, puis 4e en dessous
-  el.innerHTML = `<div class="pspot"></div><div class="ptitle">Fin de soirée</div>
+  el.innerHTML = `<div class="pspot"></div><div class="ptitle">${S.mode === 'tournoi' ? 'Fin du tournoi' : 'Fin de soirée'}</div>
     <div class="steps">${place.filter(i => r[i]).map(i => { const x = r[i]; return `<div class="pst s${Math.min(i + 1, 4)}" data-r="${i + 1}" style="--pc:${PERSO[x.n].c};--d:${[2.9, 1.6, .9][i] ?? .35}s">
       <div class="pav">${faceHTML(x.n)}${i === 0 ? `<i class="crown">${ICO.crown}</i>` : ''}</div><b class="pn">${esc(x.n)}</b><span class="ptot" data-v="${x.tot}">0</span>
       <div class="block"><i>${i + 1}</i></div></div>`; }).join('')}</div>
-    ${twist ? `<div class="ptwist">RETOURNEMENT ! <small>sans les cartes quiz et les trophées, c’était ${esc(S.leaderBefore)}</small></div>` : ''}
-    ${(() => { const t = pickTitles(); return t.length ? `<div class="ptitles"><h4>Les titres de la soirée</h4><div>${t.map((x, i) => `<div class="ptit" style="--pc:${PERSO[x.n].c};--d:${(skipT(fresh) ? 0 : 4.4 + i * .45).toFixed(2)}s">
-      ${faceHTML(x.n)}<b><i>${tiIco(x.k)}</i> ${esc(x.name)}</b><span>${esc(x.n)} · ${esc(x.txt)}</span></div>`).join('')}</div></div>` : ''; })()}
+    ${twist ? `<div class="ptwist">RETOURNEMENT ! <small>${S.mode === 'tournoi' ? 'avant les bonus surprises' : 'sans les cartes quiz et les trophées'}, c’était ${esc(S.leaderBefore)}</small></div>` : ''}
+    ${(() => { const t = S.mode === 'tournoi' ? tnTitles() : pickTitles(); return t.length ? `<div class="ptitles"><h4>${S.mode === 'tournoi' ? 'Les bonus du tournoi' : 'Les titres de la soirée'}</h4><div>${t.map((x, i) => `<div class="ptit" style="--pc:${PERSO[x.n].c};--d:${(skipT(fresh) ? 0 : 4.4 + i * .45).toFixed(2)}s">
+      ${faceHTML(x.n)}<b><i>${x.ico || tiIco(x.k)}</i> ${esc(x.name)}</b><span>${esc(x.n)} · ${esc(x.txt)}</span></div>`).join('')}</div></div>` : ''; })()}
     <div class="conf"></div><div class="pbtns"><button type="button" class="main pagain">${ic('arrow-counter-clockwise')} Rejouer</button><button type="button" class="pphoto">${ic('camera')} Photo souvenir</button><button type="button" class="pclose">Détail des points</button></div>`;
   const p3d = typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.podium && fresh;
   el.classList.toggle('p3d', !!p3d);

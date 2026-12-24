@@ -271,6 +271,7 @@ body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuB
 @media (max-width:700px){#adminx .ax-kpis{grid-template-columns:repeat(3,1fr)}#adminx .ax-kpi b{font-size:21px}#adminx .ax-ver{display:none}}
 /* --- les deux versions : Classique / Ultra */
 .modesel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 auto 6px;max-width:560px}
+.modesel button:nth-child(3):last-child{grid-column:1/-1}   /* le Tournoi, sur toute la largeur */
 .modesel button{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;min-height:0;height:auto;padding:10px 12px;border-radius:16px;
   background:#ffffff0d;border:2.5px solid #ffffff26;color:#f6ecd6;opacity:.68;transition:transform .25s cubic-bezier(.2,1.5,.4,1),opacity .2s,box-shadow .25s,border-color .2s}
 .modesel button:hover{opacity:.9}
@@ -299,3 +300,33 @@ body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuB
 .sucpop.on{transform:translate(-50%,0)}
 .sucpop>i{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--gold);color:var(--ink)}.sucpop>i .icn{width:28px;height:28px}
 .sucpop small{display:block;font:700 11px Fredoka;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}.sucpop b{display:block;font:400 17px "Titan One";color:#fff}.sucpop span{display:block;font:500 12px Fredoka;color:#e9dcff}
+
+/* ================================================================ le Tournoi */
+.tnopt{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px auto 2px;flex-wrap:wrap}
+.tnopt>span{display:flex;align-items:center;gap:6px;font:700 13px Fredoka;color:#fff;opacity:.9}.tnopt>span svg{width:18px;height:18px}
+.tnopt button{min-height:0;height:auto;padding:7px 14px;border-radius:14px;display:flex;flex-direction:column;align-items:center;line-height:1;font:400 20px "Titan One";color:#fff;background:#ffffff14;border:2px solid #ffffff30}
+.tnopt button small{font:700 10px Fredoka;opacity:.8;margin-top:3px}
+.tnopt button.on{border-color:#ffd34a;color:#ffd34a;background:#ffd34a22;box-shadow:0 0 0 2px #ffd34a33}
+.tn-rules{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;text-align:left}
+.tn-rules li{display:flex;gap:8px;align-items:flex-start;font:600 13.5px/1.35 Fredoka}.tn-rules svg{width:18px;height:18px;flex:none;margin-top:1px;color:#ffb000}
+.tn-st{display:grid;gap:6px;margin:2px 0 4px}
+.tn-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}.tn-h b{display:block;font:400 19px "Titan One"}.tn-h small{font:600 12px Fredoka;opacity:.75}
+.tn-row{display:grid;grid-template-columns:auto auto minmax(64px,auto) 1fr auto auto;align-items:center;gap:8px;padding:5px 8px;border-radius:14px;background:#00000010;animation:tnIn .45s var(--d) both cubic-bezier(.2,.9,.3,1.2)}
+.tn-row.me{background:color-mix(in srgb,var(--pc) 16%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pc) 55%,transparent)}
+.tn-row .face,.tn-row img{width:30px;height:30px}
+.tn-row b{font:800 14px Fredoka;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tn-bar{height:12px;border-radius:6px;background:#00000014;overflow:hidden}.tn-bar i{display:block;height:100%;width:var(--w);border-radius:6px;background:var(--pc);animation:tnBar .8s calc(var(--d) + .15s) both cubic-bezier(.2,.9,.3,1)}
+.tn-row em{font:400 20px "Titan One";font-style:normal;min-width:28px;text-align:right}
+.tn-plus{font:800 12px Fredoka;color:#fff;background:#2e9e4f;border-radius:10px;padding:2px 7px;animation:tnPlus .5s calc(var(--d) + .5s) both cubic-bezier(.3,1.6,.5,1)}
+.tn-fire{display:inline-flex;align-items:center;gap:1px;font:800 11px Fredoka;font-style:normal;color:#ff6a1a}.tn-fire svg{width:14px;height:14px}
+.tn-next{font-weight:800!important;color:#c8321f!important}
+.tn-aw{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:6px 0}
+.tn-aw>span svg{width:54px;height:54px;color:#d79a00;filter:drop-shadow(0 4px 6px #0003);animation:tnPlus .6s both cubic-bezier(.3,1.6,.5,1)}
+.tn-aw>b{font:400 24px "Titan One"}.tn-aw>small{font:600 13px Fredoka;opacity:.75}
+.tn-aww{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:10px}
+.tn-aww span{display:flex;flex-direction:column;align-items:center;gap:3px;animation:tnPlus .55s .2s both cubic-bezier(.3,1.6,.5,1)}.tn-aww span b{font:800 13px Fredoka;color:var(--pc)}
+.tn-aww span i{font:400 18px "Titan One";font-style:normal;color:#2e9e4f}.tn-aww em{font:600 14px Fredoka;opacity:.7}
+@keyframes tnIn{from{opacity:0;transform:translateX(-14px)}}
+@keyframes tnBar{from{width:0}}
+@keyframes tnPlus{from{opacity:0;transform:scale(.4)}}
+body.tournoi #turnpill{display:none}

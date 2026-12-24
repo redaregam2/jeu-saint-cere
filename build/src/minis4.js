@@ -26,9 +26,9 @@ function moussetteScene(cfg, q) {
   function setupRivals(self) {
     rivals = [];
     if (self.mode || ghost || typeof MG_CTX === 'undefined' || !MG_CTX) return;
-    const list = MG_CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, 4);
-    NL = list.length <= 2 ? 3 : 5;
-    const order = NL === 3 ? [2, 0] : [1, 3, 0, 4];
+    const list = MG_CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, 8);
+    NL = Math.max(3, list.length + 1 + (list.length % 2 ? 0 : 1));            // toujours impair : tu restes au milieu (3, 5, 7 ou 9 couloirs)
+    const c = (NL - 1) / 2, order = []; for (let d = 1; order.length < NL - 1; d++) order.push(c + d, c - d);   // les plus proches de toi d'abord
     list.forEach((e, i) => {
       const R = {n: e.rec ? 'Ton record' : e.q.n, col: pcol(e.q), lane: order[i], rec: !!e.rec, L: 0, p: 0, vel: 0, ph: 0, caught: 0, at: 0, sc: null, nm: e.q.n};
       if (e.q.bot && e.v !== undefined) { const sc = moussetteScene(cfg, e.q); sc.ghostly(); sc.init(W, H); sc.ai(e.v, i + 1); R.sc = sc; }
@@ -240,14 +240,14 @@ function moussetteScene(cfg, q) {
       bgLayer(g, W, H, BG, 'nuit' + NL, paintNight);
       drawWater(g, t);
       for (const R of rivals) {                                   // les autres nageurs, et leur nom devant le bonnet
-        const x = laneX(R.lane), y = swYof(R.L, R.p), k = NL === 5 ? .74 : .88, up = R.L % 2 === 0 ? -1 : 1;
+        const x = laneX(R.lane), y = swYof(R.L, R.p), k = {3: .88, 5: .74, 7: .6, 9: .5}[NL] || .5, up = R.L % 2 === 0 ? -1 : 1;
         g.save(); if (R.rec) g.globalAlpha = .5; drawSwimmer(g, t, {x, y, L: R.L, vel: R.vel, ph: R.ph, col: R.col, k}); g.restore();
-        const ty = y + up * W * .062 * k * 1.35, fs = W * (NL === 5 ? .026 : .03);
+        const ty = y + up * W * .062 * k * 1.35, fs = W * ({3: .03, 5: .026, 7: .022, 9: .019}[NL] || .019);
         g.font = `800 ${fs}px Fredoka`; const tw = Math.min(PW() / NL - 6, g.measureText(R.n).width + 12);
         rr(g, x - tw / 2, ty - fs * .75, tw, fs * 1.5, fs * .75, R.rec ? 'rgba(255,255,255,.22)' : R.col, 'rgba(0,0,0,.45)', 1.5);
         txf(g, R.n, x, ty + 1, fs, '#ffffff', {w: 800, mw: tw - 8});
       }
-      drawSwimmer(g, t);
+      if (NL >= 7) { g.save(); const lx = laneX(myLane()), ly = swY(), kk = NL === 7 ? .82 : .72; g.translate(lx, ly); g.scale(kk, kk); g.translate(-lx, -ly); drawSwimmer(g, t); g.restore(); } else drawSwimmer(g, t);
       const M = drawMoussette(g, t);
       drawBeam(g, t, M);
       // pris dans la lumière : un rond de lumière sur le nageur

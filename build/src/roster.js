@@ -20,8 +20,9 @@ const MAXP = 8;
 const MODES = {
   classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
   ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux et paris, événements de manche, 11 persos.'},
+  tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, des bonus, le podium.'},
 };
-const modeOk = m => m === 'classique' ? 'classique' : 'ultra';
+const modeOk = m => m === 'classique' || m === 'tournoi' ? m : 'ultra';
 const modeName = m => MODES[modeOk(m)].name;
 const poolOf = m => modeOk(m) === 'classique' ? CLASSIC : ORDER;
 const maxOf = m => modeOk(m) === 'classique' ? CLASSIC.length : MAXP;
@@ -124,7 +125,7 @@ async function rival(p) {
 
 // ---------------------------------------------------------------- l'accueil : ton perso + qui joue (solo contre des bots)
 // qui joue, retenu pour chaque version (Ultra garde l'ancienne clé)
-const RKEY = {ultra: 'jeuSCroster', classique: 'jeuSCrosterC'}, ROSTERS = {};
+const RKEY = {ultra: 'jeuSCroster', classique: 'jeuSCrosterC', tournoi: 'jeuSCrosterT'}, ROSTERS = {};
 for (const [k, key] of Object.entries(RKEY)) try { ROSTERS[k] = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { ROSTERS[k] = null; }
 function soloRoster() {
   const pool = poolOf(MODE), mx = maxOf(MODE), saved = ROSTERS[MODE];
@@ -162,6 +163,15 @@ function renderPick() {
     const r = soloRoster(); me = n; if (!r.includes(n)) { r.push(n); if (r.length > mx) r.splice(r.findIndex(x => x !== n), 1); } saveRoster(r);
     renderPick();     // on reste sur l'écran de la partie (avant : retour à l'accueil)
   }));
+  // le tournoi : combien de manches ; pas de questions « entre potes » (il n'y a que des mini-jeux)
+  const tno = $('tnOpt'), po = $('potesOpt'), sb = $('startBtn');
+  if (tno) {
+    tno.hidden = MODE !== 'tournoi';
+    tno.innerHTML = `<span>${ic('flag-checkered')} Manches</span>` + TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === TN_N ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('');
+    tno.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => { TN_N = +b.dataset.tn; try { localStorage.setItem('jeuSCtn', TN_N); } catch (e) { /* rien */ } renderPick(); }));
+  }
+  if (po && po.closest('label')) po.closest('label').hidden = MODE === 'tournoi';
+  if (sb) sb.innerHTML = ic('play') + (MODE === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie');
   const inf = $('pkinfo');
   if (inf && PERSO[me]) inf.innerHTML = `${faceHTML(me)}<div><b style="color:${PERSO[me].c}">${esc(me)} · ${esc(PERSO[me].pw)}</b><span>${esc(persoD(me))}</span></div>`;
   const r = soloRoster(), box = $('rost');

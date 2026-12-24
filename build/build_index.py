@@ -106,7 +106,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-24-tvlite'
+BUILD_ID = 'maury3d-2026-12-24-tournoi'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -257,7 +257,7 @@ rep("  ES.addEventListener('emote', e => { let d; try { d = JSON.parse(e.data); 
     "  ES.addEventListener('emote', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } juiceEmote(d.n, d.e); });\n  ES.addEventListener('live', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } liveIn(d); });")
 # ---------------------------------------------------------------- les nouveaux persos (src/roster.js) : de 2 à 8 joueurs, pouvoirs, maisons
 NEWPH = open(W + 'newp/photos.json').read()
-rep("// ---------- la salle en ligne", open(W + 'src/roster.js').read().replace('__NEWPHOTOS__', NEWPH) + '\n' + open(W + 'src/accounts.js').read() + '\n' + open(W + 'src/succes.js').read() + "\n// ---------- la salle en ligne")
+rep("// ---------- la salle en ligne", open(W + 'src/roster.js').read().replace('__NEWPHOTOS__', NEWPH) + '\n' + open(W + 'src/accounts.js').read() + '\n' + open(W + 'src/succes.js').read() + '\n' + open(W + 'src/tournoi.js').read() + "\n// ---------- la salle en ligne")
 rep("function newGame(human) {", "function newGame(human, roster) {")
 rep("const H = [].concat(human || []), order = ['Quentin', 'Lucas', 'Nathan', 'Reda'];", "const H = [].concat(human || []), order = rosterOrder(roster, H);")
 rep("  if (me) S.open[me] = true;\n", "  S.roster = order.slice(); syncHouses(order); S.players.forEach(initPower);\n  if (me) S.open[me] = true;\n")
@@ -367,6 +367,8 @@ rep("  $('solo').hidden = !!code;", "  { const st = $('setup'); if (code) st.dat
 rep("function openSetup() {", "function openSetup(v) {")
 rep("  $('setup').hidden = false;\n  renderPick();\n", "  $('setup').hidden = false;\n  renderPick(); homeView(v || 'home');\n")
 rep("else openSetup(); });\n}\nasync function loop(id) {", "else openSetup('solo'); });\n}\nasync function loop(id) {")
+# le Tournoi : que des mini-jeux, une autre boucle de jeu (tournoi.js)
+rep("async function loop(id) {\n  while (S && !S.over && id === runId) {", "async function loop(id) {\n  document.body.classList.toggle('tournoi', !!S && S.mode === 'tournoi');\n  if (S && S.mode === 'tournoi') return tnLoop(id);\n  while (S && !S.over && id === runId) {")
 i = s.index("    box.innerHTML = `<h3>Jouer en ligne avec les potes</h3>"); j = s.index("`;", i) + 2
 s = s[:i] + """    box.innerHTML = `<div class="hcard honline"><div class="hch"><span class="bdg bdg-pu">${ic('users-three')}</span><span class="ht"><b>En ligne avec les potes</b><em>Chacun sur son téléphone</em></span></div>
       <form class="joinrow" id="joinForm" autocomplete="off"><input id="joinCode" maxlength="5" placeholder="CODE" aria-label="Code de la partie" autocapitalize="characters" spellcheck="false"><button type="submit" class="alt">Rejoindre</button></form>
