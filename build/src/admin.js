@@ -52,8 +52,9 @@ const ADMX = (() => {
   const face = n => (typeof PERSO !== 'undefined' && PERSO[n]) ? `<i class="ax-f" style="--pc:${PERSO[n].c}" title="${esc(n)}">${faceHTML(n)}</i>` : '';
   function login(msg) {
     el().hidden = false;
-    el().innerHTML = `<div class="ax-login"><div class="ax-brand">Tous chez Maury · <b>admin</b></div><p>${esc(msg || 'Entre la clé admin que tu as posée sur le serveur.')}</p>
-      <form id="ax-form"><input type="password" id="ax-key" autocomplete="current-password" aria-label="Clé admin"><button type="submit" class="main">Entrer</button></form>
+    el().innerHTML = `<div class="ax-login"><img class="ax-logo" src="img/ui/logo.webp" alt="Tous chez Maury !"><span class="ax-badge">${ic('crown')} Admin</span>
+      <p>${esc(msg || 'Entre la clé admin que tu as posée sur le serveur.')}</p>
+      <form id="ax-form"><input type="password" id="ax-key" autocomplete="current-password" aria-label="Clé admin" placeholder="Clé admin"><button type="submit" class="main">${ic('lock-key')} Entrer</button></form>
       <button type="button" class="ax-link" data-x="close">Retour au jeu</button></div>`;
     $('ax-form').onsubmit = e => { e.preventDefault(); try { localStorage.setItem('jeuSCadmin', $('ax-key').value); } catch (x) { /* rien */ } load(); };
     el().querySelector('[data-x=close]').onclick = close;
@@ -64,38 +65,44 @@ const ADMX = (() => {
     try { data = await call('GET'); } catch (e) { return login(e.message); }
     render(); clearInterval(timer); timer = setInterval(async () => { if (el().hidden) return clearInterval(timer); try { data = await call('GET'); render(true); } catch (e) { /* on réessaie */ } }, 20000);
   }
-  const TABS = [['bugs', ic('bug') + ' Bugs'], ['rooms', ic('dice-five') + ' Parties'], ['acc', ic('user') + ' Comptes'], ['album', ic('camera') + ' Album'], ['quiz', ic('question') + ' Quiz'], ['serveur', ic('hard-drives') + ' Serveur']];
-  function kpi(v, l, cls = '') { return `<div class="ax-kpi ${cls}"><b>${v}</b><span>${l}</span></div>`; }
+  const TABS = [['bugs', ic('bug'), 'Bugs'], ['rooms', ic('dice-five'), 'Parties'], ['acc', ic('user'), 'Comptes'], ['album', ic('camera'), 'Album'], ['quiz', ic('question'), 'Quiz'], ['serveur', ic('hard-drives'), 'Serveur']];
+  // un chiffre clé : une tuile avec son icône, qui ouvre l'onglet qui va avec
+  function kpi(v, l, icon, c, t, on) { return `<button type="button" class="ax-kpi c-${c}${on ? ' on' : ''}" data-t="${t}">${bdg(icon, c)}<b>${v}</b><span>${l}</span></button>`; }
+  const ibtn = (a, icon, label, cls = '') => `<button type="button" class="ax-ib ${cls}" data-a="${a}" aria-label="${label}" title="${label}">${icon}</button>`;
+  const MODE_TAG = {classique: [ic('dice-five'), 'Classique', 'gr'], ultra: [ic('lightning'), 'Ultra', 'pu'], tournoi: [ic('trophy'), 'Tournoi', 'ye']};
   function body() {
     if (tab === 'serveur') return serveurHTML();
     if (tab === 'bugs') {
       const list = data.bugs.filter(b => !onlyOpen || !b.done);
-      return `<div class="ax-bar"><label class="ax-chk"><input type="checkbox" id="ax-open" ${onlyOpen ? 'checked' : ''}> seulement les ouverts</label><span class="sp"></span><button type="button" data-a="bug-clear">Vider les réglés</button></div>
-        ${list.map(b => `<div class="ax-card ax-bug${b.done ? ' done' : ''}" data-id="${b.id}">
-          <div class="ax-row"><span class="ax-tag ${b.kind}">${b.kind === 'report' ? 'Signalement' : 'Erreur'}${b.n > 1 ? ` ×${b.n}` : ''}</span><span class="ax-when">${rel(b.last || b.at)}</span><span class="sp"></span>
-            <button type="button" data-a="bug-done">${b.done ? 'Rouvrir' : ic('check') + ' Réglé'}</button><button type="button" class="ax-del" data-a="bug-del" aria-label="Supprimer">${ic('trash')}</button></div>
+      const nOpen = data.bugs.filter(b => !b.done).length, nDone = data.bugs.length - nOpen;
+      return `<div class="ax-bar"><div class="ax-seg"><button type="button" data-f="open" class="${onlyOpen ? 'on' : ''}">Ouverts <i>${nOpen}</i></button><button type="button" data-f="all" class="${onlyOpen ? '' : 'on'}">Tous <i>${data.bugs.length}</i></button></div><span class="sp"></span>
+        ${nDone ? `<button type="button" class="ax-soft" data-a="bug-clear">${ic('broom')} Vider les réglés</button>` : ''}</div>
+        ${list.map(b => `<div class="ax-card ax-bug k-${b.kind}${b.done ? ' done' : ''}" data-id="${b.id}">
+          <div class="ax-row"><span class="ax-tag ${b.kind}">${b.kind === 'report' ? ic('chat-circle') + ' Signalement' : ic('warning') + ' Erreur'}${b.n > 1 ? ` ×${b.n}` : ''}</span><span class="ax-when">${rel(b.last || b.at)}</span><span class="sp"></span>
+            ${ibtn('bug-done', b.done ? ic('arrow-counter-clockwise') : ic('check'), b.done ? 'Rouvrir' : 'Réglé', b.done ? '' : 'ok')}${ibtn('bug-del', ic('trash'), 'Supprimer', 'bad')}</div>
           <p class="ax-msg">${esc(b.msg)}</p>
           <div class="ax-meta">${b.who ? `<span>${ic('user')} ${esc(b.who)}</span>` : ''}${b.room ? `<span>${ic('dice-five')} ${esc(b.room)}</span>` : ''}${b.where ? `<span>${ic('map-pin')} ${esc(b.where)}</span>` : ''}<span>${ic('info')} ${esc(b.build || '?')}</span>${b.screen ? `<span>${ic('device-mobile')} ${esc(b.screen)}</span>` : ''}</div>
-          ${b.stack || b.ua ? `<details><summary>Détails techniques</summary><pre>${esc(b.stack || '')}\n${esc(b.ua || '')}</pre></details>` : ''}</div>`).join('') || '<p class="ax-empty">Aucun bug ouvert.</p>'}`;
+          ${b.stack || b.ua ? `<details><summary>Détails techniques</summary><pre>${esc(b.stack || '')}\n${esc(b.ua || '')}</pre></details>` : ''}</div>`).join('') || `<div class="ax-empty">${bdg('check', 'gr')}<b>Aucun bug ouvert</b><span>Tout roule.</span></div>`}`;
     }
     if (tab === 'rooms') {
       const st = {lobby: ['Salon', 'lobby'], play: ['En cours', 'play'], over: ['Finie', 'over']};
-      return data.rooms.map(r => { const s = st[r.status] || [r.status, '']; return `<div class="ax-card ax-room" data-id="${r.code}">
-        <div class="ax-row"><b class="ax-code">${esc(r.code)}</b><span class="ax-tag ${s[1]}">${s[0]}</span><span class="ax-tag">${r.mode === 'classique' ? ic('dice-five') + ' Classique' : ic('lightning') + ' Ultra'}</span>${r.online ? `<span class="ax-live">● ${r.online} connecté${r.online > 1 ? 's' : ''}</span>` : ''}<span class="sp"></span><span class="ax-when">${rel(r.touched)}</span>
-          <button type="button" class="ax-del" data-a="room-del" aria-label="Fermer la salle">${ic('trash')}</button></div>
+      return data.rooms.map(r => { const s = st[r.status] || [r.status, ''], md = MODE_TAG[r.mode] || MODE_TAG.ultra; return `<div class="ax-card ax-room st-${s[1]}" data-id="${r.code}">
+        <div class="ax-row"><b class="ax-code">${esc(r.code)}</b><span class="ax-tag ${s[1]}">${s[0]}</span><span class="ax-tag m-${md[2]}">${md[0]} ${md[1]}</span><span class="sp"></span>${ibtn('room-del', ic('trash'), 'Fermer la salle', 'bad')}</div>
+        <div class="ax-row ax-sub">${r.online ? `<span class="ax-live"><i></i>${r.online} connecté${r.online > 1 ? 's' : ''}</span>` : ''}<span class="ax-when">${ic('clock')} ${rel(r.touched)}</span></div>
         <div class="ax-faces">${r.roster.map(n => `<span class="${r.seated.includes(n) ? 'hum' : 'bot'}">${face(n)}<small>${esc(r.who[n] || (r.seated.includes(n) ? n : 'bot'))}</small></span>`).join('')}</div>
-        <div class="ax-meta"><span>${r.moves} coups joués</span>${r.result ? `<span>${ic('trophy')} ${r.result.slice(0, 3).map(x => `${esc(x.n)} ${x.tot}`).join(' · ')}</span>` : ''}<span>créée ${rel(r.created)}</span></div></div>`; }).join('') || '<p class="ax-empty">Aucune salle pour l’instant.</p>';
+        <div class="ax-meta"><span>${ic('dice-five')} ${r.moves} coups joués</span>${r.result ? `<span>${ic('trophy')} ${r.result.slice(0, 3).map(x => `${esc(x.n)} ${x.tot}`).join(' · ')}</span>` : ''}<span>créée ${rel(r.created)}</span></div></div>`; }).join('') || `<div class="ax-empty">${bdg('dice-five', 'bl')}<b>Aucune salle</b><span>Personne ne joue en ligne pour l’instant.</span></div>`;
     }
     if (tab === 'acc') {
-      return data.accounts.map(a => `<div class="ax-card ax-acc" data-id="${a.id}"><div class="ax-row"><span class="ax-av">${av(a.av)}</span><b>${esc(a.name)}</b>
-        <span class="ax-meta"><span>${a.g} en ligne · ${a.w} victoire${a.w > 1 ? 's' : ''}</span><span>${a.solo} solo</span><span>vu ${rel(a.last)}</span></span><span class="sp"></span>
-        <button type="button" data-a="acc-pin">Nouveau code</button><button type="button" class="ax-del" data-a="acc-del" aria-label="Supprimer le compte">${ic('trash')}</button></div></div>`).join('') || '<p class="ax-empty">Aucun compte pour l’instant.</p>';
+      return `<div class="ax-list">${data.accounts.map(a => `<div class="ax-acc" data-id="${a.id}"><span class="ax-av">${av(a.av)}</span>
+        <div class="ax-who"><b>${esc(a.name)}</b><span class="ax-meta"><span>${ic('trophy')} ${a.w}/${a.g} en ligne</span><span>${ic('user')} ${a.solo} solo</span><span>${ic('clock')} ${rel(a.last)}</span></span></div>
+        ${ibtn('acc-pin', ic('key'), 'Nouveau code')}${ibtn('acc-del', ic('trash'), 'Supprimer le compte', 'bad')}</div>`).join('')}</div>` + (data.accounts.length ? '' : `<div class="ax-empty">${bdg('user', 'pu')}<b>Aucun compte</b></div>`);
     }
     if (tab === 'album') {
       return `<div class="ax-grid">${data.album.map(a => `<div class="ax-ph" data-id="${a.id}"><img src="album/${a.id}_t.jpg" alt="" loading="lazy"><div><small>${rel(a.at)}${a.online ? ' · en ligne' : ''}</small>
-        <span>${a.players.slice(0, 3).map(p => esc(p.n)).join(' · ')}</span></div><button type="button" class="ax-del" data-a="album-del" aria-label="Supprimer la photo">${ic('trash')}</button></div>`).join('')}</div>` + (data.album.length ? '' : '<p class="ax-empty">L’album est vide.</p>');
+        <span>${a.players.slice(0, 3).map(p => esc(p.n)).join(' · ')}</span></div>${ibtn('album-del', ic('trash'), 'Supprimer la photo', 'bad')}</div>`).join('')}</div>` + (data.album.length ? '' : `<div class="ax-empty">${bdg('camera', 'or')}<b>L’album est vide</b></div>`);
     }
-    return `<div class="ax-card"><p>${data.stats.pending} question${data.stats.pending > 1 ? 's' : ''} à valider, ${data.stats.approved} déjà dans le jeu.</p><div class="btns"><button type="button" class="main" data-x="quiz">Ouvrir les questions proposées</button></div></div>`;
+    return `<div class="ax-card ax-quiz"><div class="ax-qn"><div><b>${data.stats.pending}</b><span>à valider</span></div><div><b>${data.stats.approved}</b><span>déjà dans le jeu</span></div></div>
+      <button type="button" class="main" data-x="quiz">${ic('question')} Ouvrir les questions proposées</button></div>`;
   }
   // ---------- onglet Serveur : mise à jour automatique depuis GitHub et sauvegardes (état écrit par les scripts du VPS)
   const GH = 'https://github.com/redaregam2/';
@@ -132,15 +139,16 @@ const ADMX = (() => {
   }
   function render(soft) {
     const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0;
-    el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><div class="ax-brand">Tous chez Maury · <b>admin</b></div><span class="ax-ver">version ${esc(data.build)} · en ligne depuis ${dur(data.up)} · ${data.mem} Mo</span><span class="sp"></span>
-      <button type="button" data-x="refresh" aria-label="Actualiser">${ic('arrow-clockwise')}</button>${key() ? '<button type="button" data-x="logout">Oublier la clé</button>' : ''}<button type="button" class="qp-x" data-x="close" aria-label="Fermer">${ic('x')}</button></header>
-      <div class="ax-kpis">${kpi(s.playing, 'parties en cours', s.playing ? 'hot' : '')}${kpi(s.online, 'joueurs connectés', s.online ? 'hot' : '')}${kpi(s.accounts, 'comptes')}${kpi(s.album, 'photos')}${kpi(s.pending, 'quiz à valider', s.pending ? 'warn' : '')}${kpi(s.bugs, 'bugs ouverts', s.bugs ? 'bad' : 'ok')}</div>
-      <nav class="ax-tabs">${TABS.map(([k, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${l}${k === 'bugs' && s.bugs ? ` <i>${s.bugs}</i>` : k === 'quiz' && s.pending ? ` <i>${s.pending}</i>` : k === 'serveur' && !majOk() ? ' <i>!</i>' : ''}</button>`).join('')}</nav>
-      <div class="ax-body">${body()}</div></div>`;
+    el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><img class="ax-logo" src="img/ui/logo.webp" alt="Tous chez Maury !"><span class="ax-badge">${ic('crown')} Admin</span><span class="sp"></span>
+      <button type="button" class="ax-ib" data-x="refresh" aria-label="Actualiser" title="Actualiser">${ic('arrow-clockwise')}</button>${key() ? `<button type="button" class="ax-ib" data-x="logout" aria-label="Oublier la clé" title="Oublier la clé">${ic('door-open')}</button>` : ''}<button type="button" class="ax-ib" data-x="close" aria-label="Fermer" title="Fermer">${ic('x')}</button></header>
+      <div class="ax-chips"><span>${ic('info')} ${esc(data.build)}</span><span>${ic('wifi-high')} en ligne depuis ${dur(data.up)}</span><span>${ic('memory')} ${data.mem} Mo</span></div>
+      <div class="ax-kpis">${kpi(s.playing, 'parties en cours', 'dice-five', 'gr', 'rooms')}${kpi(s.online, 'connectés', 'users-three', 'bl', 'rooms')}${kpi(s.accounts, 'comptes', 'user', 'pu', 'acc')}${kpi(s.album, 'photos', 'camera', 'or', 'album')}${kpi(s.pending, 'quiz à valider', 'question', 'ye', 'quiz', s.pending)}${kpi(s.bugs, 'bugs ouverts', 'bug', s.bugs ? 're' : 'gr', 'bugs', s.bugs)}</div>
+      <nav class="ax-tabs">${TABS.map(([k, icon, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${icon}<span>${l}</span>${k === 'bugs' && s.bugs ? `<i>${s.bugs}</i>` : k === 'quiz' && s.pending ? `<i>${s.pending}</i>` : k === 'serveur' && !majOk() ? '<i>!</i>' : ''}</button>`).join('')}</nav>
+      <div class="ax-body t-${tab}">${body()}</div></div>`;
     if (soft) el().querySelector('.ax-body').scrollTop = y;
     else { const on = el().querySelector('.ax-tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
     el().querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
-    const op = $('ax-open'); if (op) op.onchange = () => { onlyOpen = op.checked; render(true); };
+    el().querySelectorAll('[data-f]').forEach(b => b.onclick = () => { onlyOpen = b.dataset.f === 'open'; render(true); });
     el().querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       const t = b.dataset.copy; let ok = false;
       try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {

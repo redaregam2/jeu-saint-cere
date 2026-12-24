@@ -482,17 +482,6 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 @keyframes shinex{from{transform:translateX(-120%)}to{transform:translateX(220%)}}
 
 /* admin : onglet Serveur (mise à jour automatique et sauvegardes) */
-.ax-card .ax-row > .icn:first-child{width:20px;height:20px;color:var(--yel)}
-.ax-card .ax-msg{margin:6px 0}
-.ax-steps{border-color:#ffd23f66}
-.ax-steps p{margin:8px 0;font-size:13px;line-height:1.45}
-.ax-key{margin:10px 0;padding:10px;border-radius:12px;background:#0d1240;border:1px solid #ffffff1c}
-.ax-key p{margin:6px 0}
-.ax-k{display:block;margin:6px 0 8px;padding:8px;border-radius:8px;background:#000a;color:#c9f;font:600 11px/1.35 ui-monospace,monospace;word-break:break-all;user-select:all;-webkit-user-select:all}
-.ax-lnk{display:inline-flex;align-items:center;gap:5px;color:#8fe2ff;font-weight:800;font-size:13px;text-decoration:none}
-.ax-lnk .icn{width:16px;height:16px}
-.ax-note{color:#eef2ffaa;font-size:12px!important}
-.ax-act{margin-top:8px}
 .ax-card code{font:700 12px ui-monospace,monospace;color:#ffe08a}
 .ax-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .ax-tabs::-webkit-scrollbar{display:none}
@@ -586,3 +575,112 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .camhint b{color:#ffd166}
 .camhint.out{opacity:0;transition:opacity .7s}
 @keyframes camhin{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translateX(-50%)}}
+
+/* ================================================================ L'ADMIN : un tableau de bord aux couleurs du jeu */
+#adminx{position:fixed;inset:0;z-index:32;background-color:var(--sky);background-image:var(--stripes);color:var(--ink);overflow:hidden;font:700 14px Nunito}
+#adminx[hidden]{display:none}
+#adminx .icn{width:1.15em;height:1.15em;vertical-align:-.18em;flex:none}
+#adminx .sp{flex:1}
+#adminx button{font:800 13px Nunito;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:7px 12px;cursor:pointer;box-shadow:0 3px 0 var(--ink);display:inline-flex;align-items:center;gap:6px;min-height:0;height:auto}
+#adminx button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+#adminx button:disabled{opacity:.5}
+#adminx button.main{background:var(--grn);color:#fff;font:400 18px "Lilita One";padding:10px 16px;text-shadow:0 2px 0 #0004}
+#adminx .ax-wrap{height:100%;display:flex;flex-direction:column;max-width:1120px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 0;box-sizing:border-box}
+#adminx .ax-head{display:flex;align-items:center;gap:8px}
+#adminx .ax-logo{height:42px;filter:drop-shadow(0 3px 0 var(--ink))}
+#adminx .ax-badge{display:inline-flex;align-items:center;gap:6px;font:400 17px "Lilita One";color:var(--ink);background:var(--yel);border:2.5px solid var(--ink);border-radius:999px;padding:4px 12px 4px 9px;box-shadow:0 3px 0 var(--ink)}
+#adminx .ax-ib{width:40px;height:40px;padding:0;justify-content:center;border-radius:12px;flex:none}
+#adminx .ax-ib .icn{width:20px;height:20px}
+#adminx .ax-ib.ok{background:var(--grn);color:#fff}#adminx .ax-ib.bad{color:var(--red)}
+#adminx .ax-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+#adminx .ax-chips span{display:inline-flex;align-items:center;gap:5px;font:800 11.5px Nunito;color:#fff;background:#0003;border-radius:999px;padding:4px 10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#adminx .ax-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+#adminx .ax-kpi{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+#adminx .ax-kpi .bdg{grid-row:1/3;width:40px;height:40px}
+#adminx .bdg .icn{width:58%;height:58%;vertical-align:0}
+#adminx .ax-kpi b{font:400 28px/1 "Lilita One";font-variant-numeric:tabular-nums}
+#adminx .ax-kpi span{font:800 11.5px/1.15 Nunito;opacity:.65}
+#adminx .ax-kpi.on{animation:axPulse 1.6s ease-in-out infinite}
+#adminx .ax-kpi.c-re b{color:var(--red)}#adminx .ax-kpi.c-gr b{color:var(--grn)}
+@keyframes axPulse{50%{box-shadow:0 4px 0 var(--ink),0 0 0 5px #ffd23f88}}
+#adminx .ax-tabs{display:flex;gap:6px;margin:14px 0 0}
+#adminx .ax-tabs button{flex:1;justify-content:center;padding:9px 8px;border-radius:14px;background:#ffffffd9;position:relative}
+#adminx .ax-tabs button.on{background:var(--yel)}
+#adminx .ax-tabs i{position:absolute;top:-8px;right:-6px;font:900 11px/18px Nunito;font-style:normal;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--red);color:#fff;border:2px solid var(--ink)}
+#adminx .ax-body{flex:1;overflow-y:auto;margin:10px -12px 0;padding:4px 12px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#adminx .ax-bar{display:flex;align-items:center;gap:8px}
+#adminx .ax-seg{display:inline-flex;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:3px;gap:3px;box-shadow:0 3px 0 var(--ink)}
+#adminx .ax-seg button{border:0;box-shadow:none;border-radius:10px;padding:6px 12px;background:none}
+#adminx .ax-seg button.on{background:var(--ink);color:#fff}
+#adminx .ax-seg i{font-style:normal;font:900 11px Nunito;background:#0001;border-radius:8px;padding:1px 6px}#adminx .ax-seg .on i{background:#fff3}
+#adminx .ax-soft{background:#ffffffcc}
+#adminx .ax-card{background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 5px 0 var(--ink)}
+#adminx .ax-card.done{opacity:.55}
+#adminx .ax-bug{border-left-width:10px}#adminx .ax-bug.k-error{border-left-color:var(--red)}#adminx .ax-bug.k-report{border-left-color:var(--sky)}
+#adminx .ax-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#adminx .ax-sub{margin-top:4px}
+#adminx .ax-tag{display:inline-flex;align-items:center;gap:4px;font:900 11px Nunito;text-transform:uppercase;letter-spacing:.04em;padding:4px 9px;border-radius:999px;background:#eef0f7;color:var(--ink)}
+#adminx .ax-tag.error{background:#ffe0e0;color:#b42323}#adminx .ax-tag.report{background:#dfeaff;color:#2152b8}
+#adminx .ax-tag.play{background:#d9f5e1;color:#157a33}#adminx .ax-tag.lobby{background:#fff1c2;color:#8a6200}#adminx .ax-tag.over{background:#eceae4;color:#6b675d}
+#adminx .ax-tag.m-gr{background:#d9f5e1;color:#157a33}#adminx .ax-tag.m-pu{background:#e8e1ff;color:#5634d6}#adminx .ax-tag.m-ye{background:#fff1c2;color:#8a6200}
+#adminx .ax-when{display:inline-flex;align-items:center;gap:4px;font:800 12px Nunito;color:#1c1b3a99}
+#adminx .ax-msg{margin:8px 0 6px;font:800 15.5px/1.35 Nunito;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+#adminx .ax-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font:700 12px Nunito;color:#1c1b3aa6}
+#adminx .ax-meta span{display:inline-flex;align-items:center;gap:4px}
+#adminx details{margin-top:8px}#adminx summary{cursor:pointer;font:800 12px Nunito;color:#1c1b3a99}
+#adminx pre{white-space:pre-wrap;word-break:break-all;font:12px ui-monospace,Menlo,monospace;background:#1c1b3a;color:#e8ecff;border-radius:10px;padding:10px;margin:6px 0 0;max-height:240px;overflow:auto}
+#adminx .ax-code{font:400 24px "Lilita One";letter-spacing:.08em;color:var(--ink)}
+#adminx .ax-room.st-play{border-color:var(--grn)}
+#adminx .ax-live{display:inline-flex;align-items:center;gap:5px;font:900 12px Nunito;color:var(--grn)}
+#adminx .ax-live i{width:8px;height:8px;border-radius:50%;background:var(--grn);animation:axBlink 1.2s ease-in-out infinite}
+@keyframes axBlink{50%{opacity:.25}}
+#adminx .ax-faces{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px}
+#adminx .ax-faces>span{display:flex;flex-direction:column;align-items:center;gap:2px;font:800 11px Nunito}
+#adminx .ax-faces>span.bot{opacity:.45}#adminx .ax-faces small{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#adminx .ax-f .face{width:38px;height:38px;border-radius:50%;overflow:hidden;border:3px solid var(--pc);display:block}
+#adminx .ax-f .face img,#adminx .ax-av .face img{width:100%;height:100%;object-fit:cover;display:block}
+#adminx .ax-list{background:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);overflow:hidden}
+#adminx .ax-acc{display:flex;align-items:center;gap:10px;padding:10px 12px}
+#adminx .ax-acc+.ax-acc{border-top:2px solid #1c1b3a14}
+#adminx .ax-av .face,#adminx .ax-emo{width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;flex:none;border:2.5px solid var(--ink);background:#eef0f7}
+#adminx .ax-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#adminx .ax-who b{font:400 18px "Lilita One";white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adminx .ax-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#adminx .ax-ph{position:relative;background:#fff;border:3px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--ink)}
+#adminx .ax-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border-bottom:2px solid var(--ink)}
+#adminx .ax-ph div{padding:6px 8px;display:flex;flex-direction:column;font:800 12px Nunito}#adminx .ax-ph small{color:#1c1b3a99}
+#adminx .ax-ph .ax-ib{position:absolute;top:6px;right:6px;width:34px;height:34px}
+#adminx .ax-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;color:#fff;padding:36px 0}
+#adminx .ax-empty .bdg{width:56px;height:56px}#adminx .ax-empty b{font:400 22px "Lilita One";text-shadow:0 2px 0 var(--ink)}#adminx .ax-empty span{font:800 13px Nunito;opacity:.85}
+#adminx .ax-quiz{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+#adminx .ax-qn{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#adminx .ax-qn div{display:flex;flex-direction:column;align-items:center;padding:10px;border-radius:14px;background:#eef0f7}
+#adminx .ax-qn b{font:400 34px/1 "Lilita One"}#adminx .ax-qn span{font:800 12px Nunito;opacity:.65}
+#adminx .ax-qn div:first-child{background:#fff1c2}
+#adminx .ax-card .ax-row > .icn:first-child{width:22px;height:22px;color:var(--pur)}
+#adminx .ax-card .ax-row > b{font:400 18px "Lilita One"}
+#adminx .ax-steps{border-color:var(--org)}
+#adminx .ax-steps p{margin:8px 0;font-size:13px;line-height:1.45}
+#adminx .ax-key{margin:10px 0;padding:10px;border-radius:14px;background:#eef0f7;border:2px solid #1c1b3a22}
+#adminx .ax-key p{margin:6px 0}
+#adminx .ax-k{display:block;margin:6px 0 8px;padding:8px;border-radius:10px;background:#1c1b3a;color:#c9f;font:600 11px/1.35 ui-monospace,monospace;word-break:break-all;user-select:all;-webkit-user-select:all}
+#adminx .ax-lnk{display:inline-flex;align-items:center;gap:5px;color:var(--sky);font-weight:900;font-size:13px;text-decoration:none}
+#adminx .ax-note{opacity:.7;font-size:12px!important}
+#adminx .ax-act{margin-top:10px}
+#adminx .ax-login{max-width:400px;margin:14vh auto 0;padding:22px 20px;background:#fff;border:3px solid var(--ink);border-radius:24px;box-shadow:0 8px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#adminx .ax-login .ax-logo{height:64px}
+#adminx .ax-login p{margin:0;font:800 14px Nunito;opacity:.75}
+#adminx .ax-login form{display:flex;gap:8px;width:100%}
+#adminx .ax-login input{flex:1;min-width:0;font:800 16px Nunito;padding:10px 12px;border-radius:12px;border:2.5px solid var(--ink);background:#fff;color:var(--ink)}
+#adminx .ax-link{background:none!important;border:0!important;box-shadow:none!important;text-decoration:underline;color:var(--ink);opacity:.7}
+@media (max-width:760px){
+  #adminx .ax-kpis{grid-template-columns:repeat(3,1fr);gap:7px}
+  #adminx .ax-kpi{grid-template-columns:1fr;justify-items:start;padding:8px 10px;row-gap:3px}
+  #adminx .ax-kpi .bdg{grid-row:auto;width:30px;height:30px}#adminx .ax-kpi b{font-size:23px}
+  #adminx .ax-tabs{display:grid;grid-template-columns:repeat(3,1fr)}
+  #adminx .ax-tabs button{flex-direction:column;gap:2px;padding:7px 4px;font-size:12px}
+  #adminx .ax-logo{height:30px}
+  #adminx .ax-badge{font-size:14px;padding:3px 9px 3px 7px}
+  #adminx .ax-ib{width:36px;height:36px}#adminx .ax-head{gap:6px}
+}
+@media (min-width:761px){#adminx .ax-body.t-rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}#adminx .ax-body.t-rooms>.ax-empty{grid-column:1/-1}}

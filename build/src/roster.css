@@ -216,59 +216,7 @@ body:has(#intro:not([hidden])) :is(#hud,#race,#turnpill,#viewbtns,#emobar,#menuB
 #bugform textarea{width:100%;box-sizing:border-box;font:600 15px Fredoka;padding:10px 12px;border-radius:12px;border:2px solid #ffffff2a;background:#0d0704;color:#f6ecd6;resize:vertical}
 #bugform .bf-msg{min-height:1.2em;margin:8px 0 0;font:600 14px Fredoka;color:#ffd34a}
 /* ================================================================ le tableau de bord admin */
-#adminx{position:fixed;inset:0;z-index:32;background:radial-gradient(ellipse at 20% 0%,#2a1810 0%,#0d0704 60%);color:#f1e8d6;overflow:hidden;font:500 14px Fredoka}
-#adminx[hidden]{display:none}
-#adminx button{font:600 13px Fredoka;color:#f6ecd6;background:#ffffff12;border:1px solid #ffffff26;border-radius:10px;padding:7px 11px;cursor:pointer}
-#adminx button:hover{background:#ffffff22}#adminx button.main{background:linear-gradient(180deg,#ffe07a,#f2a81e);color:#1b0f08;border-color:#1b0f08;font-family:"Titan One";font-weight:400}
-#adminx .sp{flex:1}
-#adminx .ax-wrap{height:100%;display:flex;flex-direction:column;max-width:1100px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
-#adminx .ax-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px}
-#adminx .ax-brand{font:400 20px "Titan One";color:#ffd34a;-webkit-text-stroke:3px #1b0f08;paint-order:stroke fill}
-#adminx .ax-brand b{font-weight:400;color:#fff}
-#adminx .ax-ver{font-size:12px;color:#f1e8d699}
-#adminx .ax-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-#adminx .ax-kpi{background:linear-gradient(170deg,#ffffff10,#ffffff05);border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
-#adminx .ax-kpi b{font:400 26px "Titan One";color:#fff;font-variant-numeric:tabular-nums}#adminx .ax-kpi span{font-size:12px;color:#f1e8d6aa}
-#adminx .ax-kpi.hot b{color:#7cf08a}#adminx .ax-kpi.warn b{color:#ffd34a}#adminx .ax-kpi.bad b{color:#ff6a55}#adminx .ax-kpi.ok b{color:#7cf08a}
-#adminx .ax-tabs{display:flex;gap:6px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
-#adminx .ax-tabs button{border-radius:12px 12px 0 0;border-bottom:0;padding:9px 14px;white-space:nowrap;background:#ffffff08}
-#adminx .ax-tabs button.on{background:#ffffff1c;color:#ffd34a}
-#adminx .ax-tabs i{font-style:normal;background:#ff6a55;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:3px}
-#adminx .ax-body{flex:1;overflow-y:auto;background:#ffffff0c;border:1px solid #ffffff1a;border-radius:0 14px 0 0;padding:12px;padding-bottom:calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
-#adminx .ax-bar{display:flex;align-items:center;gap:8px}
-#adminx .ax-chk{display:flex;gap:6px;align-items:center;font-size:13px}
-#adminx .ax-card{background:#140a06d9;border:1px solid #ffffff1c;border-radius:14px;padding:10px 12px}
-#adminx .ax-card.done{opacity:.5}
-#adminx .ax-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#adminx .ax-tag{font:600 11px Fredoka;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:8px;background:#ffffff1c}
-#adminx .ax-tag.error{background:#ff6a5533;color:#ff9a8a}#adminx .ax-tag.report{background:#4fd1ff2a;color:#8fe2ff}
-#adminx .ax-tag.play{background:#7cf08a2a;color:#9ff5a9}#adminx .ax-tag.lobby{background:#ffd34a26;color:#ffe08a}#adminx .ax-tag.over{background:#ffffff14;color:#cfc4b2}
-#adminx .ax-when{font-size:12px;color:#f1e8d688}
-#adminx .ax-msg{margin:6px 0 4px;font:600 14.5px Fredoka;color:#fff;white-space:pre-wrap;word-break:break-word}
-#adminx .ax-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#f1e8d6aa}
-#adminx details{margin-top:6px}#adminx summary{cursor:pointer;font-size:12px;color:#f1e8d688}
-#adminx pre{white-space:pre-wrap;word-break:break-all;font:12px ui-monospace,Menlo,monospace;background:#0007;border-radius:8px;padding:8px;margin:6px 0 0;max-height:240px;overflow:auto}
-#adminx .ax-del{padding:6px 9px}
-#adminx .ax-code{font:400 18px "Titan One";letter-spacing:.06em;color:#ffd34a}
-#adminx .ax-live{font-size:12px;color:#7cf08a}
-#adminx .ax-faces{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}
-#adminx .ax-faces>span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
-#adminx .ax-faces>span.bot{opacity:.55}#adminx .ax-faces small{max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#adminx .ax-f .face{width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);display:block}
-#adminx .ax-f .face img,#adminx .ax-av .face img{width:100%;height:100%;object-fit:cover;display:block}
-#adminx .ax-av .face{width:34px;height:34px;border-radius:50%;overflow:hidden;display:block}
-#adminx .ax-emo{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff14;font-size:20px}
-#adminx .ax-acc .ax-meta{margin-left:6px}
-#adminx .ax-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-#adminx .ax-ph{position:relative;background:#140a06;border:1px solid #ffffff1c;border-radius:12px;overflow:hidden}
-#adminx .ax-ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
-#adminx .ax-ph div{padding:6px 8px;display:flex;flex-direction:column;font-size:12px}#adminx .ax-ph small{color:#f1e8d688}
-#adminx .ax-ph .ax-del{position:absolute;top:6px;right:6px;background:#000a}
-#adminx .ax-empty{text-align:center;color:#f1e8d699;padding:30px 0}
-#adminx .ax-login{max-width:420px;margin:18vh auto 0;padding:20px;background:linear-gradient(170deg,#2c1a11,#140a06);border:1px solid #ffffff22;border-radius:20px;box-shadow:0 30px 70px #000d;display:flex;flex-direction:column;gap:10px}
-#adminx .ax-login form{display:flex;gap:8px}#adminx .ax-login input{flex:1;font:600 15px Fredoka;padding:10px 12px;border-radius:12px;border:2px solid #ffffff2a;background:#0d0704;color:#f6ecd6}
-#adminx .ax-link{align-self:center;background:none!important;border:0!important;text-decoration:underline;color:#f1e8d6aa}
-@media (max-width:700px){#adminx .ax-kpis{grid-template-columns:repeat(3,1fr)}#adminx .ax-kpi b{font-size:21px}#adminx .ax-ver{display:none}}
+/* la page admin : voir theme.css (« L'ADMIN ») */
 /* --- les deux versions : Classique / Ultra */
 .modesel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 auto 6px;max-width:560px}
 .modesel button:nth-child(3):last-child{grid-column:1/-1}   /* le Tournoi, sur toute la largeur */
