@@ -1895,7 +1895,7 @@ function placeSignAtlas(keys) {
 }
 function buildPlaces() {
   const PL = RELIEF && RELIEF.places; if (!PL || !PL.length) return;
-  const lists = {solid: [], glass: [], water: [], sign: [], fall: [], pool: []};
+  const lists = {solid: [], glass: [], water: [], sign: [], fall: [], pool: [], metal: []};
   let here = null;                                   // le lieu en cours : {x, y, ar, h0}
   const atlas = placeSignAtlas(PL.map(p => p[0]).filter(k => PLACE_SIGNS[k]));
   const base = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
@@ -2049,6 +2049,61 @@ function buildPlaces() {
         cyl(.5 * k, .55 * k, .5 * k, 8, '#bba985', fx, .9, fz); cyl(.26 * k, .34 * k, 2.6 * k, 8, '#a99676', fx, .9 + .5 * k, fz); cyl(.55 * k, .3 * k, .3 * k, 8, '#a99676', fx, .9 + 1.4 * k, fz);
         for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; put('solid', new THREE.BoxGeometry(.55 * k, .1 * k, .1 * k), '#8f8066', fx + Math.cos(a) * .4 * k, .9 + 1.15 * k, fz + Math.sin(a) * .4 * k, -a); }
         cyl(.62 * k, .3 * k, .45 * k, 8, '#a99676', fx, .9 + 3.1 * k, fz); ball(.3 * k, '#9c8a6e', fx, .9 + 3.8 * k, fz); cyl(.05 * k, .05 * k, .7 * k, 5, '#6d6152', fx, .9 + 4 * k, fz);
+      }
+      // la statue de la chope : un brasseur en bronze, tablier, casquette et moustache, une main sur la hanche, qui lève bien haut
+      // sa chope pour trinquer — la mousse déborde et coule le long du verre ; socle de pierre à degrés, plaque de bronze, potelets et chaîne
+      { const sx = -7.5, sz = .5, k = .62, BRZ = '#664c32', BRZ2 = '#9a7a49', PAT = '#5c7a68';
+        const S = (w, h, d, c, x, y, z) => box(w * k, h * k, d * k, c, sx + x * k, y * k, sz + z * k);
+        S(4.6, .28, 4.6, '#b6aea1', 0, 0, 0); S(3.9, .28, 3.9, '#c3bbad', 0, .28, 0);
+        S(3, .42, 3, '#dad0bc', 0, .56, 0); S(2.45, 2.2, 2.45, '#e7decb', 0, .98, 0);
+        for (const [dx, dz, w, d] of [[0, 1.23, 1.85, .05], [0, -1.23, 1.85, .05], [1.23, 0, .05, 1.85], [-1.23, 0, .05, 1.85]]) S(w, 1.6, d, '#d6ccb6', dx, 1.28, dz);
+        S(1.35, .74, .07, '#6b4f2e', 0, 1.68, 1.27); for (const [y, w] of [[2.16, 1], [1.98, .8], [1.82, .8]]) S(w, .07, .08, '#c19e5f', 0, y, 1.3);
+        S(3, .3, 3, '#dad0bc', 0, 3.18, 0); S(2.55, .22, 2.55, '#cec3ad', 0, 3.48, 0);
+        const Y = 3.7, at3 = (x, y, z) => [sx + x * k, y * k, sz + z * k];
+        const M = (geo, c, x, y, z, ry = 0, rx = 0, rz = 0) => { const [X, Yy, Z] = at3(x, y, z); return put('metal', geo, c, X, Yy, Z, ry, rx, rz); };
+        const Yv = new THREE.Vector3(0, 1, 0), Qs = new THREE.Quaternion(), Es = new THREE.Euler(), Dv = new THREE.Vector3();
+        const limb = (p0, p1, r0, r1, c = BRZ, joint = true) => {
+          Dv.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]); const L = Dv.length(); Dv.normalize(); Qs.setFromUnitVectors(Yv, Dv); Es.setFromQuaternion(Qs, 'YXZ');
+          M(new THREE.CylinderGeometry(r1 * k, r0 * k, L * k, 8), c, (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2, Es.y, Es.x, Es.z);
+          if (joint) M(new THREE.DodecahedronGeometry(r1 * k * 1.08, 0), c, p1[0], p1[1], p1[2]);
+        };
+        M(new THREE.CylinderGeometry(1.02 * k, 1.12 * k, .3 * k, 10), PAT, 0, Y + .15, 0);                  // le petit socle de bronze, vert-de-gris
+        const y0 = Y + .3;
+        for (const g of [-1, 1]) {                                                                           // jambes, pantalon, sabots
+          M(new THREE.BoxGeometry(.46 * k, .28 * k, .78 * k), BRZ, g * .33, y0 + .14, .1);
+          limb([g * .33, y0 + .25, 0], [g * .34, y0 + 1.15, .02], .25, .24, BRZ, true); limb([g * .34, y0 + 1.15, .02], [g * .3, y0 + 2.15, 0], .24, .3, BRZ, false);
+        }
+        M(new THREE.CylinderGeometry(.6 * k, .52 * k, 1.9 * k, 9), BRZ, 0, y0 + 3, 0);                          // le torse (bon vivant)
+        M(new THREE.DodecahedronGeometry(.62 * k, 1), BRZ, 0, y0 + 2.75, .18);                                // la bedaine
+        M(new THREE.CylinderGeometry(.64 * k, .64 * k, .16 * k, 9), BRZ2, 0, y0 + 2.35, 0);                    // la ceinture
+        M(new THREE.BoxGeometry(1.15 * k, 1.95 * k, .1 * k), BRZ2, 0, y0 + 1.75, .62, 0, -.08);                 // le tablier de brasseur
+        M(new THREE.BoxGeometry(.7 * k, .55 * k, .1 * k), BRZ2, 0, y0 + 3.05, .55, 0, .12);
+        for (const g of [-1, 1]) M(new THREE.DodecahedronGeometry(.3 * k, 0), BRZ, g * .62, y0 + 3.85, 0);    // les épaules
+        M(new THREE.CylinderGeometry(.2 * k, .24 * k, .3 * k, 8), BRZ, 0, y0 + 4.08, 0);                        // le cou
+        M(new THREE.DodecahedronGeometry(.44 * k, 1), BRZ, 0, y0 + 4.55, .02);                                 // la tête
+        M(new THREE.BoxGeometry(.5 * k, .11 * k, .14 * k), BRZ2, 0, y0 + 4.4, .42, 0, 0, 0);                   // la moustache
+        M(new THREE.BoxGeometry(.13 * k, .2 * k, .16 * k), BRZ, 0, y0 + 4.55, .45);                            // le nez
+        M(new THREE.CylinderGeometry(.47 * k, .45 * k, .2 * k, 10), BRZ2, 0, y0 + 4.9, 0);                     // la casquette
+        M(new THREE.BoxGeometry(.6 * k, .06 * k, .38 * k), BRZ2, 0, y0 + 4.83, .42);
+        limb([-.62, y0 + 3.85, 0], [-1.05, y0 + 3.05, .05], .2, .18); limb([-1.05, y0 + 3.05, .05], [-.62, y0 + 2.5, .2], .18, .17);   // le poing sur la hanche
+        const H = [.98, y0 + 5.55, .28];
+        limb([.62, y0 + 3.85, 0], [1.08, y0 + 4.65, .12], .2, .18); limb([1.08, y0 + 4.65, .12], H, .18, .17);                       // le bras levé
+        M(new THREE.BoxGeometry(.46 * k, .42 * k, .44 * k), BRZ, H[0], H[1] + .15, H[2], 0, 0, -.3);            // le poing serré sur l'anse
+        const aM = -.38, R = (a, x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+        const C = [H[0] + R(aM, 1.3, .3)[0], H[1] + R(aM, 1.3, .3)[1]], zc = H[2], at = (x, y) => { const [u, v] = R(aM, x, y); return [C[0] + u, C[1] + v]; };
+        M(new THREE.CylinderGeometry(.8 * k, .74 * k, 2 * k, 14), BRZ, C[0], C[1], zc, 0, 0, aM);                 // la chope
+        for (const t of [-.9, .9]) { const [x, y] = at(0, t); M(new THREE.CylinderGeometry(.85 * k, .85 * k, .16 * k, 14), BRZ2, x, y, zc, 0, 0, aM); }
+        for (let i = 0; i < 12; i++) { const ph = i / 12 * Math.PI * 2, [x, y] = at(Math.sin(ph) * .8, 0); M(new THREE.BoxGeometry(.1 * k, 1.6 * k, .1 * k), BRZ2, x, y, zc + Math.cos(ph) * .8, 0, 0, aM); }   // les côtes du verre
+        { const [x, y] = at(-.8, 0); M(new THREE.TorusGeometry(.5 * k, .15 * k, 7, 12, Math.PI), BRZ, x, y, zc, 0, 0, Math.PI / 2 + aM); }   // l'anse
+        for (const [dx, dy, dz, r] of [[-.42, .12, .2, .42], [.05, .3, -.15, .48], [.48, .16, .2, .4], [.16, .56, .15, .36], [-.24, .5, -.24, .34], [.62, -.02, -.3, .3], [-.66, 0, -.24, .3], [0, .2, .52, .36], [-.1, .72, 0, .28]]) {
+          const [x, y] = at(dx, 1.02 + dy); M(new THREE.DodecahedronGeometry(r * k, 1), BRZ2, x, y, zc + dz);    // la mousse
+        }
+        for (const [px, pz, len] of [[.8, .1, .9], [.55, .6, .55], [-.28, .76, .7], [.78, -.38, .42]]) {        // elle coule le long du verre
+          const [x, y] = at(px, .95 - len / 2); M(new THREE.CylinderGeometry(.12 * k, .16 * k, len * k, 6), BRZ2, x, y, zc + pz, 0, 0, aM);
+          const [bx2, by] = at(px, .95 - len); M(new THREE.DodecahedronGeometry(.17 * k, 0), BRZ2, bx2, by, zc + pz);
+        }
+        for (const [cx2, cz] of [[-2.6, -2.6], [2.6, -2.6], [2.6, 2.6], [-2.6, 2.6]]) S(.26, 1.05, .26, '#34373a', cx2, 0, cz);   // potelets et chaîne
+        for (const [x, z, w, d] of [[0, -2.6, 5.2, .07], [0, 2.6, 5.2, .07], [-2.6, 0, .07, 5.2], [2.6, 0, .07, 5.2]]) S(w, .07, d, '#2b2e31', x, .78, z);
       }
       // les jeunes arbres (l'un dans sa grille), les bancs de pierre, quelques réverbères muraux
       for (const [tx, tz, s] of [[11.5, -5, 1.35], [9.2, 6, 1]]) { box(.25 * s, 2.4 * s, .25 * s, '#6b4a2f', tx, 0, tz); ball(1.7 * s, '#78a548', tx, 3.2 * s, tz); ball(1.2 * s, '#6c9a40', tx + .8 * s, 2.8 * s, tz + .3 * s); ball(1.1 * s, '#86b252', tx - .6 * s, 3.7 * s, tz - .4 * s); }
@@ -2419,6 +2474,7 @@ function buildPlaces() {
   const g = new THREE.Group(); g.name = 'lieux';
   const mk = (list, mat, uv) => { if (!list.length) return; const m = new THREE.Mesh(merge(list, uv), mat); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
   mk(lists.solid, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .86, flatShading: true, side: THREE.DoubleSide}));
+  mk(lists.metal, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .42, metalness: .6, flatShading: true}));   // le bronze des statues
   const glassM = new THREE.MeshStandardMaterial({color: '#2b3846', roughness: .3, metalness: .25, emissive: '#ffc06a', emissiveIntensity: 0});
   mk(lists.glass, glassM); placeNight.push([glassM, 1.5]);
   const waterM = new THREE.MeshStandardMaterial({color: '#ffffff', vertexColors: true, roughness: .12, metalness: .05, emissive: '#22d0ff', emissiveIntensity: .05});
