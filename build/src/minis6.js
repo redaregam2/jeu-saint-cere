@@ -150,7 +150,8 @@ function transfoScene(cfg, q) {
     },
     ai(v, salt = 1) {                                          // un bot : ses buts, et des tirs ratés (trop courts ou à côté)
       const G = Math.floor(v / 1000), r = seedR(cfg, 151 + salt), win = new Set([0, 1, 2, 3, 4].sort(() => r() - .5).slice(0, G));
-      plan = kicks.map((k, i) => win.has(i) ? {t: 1 + r() * 1.6, dx: (r() - .5) * .6} : {t: 1.2 + r() * 2, dx: (r() < .5 ? -1 : 1) * (1.2 + r() * .5), short: r() < .35});
+      const acc = G ? Math.min(1, Math.max(.0004, (v % 1000) / 199 / G)) : 0;   // sa précision, pile : chaque but à la même distance du milieu
+      plan = kicks.map((k, i) => win.has(i) ? {t: 1 + r() * 1.6, dx: (r() < .5 ? -1 : 1) * (1 - acc)} : {t: 1.2 + r() * 2, dx: (r() < .5 ? -1 : 1) * (1.2 + r() * .5), short: r() < .35});
     },
   };
 }
@@ -325,8 +326,8 @@ function tamponScene(cfg, q) {
     },
     ai(v, salt = 1) {                                          // un bot : il tamponne une partie des bons papiers, et se trompe parfois
       const P0 = Math.floor(v / 100), r = seedR(cfg, 171 + salt), good = pap.map((p, i) => [p, i]).filter(([p]) => !p.bad), bad = pap.map((p, i) => [p, i]).filter(([p]) => p.bad);
-      let nb = Math.min(bad.length, Math.max(0, Math.round((good.length - P0) / 3 * r()))), ng = Math.min(good.length, P0 + 2 * nb);
-      while (ng > good.length && nb > 0) { nb--; ng -= 2; }
+      // ses bons coups (le chiffre qui départage) et ses erreurs : pile ce qu'il faut pour son score
+      const ng = Math.min(good.length, v % 100), nb = Math.min(bad.length, P0 > 0 ? Math.max(0, Math.round((ng - P0) / 2)) : Math.ceil(ng / 2));
       plan = [...good.sort(() => r() - .5).slice(0, ng), ...bad.sort(() => r() - .5).slice(0, nb)].map(([p, i]) => ({i, t: p.t + Math.min(p.d * .8, .35 + r() * .45)}));
     },
   };

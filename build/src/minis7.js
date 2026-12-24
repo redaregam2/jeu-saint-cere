@@ -75,7 +75,7 @@ function prisonScene(cfg, q) {
           if (!best || sc > best.sc) best = {sc, cx, cy};
         }
         S.tx = best.cx; S.ty = best.cy;
-        if (want && t >= want.t) { want.done = 1; if (t > S.inv) hit(t); }
+        if (want && t >= want.t) { want.done = 1; hit(want.t); }          // à l'instant prévu : son temps tombe pile
       }
       if (!S.out) { const sp = W * 1.6 * dt, dx = S.tx - S.x, dy = S.ty - S.y, d = Math.hypot(dx, dy); if (d > sp) { S.x += dx / d * sp; S.y += dy / d * sp; } else { S.x = S.tx; S.y = S.ty; } S.run = (S.run || 0) + Math.min(d, sp) * .09; }
       // les lanceurs visent là où tu es quand ils arment
@@ -291,7 +291,7 @@ function guetteurScene(cfg, q) {
       fx.step(dt); L.quiet = !!this.mode;
       if (this.mode === 'tv') return;
       const e = t - S.phT;
-      if (this.mode === 'ai' && ai && S.ph === 'look' && e >= ai[S.r]) { const p = RD().people.find(x => x.tgt), [px, py] = at(p, e); S.hitP = [px, py]; found(t); }
+      if (this.mode === 'ai' && ai && S.ph === 'look' && ai[S.r] != null && e >= ai[S.r]) { const p = RD().people.find(x => x.tgt), [px, py] = at(p, ai[S.r]); S.hitP = [px, py]; found(S.phT + ai[S.r]); }
       if (S.ph === 'in' && e >= .9) { S.ph = 'look'; S.phT = S.phT + .9; S.pen = 0; }
       else if (S.ph === 'look' && e >= GT_ROUND) { S.tot += GT_ROUND + S.pen; S.times.push(GT_ROUND + S.pen); const p = RD().people.find(x => x.tgt); S.hitP = at(p, e); S.ph = 'got'; S.phT = t; ban.show('Raté…', MBAD, `${RD().tgt} était là !`, 1); L.snd('quizKo'); }
       else if (S.ph === 'got' && e >= 1) { if (S.r >= GT_N - 1) { this.over = true; S.ph = 'end'; } else { S.r++; S.ph = 'in'; S.phT = t; S.hitP = null; } }
@@ -356,7 +356,14 @@ function guetteurScene(cfg, q) {
       if (P === 'in') S.hitP = null;
       Object.assign(S, {r, ph: P, phT, tot, pen, times});
     },
-    ai(v, salt = 1) { const r = seedR(cfg, 251 + salt), tot = v / 1000, w = [...Array(GT_N)].map(() => .6 + r()), sw = w.reduce((a, b) => a + b); ai = w.map(x => Math.min(GT_ROUND - .05, Math.max(.6, tot * x / sw))); },
+    ai(v, salt = 1) {                                          // un bot : ses trois temps (en ms) font pile son total ; au-delà, des manches ratées (8 s)
+      const r = seedR(cfg, 251 + salt), lo = 600, hi = GT_ROUND * 1000 - 50; let k = 0;
+      while (k < GT_N && v - k * GT_ROUND * 1000 > (GT_N - k) * hi) k++;
+      const fails = new Set([...Array(GT_N).keys()].sort(() => r() - .5).slice(0, k)), idx = [...Array(GT_N).keys()].filter(i => !fails.has(i));
+      let rest = Math.max(idx.length * lo, v - k * GT_ROUND * 1000); const w = idx.map(() => .6 + r());
+      ai = [...Array(GT_N)].map(() => null);
+      idx.forEach((i, j) => { const left = idx.length - 1 - j, x = j === idx.length - 1 ? rest : Math.max(lo, rest - left * hi, Math.min(hi, rest - left * lo, Math.round(rest * w[j] / w.slice(j).reduce((a, b) => a + b, 0)))); ai[i] = x / 1000; rest -= x; });
+    },
   };
 }
 PLACE_GAMES.guetteur = {

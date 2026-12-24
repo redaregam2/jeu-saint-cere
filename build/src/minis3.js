@@ -347,7 +347,7 @@ function chaisesScene(cfg, q) {
         const want = plan2[S.r];
         if (e > want.t * .45 && !S.typed) S.typed = String(want.v).slice(0, 1);
         if (e > want.t * .7) S.typed = String(want.v);
-        if (e >= want.t) answer(t, want.v);
+        if (e >= want.t) answer(S.phT + want.t, want.v);          // à l'instant prévu, pas à l'image d'après
       }
       if (S.ph === 'in' && e >= CH_IN) go('show', S.phT + CH_IN);
       else if (S.ph === 'show' && e >= CH_SHOW) { go('ask', S.phT + CH_SHOW); S.typed = ''; }
@@ -398,8 +398,11 @@ function chaisesScene(cfg, q) {
       const pts = Math.floor(v / 100000), ms = 99999 - v % 100000, r = seedR(cfg, 31 + salt);
       let best = null;
       for (const a of [0, 1, 3]) for (const b of [0, 1, 3]) for (const c of [0, 1, 3]) { const s = a + b + c, d = Math.abs(s - pts) * 10 + r(); if (s <= pts && (!best || d < best.d)) best = {d, p: [a, b, c]}; }
-      const each = Math.max(900, Math.min(CH_ASK * 1000 - 200, ms / 3));
-      plan2 = best.p.map((p, i) => { const n = plan[i].n, off = p === 3 ? 0 : p === 1 ? (r() < .5 ? -1 : 1) : (r() < .5 ? -1 : 1) * (2 + Math.floor(r() * 3)); return {v: Math.max(0, n + off), t: each * (.8 + r() * .4) / 1000}; });
+      // les trois temps de réponse (en ms) font pile « ms » au total : c'est ce qui départage, il doit tomber juste pour les spectateurs
+      const lo = 900, hi = CH_ASK * 1000 - 200, w = [0, 1, 2].map(() => .8 + r() * .4), sw = w[0] + w[1] + w[2], tt = [];
+      let rest = Math.max(3 * lo, Math.min(3 * hi, ms));
+      for (let i = 0; i < 3; i++) { const left = 2 - i, x = i === 2 ? rest : Math.max(lo, Math.min(hi, Math.round(rest * w[i] / (w.slice(i).reduce((a, b) => a + b, 0))), rest - left * lo)); const y = Math.max(rest - left * hi, x); tt.push(y); rest -= y; }
+      plan2 = best.p.map((p, i) => { const n = plan[i].n, off = p === 3 ? 0 : p === 1 ? (r() < .5 ? -1 : 1) : (r() < .5 ? -1 : 1) * (2 + Math.floor(r() * 3)); return {v: Math.max(0, n + off), t: tt[i] / 1000}; });
     },
   };
 }

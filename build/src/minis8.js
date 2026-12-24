@@ -182,7 +182,7 @@ function vitrailScene(cfg, q) {
       for (let i = 0; i < 3; i++) if (!drag || drag.ring !== i || !drag.moved) S.va[i] += (S.rk[i] * Math.PI / 4 - S.va[i]) * (1 - Math.exp(-dt / .07));
       for (let i = 0; i < S.tk.length; i++) S.tv[i] += (S.tk[i] * Math.PI / 2 - S.tv[i]) * (1 - Math.exp(-dt / .06));
       if (this.mode === 'tv') return;
-      if (this.mode === 'ai' && plan) for (const a of plan) if (!a.done && t >= a.t && a.round === S.round) { a.done = 1; if (a.ring !== undefined) { const m = ((S.rk[a.ring] % 8) + 8) % 8; if (m) turnRing(a.ring, t, m <= 4 ? -m : 8 - m); } else turnTile(a.tile, t); }
+      if (this.mode === 'ai' && plan) for (const a of plan) if (!a.done && t >= a.t && a.round === S.round) { a.done = 1; if (a.ring !== undefined) { const m = ((S.rk[a.ring] % 8) + 8) % 8; if (m) turnRing(a.ring, a.t, m <= 4 ? -m : 8 - m); } else turnTile(a.tile, a.t); }   // à l'instant prévu : son temps tombe pile
       if (S.round === 0 && S.done1 && t - S.done1 > 1.7) { S.round = 1; S.r2 = t; }
       if (S.done2 && t - S.done2 > 2.2) this.over = true;
     },

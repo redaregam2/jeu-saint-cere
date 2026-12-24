@@ -191,10 +191,14 @@ function moussetteScene(cfg, q) {
     step(dt, t) {
       fx.step(dt); Lo.quiet = !!this.mode;
       if (this.mode === 'ai' && plan) {                              // un bot : il nage quand Moussette compte, s'arrête à « Mous… »
-        const c = msAt(cyc, t), want = total() < plan.dist - .55;
+        const c = msAt(cyc, t), want = total() < plan.dist - S.vel * .09 - .05;
         S.hold = want && c.ph === 'say' && t - c.t0 > plan.react && t < c.t0 + c.d * .72 - plan.margin; S.needUp = false;
       }
       phys(dt, t);
+      if (this.mode === 'ai' && plan) {                              // il s'arrête pile à sa distance (c'est son score, au centimètre)
+        const d = total() > plan.dist || t >= MS_DUR - .05 ? plan.dist : -1;
+        if (d >= 0 && Math.abs(total() - d) > 1e-9) { S.L = Math.floor(d / MS_LEN + 1e-9); S.p = d - S.L * MS_LEN; if (total() >= plan.dist) S.vel = 0; }
+      }
       if (this.mode === 'tv') return;
       const c = msAt(cyc, t);
       if (c.ph === 'watch' && t - c.t0 > MS_GRACE && S.vel > .5 && S.back <= 0) caught(t);
@@ -234,7 +238,7 @@ function moussetteScene(cfg, q) {
       if (L > S.L) popTxt(W / 2, H / 2, 'Longueur !', MGOLD);
       S.L = L; S.vel = vel; S.hold = !!hold; S.needUp = false; S.back = 0; S.p = p;
     },
-    ai(v, salt = 1) { const r = seedR(cfg, 53 + salt); plan = {dist: v / 100, react: .22 + r() * .15, margin: .02 + r() * .12}; },
+    ai(v, salt = 1) { const r = seedR(cfg, 53 + salt); plan = {dist: v / 100, react: .16 + r() * .1, margin: .02 + r() * .06}; },
   };
 }
 PLACE_GAMES.moussette = {
@@ -695,16 +699,16 @@ function tennisScene(cfg, q, send) {
       if (window.__tnDbg && !this.mode) window.__tnDbg = {S, t};   // pour les tests
       if (this.mode === 'tv') return;
       const b = S.ball;
-      if (!b) { if (t >= S.wait && t < TN_DUR - 1.2) serve(t - .5); return; }
+      if (!b) { if (t >= S.wait && t < TN_DUR - 1.2) serve(S.wait - .5); return; }
       if (b.dir === -1 && t >= S.next) {                     // l'adversaire renvoie (toujours)
         S.opSwing = t; Lo.snd('tok', .7);
-        S.ball = {t0: t, T: tnFly(S.k), side: sides[S.i % sides.length], dir: 1, from: b.side};
+        S.ball = {t0: S.next, T: tnFly(S.k), side: sides[S.i % sides.length], dir: 1, from: b.side};
       } else if (b.dir === 1) {
         const arr = b.t0 + b.T;
         if (this.mode === 'ai' && plan) {
           let d = S.pts >= plan.P0 ? 'miss' : plan.dec[S.hits + S.misses] || 'miss'; if (d === 'perf' && S.pts + 2 > plan.P0) d = 'good';
-          if (d !== 'miss' && t >= arr + (d === 'perf' ? 0 : .09)) resolve(t, d);
-          else if (d === 'miss' && t > arr + TN_WIN) { S.misses++; S.why = 'Raté !'; resolve(t, 'miss'); }
+          if (d !== 'miss' && t >= arr + (d === 'perf' ? 0 : .09)) resolve(arr + (d === 'perf' ? 0 : .09), d);    // aux instants exacts : la partie
+          else if (d === 'miss' && t > arr + TN_WIN) { S.misses++; S.why = 'Raté !'; resolve(arr + TN_WIN, 'miss'); }   // retombe pile sur son score
           return;
         }
         if (t > arr + TN_WIN) { S.why = 'Raté !'; resolve(t, 'miss'); }
@@ -778,13 +782,20 @@ function tennisScene(cfg, q, send) {
       S.ball = bt0 >= 0 ? {t0: bt0, T: bT, side, dir, from, bounced: S.ball && S.ball.t0 === bt0 ? S.ball.bounced : 0} : null;
       S.swing = swt >= 0 ? {t: swt, side: sws} : null;
     },
-    ai(v, salt = 1) {                                          // un bot : des échanges de m coups, puis une faute ; des « parfaits » pour finir pile à son score
-      const P0 = Math.floor(v / 100), r = seedR(cfg, 71 + salt);
-      let pick = {m: 0, hits: 0};
-      for (let m = 1; m < 40; m++) { const run = tennisRun(sides, (i, k) => k >= m ? 'miss' : 'good'); if (run.hits <= P0 && run.hits > pick.hits) pick = {m, hits: run.hits}; }
-      let perf = Math.max(0, P0 - pick.hits); const dec = [];
-      let k = 0; for (let i = 0; i < 200; i++) { if (pick.m === 0 || k >= pick.m) { dec.push('miss'); k = 0; } else { const pf = perf > 0 && r() < .6; if (pf) perf--; dec.push(pf ? 'perf' : 'good'); k++; } }
-      for (let i = 0; perf > 0 && i < 200; i++) if (dec[i] === 'good') { dec[i] = 'perf'; perf--; }
+    ai(v, salt = 1) {                                          // un bot : ses points ET son meilleur échange, pile (les deux se voient)
+      const P0 = Math.floor(v / 100), B = v % 100;
+      let dec = null;
+      for (let np = 0; np <= P0 && !dec; np++) {               // des échanges de B coups, avec np « parfaits » au début : le premier qui tombe juste
+        let pts = 0, used = 0; const d = [];
+        const run = tennisRun(sides, (i, k) => { let x; if (pts >= P0 || k >= B) x = 'miss'; else if (used < np && pts + 2 <= P0) { x = 'perf'; used++; pts += 2; } else { x = 'good'; pts++; } d.push(x); return x; });
+        if (run.pts === P0 && Math.min(99, run.best) === B) dec = d;
+      }
+      if (!dec) {                                              // (secours) l'ancienne façon : les points justes, l'échange à peu près
+        const r = seedR(cfg, 71 + salt); let pick = {m: 0, hits: 0};
+        for (let m = 1; m < 40; m++) { const run = tennisRun(sides, (i, k) => k >= m ? 'miss' : 'good'); if (run.hits <= P0 && run.hits > pick.hits) pick = {m, hits: run.hits}; }
+        let perf = Math.max(0, P0 - pick.hits); dec = [];
+        let k = 0; for (let i = 0; i < 200; i++) { if (pick.m === 0 || k >= pick.m) { dec.push('miss'); k = 0; } else { const pf = perf > 0 && r() < .6; if (pf) perf--; dec.push(pf ? 'perf' : 'good'); k++; } }
+      }
       plan = {dec, P0}; S.misses = 0;
     },
   };

@@ -91,7 +91,7 @@ function coursesScene(cfg, q) {
       const e = phOf(S, t);
       if (this.mode === 'ai' && ai && S.ph === 'shop') {
         const A = ai[S.r];
-        A.forEach(a => { if (!a.done && e >= a.t) { a.done = 1; pick(a.i, t); } });
+        A.forEach(a => { if (!a.done && S.ph === 'shop' && e >= a.t) { a.done = 1; pick(a.i, S.phT + a.t); } });   // à l'instant prévu : le temps tombe pile
       }
       if (S.ph === 'in' && e >= CO_IN) go('show', S.phT + CO_IN);
       else if (S.ph === 'show' && e >= CO_SHOW[S.r]) go('shop', S.phT + CO_SHOW[S.r]);
@@ -118,13 +118,29 @@ function coursesScene(cfg, q) {
       else S.fly = [];
       S.r = r; S.ph = ['in', 'show', 'shop', 'rev', 'end'][ph] || 'in'; S.phT = phT; S.pts = pts; S.wrong = wrong; S.got = got; S.bad = bad;
     },
-    ai(v, salt = 1) {                                          // un bot : il trouve une partie de chaque liste, à son rythme
-      const P0 = Math.floor(v / 100000), r = seedR(cfg, 91 + salt);
-      let left = P0;
+    ai(v, salt = 1) {                                          // un bot : ses produits ET son temps, pile (les deux se voient)
+      const P0 = Math.floor(v / 100000), ms = 99999 - v % 100000, r = seedR(cfg, 91 + salt), N = CO_SIZES, lo = n => 500 + n * 350, hi = 6900;
+      let sol = null;
+      for (let mask = 7; mask >= 0 && !sol; mask--) {          // quelles listes il finit (le temps des autres compte 7 s)
+        const C = [0, 1, 2].filter(i => mask >> i & 1), rem = ms - (3 - C.length) * CO_SHOP * 1000;
+        const mn = C.reduce((a, i) => a + lo(N[i]), 0), mx = C.length * hi;
+        if (C.length ? rem < mn || rem > mx : rem !== 0) continue;
+        const base = C.reduce((a, i) => a + N[i], 0), inc = [0, 1, 2].filter(i => !C.includes(i)), maxInc = inc.reduce((a, i) => a + N[i] - 1, 0);
+        for (let w = 0; w <= 3 && !sol; w++) { const need = P0 + w - base; if (need < 0 || need > maxInc) continue;
+          const f = [0, 0, 0]; let k = need; for (const i of inc) { const x = Math.min(N[i] - 1, k); f[i] = x; k -= x; }
+          const times = [0, 0, 0]; let left = rem; C.forEach((i, j) => { const restLo = C.slice(j + 1).reduce((a, x) => a + lo(N[x]), 0), restHi = (C.length - j - 1) * hi; const want = j === C.length - 1 ? left : Math.round(left * N[i] / C.slice(j).reduce((a, x) => a + N[x], 0)); times[i] = Math.max(lo(N[i]), left - restHi, Math.min(hi, left - restLo, want)); left -= times[i]; });
+          C.forEach(i => { f[i] = N[i]; });
+          const wr = [0, 1, 2].sort(() => r() - .5).slice(0, w);
+          sol = {f, times, wr, C};
+        }
+      }
       ai = plan.map((p, ri) => {
-        const n = Math.max(0, Math.min(p.list.length, left)); left -= n;
-        const idx = p.shelf.map((it, i) => [it, i]).filter(([it]) => p.list.includes(it)).map(([, i]) => i).sort(() => r() - .5).slice(0, n);
-        return idx.map((i, k) => ({i, t: .8 + k * (.55 + r() * .4)}));
+        const good = p.shelf.map((it, i) => [it, i]).filter(([it]) => p.list.includes(it)).map(([, i]) => i).sort(() => r() - .5), bad = p.shelf.map((it, i) => [it, i]).filter(([it]) => !p.list.includes(it)).map(([, i]) => i);
+        if (!sol) return good.slice(0, Math.min(p.list.length, P0)).map((i, k) => ({i, t: .8 + k * .6}));
+        const n = sol.f[ri], done = sol.C.includes(ri), T = done ? sol.times[ri] / 1000 : 0, acts = [];
+        if (sol.wr.includes(ri)) acts.push({i: bad[Math.floor(r() * bad.length)], t: .45});
+        good.slice(0, n).forEach((i, k) => acts.push({i, t: done ? .6 + (T - .6) * (k + 1) / n : .8 + k * .6}));
+        return acts;
       });
     },
   };
@@ -276,16 +292,18 @@ function basketScene(cfg, q) {
     ai(v, salt = 1) {                                          // un bot : ses tirs, réussis ou ratés, pour faire pile son score (avec le feu et les ballons dorés)
       const P0 = Math.floor(v / 100), r = seedR(cfg, 113 + salt), sp = basketSpots(cfg.seed);
       const n = Math.min(38, Math.max(1, 99 - v % 100)), gap = (BK_DUR - 1.5) / Math.max(1, n);
-      let left = P0, streak = 0; plan = [];
-      for (let i = 0; i < n; i++) {
-        const fire = streak >= 3, gold = sp[i].gold, vIn = bkPts('in', fire, gold), vSw = bkPts('swish', fire, gold), rest = n - i;
-        let k = 'miss';
-        if (left >= vSw && (left >= vSw * rest * .8 || r() < .3)) k = 'sw';
-        else if (left >= vIn && (left >= rest || r() < left / rest || left >= vIn * 2)) k = 'mk';
-        if (k !== 'miss' && i === n - 1 && left !== (k === 'sw' ? vSw : vIn)) k = left === vIn ? 'mk' : left === vSw ? 'sw' : k;
-        if (k === 'sw') { left -= vSw; streak++; } else if (k === 'mk') { left -= vIn; streak++; } else streak = 0;
-        plan.push({t: .6 + i * gap + r() * gap * .3, k, p: r() < .5 ? .64 : 1.38, da: (r() < .5 ? -1 : 1) * (.03 + r() * .06)});
-      }
+      // les n tirs : réussis (panier / ficelle) ou ratés, choisis pour faire PILE le score (feu et ballons dorés compris)
+      const dead = new Set(), ks = [];
+      const go = (i, st, left) => {
+        if (i === n) return left === 0;
+        const key = i * 4096 + Math.min(3, st) * 1024 + left; if (left < 0 || dead.has(key)) return false;
+        const fire = st >= 3, gold = sp[i].gold, opts = r() < left / (2 * (n - i)) ? ['sw', 'mk', 'miss'] : ['miss', 'mk', 'sw'];
+        for (const k of opts) { const pts = k === 'sw' ? bkPts('swish', fire, gold) : k === 'mk' ? bkPts('in', fire, gold) : 0; ks[i] = k; if (go(i + 1, k === 'miss' ? 0 : st + 1, left - pts)) return true; }
+        dead.add(key); return false;
+      };
+      if (!go(0, 0, P0)) ks.length = 0;
+      plan = [];
+      for (let i = 0; i < n; i++) plan.push({t: .6 + i * gap + r() * gap * .3, k: ks[i] || 'miss', p: r() < .5 ? .64 : 1.38, da: (r() < .5 ? -1 : 1) * (.03 + r() * .06)});
     },
   };
 }
@@ -402,7 +420,7 @@ function saltoScene(cfg, q) {
           if (this.mode === 'ai' && P) { const pts = P.path; let k = 0; while (k < pts.length - 2 && x < pts[k + 1][0]) k++; const [x1, y1] = pts[k], [x2, y2] = pts[k + 1]; S.uy = lerp(y1, y2, easeIO(clamp01((x1 - x) / Math.max(1, x1 - x2) * 1.25))); }
           else { S.vy += (S.hold ? H * 1.7 : -H * 1.35) * dt; S.vy = Math.max(-H * .5, Math.min(H * .55, S.vy)); S.uy += S.vy * dt; }
           S.uy = Math.max(YW() + H * .03, Math.min(YB() - H * .05, S.uy));
-          FISH[S.j].forEach(f => { if (S.got >> (S.j * 6 + f.i) & 1) return; if (this.mode === 'ai' && !(P && P.fish.includes(f.i))) return; const [fx0, fy0] = fishPos(S.j, f, t); if (Math.hypot(fx0 - (x - H * .02), fy0 - S.uy) < W * .08) catchFish(S.j, f, t); });
+          FISH[S.j].forEach(f => { if (S.got >> (S.j * 6 + f.i) & 1) return; if (this.mode === 'ai' && !(P && P.fish.includes(f.i))) return; const [fx0, fy0] = fishPos(S.j, f, t); if (this.mode === 'ai' ? x - H * .02 <= fx0 + W * .02 : Math.hypot(fx0 - (x - H * .02), fy0 - S.uy) < W * .08) catchFish(S.j, f, t); });
           if (t - S.stT >= SA_UW) { S.st = 3; S.stT = t; }
         }
       } else if (S.st === 0 && this.mode !== 'tv' && S.j < SA_N && t - S.stT > 3.6) { S.tuck = false; takeoff(t); }   // pas de saut : on saute tout seul
@@ -485,7 +503,8 @@ function saltoScene(cfg, q) {
       txf(g, `${S.fish} truite${S.fish > 1 ? 's' : ''}`, W * .96, H * .97, W * .035, '#ffffffcc', {w: 700, a: 'right'});
       fx.draw(g); ban.draw(g, W, H * .42, dt, W * .09); drawPops(g, dt);
     },
-    value: () => S.pts * 100 + Math.max(0, 99 - Math.min(99, Math.round(S.sumE * 30))), live: () => S.pts,
+    // la précision ne se voit pas à l'écran : rejoué par un bot, on garde la sienne (ses points, eux, tombent pile)
+    value: () => S.pts * 100 + (S.aiTB != null ? S.aiTB : Math.max(0, 99 - Math.min(99, Math.round(S.sumE * 30)))), live: () => S.pts,
     scoreTxt: () => `${ic('waves')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100)} point${Math.floor(v / 100) > 1 ? 's' : ''}`,
     snap: t => [t, S.j, S.st, S.stT, S.t0, S.a, S.w, S.tuck ? 1 : 0, S.pts, S.lastN, S.lastP, Math.round(S.uy), S.got, S.lastE, S.fish],
     apply(a) {
@@ -495,7 +514,7 @@ function saltoScene(cfg, q) {
       Object.assign(S, {j, st, stT, t0, a: ang, w, tuck: !!tuck, pts, lastN, lastP, uy, got, lastE, fish});
     },
     ai(v, salt = 1) {                                          // un bot : pour chaque saut, ses demi-tours, son entrée, et les truites qu'il attrape
-      let P0 = Math.floor(v / 100); const r = seedR(cfg, 131 + salt), fishAll = saltoFish(cfg.seed);
+      let P0 = Math.floor(v / 100); const r = seedR(cfg, 131 + salt), fishAll = saltoFish(cfg.seed).map(F => F.filter(f => .1 + f.i * .115 < SA_UW * .29 - .06)); S.aiTB = v % 100;
       const jumps = [];
       for (let jj = 0; jj < SA_N; jj++) {
         const flat = P0 < 3 * (SA_N - jj) && r() < .25 && jj < SA_N - 1;
@@ -507,14 +526,26 @@ function saltoScene(cfg, q) {
       for (let k = 0; P0 < 0 && k < 20; k++) { const jj = jumps.findIndex(x => x.sc.pts > 0); if (jj < 0) break; const J = jumps[jj]; J.n = Math.max(0, J.n - 1); J.e = .3; J.sc = saltoScore(J.n * Math.PI + J.e); P0 = Math.floor(v / 100) - jumps.reduce((s, x) => s + x.sc.pts, 0); }
       const clean = jumps.map((x, jj) => x.sc.ok ? jj : -1).filter(jj => jj >= 0);
       const take = jumps.map(() => []);
-      for (const jj of clean) { if (P0 <= 0) break; const F = fishAll[jj], gold = F.find(f => f.gold); if (P0 >= 3 && r() < .5) { take[jj].push(gold.i); P0 -= 3; } }
+      for (const jj of clean) { if (P0 <= 0) break; const F = fishAll[jj], gold = F.find(f => f.gold); if (gold && P0 >= 3 && r() < .5) { take[jj].push(gold.i); P0 -= 3; } }
       for (let pass = 0; pass < 6 && P0 > 0; pass++) for (const jj of clean) { if (P0 <= 0) break; const F = fishAll[jj].filter(f => !f.gold && !take[jj].includes(f.i)); if (F.length) { take[jj].push(F[Math.floor(r() * F.length)].i); P0--; } }
-      for (const jj of clean) { if (P0 >= 3 && !take[jj].includes(fishAll[jj].find(f => f.gold).i)) { take[jj].push(fishAll[jj].find(f => f.gold).i); P0 -= 3; } }
-      plan = jumps.map((J, jj) => {
-        // la rotation ne se règle qu'image par image : on prend le lâcher (en images) qui tombe dans la bonne case
+      for (const jj of clean) { const gd = fishAll[jj].find(f => f.gold); if (gd && P0 >= 3 && !take[jj].includes(gd.i)) { take[jj].push(gd.i); P0 -= 3; } }
+      // pas assez de truites à portée : un demi-tour de plus sur un saut propre (1 point chacun)
+      for (let k = 0; P0 > 0 && k < 12; k++) { const jj = clean[k % Math.max(1, clean.length)]; if (jj === undefined) break; const J = jumps[jj], old = J.sc.pts; if (J.n >= jj + 3) continue; J.n++; J.sc = saltoScore(J.n * Math.PI + J.e); P0 -= J.sc.pts - old; }
+      // la rotation ne se règle qu'image par image : pour chaque saut, les lâchers (en images) qui tombent dans la bonne case…
+      const cands = jumps.map((J, jj) => {
         const F = SA_FALLS[jj], want = saltoScore(J.n * Math.PI + J.e), cand = [];
-        for (let k = 0; k <= Math.ceil(F * 60); k++) { const h = (k + .5) / 60, sc = saltoScore(saltoAngle(h, F)), e = sc.e; if (sc.n === want.n && sc.ok === want.ok && sc.pts === want.pts && (want.ok ? (e < SA_PERF ? e < SA_PERF - .03 : e > SA_PERF + .03 && e < SA_OK - .03) : e > SA_OK + .05)) cand.push(h); }
-        const hold = cand.length ? cand[Math.floor(r() * cand.length)] : 0;
+        for (let k = 0; k <= Math.ceil(F * 60); k++) { const h = (k + .5) / 60, sc = saltoScore(saltoAngle(h, F)), e = sc.e; if (sc.n === want.n && sc.ok === want.ok && sc.pts === want.pts && (want.ok ? (e < SA_PERF ? e < SA_PERF - .03 : e > SA_PERF + .03 && e < SA_OK - .03) : e > SA_OK + .05)) cand.push({h, e: Math.min(1.2, e)}); }
+        return cand;
+      });
+      // …et parmi eux, la combinaison dont la précision (le chiffre qui départage) tombe pile sur la sienne
+      const K = 99 - v % 100, pickH = [null, null, null];
+      if (v % 100 > 0 && cands.every(c => c.length)) {
+        const [c0, c1, c2] = cands.map(c => c.slice().sort(() => r() - .5));
+        search: for (const a0 of c0) for (const a1 of c1) for (const a2 of c2) if (Math.round((a0.e + a1.e + a2.e) * 30) === K) { pickH[0] = a0.h; pickH[1] = a1.h; pickH[2] = a2.h; break search; }
+      }
+      plan = jumps.map((J, jj) => {
+        const F = SA_FALLS[jj], cand = cands[jj].map(c => c.h);
+        const hold = pickH[jj] != null ? pickH[jj] : cand.length ? cand[Math.floor(r() * cand.length)] : 0;
         if (!cand.length) J.sc = saltoScore(saltoAngle(0, F));
         const fishes = take[jj].map(i => fishAll[jj][i]).sort((a, b) => a.i - b.i);
         const path = [[W * .7, YW() + H * (J.e < SA_PERF ? .15 : .09)], ...fishes.map(f => [W * .7 - W * (.1 + f.i * .115), YW() + H * f.d]), [-W, YW() + H * .06]];
