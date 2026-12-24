@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-menu">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-teletel">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1922,7 +1922,7 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .tv-intro{position:relative;display:flex;flex-direction:column;align-items:center;gap:2.2vh;text-align:center;padding:4vh 4vw}
 .tv-intro h1{font:400 6vh "Lilita One";margin:0;text-shadow:0 .5vh 0 #0006}
 .tv-intro p{font:600 2.8vh/1.35 Nunito;margin:0;opacity:.92}
-.tv-logo{height:16vh;filter:drop-shadow(0 1vh 1.4vh #0007)}
+.tv-logo{height:16vh;max-width:90vw;object-fit:contain;filter:drop-shadow(0 1vh 1.4vh #0007)}
 .tv-go{display:inline-flex;align-items:center;gap:1.4vh;font:400 4.4vh "Lilita One";color:#1c1b3a;background:linear-gradient(#ffe680,#ffc928);border:.5vh solid #fff;border-radius:99px;padding:1.6vh 5vh;box-shadow:0 1vh 0 #b8860b,0 2vh 4vh #0008;cursor:pointer;margin-top:1vh}
 .tv-go:focus-visible,.tv-go:focus{outline:.6vh solid #7cf0ff;outline-offset:.6vh}
 .tv-go:disabled{opacity:.6}
@@ -1990,6 +1990,17 @@ body.manette #game .wrap,body.manette #hud,body.manette #turnpill,body.manette #
 #tvsnd{position:fixed;z-index:31;left:50%;bottom:4vh;transform:translateX(-50%);display:flex;align-items:center;gap:1.4vh;background:#140f45ee;color:#fff;border:.3vh solid #ffe680;border-radius:99px;padding:1.2vh 3vh;font:700 2.4vh Nunito;box-shadow:0 1vh 3vh #0008;animation:tvpop .5s}
 #tvsnd .icn{width:3vh;height:3vh;color:#ffe680}
 .tv-entry{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}.tv-entry .icn{width:18px;height:18px}
+
+/* sur un téléphone : comment lancer le mode télé (sur la télé) */
+.tv-phone{gap:16px;padding:24px 18px;max-width:440px}
+.tv-phone .tv-logo{height:auto;width:78vw;max-width:340px}
+.tv-phone h1{font-size:34px}.tv-phone>p{font-size:17px}
+.tv-steps{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:10px;text-align:left;width:100%}
+.tv-steps li{display:flex;gap:12px;align-items:flex-start;background:#ffffff14;border:2px solid #ffffff28;border-radius:16px;padding:12px 14px}
+.tv-steps li>b{flex:none;width:30px;height:30px;border-radius:50%;background:#ffc928;color:#1c1b3a;display:grid;place-items:center;font:400 18px "Lilita One"}
+.tv-steps span{font:700 16px/1.35 Nunito}.tv-steps strong{display:block;margin-top:6px;font:400 24px "Lilita One";color:#ffe680;letter-spacing:.02em}
+.tv-phone .tv-go.small{font-size:20px;padding:12px 26px}
+.tv-phone .tv-link{font-size:14px;margin-top:4px}
 
 </style>
 </head>
@@ -11186,7 +11197,7 @@ function sucRefresh(delay = 0) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-menu';
+const BUILD = 'maury3d-2026-12-24-teletel';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
@@ -11337,8 +11348,24 @@ function teleQR(txt, px) {                                    // le QR code, des
     return `<svg viewBox="0 0 ${s} ${s}" width="${px}" height="${px}" shape-rendering="crispEdges" aria-label="QR code de la salle"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#1a1022"/></svg>`;
   } catch (e) { return ''; }
 }
+// un téléphone (écran tactile, petit) n'est pas une télé : on lui explique quoi faire au lieu de lancer le mode télé
+const teleIsPhone = () => { try { return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) { return false; } };
+function telePhoneHelp() {
+  const el = teleEl(); el.hidden = false; $('setup').hidden = true; const url = location.host + '/tv';
+  el.innerHTML = `<div class="tv-intro tv-phone"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
+    <h1>${ic('television')} Mode télé</h1>
+    <p>Le mode télé se lance <b>sur la télé</b>, pas sur le téléphone.</p>
+    <ol class="tv-steps"><li><b>1</b><span>Sur la télé (ou un PC branché dessus), ouvre le navigateur internet.</span></li>
+      <li><b>2</b><span>Tape l’adresse :<strong>${esc(url)}</strong></span></li>
+      <li><b>3</b><span>Un QR code s’affiche sur la télé : scanne-le avec ce téléphone pour prendre ton perso.</span></li></ol>
+    <button type="button" class="tv-go small" id="tvBack">${ic('arrow-left')}<span>Retour à l’accueil</span></button>
+    <button type="button" class="tv-link" id="tvAnyway">Ce n’est pas un téléphone ? Lancer quand même ici</button></div>`;
+  $('tvBack').addEventListener('click', () => { teleSet(false); el.hidden = true; history.replaceState(null, '', location.pathname); openSetup(); });
+  $('tvAnyway').addEventListener('click', () => teleIntro('', true));
+}
 // ---------------------------------------------------------------- 1. l'écran d'accueil de la télé (avant la salle)
-function teleIntro(msg) {
+function teleIntro(msg, force) {
+  if (!force && teleIsPhone()) { telePhoneHelp(); return; }
   teleSet(true); const el = teleEl(); el.hidden = false; $('setup').hidden = true;
   el.innerHTML = `<div class="tv-intro"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
     <h1>${ic('television')} Mode télé</h1><p>La télé montre le plateau, les mini-jeux et met l’ambiance.<br>Les téléphones servent de manettes.</p>
@@ -11422,6 +11449,7 @@ function teleManetteDraw() {
 function teleBoot() {
   window.addEventListener('hashchange', () => { if (/^#(tele|tv)$/.test(location.hash) && !(ROOM && ROOM.code)) teleIntro(); });
   if (/^#(tele|tv)$/.test(location.hash)) { teleIntro(); return true; }
+  if (TELE && teleIsPhone()) teleSet(false);                 // un téléphone resté coincé en « télé » : on le libère
   if (TELE) document.body.classList.add('tele');
   return false;
 }
