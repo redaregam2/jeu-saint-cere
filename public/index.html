@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-arcade">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-bandeau">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=17" crossorigin>
 <meta property="og:type" content="website">
@@ -1070,7 +1070,7 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 .pp-fans{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;font-size:13px;opacity:.95}
 .pp-fans .pp-p{width:62px;padding:4px 2px}
 .pp-fans .pp-p .face{width:32px;height:32px}
-.pp-act{flex:none;display:flex;flex-direction:column;gap:6px}
+.pp-act{flex:none;display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
 .pp-go{width:100%;min-height:60px;font:400 25px "Lilita One";border-radius:18px}
 .pp-go.done{background:linear-gradient(#2fb36a,#1d8a4e);color:#fff;font-size:21px;opacity:1}
 .pp-go small{display:block;font:600 12px system-ui,sans-serif;opacity:.85}
@@ -6080,8 +6080,8 @@ function mkBanner() {
       if (!b) return; b.t += dt; if (b.t > b.life) { b = null; return; }
       const k = b.t, s = k < .14 ? .5 + k / .14 * .65 : k < .26 ? 1.15 - (k - .14) / .12 * .15 : 1, a = k > b.life - .25 ? (b.life - k) / .25 : 1;
       g.save(); g.globalAlpha = clamp01(a); g.translate(W / 2, y); g.scale(s, s);
-      tx(g, b.txt, 0, 0, sz, b.col || MGOLD, {sw: 7});
-      if (b.sub) tx(g, b.sub, 0, sz * .95, sz * .5, '#fff', {sw: 4});
+      tx(g, b.txt, 0, 0, sz, b.col || MGOLD, {sw: 7, mw: W * .9 / s});            // jamais coupé sur les bords : la phrase rétrécit
+      if (b.sub) tx(g, b.sub, 0, sz * .95, sz * .5, '#fff', {sw: 4, mw: W * .9 / s});
       g.restore();
     },
     on: () => !!b,
@@ -9855,7 +9855,7 @@ async function playArcade(id, replay) {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-arcade';
+const BUILD = 'maury3d-2026-12-24-bandeau';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
