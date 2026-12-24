@@ -195,7 +195,9 @@ else $('fsBtn').hidden = true;
 function dfootLayout() {
   const f = document.querySelector('.dfoot'); if (!f) return;
   const bs = [...f.querySelectorAll('button:not(.home)')].filter(b => !b.hidden), n = bs.length, per = n === 4 ? 2 : 3, last = n % per || per;
-  bs.forEach((b, i) => { b.style.gridColumn = 'span ' + 6 / (i >= n - last ? last : per); });
+  // jusqu'à 5 boutons : une seule rangée de tuiles, le contenu du menu garde de la place au-dessus
+  const one = n <= 5; f.classList.toggle('one', one); f.style.gridTemplateColumns = one ? `repeat(${n}, minmax(0, 1fr))` : '';
+  bs.forEach((b, i) => { b.style.gridColumn = one ? 'auto' : 'span ' + 6 / (i >= n - last ? last : per); });
 }
 dfootLayout();
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('viewer').hidden) { $('viewer').hidden = true; } else if (!$('gallery').hidden) $('gallery').hidden = true; else closeDrawer(); pause3D(); } });

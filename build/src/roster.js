@@ -18,9 +18,9 @@ const ORDER = ['Quentin', 'Lucas V.', 'Nathan', 'Reda', 'Flo', 'Paul', 'Momo', '
 const MAXP = 8;
 // les deux versions du jeu : Classique (le jeu de plateau, tel quel) et Ultra (mini-jeux, paris, événements, 11 persos)
 const MODES = {
-  classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
-  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux et paris, événements de manche, 11 persos.'},
-  tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, des bonus, le podium.'},
+  classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel', long: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
+  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux, paris, événements', long: 'Mini-jeux et paris, événements de manche, 11 persos.'},
+  tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux, podium à la fin', long: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, le podium.'},
 };
 const modeOk = m => m === 'classique' || m === 'tournoi' ? m : 'ultra';
 const modeName = m => MODES[modeOk(m)].name;
@@ -143,7 +143,7 @@ function setMode(m) {
 }
 // texte d'un perso : en Classique, on enlève ce qui ne vaut qu'à 5 joueurs ou plus
 const persoD = n => modeOk(MODE) === 'classique' ? String(PERSO[n].d).replace(/ En ligne, à \d+ joueurs ou plus[^.]*\./, '') : PERSO[n].d;
-const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
+const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}" title="${esc(m.long || m.d)}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
 // salle en ligne : la version se choisit au salon (par un joueur assis ou celui qui a créé la salle)
 function lobbyModeHTML(st, mySeat) {
   const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur];
@@ -174,6 +174,7 @@ function renderPick() {
   if (sb) sb.innerHTML = ic('play') + (MODE === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie');
   const inf = $('pkinfo');
   if (inf && PERSO[me]) inf.innerHTML = `${faceHTML(me)}<div><b style="color:${PERSO[me].c}">${esc(me)} · ${esc(PERSO[me].pw)}</b><span>${esc(persoD(me))}</span></div>`;
+  if (inf) inf.style.display = MODE === 'tournoi' ? 'none' : '';   // en tournoi, les pouvoirs du plateau ne jouent pas
   const r = soloRoster(), box = $('rost');
   if (box) {
     box.innerHTML = pool.map(n => `<button type="button" data-n="${esc(n)}" class="rc${r.includes(n) ? ' on' : ''}${n === me ? ' me' : ''}" style="--pc:${PERSO[n].c}"${n === me ? ' disabled' : ''}>${faceHTML(n)}<b>${esc(n)}</b></button>`).join('');
@@ -184,5 +185,5 @@ function renderPick() {
       saveRoster(ORDER.filter(x => cur.includes(x))); renderPick();
     }));
   }
-  const nb = $('rostN'); if (nb) nb.textContent = `${r.length} joueurs : toi et ${r.length - 1} bot${r.length > 2 ? 's' : ''}. Ordre du tour : ${r.join(', ')}.`;
+  const nb = $('rostN'); if (nb) nb.textContent = `${r.length} joueurs : toi et ${r.length - 1} bot${r.length > 2 ? 's' : ''}.` + (MODE === 'tournoi' ? '' : ` Ordre du tour : ${r.join(', ')}.`);
 }

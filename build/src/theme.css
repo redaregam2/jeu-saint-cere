@@ -8,6 +8,11 @@
   --press:inset 0 -4px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.45),0 4px 0 var(--ink);
   --stripes:repeating-linear-gradient(135deg,rgba(255,255,255,.065) 0 22px,transparent 22px 44px)}
 body{font-family:Nunito,system-ui,sans-serif;font-weight:700;background:var(--navy)}
+/* la zone de la barre d'iOS (sous l'écran) prend la couleur du fond de page : le bleu des menus, pas un bandeau bleu nuit */
+html,body{background-color:#2452be}
+html:has(body.has3d #setup[hidden]){background-color:#fff}
+html:has(:is(#mini,#panel,#album,#book,#qprop,#qadmin,#adminx,#podium,#bugform,#tele):not([hidden])){background-color:#2452be}
+html:has(#intro:not([hidden])){background-color:#000}
 #stage{background:var(--navy)}
 
 /* --- icônes et badges */
@@ -45,7 +50,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
 #toast{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);font:800 15px Nunito}
 
 /* --- l'accueil : fond ciel rayé, le plateau 3D se devine derrière */
-#setup{background-color:rgba(36,82,190,.93);background-image:var(--stripes)}
+#setup{background-color:#2452be;background-image:var(--stripes)}   /* opaque : on ne voit plus le jeu (et son menu) en fantôme derrière */
 
 /* ======================================================================
    ACCUEIL : deux écrans (accueil · nouvelle partie), plus la salle en ligne
@@ -114,6 +119,11 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .modesel button b{font:400 21px "Lilita One";color:var(--ink)}.modesel button.on b{color:var(--ink)}
 .modesel button span:not(.bdg){font:800 12px/1.3 Nunito;opacity:1;color:var(--muted)}.modesel button.on span:not(.bdg){color:var(--ink)}
 .modesel button.on::after{content:none}
+.modesel{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.modesel button,.modesel button:nth-child(3):last-child{grid-column:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:4px;padding:12px 8px 11px}
+.modesel button .bdg{width:42px;height:42px;font-size:24px;margin-bottom:2px}
+.modesel button b{font-size:19px;line-height:1}
+.modesel button span:not(.bdg){font-size:11.5px;line-height:1.25}
 .pick{gap:10px}
 .pick .pk{opacity:1;transform:none;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:var(--press);border-radius:20px;padding:12px 6px 10px}
 .pick .pk:hover{transform:none;opacity:1}
@@ -684,3 +694,24 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
   #adminx .ax-ib{width:36px;height:36px}#adminx .ax-head{gap:6px}
 }
 @media (min-width:761px){#adminx .ax-body.t-rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}#adminx .ax-body.t-rooms>.ax-empty{grid-column:1/-1}}
+/* estimation : les réponses de chacun, du plus proche au plus loin */
+.est-a{margin:0 0 8px;font-size:15px;line-height:1.3}
+.estl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.estl li{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 5px;border-radius:12px;background:#1c1b3a0d;font-size:15px}
+.estl li .face{width:28px;height:28px;flex:none;font-size:13px}
+.estl li b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.estl li span{font:400 17px "Titan One";font-variant-numeric:tabular-nums}
+.estl li.w{background:#22a44726;box-shadow:inset 0 0 0 2px var(--grn)}
+.estl li.w span{color:#15803d}
+/* résultats d'un mini-jeu : le classement, le gagnant et les paris forment un seul bloc centré ; « Touche pour continuer » reste en bas */
+#mini.res .mg-lanes.res{margin:auto 0 18px}
+#mini.res .mg-tap{margin-top:auto}
+#mini.res .mg-lines{margin-top:10px}
+/* le gagnant pulse sans déborder de l'écran */
+.ml.win{animation:mlWin .5s ease-out}
+@keyframes mlWin{50%{transform:scale(1.04)}}
+/* bas du menu : une rangée de tuiles compactes */
+.dfoot.one{gap:6px;padding-top:10px}
+.dfoot.one button:not(.home){min-height:58px;padding:5px 2px;font-size:11.5px;border-radius:14px}
+.dfoot.one button:not(.home) .icn{font-size:21px}
+.dfoot.one button.home{min-height:50px}

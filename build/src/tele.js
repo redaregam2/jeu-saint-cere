@@ -70,7 +70,7 @@ function teleLobby() {
       <p class="tv-scan">Scanne avec ton téléphone<br>pour prendre ton perso</p>
       <div class="tv-code"><span>ou tape le code sur <b>${esc(location.host)}</b></span><b>${esc(code)}</b></div></div>
     <div class="tv-side">
-      <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : 'lightning')}</span><div><b>Version ${ROOM.mode === 'classique' ? 'Classique' : 'Ultra'}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : 'mini-jeux, paris, événements'}</small></div></div>
+      <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : ROOM.mode === 'tournoi' ? 'trophy' : 'lightning')}</span><div><b>${ROOM.mode === 'tournoi' ? 'Le tournoi' : 'Version ' + (ROOM.mode === 'classique' ? 'Classique' : 'Ultra')}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : ROOM.mode === 'tournoi' ? 'que des mini-jeux, podium à la fin' : 'mini-jeux, paris, événements'}</small></div></div>
       <h2>${ro.length} joueurs · ${nIn ? `${nIn} sur leur téléphone` : 'en attente des téléphones…'}</h2>
       <div class="tv-ps n${ro.length}">${ro.map(card).join('')}</div>
       <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, lancez la partie depuis un téléphone…</p>

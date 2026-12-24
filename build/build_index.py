@@ -106,7 +106,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-24-admin'
+BUILD_ID = 'maury3d-2026-12-24-check'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -394,6 +394,22 @@ rep("    const win = guesses.filter(g => Math.abs(g[1] - good) === best).map(g =
 rep("    ok = await askP(p, head(`<div class=\"body\">Réponse : <b>${esc(ans)}</b></div>`), [['J’avais bon', true, 'main'], ['J’avais faux', false]]);",
     "    ok = await askP(p, head(`<div class=\"body\">Réponse : <b>${esc(ans)}</b></div>`), [['J’avais bon', true, 'main'], ['J’avais faux', false]]); mark(p, ok);")
 rep("    ok = r === good;\n", "    ok = r === good; mark(p, ok);\n")
+# ---------------------------------------------------------------- salle en ligne : le bouton dit « Lancer le tournoi » en tournoi
+rep("<button type=\"button\" class=\"main\" id=\"go\">Lancer la partie</button>",
+    "<button type=\"button\" class=\"main\" id=\"go\">${ROOM.mode === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</button>")
+# ---------------------------------------------------------------- menu, onglet Joueurs : en tournoi, on parle de manches, pas de tours
+rep("  $('turnbox').innerHTML = S.over ? '<b>Partie terminée</b><span></span>' : `<b style=\"color:${PERSO[cur.n].c}\">",
+    "  $('turnbox').innerHTML = S.over ? '<b>Partie terminée</b><span></span>' : S.mode === 'tournoi' ? `<b>Le tournoi</b><span>Manche ${Math.min(S.tnR || 1, S.tnN || 1)} / ${S.tnN || '?'}</span>` : `<b style=\"color:${PERSO[cur.n].c}\">")
+# ---------------------------------------------------------------- embranchement : « tu perds la case qui te reste » au singulier
+rep("mais tu t’y arrêtes${rem > 1 ? ' : tu perds les ' + (rem - 1) + ' case' + (rem > 2 ? 's' : '') + ' qui te restent' : ''}.",
+    "mais tu t’y arrêtes${rem > 2 ? ' : tu perds les ' + (rem - 1) + ' cases qui te restent' : rem === 2 ? ' : tu perds la case qui te reste' : ''}.")
+# ---------------------------------------------------------------- estimation : des réponses lisibles (entiers quand la réponse est grande, virgule à la française, classées du plus proche au plus loin)
+rep("      if (q.bot) guesses.push([q, Math.round(good * Math.exp((R() * 2 - 1) * .8) * 10) / 10]);",
+    "      if (q.bot) { const yr = good >= 1000 && good <= 2100 && Number.isInteger(good), r = R() * 2 - 1, v = yr ? Math.min(2026, good + r * 45) : good * Math.exp(r * .8); guesses.push([q, yr || Math.abs(good) >= 20 ? Math.round(v) : Math.round(v * 10) / 10]); }")   # une date : le bot se trompe de quelques décennies, pas de siècles
+rep("    await seen(human || p, head(`<div class=\"body\"><b>Réponse : ${esc(ans)}</b><br>${guesses.map(g => esc(g[0].n) + ' : ' + g[1]).join(' · ')}</div>`) + `<div class=\"stamp good\">${esc(win.map(w => w.n).join(' et '))} +${K.quiz}</div>`, 2.2);",
+    "    const fN = v => Math.abs(v) >= 10000 ? Number(v).toLocaleString('fr-FR', {maximumFractionDigits: 1}) : String(v).replace('.', ',');\n"
+    "    const estL = guesses.slice().sort((a, b) => Math.abs(a[1] - good) - Math.abs(b[1] - good)).map(g => `<li class=\"${win.includes(g[0]) ? 'w' : ''}\">${PERSO[g[0].n] ? faceHTML(g[0].n) : ''}<b>${esc(g[0].n)}</b><span>${fN(g[1])}</span></li>`).join('');\n"
+    "    await seen(human || p, head(`<div class=\"body\"><p class=\"est-a\">Réponse : <b>${esc(ans)}</b></p><ol class=\"estl\">${estL}</ol></div>`) + `<div class=\"stamp good\">${esc(win.map(w => w.n).join(' et '))} +${K.quiz}</div>`, 2.2);")
 # ---------------------------------------------------------------- fluidité : rien de lourd à chaque saut de pion
 # le tiroir des joueurs (fermé presque tout le temps) n'est reconstruit que s'il est ouvert ; la sauvegarde est regroupée
 rep("function render(hop) { if (auto) return; if (HAS3D) B3.sync(S, hop); else { renderPawns(hop); renderMarks(); } renderMats(); renderHud(); save(); }",

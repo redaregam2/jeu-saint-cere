@@ -195,12 +195,12 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 .pp-top::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#fff1 0 14px,#0000 14px 28px);pointer-events:none}
 .pp-ico{font-size:34px;line-height:1;flex:none;filter:drop-shadow(0 3px 0 #0008)}
 .pp-tt{flex:1;min-width:0;position:relative;z-index:1}
-.pp-tt b{display:block;font:400 25px/1.05 "Titan One";color:#fff;text-shadow:0 3px 0 #0009,0 0 2px #000}
+.pp-tt b{display:block;font:400 25px/1.05 "Titan One";color:#fff;text-shadow:0 3px 0 #0009,0 0 2px #000;text-wrap:balance}
 .pp-tt.long b{font-size:20px}
 .pp-tt small{display:block;font-size:13px;color:#fff;opacity:.9;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-kind{flex:none;position:relative;z-index:1;background:#fff;color:var(--k2);font:400 13px "Titan One";padding:5px 10px;border-radius:999px;box-shadow:0 3px 0 #0006;display:flex;align-items:center;gap:4px;text-transform:uppercase;letter-spacing:.3px}
 .pp-mid{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;align-content:center}
-.pp-dcol{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:6px 0 0 6px}
+.pp-dcol{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:6px 0 0 6px}   /* « Essayer » respire sous la démo (son cadre doré déborde de 6 px) */
 .pp-dcol.none{display:none}
 .pp-demo{position:relative;border-radius:18px;overflow:hidden;background:#0d0705;box-shadow:0 0 0 3px #1a0e07,0 0 0 6px var(--gold),0 10px 24px #000a}
 .pp-demo canvas{display:block;width:100%;touch-action:none}
@@ -250,5 +250,7 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 .pp-vsb{width:100%;min-height:50px;font:400 18px "Titan One";border-radius:16px;background:linear-gradient(#2fb36a,#1d8a4e);display:flex;align-items:center;justify-content:center;gap:8px}
 .pp-vsb small{font:600 12px system-ui,sans-serif;opacity:.85}
 .pp-act .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* sur téléphone, la carte va à l'essentiel : les étapes en icônes et le but (le texte complet reste dans « Toute la règle ») */
+@media (max-width:600px){.pp-how>h4+p{display:none}.pp-how h4{margin-bottom:8px}}
 @media (max-height:700px){.pp-how>p{font-size:13px}.pp-tt b{font-size:22px}.pp-go{min-height:52px;font-size:22px}}
 @media (min-width:760px){.pp-how>p{font-size:15px}.pp-ctl li{font-size:14.5px}}

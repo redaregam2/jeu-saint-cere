@@ -519,7 +519,7 @@ function juiceEv(k, p, d) {
     case 'deliver': SND.fanfare(); cutin(p.n, 'MISSION ACCOMPLIE !', '', 'gold'); break;
     case 'steal': SND.steal(); cutin(p.n, 'MISSION VOLÉE !', d ? `à ${d}` : '', 'bad'); break;
     case 'maurice': SND.maurice(); cutin(p.n, 'MAURICE !', d ? `refilé par ${d}` : 'patate chaude', 'hot'); break;
-    case 'mauriceup': SND.maurice(); cutin(p.n, 'MAURICE !', 'patate chaude : arriver avec coûte 5', 'hot'); break;
+    case 'mauriceup': SND.maurice(); cutin(p.n, 'MAURICE !', 'patate chaude : refile-le avant le Café Maury', 'hot'); break;
     case 'quizok': SND.quizOk(); break;
     case 'quizko': SND.quizKo(); break;
     case 'buy': SND.buy(); break;

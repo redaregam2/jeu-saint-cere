@@ -6,20 +6,20 @@
 // un par un, et le gros bouton. La règle complète reste à un toucher.
 const GUIDE = {
   chrono: {how: 'L’objectif s’affiche en grand (« pile 4 secondes »), puis TOP : l’aiguille part et se cache vite. Compte dans ta tête et touche pile au temps demandé. 3 manches, de plus en plus de distractions.', ctl: [['hand-tap', 'Touche pile au bon moment'], ['eye-slash', 'L’aiguille se cache']], goal: 'Le plus petit écart sur les 3 manches'},
-  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait sur les 3 verres (le maté mousse beaucoup !)'},
-  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m (bats le fantôme de Garo)'},
-  degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus petit temps total (faux départ : +0,9 s)'},
-  commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes (une erreur arrête la manche)'},
+  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 3 verres'},
+  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m'},
+  degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide sur 3 duels'},
+  commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
-  attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points (lait : −2, fiente : −1)'},
-  pong: {how: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche : plus tu glisses loin, plus elle va loin. Surveille le vent !', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (le doré compte double, 2 d’affilée = une balle en plus)'},
-  tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points (dorée : +3, gendarme : −2)'},
-  pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute (15 étages jusqu’au plafond)'},
+  attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points'},
+  pong: {how: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche : plus tu glisses loin, plus elle va loin. Surveille le vent !', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (doré ×2)'},
+  tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points'},
+  pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute'},
   chaises: {how: 'La terrasse s’affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ?', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Choisis le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
   moussette: {how: 'Appuie pour nager, lâche pour t’arrêter. Quand Moussette se retourne avec sa lampe, ne bouge plus !', ctl: [['hand-grabbing', 'Maintiens : tu nages'], ['hand-withdraw', 'Lâche : tu t’arrêtes']], goal: 'Nager le plus loin en 24 secondes'},
   tennis: {how: 'Le côté où arrive la balle s’allume : touche-le quand le rond devient vert.', ctl: [['hand-tap', 'Touche le côté allumé'], ['check-circle', 'Rond doré : balle plus rapide']], goal: 'En duel : premier à 5 points'},
   courses: {how: 'Retiens la liste de courses, puis touche dans le rayon tout ce qui y était.', ctl: [['eye', 'Mémorise la liste'], ['hand-tap', 'Touche les produits']], goal: 'Le plus de bons produits (intrus : −1)'},
-  basket: {how: 'Glisse le ballon vers le panier et lâche : la longueur du geste règle la force. Le cercle est large !', ctl: [['arrow-fat-up', 'Glisse vers le panier'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de points (3 de suite : EN FEU)'},
+  basket: {how: 'Glisse le ballon vers le panier et lâche : la longueur du geste règle la force. Le cercle est large !', ctl: [['arrow-fat-up', 'Glisse vers le panier'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de points'},
   salto: {how: 'Appuie : tu sautes et tu tournes en boule. Lâche pour t’ouvrir, et entre dans l’eau bien droit.', ctl: [['hand-grabbing', 'Maintiens : tu tournes'], ['hand-withdraw', 'Lâche dans le vert']], goal: 'Les demi-tours, puis les truites'},
   transfo: {how: 'Glisse le ballon vers les poteaux : la longueur règle la force, la direction règle la visée.', ctl: [['arrow-fat-up', 'Glisse vers les poteaux'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de transformations sur 5'},
   tampon: {how: 'Les papiers défilent : tamponne seulement ceux qui sont en règle. Gare aux défauts !', ctl: [['hand-tap', 'Touche pour tamponner']], goal: 'Bon papier +1 · mauvais −2'},
@@ -122,7 +122,7 @@ function mgPrepShow(g, o) {
       <div class="btns">${o.fly ? `<button type="button" data-fly>${ic('map-pin')} Revoir l’arrivée</button>` : ''}<button type="button" data-back>← Les autres jeux</button></div>`
     : `<p class="pp-wait">${o.note || 'On attend les joueurs…'}</p>`;
   const el = mgShow(`<div class="pp k-${kc}">
-    <div class="pp-top"><span class="pp-ico">${g.ico}</span><div class="pp-tt${g.name.length > 17 ? ' long' : ''}"><b>${esc(g.name)}</b>${mgWhere(g.id) ? `<small>${ic('map-pin')} ${esc(mgWhere(g.id))}</small>` : ''}</div><span class="pp-kind">${ic(ki)} ${kt}</span></div>
+    <div class="pp-top"><span class="pp-ico">${g.ico}</span><div class="pp-tt${g.name.length > 14 ? ' long' : ''}"><b>${esc(g.name)}</b>${mgWhere(g.id) ? `<small>${ic('map-pin')} ${esc(mgWhere(g.id))}</small>` : ''}</div><span class="pp-kind">${ic(ki)} ${kt}</span></div>
     <div class="pp-mid">
       <div class="pp-dcol"><div class="pp-demo"><canvas></canvas><span class="pp-tag"></span><span class="pp-sc"></span><i class="pp-bar"><b></b></i></div><button type="button" class="pp-try"></button></div>
       <div class="pp-how"><h4>Comment jouer</h4><p>${esc(G.how)}</p><ul class="pp-ctl">${G.ctl.map(([i, t]) => `<li>${bdg(i, 'ye')}<span>${esc(t)}</span></li>`).join('')}</ul>${G.goal ? `<p class="pp-goal">${ic('trophy')} <span>${esc(G.goal)}</span></p>` : ''}
@@ -136,7 +136,7 @@ function mgPrepShow(g, o) {
   prepRow(el);
   // la démo prend toute la hauteur disponible (format portrait du jeu), la règle se range à côté
   const mid = el.querySelector('.pp-mid'), col = el.querySelector('.pp-dcol');
-  const wMax = mid.clientWidth * .58, hAv = mid.clientHeight - 16 - 44;
+  const wMax = mid.clientWidth * .54, hAv = mid.clientHeight - 16 - 54;   // 54 : « Essayer » et l'espace qui le sépare de la démo
   col.style.width = Math.round(Math.max(120, Math.min(wMax, hAv * TVW / TVH))) + 'px';
   mgDemo(el.querySelector('.pp-demo'), g);
   return el;

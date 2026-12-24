@@ -3107,7 +3107,7 @@ B3.podium = (rank) => {
   for (let i = 3; i < rank.length; i++) { const k = i - 3, side = k % 2 ? -1 : 1, a = (96 + Math.floor(k / 2) * 30) * Math.PI / 180; tops.push(new THREE.Vector3(Math.sin(a) * side * .88, .26, Math.cos(a) * .88)); }
   podiumG.rotation.y = face;
   // la scène sort du plateau
-  animate(1.1, t => { podiumG.position.y = ground - 1.2 + 1.2 * easeBack(t); });
+  { const pg = podiumG; animate(1.1, t => { pg.position.y = ground - 1.2 + 1.2 * easeBack(t); }); }   // garde sa propre référence : « Rejouer » peut fermer le podium avant la fin de la montée
   // les figurines : cachées puis posées une à une (3e, 2e, 1er… comme le roulement de tambour)
   B3._freeze = true; if (beam) beam.visible = false; if (ring) ring.visible = false; if (boardBits.maurice) boardBits.maurice.visible = false;
   for (const n of NAMES) if (pawns[n] && !rank.includes(n)) pawns[n].g.visible = false;

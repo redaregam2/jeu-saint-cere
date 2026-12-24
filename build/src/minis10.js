@@ -500,7 +500,7 @@ function degaineScene(cfg, q) {
       // la boule d'herbe qui roule pendant l'attente
       if (S.ph === 'wait') { const k = (u * .22) % 1.4 - .2, x = W * k, y = py - s * .05 - Math.abs(Math.sin(u * 5)) * H * .03; g.save(); g.translate(x, y); g.rotate(u * 6); g.strokeStyle = '#a88a52'; g.lineWidth = 2; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(0, 0, W * .035, i, i + 2.4); g.stroke(); } g.restore(); }
       // les trois duels
-      for (let i = 0; i < 3; i++) { const x = W * (.38 + i * .12), y = H * .23, v = S.res[i]; rr(g, x - W * .055, y - H * .018, W * .11, H * .036, 8, v === undefined ? 'rgba(0,0,0,.22)' : v === -1 || v >= DG_SLOW ? '#c0392b' : (S.won[i] !== undefined ? S.won[i] : v < P[i].rivMs) ? '#2fb36a' : '#8a6a3a'); txf(g, v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux départ' : v >= DG_SLOW ? 'trop lent' : `${v} ms`, x, y, W * .028, '#fff', {w: 700}); }
+      for (let i = 0; i < 3; i++) { const x = W * (.38 + i * .12), y = H * .245, v = S.res[i]; rr(g, x - W * .055, y - H * .018, W * .11, H * .036, 8, v === undefined ? 'rgba(0,0,0,.22)' : v === -1 || v >= DG_SLOW ? '#c0392b' : (S.won[i] !== undefined ? S.won[i] : v < P[i].rivMs) ? '#2fb36a' : '#8a6a3a'); txf(g, v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux départ' : v >= DG_SLOW ? 'trop lent' : `${v} ms`, x, y, W * .028, '#fff', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .38, dt, W * .085); drawPops(g, dt);
     },
     value: () => { let s = 0; for (let i = 0; i < 3; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },

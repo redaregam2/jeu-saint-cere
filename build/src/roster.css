@@ -292,3 +292,6 @@ body.tournoi .tabs [data-tab="trophees"],body.tournoi [data-pane="trophees"],bod
 .tn-big{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;text-align:center}
 .tn-big svg{width:46px;height:46px;color:#d79a00;animation:tnPlus .5s both cubic-bezier(.3,1.6,.5,1)}.tn-big b{font:400 24px "Lilita One"}.tn-big small{font:700 14px Nunito;opacity:.75}
 .tn-big+.tn-big{margin-top:6px;border-top:2px dashed #0002;padding-top:8px}
+/* tournoi : dans le menu, la règle du tournoi seule (celle du plateau ne sert à rien ici) */
+body.tournoi .rulesbox>:not(.tnr):not(a){display:none}
+body.tournoi .rulesbox>h4.tnr{margin-top:0}
