@@ -1875,9 +1875,9 @@ function buildCafe(sx, sy, rotDeg) {
 // mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
 const placeNight = [];                               // [matière, intensité la nuit]
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
-  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE'};
+  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC'};
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
-  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6']};
+  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff']};
 function placeSignAtlas(keys) {
   const RH = 64, rows = {};
   const tex = canvasTex(1024, 1024, (g, w) => {
@@ -1974,6 +1974,75 @@ function buildPlaces() {
       for (const x of [-10.5, -6, -1.5, 3]) { win(x, 1.3, 6.8, 1.1, 2.3); arch(.55, .35, null, x, 3.6, 6.8, 0, 'glass'); }
       for (const x of [-9.5, -4, 1.5, 6]) { win(x, 6.8, 2.8, 1, 1.2); win(x, 3.4, -6.8, 1.2, 3.2); arch(.6, .35, null, x, 6.6, -6.8, 0, 'glass'); }
       tree(-10, 8.6, .9, '#6b3a4a'); tree(-3, 8.8, .9); tree(4, 8.6, .9, '#6b3a4a');
+    },
+    jardin() {
+      // le jardin public : un long plateau en pointe, perché sur ses murs de pierre au-dessus de la Bave ; devant, la placette
+      // (stationnements, arceaux à vélos), le muret et sa grille verte, le portail, le monument aux morts ; dedans, allées de sable,
+      // grands arbres (catalpa, cèdres, platanes), bancs et réverbères
+      const ST = '#c9ab74', ST2 = '#b0925e', GR = '#7cae4c', SAND = '#d9c79d', ASPH = '#8c8983', FER = '#2f5a3a', H0 = 1.9, MON = '#ece8df', BRZ = '#d2c8ae';
+      const prism = (pts, y0, y1, top, side) => {
+        const T = []; for (let i = 1; i < pts.length - 1; i++) T.push(pts[0][0], y1, pts[0][1], pts[i + 1][0], y1, pts[i + 1][1], pts[i][0], y1, pts[i][1]);
+        tri(T, top); const S = [];
+        pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; S.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]); });
+        tri(S, side);
+        pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); box(L + .2, .14, .32, ST2, (a[0] + b[0]) / 2, y1 - .07, (a[1] + b[1]) / 2, -Math.atan2(b[1] - a[1], b[0] - a[0])); });   // la margelle
+      };
+      const seg = (x0, z0, x1, z1, w, h, color, y) => box(Math.hypot(x1 - x0, z1 - z0), h, w, color, (x0 + x1) / 2, y, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0));
+      const fence = (x0, z0, x1, z1, y, h = .72) => {
+        seg(x0, z0, x1, z1, .06, .06, FER, y + h); seg(x0, z0, x1, z1, .05, .05, FER, y + .1);
+        const n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / .28)); for (let i = 0; i <= n; i++) { const u = i / n; box(.045, h + .1, .045, FER, lerp(x0, x1, u), y, lerp(z0, z1, u)); }
+      };
+      const leafy = (x, z, s, c, y = H0) => { box(.42 * s, 2.2 * s, .42 * s, '#6b4a2f', x, y, z); ball(1.7 * s, c, x, y + 3 * s, z); ball(1.25 * s, c, x + .95 * s, y + 2.5 * s, z + .4 * s); ball(1.15 * s, c, x - .85 * s, y + 2.6 * s, z - .3 * s); ball(1.05 * s, c, x + .2 * s, y + 3.9 * s, z - .5 * s); };
+      const conifer = (x, z, h, c = '#2f5a34', y = H0) => { box(.3, h * .25, .3, '#5a3a24', x, y, z); for (let i = 0; i < 3; i++) put('solid', new THREE.ConeGeometry(h * (.26 - i * .06), h * (.5 - i * .08), 7), i % 2 ? '#2a5230' : c, x, y + h * (.32 + i * .2), z, i); };
+      // le lit de la Bave : galets et eau, sur le côté est et autour de la pointe
+      box(30, .1, 66, '#a9a08b', 0, 0, 0);
+      put('water', new THREE.BoxGeometry(4.4, .16, 54), '#3c8db0', 12.6, .1, -5); put('water', new THREE.BoxGeometry(30, .16, 4.4), '#3c8db0', 0, .1, -30.6);
+      for (let i = 0; i < 14; i++) ball(.25 + (i % 3) * .08, ['#b8ae98', '#9e9682', '#c9bfa8'][i % 3], 10.2 + (i % 2) * .5, .15, -24 + i * 3.2);
+      // le plateau du parc : murs de calcaire tout autour, pelouse dessus
+      const outline = [[-14.5, 25.4], [9.6, 25.4], [9.6, -19], [5, -25.5], [-1.5, -28.5], [-8.5, -26], [-14.5, -19]];
+      prism(outline, 0, H0, GR, ST);
+      // les assises de pierre du mur de soutènement, la clôture grillagée au bord du vide côté rivière, la cabane de la pointe
+      outline.forEach((a, i) => { if (i === 0) return; const b = outline[(i + 1) % outline.length]; for (const f of [.3, .62]) seg(a[0], a[1], b[0], b[1], .09, .07, '#a98c58', H0 * f); });
+      for (let i = 1; i < outline.length - 1; i++) { const a = outline[i], b = outline[i + 1]; if (a[0] > 9 || b[0] > -14) { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.6)); seg(a[0], a[1], b[0], b[1], .04, .04, '#9aa39a', H0 + .62); for (let u = 0; u <= n; u++) box(.06, .64, .06, '#8a918a', lerp(a[0], b[0], u / n), H0, lerp(a[1], b[1], u / n)); } }
+      box(1.9, 1.3, 1.5, '#cdbfa2', 2.2, H0, -24.2, .35); roof(2.1, 1.7, .45, '#7d6a58', 2.2, H0 + 1.3, -24.2, 'shed', .35); box(1.2, .6, .03, '#5aa0c8', 2.45, H0 + .35, -23.42, .35);
+      // la placette devant (bitume), les places de stationnement, les arceaux à vélos
+      box(30, H0, 7.2, ASPH, 0, 0, 29.2); box(30, .1, .3, '#b7b2a8', 0, H0, 25.75);
+      for (let i = 0; i < 6; i++) { const x = -12.5 + i * 3.6; seg(x, 32.6, x + 1.2, 27.2, .1, .02, '#f2f2f2', H0); }
+      for (let i = 0; i < 6; i++) { const x = -12 + i * 2.6; box(.07, .55, .07, '#1e1e1e', x - .3, H0, 26.6); box(.07, .55, .07, '#1e1e1e', x + .3, H0, 26.6); box(.67, .07, .07, '#1e1e1e', x, H0 + .55, 26.6); }
+      // le muret de pierre, la grille verte, le portail ouvert, ses piliers
+      const gx0 = 1.2, gx1 = 4.6;
+      for (const [a, b] of [[-14.5, gx0], [gx1, 9.6]]) { box(b - a, .42, .55, '#bda47a', (a + b) / 2, H0, 25.1); box(b - a + .1, .08, .65, ST2, (a + b) / 2, H0 + .42, 25.1); fence(a + .15, 25.1, b - .15, 25.1, H0 + .5); }
+      for (const x of [gx0, gx1]) { box(.5, 1.5, .5, '#c9b48a', x, H0, 25.1); box(.62, .14, .62, ST2, x, H0 + 1.5, 25.1); }
+      for (const [x, ry] of [[gx0 + .3, .9], [gx1 - .3, -.9]]) { const L = (gx1 - gx0) / 2 - .3; box(L, .9, .06, FER, x + Math.cos(ry) * L / 2 * (x < 3 ? 1 : -1), H0 + .1, 25.1 - Math.sin(Math.abs(ry)) * L / 2, ry); }
+      box(.08, 1.3, .08, '#444', gx1 + .9, H0, 26.1); sign('jardin', .55, gx1 + .9, H0 + 1.5, 26.15);
+      // les allées de sable et la grande clairière d'entrée
+      box(13, .04, 7, SAND, -1, H0, 20.5);
+      for (const [x0, z0, x1, z1, w] of [[2.9, 24, 2, 12, 2.2], [2, 12, -1, 0, 2], [-1, 0, -1.5, -12, 2], [-1.5, -12, -1.5, -24, 1.8], [2, 12, 7, 2, 1.4], [7, 2, 6, -14, 1.4], [6, -14, -1.5, -22, 1.4], [-1, 0, -10, -6, 1.4], [-10, -6, -11, -18, 1.3]]) seg(x0, z0, x1, z1, w, .05, SAND, H0);
+      // le monument aux morts : socle à gradins, piédestal blanc, le poilu qui brandit son drapeau, l'aigle à ses pieds
+      { const mx = -3.4, mz = 20.6, y = H0, k = 1.55;
+        const bx = (w, h, d, c, dx, dy, dz, ry = 0) => box(w * k, h * k, d * k, c, mx + dx * k, y + dy * k, mz + dz * k, ry);
+        const pt = (geo, c, dx, dy, dz, ry, rx, rz) => put('solid', geo, c, mx + dx * k, y + dy * k, mz + dz * k, ry, rx, rz);
+        bx(3.4, .22, 3.4, MON, 0, 0, 0); bx(2.8, .22, 2.8, MON, 0, .22, 0); bx(2.2, .26, 2.2, '#e3dfd4', 0, .44, 0);
+        bx(1.3, 1.7, 1.3, MON, 0, .7, 0); bx(.9, .9, .05, '#cfc9bb', 0, 1, .66); bx(.05, .9, .9, '#cfc9bb', .66, 1, 0); bx(.05, .9, .9, '#cfc9bb', -.66, 1, 0);
+        bx(1.6, .22, 1.6, '#e3dfd4', 0, 2.4, 0); bx(1.15, .42, 1.15, MON, 0, 2.62, 0); bx(1.3, .12, 1.3, '#e3dfd4', 0, 3.04, 0);
+        rock(.55 * k, .28 * k, .5 * k, BRZ, mx, y + 3.3 * k, mz, 3); pt(new THREE.BoxGeometry(1.1 * k, .1 * k, .35 * k), '#c9bfa3', .3, 3.38, .15, .4, 0, .15);
+        const by = 3.45;
+        bx(.17, .85, .2, BRZ, -.13, by, 0); bx(.17, .85, .2, BRZ, .13, by, 0);
+        cyl(.2 * k, .36 * k, .85 * k, 8, BRZ, mx, y + (by + .45) * k, mz); bx(.5, .6, .32, BRZ, 0, by + 1.2, 0); ball(.19 * k, BRZ, mx + .04 * k, y + (by + 2.02) * k, mz);
+        bx(.36, .1, .36, BRZ, .04, by + 2.16, 0);
+        pt(new THREE.BoxGeometry(.13 * k, .78 * k, .13 * k), BRZ, .38, by + 2.05, 0, 0, 0, -.55);
+        cyl(.03 * k, .03 * k, 1.9 * k, 5, '#bdb39b', mx + .6 * k, y + (by + 2.1) * k, mz); pt(new THREE.BoxGeometry(.5 * k, .32 * k, .03 * k), '#c9bfa3', .86, by + 3.65, 0, 0, 0, -.1);
+        pt(new THREE.BoxGeometry(.12 * k, .7 * k, .12 * k), BRZ, -.34, by + 1.25, 0, 0, 0, .25); ball(.16 * k, BRZ, mx - .46 * k, y + (by + .95) * k, mz + .05 * k);
+        for (let i = 0; i < 7; i++) ball(.4, ['#d989b0', '#c06a95', '#e3a3c4'][i % 3], mx + Math.cos(i * .9) * 3.1, y + .25, mz + Math.sin(i * .9) * 3.1);
+      }
+      // les grands arbres : le catalpa à l'entrée, les cèdres et thuyas sombres, les platanes vers la pointe
+      leafy(-10.5, 19.5, 1.45, '#7fae4a'); leafy(7, 20.5, 1.05, '#6a9c42');
+      conifer(-6.5, 10, 9, '#2b5532'); conifer(-1.5, 7, 10.5, '#30603a'); conifer(-10.5, 3, 8, '#2b5532'); conifer(6.5, -2, 7.5, '#356640');
+      leafy(3, -6, 1.5, '#8aa94a'); leafy(-7, -11, 1.4, '#7c9e45'); leafy(4, -17, 1.35, '#94ad4e'); leafy(-4, -21, 1.2, '#86a648'); leafy(-11.5, -15, 1.1, '#6f9a42'); leafy(8, 9, 1, '#76a345');
+      // bancs, réverbères, massifs de fleurs
+      for (const [x, z, ry] of [[-.5, 15, 0], [5, 4, 1.4], [-4.5, -3, -.4], [2, -11, .3], [-8.5, -20, .8]]) { box(1.3, .1, .45, '#7a5230', x, H0 + .38, z, ry); box(1.3, .4, .08, '#7a5230', x, H0 + .48, z - .22, ry); for (const s of [-.5, .5]) box(.08, .38, .4, '#333', x + s * Math.cos(ry), H0, z - s * Math.sin(ry), ry); }
+      for (const [x, z] of [[0, 18], [4.2, 9], [-3, 1], [3.5, -9], [-1, -19]]) { cyl(.06, .08, 2.1, 6, '#1f2328', x, H0, z); box(.28, .32, .28, null, x, H0 + 2.1, z, 0, 'glass'); box(.36, .06, .36, '#1f2328', x, H0 + 2.42, z); }
+      for (let i = 0; i < 10; i++) ball(.42, ['#d989b0', '#e0a44a', '#c84a5a', '#f0d070'][i % 4], -13.6 + i * 1.3, H0 + .25, 24.2);
     },
     halle() {
       box(17, .5, 13, '#cdbf9f', 0, -.4, 0);
@@ -2706,7 +2775,13 @@ B3.flyTo = t => {
   anims.add(flySpin);
   // les figurines plantées juste devant le bâtiment cacheraient tout : on les range le temps du plan
   flyHide.clear();
-  for (const n in pawns) { const P = pawns[n]; if (P.g.visible && P.g.position.distanceTo(v) < Math.max(.55, goal.dist * .55)) { flyHide.add(n); P.g.visible = false; } }
+  // … et aussi celles qui se trouvent entre la caméra et le lieu (de près, une figurine posée sur la case voisine remplit l'écran)
+  const sp = Math.sin(goal.pol) * goal.dist, eye = new THREE.Vector3(v.x + sp * Math.sin(goal.az), v.y + Math.cos(goal.pol) * goal.dist, v.z + sp * Math.cos(goal.az)), seg = new THREE.Line3(v, eye), near = new THREE.Vector3();
+  for (const n in pawns) {
+    const P = pawns[n]; if (!P.g.visible) continue;
+    const inView = P.g.position.distanceTo(v) < Math.max(.55, goal.dist * .55) || seg.closestPointToPoint(P.g.position, true, near).distanceTo(P.g.position) < Math.max(.4, goal.dist * .3);
+    if (inView) { flyHide.add(n); P.g.visible = false; }
+  }
   request();
   return true;
 };
@@ -3025,7 +3100,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=5').then(r => r.json()), fetch('data/tiles.json?v=5').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=13').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=14').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
