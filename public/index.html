@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-tournoi">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-languette">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1551,6 +1551,8 @@ button.hcard>.icn{font-size:20px;color:var(--ink)}
 .setupcard .rostn{color:#fff;opacity:.9;font-weight:800;text-align:center}
 .setupcard .opt{color:#fff;font-weight:900;justify-content:center;margin:14px 0 4px}
 .sgo{position:sticky;bottom:0;z-index:2;margin:14px -16px 0;padding:22px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(36,82,190,0),rgba(36,82,190,.97) 38%)}
+/* le bouton collant va jusqu'en bas de l'écran (il garde lui-même la place de la barre d'accueil de l'iPhone) : sinon il flotte au-dessus d'une bande où le contenu défile */
+#setup[data-v="solo"]{padding-bottom:0}
 .sgo #startBtn{width:100%;min-height:66px;border-radius:22px;font-size:27px;display:flex;align-items:center;justify-content:center;gap:10px;animation:none}
 .sgo #startBtn .icn{font-size:26px}
 /* corrections de l'accueil */
@@ -11644,7 +11646,7 @@ function tnTitles() {
 }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-tournoi';
+const BUILD = 'maury3d-2026-12-24-languette';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
