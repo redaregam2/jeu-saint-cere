@@ -1874,6 +1874,7 @@ function buildCafe(sx, sy, rotDeg) {
 // ---------------------------------------------------------------- les lieux importants, à côté de leur case : église Sainte-Spérie, halle,
 // mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
 const placeNight = [];                               // [matière, intensité la nuit]
+const PLACE_LIFT = {mercadial: .6};                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
   college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL'};
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
@@ -1980,10 +1981,28 @@ function buildPlaces() {
       // pans de bois blancs), à l'ouest la grande maison à colombages et son toit pentu, à l'est la maison de pierre et sa tourelle ;
       // la fontaine, les jeunes arbres, les bancs de pierre et les terrasses des restaurants
       const PAV = '#dccfb2', PAV2 = '#cbb998', COB = '#a8917a', STN = '#cdb48a', TMB = '#4a3324', BRK = '#c98a63', PLA = '#efe6d4', SHU = '#f3f0ea', TIL = '#9a5d45', SLA = '#5d646f', LAMP = '#23262b';
-      box(50, .3, 38, PAV, 0, -.25, 0);
-      for (let i = -11; i <= 11; i++) box(.07, .02, 28, PAV2, i * 2.05, .05, 2.5);
-      box(50, .32, 3.6, COB, 0, -.25, 17.2); box(3.4, .32, 28, COB, 15.4, -.25, 2.6);
-      box(50, .36, .5, '#8f7a63', 0, -.25, 18.75); box(.5, .36, 38, '#8f7a63', -24.75, -.25, 0); box(.5, .36, 38, '#8f7a63', 24.75, -.25, 0);
+      // la dalle (posée sur le plateau) et le pavage de pierre : grandes dalles de calcaire clair au centre, petits pavés bruns sur les bords
+      box(50.4, .7, 38.4, '#b5a283', 0, -.7, 0);
+      const pave = (x0, z0, x1, z1, cw, ch, cols, seed, stag = true) => {
+        const buckets = cols.map(() => []), g = .07; let r = seed;
+        const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+        for (let j = 0, z = z0; z < z1 - .01; j++, z += ch) {
+          const off = stag && j % 2 ? cw / 2 : 0;
+          for (let xa = x0 - off; xa < x1 - .01; xa += cw) {
+            const a0 = Math.max(x0, xa) + g / 2, a1 = Math.min(x1, xa + cw) - g / 2, b0 = z + g / 2, b1 = Math.min(z1, z + ch) - g / 2;
+            if (a1 - a0 < .08 || b1 - b0 < .08) continue;
+            const y = .02 + rnd() * .03, P = buckets[Math.floor(rnd() * cols.length)];
+            P.push(a0, y, b0, a0, y, b1, a1, y, b1, a0, y, b0, a1, y, b1, a1, y, b0);
+          }
+        }
+        buckets.forEach((P, i) => { if (P.length) tri(P, cols[i]); });
+      };
+      const SLAB = ['#e4d9c2', '#dbcfb4', '#e9e0cc', '#d3c6a9', '#ded2b9'], SETT = ['#a8917a', '#9a846e', '#b49e85', '#8e7965', '#a38a70'];
+      pave(-24.2, -12.5, 13.7, 15.6, 1.3, .65, SLAB, 7);
+      pave(17.1, -12.5, 24.2, 15.6, 1.3, .65, SLAB, 11);
+      pave(13.7, -12.5, 17.1, 15.6, .6, .6, SETT, 13);
+      pave(-24.2, 15.6, 24.2, 19.2, .6, .6, SETT, 17);
+      pave(-24.2, -19.2, 24.2, -12.5, .6, .6, SETT, 19);
       const F = (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); return (u, e) => [x + c * u + s * e, z - s * u + c * e]; };
       const house = o => {
         const {x, z, w, d, ry = 0, H, wall, gH = 0, gC = STN, rh = 3.2, rc = TIL, rk = 'gable', cols = 2, rows = 2, shut = SHU, tim = null, jet = 0, dorm = 0, chim = 0, awn = 0, bal = false, shop = true, arches = 0} = o;
@@ -2454,7 +2473,7 @@ function buildPlaces() {
     const ar = a * Math.PI / 180, ca = Math.cos(ar), sa = Math.sin(ar);
     let hmin = 9, hmax = -9;
     for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]]) { const hh = hAt(x + lx * ca - lz * sa, y + lx * sa + lz * ca); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
-    base.compose(V.set((x - 500) * U, TOP + hmax, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U * sc, U * sc, U * sc));
+    base.compose(V.set((x - 500) * U, TOP + hmax + (PLACE_LIFT[k] || 0) * U * sc, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U * sc, U * sc, U * sc));
     here = {x, y, ar, h0: hmax};
     if (hmax - hmin > .002 && k !== 'cascade') box(w / sc, ((hmax - hmin) / U + .5) / sc, d / sc, '#cbbf9f', 0, -((hmax - hmin) / U + .4) / sc, 0);    // socle sur le relief
     B[k]();
@@ -2805,7 +2824,18 @@ function buildLife() {
   });
   function for7(f) { for (let k = 0; k < 7; k++) f(k); }
   // voitures : allers-retours le long des rues de la ville
-  const C = (RELIEF && RELIEF.c) || [];
+  // (les rues qui traversent un lieu modélisé sont coupées : pas de voiture sur la place du Mercadial ni dans le jardin)
+  const C = [], inPlace = (x, y) => !placeKeep(x / 10, y / 10, 1.5);
+  for (const a of (RELIEF && RELIEF.c) || []) {
+    let cur = [];
+    for (let i = 0; i < a.length; i += 2) {
+      let hit = inPlace(a[i], a[i + 1]);
+      if (!hit && cur.length) for (let t = 1; t < 8 && !hit; t++) hit = inPlace(lerp(cur[cur.length - 2], a[i], t / 8), lerp(cur[cur.length - 1], a[i + 1], t / 8));
+      if (hit) { if (cur.length >= 4) C.push(cur); cur = []; if (!inPlace(a[i], a[i + 1])) cur.push(a[i], a[i + 1]); }
+      else cur.push(a[i], a[i + 1]);
+    }
+    if (cur.length >= 4) C.push(cur);
+  }
   if (C.length) {
     const routes = C.map(a => { const p = []; for (let i = 0; i < a.length; i += 2) { const [x, z] = tP(a[i], a[i + 1]); p.push(new THREE.Vector2(x, z)); } let L = 0; const d = [0]; for (let i = 1; i < p.length; i++) { L += p[i].distanceTo(p[i - 1]); d.push(L); } return {p, d, L}; }).filter(r => r.L > .3);
     const NC = Math.min(routes.length, TIER === 2 ? 16 : 10);
