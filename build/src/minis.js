@@ -19,6 +19,8 @@ const mgMine = q => NET ? q.n === NET.mine : !q.bot;
 
 // ---------------------------------------------------------------- canal « live » (progression en direct)
 const LIVE = {};
+// les adversaires de la manche en cours (les jeux dessinés peuvent les montrer : ex. les autres nageurs dans les couloirs voisins)
+let MG_CTX = null;
 function liveIn(d) { if (!d || !NET || d.gid !== NET.gid || typeof d.n !== 'string') return; LIVE[d.n] = {k: d.k, v: d.v, s: typeof d.s === 'string' ? d.s : null, at: performance.now()}; }
 const liveSt = {last: 0, q: null, tm: 0};
 function liveOut(k, v, force, s) {           // s : l'état de la partie (mini-jeux dessinés), pour que les spectateurs la voient en vrai
@@ -412,7 +414,9 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
   if (vis) await mgCount(g, title, sub);
   const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
   const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun
+  MG_CTX = {list: pl.map((q, i) => ({q, v: botV[i]})), gk: st.gk};
   const vals = await askMany(pl.map((q, i) => ({p: q, bot: () => botV[i], ui: () => g.play(cfg, Object.assign((v, f, s) => liveOut(st.gk, v, f, s), {gk: st.gk}), st.head, q)})), hk);
+  MG_CTX = null;
   if (vis && !behind() && fac() !== 0) {                // on laisse les bots finir leur course à l'écran
     const need = Math.max(0, ...pl.map((q, i) => q.bot ? g.dur(botV[i], cfg) : 0)) - (performance.now() - st.t0);
     if (need > 0) await sleep(Math.min(9000, need) + 250);

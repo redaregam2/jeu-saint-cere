@@ -45,10 +45,15 @@ const texCache = new Map();
 const loader = new THREE.TextureLoader();
 const isTouch = matchMedia('(pointer: coarse)').matches;
 const lowEnd = (navigator.deviceMemory && navigator.deviceMemory < 4) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4);
+// télés et consoles (navigateur de la Smart TV, PS5…) : leur puce graphique ne suit pas les effets → 3D allégée d'office (?hq pour forcer le complet)
+const tvUA = !/[?&]hq\b/.test(location.search) && (/SMART-?TV|SmartTV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|PlayStation|Nintendo|Xbox|AFT[A-Z]|Android TV|GoogleTV|CrKey|VIDAA|Hisense/i.test(navigator.userAgent) || /[?&]lite\b/.test(location.search));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TIER = lowEnd ? 0 : isTouch ? 1 : 2;
+const TIER = lowEnd || tvUA ? 0 : isTouch ? 1 : 2;
+// sur télé : les matériaux « vernis » (vernis, velours) deviennent de simples matériaux standard, bien moins chers à dessiner
+class LitePhys extends THREE.MeshStandardMaterial { constructor(p = {}) { const {clearcoat, clearcoatRoughness, sheen, sheenColor, sheenRoughness, ...rest} = p; super(rest); } }
+const PhysM = tvUA ? LitePhys : THREE.MeshPhysicalMaterial;
 const QS = location.search;
-const Q = {post: TIER >= 1 && !/nopost/.test(QS), ambient: TIER >= 1 && !reduced, shadow: [1024, 1536, 2048][TIER], idleFps: TIER === 0 ? 30 : 60, msaa: TIER === 2 ? 4 : 2, dust: TIER === 2};
+const Q = {post: TIER >= 1 && !/nopost/.test(QS), ambient: TIER >= 1 && !reduced, shadow: [1024, 1536, 2048][TIER], idleFps: TIER === 0 ? 30 : 60, msaa: TIER === 2 ? 4 : 2, dust: TIER === 2, dynShadow: !tvUA};
 const U_TIME = {value: 0}, U_NIGHT = {value: 0}, U_CLOUD = {value: 1};
 
 // ---------------------------------------------------------------- outils
@@ -127,12 +132,13 @@ function frame(t) {
     if (!busy && lastDraw && t - lastDraw < 200) { idleGapSum += t - lastDraw; idleGapN++; }
     clock += Q.ambient ? real : dt;
     ambient(clock);
-    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = shadowDirty || moving || busy && anims.size > 0 || drawN % 4 === 0;
+    if (renderer.shadowMap.enabled && Q.dynShadow) renderer.shadowMap.needsUpdate = shadowDirty || moving || busy && anims.size > 0 || drawN % 4 === 0;
     shadowDirty = false; drawN++;
     draw(); lastDraw = t; if (busy) measure(dt);
   }
   updateFx();
   if (fpsEl) fpsTick(t, raw);
+  if (lastT && raw > 3) perfWatch(raw, t);
   if (busy || Q.ambient) request(); else lastT = 0;
 }
 // compteur d'images à l'écran : ajouter ?fps à l'adresse (images par seconde, pire écart, densité de pixels)
@@ -162,6 +168,25 @@ function measure(dt) {                           // si ça rame vraiment pendant
     if (pr > 1.01) pendingPR = Math.max(1, +(pr - .2).toFixed(2));
     else if (tilt.length && tilt[0].enabled) tilt.forEach(t => { t.enabled = false; });   // dernier recours : sans le flou de maquette
   }
+}
+// garde-fou, pour tous les appareils : si la 3D tombe sous ~22 images/s pendant 4 s, on l'allège, palier par palier
+// (1. sans les effets  2. sans ombres mobiles ni animations au repos  3. moins de pixels). Jamais pendant le chargement.
+let perfSum = 0, perfN = 0, perfSlow = 0, perfStep = 0, perfFrom = 0;
+function perfWatch(raw, t) {
+  if (!perfFrom) perfFrom = t + 6000;
+  if (t < perfFrom || document.hidden || /[?&]hq\b/.test(QS)) return;
+  perfSum += Math.min(raw, 1500); perfN++;
+  if (perfSum < 2000) return;
+  const avg = perfSum / perfN; perfSum = 0; perfN = 0;
+  perfSlow = avg > 45 ? perfSlow + 1 : 0;
+  if (perfSlow < 2) return;
+  perfSlow = 0; perfStep++;
+  if (composer) { composer = null; bloom = null; grade = null; tilt = []; Q.post = false; }
+  else if (Q.dynShadow || Q.ambient) { Q.ambient = false; Q.dynShadow = false; scene.traverse(o => { o.castShadow = false; }); renderer.shadowMap.needsUpdate = true; }
+  else if (renderer.getPixelRatio() > .51) pendingPR = Math.max(.5, +(renderer.getPixelRatio() - .2).toFixed(2));
+  else return;
+  B3.lite = perfStep; console.info('3D allégée, palier', perfStep);
+  request();
 }
 function setPR(pr) { renderer.setPixelRatio(pr); if (composer) composer.setPixelRatio(pr); resize(); }
 function animate(dur, step, done) {              // dur en s, step(t 0..1)
@@ -811,7 +836,7 @@ function photoTex(name, col) {                    // la photo, carrée, pour la 
   return t;
 }
 const GOLD = () => new THREE.MeshStandardMaterial({color: '#f4c34a', metalness: .85, roughness: .28});
-const paint = (c, o) => new THREE.MeshPhysicalMaterial({color: c, roughness: .32, clearcoat: 1, clearcoatRoughness: .15, ...(o || {})});
+const paint = (c, o) => new PhysM({color: c, roughness: .32, clearcoat: 1, clearcoatRoughness: .15, ...(o || {})});
 function accessory(n, col) {                      // l'accessoire de chaque pote (choisis par Reda), en quelques formes simples
   const a = new THREE.Group(), head = new THREE.Group(), out = {body: a, head, ticks: []};
   const add = (grp, geo, mat, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; grp.add(o); return o; };
@@ -829,7 +854,7 @@ function accessory(n, col) {                      // l'accessoire de chaque pote
   } else if (n === 'Lucas V.') {                   // ballon de rugby sous le bras
     const prof = []; for (let i = 0; i <= 16; i++) { const t = i / 16; prof.push(new THREE.Vector2(Math.max(.004, Math.sin(Math.PI * t) ** .9 * .068), (t - .5) * .23)); }
     const tex = canvasTex(128, 64, g => { g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, 128, 64); g.fillStyle = col; g.fillRect(0, 17, 128, 7); g.fillRect(0, 40, 128, 7); g.fillStyle = '#c8c2b4'; for (let x = 0; x < 128; x += 32) g.fillRect(x, 0, 1.5, 64); });
-    m(new THREE.LatheGeometry(prof, 24), new THREE.MeshPhysicalMaterial({map: tex, roughness: .5, clearcoat: .4}), .2, .38, .05, .2, 0, -.9);
+    m(new THREE.LatheGeometry(prof, 24), new PhysM({map: tex, roughness: .5, clearcoat: .4}), .2, .38, .05, .2, 0, -.9);
   } else if (n === 'Quentin') {                    // le clap de cinéma
     const g = sub(.21, .45, .05, 0, -.35, -.18);
     const slate = canvasTex(128, 96, x => { x.fillStyle = '#1c1c22'; x.fillRect(0, 0, 128, 96); x.strokeStyle = '#eee'; x.lineWidth = 2; x.strokeRect(6, 6, 116, 84); x.beginPath(); x.moveTo(6, 36); x.lineTo(122, 36); x.moveTo(6, 62); x.lineTo(122, 62); x.moveTo(64, 36); x.lineTo(64, 90); x.stroke(); x.fillStyle = '#fff'; x.font = '700 15px sans-serif'; x.fillText('MAURY', 34, 28); x.font = '600 12px sans-serif'; x.fillText('SCÈNE 1', 10, 55); x.fillText('PRISE 3', 70, 55); });
@@ -894,7 +919,7 @@ function accessory(n, col) {                      // l'accessoire de chaque pote
     h(new THREE.CylinderGeometry(.006, .006, .1, 6), paint('#f4c34a'), .1, .23, .1);
     const fl = [[0, 0], [.058, 0], [.06, .008], [.022, .1], [.018, .105], [.018, .15], [.023, .158], [0, .158]];
     const g = sub(.21, .3, .06, 0, 0, -.12);
-    add(g, new THREE.LatheGeometry(fl.map(([r, y]) => new THREE.Vector2(r, y)), 24), new THREE.MeshPhysicalMaterial({color: '#dff4ff', transparent: true, opacity: .38, roughness: .05, clearcoat: 1, depthWrite: false}), 0, 0, 0);
+    add(g, new THREE.LatheGeometry(fl.map(([r, y]) => new THREE.Vector2(r, y)), 24), new PhysM({color: '#dff4ff', transparent: true, opacity: .38, roughness: .05, clearcoat: 1, depthWrite: false}), 0, 0, 0);
     const liq = [[0, .004], [.052, .004], [.036, .05], [0, .05]];
     add(g, new THREE.LatheGeometry(liq.map(([r, y]) => new THREE.Vector2(r, y)), 24), new THREE.MeshStandardMaterial({color: '#3dff9a', emissive: '#22e07a', emissiveIntensity: 1.1, roughness: .3}), 0, 0, 0);
     out.ticks.push(bubbles(g, .17, '#9dffc9'));
@@ -907,7 +932,7 @@ function accessory(n, col) {                      // l'accessoire de chaque pote
         for (const off of [-256, 0, 256]) { const u = (lon / (2 * Math.PI) + .5) * 256 + off, v = (.5 - lat / Math.PI) * 128, sx = 13 / Math.max(.25, Math.cos(lat));
           g.beginPath(); for (let k = 0; k < 5; k++) { const an = k / 5 * Math.PI * 2 - Math.PI / 2; g.lineTo(u + Math.cos(an) * sx, v + Math.sin(an) * 13); } g.fill(); } }
     });
-    m(new THREE.SphereGeometry(.075, 28, 20), new THREE.MeshPhysicalMaterial({map: tex, roughness: .4, clearcoat: .6}), .2, .075, .16, .4, .8, 0);
+    m(new THREE.SphereGeometry(.075, 28, 20), new PhysM({map: tex, roughness: .4, clearcoat: .6}), .2, .075, .16, .4, .8, 0);
   } else if (n === 'Isma') {                       // l'ambianceur : la buzz cut et la clope
     const fuzz = canvasTex(64, 64, g => { g.fillStyle = '#1e1812'; g.fillRect(0, 0, 64, 64); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${90 + Math.random() * 60},${70 + Math.random() * 40},${50 + Math.random() * 30},.5)`; g.fillRect(Math.random() * 64, Math.random() * 64, 1, 1.6); } });
     fuzz.wrapS = fuzz.wrapT = THREE.RepeatWrapping; fuzz.repeat.set(4, 1);
@@ -1023,10 +1048,10 @@ function makeCoin(n) {
   const body = new THREE.Group(), pivot = new THREE.Group(), tilt = new THREE.Group();
   pivot.position.y = COIN_R * Math.sin(COIN_TILT) + COIN_H / 2 * Math.cos(COIN_TILT) + .004;
   tilt.rotation.x = COIN_TILT; pivot.add(tilt); body.add(pivot);
-  const side = new THREE.MeshPhysicalMaterial({color: col, roughness: .28, clearcoat: 1, clearcoatRoughness: .12, sheen: .4, sheenColor: col3('#ffffff')});
+  const side = new PhysM({color: col, roughness: .28, clearcoat: 1, clearcoatRoughness: .12, sheen: .4, sheenColor: col3('#ffffff')});
   const bottom = new THREE.MeshStandardMaterial({color: '#22160f', roughness: .6});
   const disc = new THREE.Mesh(coinGeo.body, [side, side, bottom]); disc.castShadow = true; tilt.add(disc);
-  const face = new THREE.Mesh(coinGeo.face, new THREE.MeshPhysicalMaterial({map: coinFaceTex(n, col), roughness: .38, clearcoat: .7, clearcoatRoughness: .2}));
+  const face = new THREE.Mesh(coinGeo.face, new PhysM({map: coinFaceTex(n, col), roughness: .38, clearcoat: .7, clearcoatRoughness: .2}));
   face.rotation.x = -Math.PI / 2; face.position.y = COIN_H / 2 + .0015; tilt.add(face);
   const bevel = new THREE.Mesh(coinGeo.bevel, GOLD()); bevel.rotation.x = Math.PI / 2; bevel.position.y = COIN_H / 2; tilt.add(bevel);
   const head = new THREE.Group(); head.position.y = .3;
@@ -1148,9 +1173,9 @@ let chipGeo, chipMats;
 function makeChipAssets() {
   chipGeo = new THREE.CylinderGeometry(CHIP_R, CHIP_R, CHIP_T, 48);
   const sideT = canvasTex(256, 16, (sg) => { for (let i = 0; i < 16; i++) { sg.fillStyle = i % 2 ? '#f5ead2' : '#c8372b'; sg.fillRect(i * 16, 0, 16, 16); } });
-  chipMats = [new THREE.MeshPhysicalMaterial({map: sideT, roughness: .35, clearcoat: .8}),
-    texMat('img/ui/marker_pleine.webp', {Kind: THREE.MeshPhysicalMaterial, wait: '#d94a3a', roughness: .4, clearcoat: .8, clearcoatRoughness: .2}),
-    texMat('img/ui/marker_vide.webp', {Kind: THREE.MeshPhysicalMaterial, wait: '#d94a3a', roughness: .4, clearcoat: .8, clearcoatRoughness: .2})];
+  chipMats = [new PhysM({map: sideT, roughness: .35, clearcoat: .8}),
+    texMat('img/ui/marker_pleine.webp', {Kind: PhysM, wait: '#d94a3a', roughness: .4, clearcoat: .8, clearcoatRoughness: .2}),
+    texMat('img/ui/marker_vide.webp', {Kind: PhysM, wait: '#d94a3a', roughness: .4, clearcoat: .8, clearcoatRoughness: .2})];
 }
 function chip(face = 'pleine') {
   const m = new THREE.Mesh(chipGeo, chipMats); m.castShadow = true;
@@ -1160,7 +1185,7 @@ function chip(face = 'pleine') {
 let cubeGeoShared = null, cubeMat = null;
 const cubeGeo = () => cubeGeoShared || (cubeGeoShared = new RoundedBoxGeometry(CUBE, CUBE, CUBE, 2, CUBE * .16));
 const CUBE_COL = {y: new THREE.Color('#ffc21a'), o: new THREE.Color('#ff7a12')};
-const cubeMaterial = () => cubeMat || (cubeMat = new THREE.MeshPhysicalMaterial({color: '#ffffff', roughness: .12, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, emissive: '#3a1a00', emissiveIntensity: .35, sheen: .6, sheenColor: col3('#fff0b0')}));
+const cubeMaterial = () => cubeMat || (cubeMat = new PhysM({color: '#ffffff', roughness: .12, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, emissive: '#3a1a00', emissiveIntensity: .35, sheen: .6, sheenColor: col3('#fff0b0')}));
 
 // ---------------------------------------------------------------- cartes avec épaisseur
 const cardMats = new Map();
@@ -1192,7 +1217,7 @@ function makePlates(me, order) {
     const s = SEATS[i], g = new THREE.Group();
     g.position.set(s.x, 0, s.z); g.rotation.y = s.r; scene.add(g);
     const pc = col3(opt.colors[n]).multiplyScalar(.55);
-    const body = new THREE.Mesh(new RoundedBoxGeometry(PL_W * .985, PL_T, PL_H * .975, 3, .06), new THREE.MeshPhysicalMaterial({color: pc, roughness: .4, clearcoat: .6}));
+    const body = new THREE.Mesh(new RoundedBoxGeometry(PL_W * .985, PL_T, PL_H * .975, 3, .06), new PhysM({color: pc, roughness: .4, clearcoat: .6}));
     body.position.y = PL_T / 2; body.castShadow = true; body.receiveShadow = true; g.add(body);
     const paper = new THREE.Mesh(new THREE.PlaneGeometry(PL_W, PL_H), texMat(`img/ui/pb_${slug(n)}.webp`, {alphaTest: .3, wait: '#efe2c6', roughness: .7}));
     paper.rotation.x = -Math.PI / 2; paper.position.y = PL_T + .001; paper.receiveShadow = true; g.add(paper);
@@ -1299,7 +1324,7 @@ function makeDiceAssets() {
   const size = 16 * MM;
   d6Body = new RoundedBoxGeometry(size, size, size, 4, size * .17);
   const woodD = canvasTex(256, 256, (g) => { g.fillStyle = '#e2bd86'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(120,70,30,${.05 + Math.random() * .1})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); const y = Math.random() * 256; g.moveTo(0, y); g.bezierCurveTo(80, y + 10, 170, y - 10, 256, y + 4); g.stroke(); } });
-  d6Mat = new THREE.MeshPhysicalMaterial({map: woodD, roughness: .45, clearcoat: .7, clearcoatRoughness: .25});
+  d6Mat = new PhysM({map: woodD, roughness: .45, clearcoat: .7, clearcoatRoughness: .25});
   pipMats = D6_FACES.map(n => new THREE.MeshStandardMaterial({map: pipTexture(n), transparent: true, depthWrite: false, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2}));
   // octaèdre : 8 triangles, chacun avec son chiffre (atlas 4 x 2)
   const at = canvasTex(512, 256, (g) => {
@@ -1322,7 +1347,7 @@ function makeDiceAssets() {
     d8Normals[v] = nrm;
   }
   d8Geo = new THREE.BufferGeometry(); d8Geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); d8Geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); d8Geo.computeVertexNormals();
-  d8Mat = new THREE.MeshPhysicalMaterial({map: at, roughness: .25, metalness: .05, flatShading: true, clearcoat: 1, clearcoatRoughness: .1});
+  d8Mat = new PhysM({map: at, roughness: .25, metalness: .05, flatShading: true, clearcoat: 1, clearcoatRoughness: .1});
 }
 function makeD6() {
   const size = 16 * MM, g = new THREE.Group();
@@ -2636,7 +2661,7 @@ function fireworks(n) {
 // ---------------------------------------------------------------- un pion en quad, un pion qui porte ses caisses
 function makeQuad() {
   const g = new THREE.Group(); g.visible = false;
-  const red = new THREE.MeshPhysicalMaterial({color: '#c0392b', roughness: .35, clearcoat: .8}), black = new THREE.MeshStandardMaterial({color: '#1d1b1a', roughness: .8}), chrome = new THREE.MeshStandardMaterial({color: '#d8dde3', roughness: .25, metalness: .9});
+  const red = new PhysM({color: '#c0392b', roughness: .35, clearcoat: .8}), black = new THREE.MeshStandardMaterial({color: '#1d1b1a', roughness: .8}), chrome = new THREE.MeshStandardMaterial({color: '#d8dde3', roughness: .25, metalness: .9});
   const body = new THREE.Mesh(new RoundedBoxGeometry(.5, .08, .24, 2, .03), red); body.position.y = .15; g.add(body);
   const seat = new THREE.Mesh(new RoundedBoxGeometry(.26, .05, .2, 2, .02), black); seat.position.set(-.06, .23, 0); g.add(seat);
   const fend = new THREE.Mesh(new RoundedBoxGeometry(.18, .05, .36, 2, .02), red); fend.position.set(.2, .2, 0); g.add(fend);
@@ -2909,7 +2934,7 @@ function buildLife() {
     const glassG = rbox(.056, .02, .044, .006, -.007, .042, 0);
     const wheelG = mergeGeo([-1, 1].flatMap(sx => [-1, 1].map(sz => { const c = new THREE.CylinderGeometry(.0115, .0115, .009, 10); c.rotateX(Math.PI / 2); c.translate(sx * .031, .0115, sz * .023); return c; })));
     const lightG = mergeGeo([-1, 1].flatMap(sz => [rbox(.004, .007, .011, .002, .0505, .024, sz * .016, '#fff6c8'), rbox(.004, .006, .01, .002, -.0505, .024, sz * .017, '#ff3b30')]));
-    const bodyM = new THREE.MeshPhysicalMaterial({roughness: .32, clearcoat: .9, clearcoatRoughness: .2});
+    const bodyM = new PhysM({roughness: .32, clearcoat: .9, clearcoatRoughness: .2});
     const glassM = new THREE.MeshStandardMaterial({color: '#203a5c', roughness: .08, metalness: .55, envMapIntensity: 1.6});
     const wheelM = new THREE.MeshStandardMaterial({color: '#1d1d22', roughness: .8});
     const lightM = new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false});
@@ -3055,8 +3080,8 @@ function podiumBlock(rank, w, h, d) {
     g.font = '400 170px "Lilita One",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 22; g.strokeStyle = '#1b0f08'; g.strokeText(String(rank + 1), 128, 140); g.fillStyle = '#fff'; g.fillText(String(rank + 1), 128, 140);
   });
-  const side = new THREE.MeshPhysicalMaterial({color: tones, metalness: rank === 0 ? .7 : .55, roughness: .3, clearcoat: .6});
-  const front = new THREE.MeshPhysicalMaterial({map: num, metalness: .2, roughness: .35, clearcoat: .8});
+  const side = new PhysM({color: tones, metalness: rank === 0 ? .7 : .55, roughness: .3, clearcoat: .6});
+  const front = new PhysM({map: num, metalness: .2, roughness: .35, clearcoat: .8});
   const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, .03), [side, side, side, side, front, side]);
   m.castShadow = m.receiveShadow = true; return m;
 }
@@ -3066,7 +3091,7 @@ B3.podium = (rank) => {
   const p59 = BOARD.pos[59], c0 = bw(p59[0], p59[1], 0), dir = new THREE.Vector3(-c0.x, 0, -c0.z).normalize();
   const cx = c0.x + dir.x * 1.05, cz = c0.z + dir.z * 1.05, ground = TOP + hW(cx, cz);
   podiumG = new THREE.Group(); podiumG.position.set(cx, ground - 1.2, cz); scene.add(podiumG);
-  const velvet = new THREE.MeshPhysicalMaterial({color: '#7a1420', roughness: .75, sheen: 1, sheenColor: col3('#ff6a7a')});
+  const velvet = new PhysM({color: '#7a1420', roughness: .75, sheen: 1, sheenColor: col3('#ff6a7a')});
   const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.16, .26, 72), [velvet, new THREE.MeshStandardMaterial({color: '#2a1810', roughness: .4}), velvet]);
   stage.position.y = .13; stage.receiveShadow = true; podiumG.add(stage);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.1, .028, 10, 96), GOLD()); rim.rotation.x = Math.PI / 2; rim.position.y = .26; podiumG.add(rim);
@@ -3342,12 +3367,14 @@ B3.init = async (o) => {
   opt = o; host = o.container; if (o.names && o.names.length) NAMES = o.names.slice();
   try {
     canvas = document.createElement('canvas'); canvas.className = 'stage3d'; host.appendChild(canvas);
-    renderer = new THREE.WebGLRenderer({canvas, antialias: !Q.post && !lowEnd, powerPreference: 'high-performance', alpha: false});
+    renderer = new THREE.WebGLRenderer({canvas, antialias: tvUA || (!Q.post && !lowEnd), powerPreference: 'high-performance', alpha: false});
   } catch (e) { B3.failed = true; return false; }
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); B3.ok = false; B3.failed = true; if (opt.onFail) opt.onFail(); });
   dprCap = lowEnd ? 1.5 : isTouch ? 2 : 2;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : isTouch ? 1.6 : 1.75));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+  // sur télé : un budget de ~1,3 million de pixels (1080p est rendu à ~80 % puis agrandi : invisible depuis le canapé)
+  const tvPR = Math.min(1, Math.sqrt(1.3e6 / Math.max(1, innerWidth * innerHeight * (window.devicePixelRatio || 1) ** 2)) * (window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tvUA ? tvPR : lowEnd ? 1.25 : isTouch ? 1.6 : 1.75));
+  renderer.shadowMap.enabled = !tvUA; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   renderer.debug.checkShaderErrors = /debug/.test(QS);              // pas d'attente synchrone sur chaque compilation de shader
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
   maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -3384,7 +3411,7 @@ B3.init = async (o) => {
 B3.pause = on => { paused = !!on; if (!paused) { lastT = 0; request(); } };
 B3.cardUrl = cardUrl;
 B3.TROPH_REF = TROPH_REF; B3.OBJ = OBJ; B3.MISS = MISS;
-B3.quality = TIER;
+B3.quality = TIER; B3.tv = tvUA; B3.lite = 0;
 B3.calm = ms => { calmUntil = Math.max(calmUntil, performance.now() + ms); };
 B3.dbg = () => ({renderer, scene, camera, composer, Q, tilt, bloom, anims, pawns, shadowProxy, idleDiv, pendingPR});   // mesures de performance (tests)
 // outils de réglage (photos de test)

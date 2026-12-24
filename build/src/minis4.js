@@ -15,10 +15,39 @@ function moussettePlan(seed) {
 }
 const msAt = (cyc, t) => { let c = cyc[0]; for (const x of cyc) { if (x.t0 <= t) c = x; else break; } return c; };
 function moussetteScene(cfg, q) {
-  let W, H, cyc, S, fx, ban, plan = null, wake = []; const Lo = mkLoud(), BG = {};
-  const col = pcol(q), dust = [...Array(26)].map((_, i) => ({u: (i * 37 % 100) / 100, v: (i * 61 % 100) / 100, s: .5 + (i % 5) * .25}));
+  let W, H, cyc, S, fx, ban, plan = null, wake = [], ghost = false, rivals = null, NL = 3, duckLane = 0; const Lo = mkLoud(), BG = {};
+  const laneX = i => PX() + (i + .5) * PW() / NL, myLane = () => (NL - 1) / 2;
+  const mcol = pcol(q), dust = [...Array(26)].map((_, i) => ({u: (i * 37 % 100) / 100, v: (i * 61 % 100) / 100, s: .5 + (i % 5) * .25}));
   const Y0 = () => H * .27, Y1 = () => H * .95, PX = () => W * .06, PW = () => W * .88;
-  const swY = () => { const k = S.p / MS_LEN; return S.L % 2 === 0 ? lerp(Y1() - H * .075, Y0() + H * .06, k) : lerp(Y0() + H * .075, Y1() - H * .06, k); };
+  const swYof = (L, p) => { const k = p / MS_LEN; return L % 2 === 0 ? lerp(Y1() - H * .075, Y0() + H * .06, k) : lerp(Y0() + H * .075, Y1() - H * .06, k); };
+  const swY = () => swYof(S.L, S.p);
+  // les autres joueurs de la manche, dans les couloirs d'à côté : les bots nagent pour de vrai (même Moussette, même
+  // plan que chez les spectateurs), les joueurs en ligne d'après ce que leur téléphone publie ; en arcade, ton record en fantôme
+  function setupRivals(self) {
+    rivals = [];
+    if (self.mode || ghost || typeof MG_CTX === 'undefined' || !MG_CTX) return;
+    const list = MG_CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, 4);
+    NL = list.length <= 2 ? 3 : 5;
+    const order = NL === 3 ? [2, 0] : [1, 3, 0, 4];
+    list.forEach((e, i) => {
+      const R = {n: e.rec ? 'Ton record' : e.q.n, col: pcol(e.q), lane: order[i], rec: !!e.rec, L: 0, p: 0, vel: 0, ph: 0, caught: 0, at: 0, sc: null, nm: e.q.n};
+      if (e.q.bot && e.v !== undefined) { const sc = moussetteScene(cfg, e.q); sc.ghostly(); sc.init(W, H); sc.ai(e.v, i + 1); R.sc = sc; }
+      rivals.push(R);
+    });
+    duckLane = [...Array(NL).keys()].reverse().find(k => k !== myLane() && !rivals.some(r => r.lane === k)) ?? -1;
+  }
+  function stepRivals(dt, t) {
+    for (const R of rivals) {
+      if (R.sc) { R.sc.step(dt, t); const G = R.sc.state(); if (G.caught > R.caught) popTxt(laneX(R.lane), swYof(G.L, G.p), 'grillé !', MBAD); Object.assign(R, {L: G.L, p: G.p, vel: G.vel, ph: G.ph, caught: G.caught}); continue; }
+      const Lv = LIVE[R.nm];
+      if (Lv && Lv.k === MG_CTX_gk && Lv.s && Lv !== R.lastL) {
+        R.lastL = Lv; const a = Lv.s.split(',').map(Number);
+        if (a.length >= 7 && a.every(isFinite)) { if (a[5] > R.caught && R.at) popTxt(laneX(R.lane), swYof(a[1], a[2]), 'grillé !', MBAD); Object.assign(R, {L: a[1], p: a[2], vel: a[3], caught: a[5], at: Lv.at}); }
+      } else if (R.at) { R.p = Math.min(MS_LEN - .01, R.p + R.vel * dt * .9); R.vel *= Math.exp(-dt * 1.5); }   // entre deux nouvelles : il continue sur sa lancée
+      R.ph += R.vel * dt * 1.15;
+    }
+  }
+  let MG_CTX_gk = typeof MG_CTX !== 'undefined' && MG_CTX ? MG_CTX.gk : -1;
   const total = () => S.L * MS_LEN + S.p;
   const MX = () => W * .34, MY = () => H * .245;                      // les pieds de Moussette, au bout du bassin
   function caught(t) {
@@ -31,7 +60,7 @@ function moussetteScene(cfg, q) {
     S.vel += ((on ? MS_VMAX : 0) - S.vel) * k; if (S.vel < .02) S.vel = 0;
     S.p += S.vel * dt; S.ph += S.vel * dt * 1.15;
     if (S.vel > 1 && Math.random() < dt * 22) { const sd = Math.random() < .5 ? -1 : 1; wake.push({x: W / 2 + sd * W * .03, y: swY() + (S.L % 2 ? -1 : 1) * H * .05, sd, t: 0}); }
-    if (S.p >= MS_LEN) { S.p -= MS_LEN; S.L++; popTxt(W / 2, swY() + (S.L % 2 ? 40 : -40), 'Longueur !', MGOLD); Lo.snd('ding', 2); fx.burst(W / 2, S.L % 2 ? Y0() : Y1(), 18, ['#ffffff', '#9fdcff'], 150, .6, 0, 4); }
+    if (S.p >= MS_LEN) { S.p -= MS_LEN; S.L++; if (!ghost) popTxt(W / 2, swY() + (S.L % 2 ? 40 : -40), 'Longueur !', MGOLD); Lo.snd('ding', 2); fx.burst(W / 2, S.L % 2 ? Y0() : Y1(), 18, ['#ffffff', '#9fdcff'], 150, .6, 0, 4); }
   }
   // ---- le décor de nuit, dessiné une fois : ciel étoilé, cabanon, haies, plage, bassin éclairé par ses projecteurs
   function paintNight(g) {
@@ -60,13 +89,13 @@ function moussetteScene(cfg, q) {
     g.globalCompositeOperation = 'lighter';
     for (const k of [.18, .5, .82]) for (const sx of [px, px + pw]) { const ly = lerp(y0, y1, k), rg = g.createRadialGradient(sx, ly, 2, sx, ly, W * .36); rg.addColorStop(0, '#7ff3ff88'); rg.addColorStop(.2, '#2fc9e638'); rg.addColorStop(1, '#00000000'); g.fillStyle = rg; g.fillRect(px, ly - W * .45, pw, W * .9); }
     g.globalCompositeOperation = 'source-over';
-    rr(g, W / 2 - 4, y0 + H * .06, 8, y1 - y0 - H * .12, 4, '#03283a'); rr(g, W / 2 - 18, y0 + H * .06, 36, 7, 3, '#03283a'); rr(g, W / 2 - 18, y1 - H * .06 - 7, 36, 7, 3, '#03283a');
+    for (let i = 0; i < NL; i++) { const lx = laneX(i); rr(g, lx - 4, y0 + H * .06, 8, y1 - y0 - H * .12, 4, '#03283a'); rr(g, lx - 18, y0 + H * .06, 36, 7, 3, '#03283a'); rr(g, lx - 18, y1 - H * .06 - 7, 36, 7, 3, '#03283a'); }   // une ligne au fond de chaque couloir
     g.restore();
     for (const k of [.18, .5, .82]) for (const sx of [px + 2, px + pw - 2]) { const ly = lerp(y0, y1, k); ell(g, sx, ly, 3.5, 7, '#eaffff'); }
   }
   // ---- le nageur, vu de dessus : bonnet, épaules, crawl (un bras devant, l'autre qui tire), battements de jambes
-  function drawSwimmer(g, t) {
-    const x = W / 2, y = swY(), up = S.L % 2 === 0 ? -1 : 1, s = W * .062, sw = S.vel > .4, ph = S.ph * 2.3;
+  function drawSwimmer(g, t, o) {
+    const x = o ? o.x : laneX(myLane()), y = o ? o.y : swY(), up = (o ? o.L : S.L) % 2 === 0 ? -1 : 1, s = W * .062 * (o ? o.k : 1), sw = (o ? o.vel : S.vel) > .4, ph = (o ? o.ph : S.ph) * 2.3, col = o ? o.col : mcol;
     g.save(); g.translate(x, y); if (up > 0) g.rotate(Math.PI);
     const skin = '#e7b58f', skinD = '#c98f68', under = 'rgba(10,70,100,.35)';
     // les jambes (sous l'eau : un peu bleutées), battements alternés
@@ -175,13 +204,13 @@ function moussetteScene(cfg, q) {
     // le reflet de la lune
     for (let i = 0; i < 5; i++) { const yy = y0 + (y1 - y0) * .2 + i * 7, w = W * (.1 - i * .012) * (1 + Math.sin(t * 2 + i) * .15); ell(g, W * .78 + Math.sin(t * 1.5 + i) * 3, yy, w, 2.2, '#fff7d855'); }
     // le canard du couloir d'à côté
-    const dx = W * .2 + Math.sin(t * .7) * W * .04, dy = y0 + (y1 - y0) * (.55 + Math.sin(t * .4) * .05);
-    ell(g, dx, dy + 6, 14, 5, '#0006'); ell(g, dx, dy, 13, 9, '#f2c230'); circ(g, dx + 8, dy - 7, 6.5, '#f2c230'); ell(g, dx + 15, dy - 6, 4, 2.2, '#ff8a1e'); circ(g, dx + 9, dy - 9, 1.4, MINK);
+    const dx = laneX(Math.max(0, duckLane)) + Math.sin(t * .7) * W * .04 * 3 / NL, dy = y0 + (y1 - y0) * (.55 + Math.sin(t * .4) * .05);
+    if (duckLane >= 0) ell(g, dx, dy + 6, 14, 5, '#0006'); if (duckLane >= 0) { ell(g, dx, dy, 13, 9, '#f2c230'); circ(g, dx + 8, dy - 7, 6.5, '#f2c230'); ell(g, dx + 15, dy - 6, 4, 2.2, '#ff8a1e'); circ(g, dx + 9, dy - 9, 1.4, MINK); }
     for (const w of wake) { w.t += 1 / 60; const k = w.t / 1.1; if (k < 1) { g.globalAlpha = .22 * (1 - k); ell(g, w.x + w.sd * k * W * .07, w.y, 4 + k * 10, 2 + k * 4, '#e6fbff'); g.globalAlpha = 1; } }
     wake = wake.filter(w => w.t < 1.1);
     g.restore();
     // les lignes d'eau (bouées), les fanions
-    bgLayer(g, W, H, BG, 'ropes', g => { for (const lx of [W * .34, W * .66]) for (let y = y0 + 6, i = 0; y < y1; y += 11, i++) { const edge = y < y0 + (y1 - y0) * .2 || y > y1 - (y1 - y0) * .2; circ(g, lx, y, 4.6, edge ? (i % 2 ? '#c8283a' : '#e9eef2') : (i % 3 ? '#1d4fa8' : '#e9eef2')); circ(g, lx - 1.3, y - 1.3, 1.4, '#ffffff66'); } for (const fy of [y0 + (y1 - y0) * .2, y1 - (y1 - y0) * .2]) { line(g, px - 4, fy, px + pw + 4, fy, '#ffffff55', 1); for (let i = 0; i < 14; i++) { const x = px + (i + .5) * pw / 14; g.beginPath(); g.moveTo(x - 6, fy); g.lineTo(x + 6, fy); g.lineTo(x, fy + 10); g.closePath(); g.fillStyle = ['#b8283a', '#d7dde3', '#1d4fa8'][i % 3]; g.fill(); } } });
+    bgLayer(g, W, H, BG, 'ropes' + NL, g => { for (const lx of [...Array(NL - 1)].map((_, k) => PX() + (k + 1) * PW() / NL)) for (let y = y0 + 6, i = 0; y < y1; y += 11, i++) { const edge = y < y0 + (y1 - y0) * .2 || y > y1 - (y1 - y0) * .2; circ(g, lx, y, 4.6, edge ? (i % 2 ? '#c8283a' : '#e9eef2') : (i % 3 ? '#1d4fa8' : '#e9eef2')); circ(g, lx - 1.3, y - 1.3, 1.4, '#ffffff66'); } for (const fy of [y0 + (y1 - y0) * .2, y1 - (y1 - y0) * .2]) { line(g, px - 4, fy, px + pw + 4, fy, '#ffffff55', 1); for (let i = 0; i < 14; i++) { const x = px + (i + .5) * pw / 14; g.beginPath(); g.moveTo(x - 6, fy); g.lineTo(x + 6, fy); g.lineTo(x, fy + 10); g.closePath(); g.fillStyle = ['#b8283a', '#d7dde3', '#1d4fa8'][i % 3]; g.fill(); } } });
   }
   return {
     dur: MS_DUR, hint: 'Appuie pour nager · lâche quand Moussette se retourne !',
@@ -189,7 +218,9 @@ function moussetteScene(cfg, q) {
     down() { if (this.mode) return; S.hold = true; if (!S.needUp) SND.stroke(); },
     up() { if (this.mode) return; S.hold = false; S.needUp = false; },
     step(dt, t) {
+      if (rivals === null) setupRivals(this);
       fx.step(dt); Lo.quiet = !!this.mode;
+      if (rivals.length) stepRivals(dt, t);
       if (this.mode === 'ai' && plan) {                              // un bot : il nage quand Moussette compte, s'arrête à « Mous… »
         const c = msAt(cyc, t), want = total() < plan.dist - S.vel * .09 - .05;
         S.hold = want && c.ph === 'say' && t - c.t0 > plan.react && t < c.t0 + c.d * .72 - plan.margin; S.needUp = false;
@@ -205,8 +236,18 @@ function moussetteScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60;
-      bgLayer(g, W, H, BG, 'nuit', paintNight);
-      drawWater(g, t); drawSwimmer(g, t);
+      if (rivals === null) setupRivals(this);
+      bgLayer(g, W, H, BG, 'nuit' + NL, paintNight);
+      drawWater(g, t);
+      for (const R of rivals) {                                   // les autres nageurs, et leur nom devant le bonnet
+        const x = laneX(R.lane), y = swYof(R.L, R.p), k = NL === 5 ? .74 : .88, up = R.L % 2 === 0 ? -1 : 1;
+        g.save(); if (R.rec) g.globalAlpha = .5; drawSwimmer(g, t, {x, y, L: R.L, vel: R.vel, ph: R.ph, col: R.col, k}); g.restore();
+        const ty = y + up * W * .062 * k * 1.35, fs = W * (NL === 5 ? .026 : .03);
+        g.font = `800 ${fs}px Fredoka`; const tw = Math.min(PW() / NL - 6, g.measureText(R.n).width + 12);
+        rr(g, x - tw / 2, ty - fs * .75, tw, fs * 1.5, fs * .75, R.rec ? 'rgba(255,255,255,.22)' : R.col, 'rgba(0,0,0,.45)', 1.5);
+        txf(g, R.n, x, ty + 1, fs, '#ffffff', {w: 800, mw: tw - 8});
+      }
+      drawSwimmer(g, t);
       const M = drawMoussette(g, t);
       drawBeam(g, t, M);
       // pris dans la lumière : un rond de lumière sur le nageur
@@ -239,9 +280,12 @@ function moussetteScene(cfg, q) {
       S.L = L; S.vel = vel; S.hold = !!hold; S.needUp = false; S.back = 0; S.p = p;
     },
     ai(v, salt = 1) { const r = seedR(cfg, 53 + salt); plan = {dist: v / 100, react: .16 + r() * .1, margin: .02 + r() * .06}; },
+    ghostly() { ghost = true; this.mode = 'ai'; rivals = []; },       // un adversaire qu'on fait nager dans le couloir d'à côté
+    state: () => ({L: S.L, p: S.p, vel: S.vel, ph: S.ph, caught: S.caught}),
   };
 }
 PLACE_GAMES.moussette = {
+  ghostRec: r => r.k,                                       // en arcade : ton record nage en fantôme dans le couloir d'à côté
   name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 24 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
   fmt: v => nf(v / 100) + ' m', sub: v => Math.floor(v / 2500) ? Math.floor(v / 2500) + ' longueur' + (Math.floor(v / 2500) > 1 ? 's' : '') + ' + ' + nf(v % 2500 / 100) + ' m' : 'dans la 1re longueur',

@@ -218,7 +218,10 @@ async function playArcade(id, replay) {
   const R0 = R; R = Math.random; const cfg = g.cfg ? g.cfg() : {}; R = R0;           // n'abîme pas le tirage d'une partie en cours
   const head = mgHead(g, 'Salle d’arcade', r0 ? 'record : ' + r0.txt : '');
   await mgCount(g, 'Salle d’arcade', '');
-  const v = g.ok(await g.play(cfg, () => {}, head, {n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}), cfg);
+  const meN = PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda');
+  MG_CTX = r0 && g.ghostRec ? {list: [{q: {n: meN, bot: true}, v: g.ghostRec(r0), rec: true}], gk: -1} : null;   // ton record, en fantôme (si le jeu sait le montrer)
+  const v = g.ok(await g.play(cfg, () => {}, head, {n: meN}), cfg);
+  MG_CTX = null;
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
   if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1, at: Date.now()}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
