@@ -15,6 +15,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const B3 = window.B3 = window.B3 || {};
+B3.THREE = THREE;                                       // le beer pong en 3D s'en sert (même moteur, pas de second téléchargement)
 B3.ok = false;
 
 // ---------------------------------------------------------------- dimensions (1 unité = 42,5 mm)
