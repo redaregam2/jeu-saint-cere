@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-memory">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-memory2">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -13611,7 +13611,7 @@ PLACE_GAMES.peche = {
 // Au fond du Café Maury, le mur est couvert de photos de la bande… retournées. Touche une carte, puis une autre : si c'est la
 // même photo, la paire reste. Sinon elles se retournent : retiens où elles sont ! Tout le monde joue en même temps, sur le même
 // mur (les mêmes cartes aux mêmes places). 8 paires en 40 secondes ; chaque seconde d'avance rapporte un bonus.
-const MM_NIMG = 17, MM_P = 8, MM_GO = 1.8, MM_T = 40, MM_END = MM_GO + MM_T, MM_SHOW = .7;
+const MM_NIMG = 19, MM_P = 8, MM_GO = 1.8, MM_T = 40, MM_END = MM_GO + MM_T, MM_SHOW = .7;
 const MM_IMG = [];
 function mmImgs() {                                             // les photos de la bande (chargées une fois)
   if (!MM_IMG.length) for (let i = 1; i <= MM_NIMG; i++) { const im = new Image(); im.src = `img/memo/m${String(i).padStart(2, '0')}.jpg?v=1`; MM_IMG.push(im); }
@@ -14736,7 +14736,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-25-memory';
+const BUILD = 'maury3d-2026-12-25-memory2';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
