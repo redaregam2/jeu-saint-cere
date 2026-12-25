@@ -399,8 +399,9 @@ function buildScene() {
   const table = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshStandardMaterial({map: wood, color: '#d8bea4', roughness: .62, metalness: 0}));
   table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
   // socle du plateau, arrondi, et dessus imprimé (rivière animée)
-  const body = new THREE.Mesh(new RoundedBoxGeometry(BW + .08, BT, BW + .08, 3, .045), new THREE.MeshStandardMaterial({color: '#22170f', roughness: .45, metalness: .1}));
-  body.position.y = BT / 2; body.castShadow = true; body.receiveShadow = true; scene.add(body);
+  // (le dessus du socle reste nettement sous le plateau imprimé : à 0,8 mm près, de loin, le noir du socle perçait en stries)
+  const body = new THREE.Mesh(new RoundedBoxGeometry(BW + .08, BT - .012, BW + .08, 3, .045), new THREE.MeshStandardMaterial({color: '#22170f', roughness: .45, metalness: .1}));
+  body.position.y = (BT - .012) / 2; body.castShadow = true; body.receiveShadow = true; scene.add(body);
   boardTop = patchBoardMat(new THREE.MeshStandardMaterial({color: '#7f9446', roughness: .82, metalness: 0}), true);
   const seg = !TER ? 1 : TIER === 2 ? 220 : TIER === 1 ? 160 : 100;
   const pg = new THREE.PlaneGeometry(BW, BW, seg, seg); pg.rotateX(-Math.PI / 2);
@@ -434,7 +435,8 @@ function buildSkirts() {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, roughness: .95, side: THREE.DoubleSide}));
-  m.castShadow = true; m.receiveShadow = true; scene.add(m);
+  // pas d'ombre portée : au coucher du soleil (lumière rasante), le petit rebord de la tranche dessinait de longues stries sur le plateau
+  m.castShadow = false; m.receiveShadow = true; scene.add(m);
 }
 // les cases deviennent de vrais jetons en relief, découpés à la forme de la carte + bandeau + pastille
 function buildTiles() {
@@ -1879,8 +1881,33 @@ function buildCafe(sx, sy, rotDeg) {
     const p = new THREE.Group(); p.position.set(-W / 2 + .07 + i * (W - .14) / 3, 0, D / 2 + .085);
     const c = new THREE.Mesh(new THREE.ConeGeometry(.058, .022, 4), pm); c.rotation.y = Math.PI / 4; c.position.y = .086; p.add(c);
     const st = new THREE.Mesh(new THREE.CylinderGeometry(.003, .003, .085, 5), pole); st.position.y = .042; p.add(st);
-    const tb = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .02, 8), new THREE.MeshStandardMaterial({color: '#25252a', roughness: .5})); tb.position.set(.03, .01, .015); p.add(tb);
     g.add(p);
+  }
+  // le sol de la terrasse (dalles claires), et plein de tables rondes avec leurs chaises bistrot (celles du mini-jeu des chaises)
+  {
+    const TD = .2, z0 = D / 2, floorTex = canvasTex(256, 128, (c, w, h) => {
+      c.fillStyle = '#d6ccb8'; c.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 16; x < w; x += 32) { c.fillStyle = `rgba(${120 + (x * 7 + y * 3) % 30},${105 + (x * 5) % 25},80,.18)`; c.fillRect(x, y, 31, 15); }
+      c.strokeStyle = 'rgba(110,95,75,.35)'; c.lineWidth = 1; for (let y = 0; y <= h; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
+    });
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(W + .03, .006, TD), new THREE.MeshStandardMaterial({map: floorTex, roughness: .9}));
+    floor.position.set(0, .005, z0 + TD / 2); g.add(floor);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(W + .036, .008, .006), new THREE.MeshStandardMaterial({color: '#b5a88f', roughness: .9})); edge.position.set(0, .005, z0 + TD); g.add(edge);
+    const tables = [], chairs = [];
+    for (let i = 0; i < 4; i++) tables.push([-W / 2 + .07 + i * (W - .14) / 3, z0 + .085]);                    // sous les parasols
+    for (let i = 0; i < 5; i++) tables.push([-W / 2 + .03 + i * (W - .06) / 4, z0 + .16]);                     // le rang devant
+    for (const x of [-W / 2 + .015, W / 2 - .015]) tables.push([x, z0 + .04]);                                // contre la façade
+    tables.forEach(([x, z], k) => { const n = k < 4 ? 4 : 3; for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + k * .9; chairs.push([x + Math.cos(a) * .024, z + Math.sin(a) * .024, a + Math.PI]); } });
+    const M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), V = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
+    const inst = (geo, mat, list, f) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((it, i) => { f(it, V, Qn); M.compose(V, Qn, ONE); m.setMatrixAt(i, M); }); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const dark = new THREE.MeshStandardMaterial({color: '#2a2a2e', roughness: .45, metalness: .3}), rattan = new THREE.MeshStandardMaterial({color: '#303035', roughness: .4, metalness: .45}), rattan2 = new THREE.MeshStandardMaterial({color: '#26262b', roughness: .4, metalness: .45});   // les chaises bistrot noires du mini-jeu
+    inst(new THREE.CylinderGeometry(.014, .014, .002, 12), dark, tables, ([x, z], v, q) => { v.set(x, .0175, z); q.identity(); });
+    inst(new THREE.CylinderGeometry(.0016, .003, .016, 6), dark, tables, ([x, z], v, q) => { v.set(x, .009, z); q.identity(); });
+    const seat = new THREE.BoxGeometry(.012, .0025, .012), back = new THREE.BoxGeometry(.012, .012, .0025), legs = new THREE.CylinderGeometry(.0012, .0012, .01, 4);
+    back.translate(0, .0185, -.0055); legs.translate(0, .006, 0);
+    inst(seat, rattan, chairs, ([x, z, a], v, q) => { v.set(x, .0115, z); q.setFromAxisAngle(Y, Math.PI / 2 - a); });
+    inst(back, rattan2, chairs, ([x, z, a], v, q) => { v.set(x, 0, z); q.setFromAxisAngle(Y, Math.PI / 2 - a); });
+    inst(legs, dark, chairs, ([x, z, a], v, q) => { v.set(x, 0, z); q.setFromAxisAngle(Y, Math.PI / 2 - a); });
   }
   // l'ardoise du barème d'arrivée, sur un chevalet en terrasse (côté case d'arrivée)
   const ard = canvasTex(256, 320, (c, w, h) => {
@@ -3414,6 +3441,7 @@ B3.cardUrl = cardUrl;
 B3.TROPH_REF = TROPH_REF; B3.OBJ = OBJ; B3.MISS = MISS;
 B3.quality = TIER; B3.tv = tvUA; B3.lite = 0;
 B3.calm = ms => { calmUntil = Math.max(calmUntil, performance.now() + ms); };
+B3._night = n => { nightGoal = n; applyNight(n); request(); };   // tests : l'heure de la soirée
 B3.dbg = () => ({renderer, scene, camera, composer, Q, tilt, bloom, anims, pawns, shadowProxy, idleDiv, pendingPR});   // mesures de performance (tests)
 // outils de réglage (photos de test)
 // photo souvenir : une vue large de la table, rendue tout de suite, copiée dans une image 2D

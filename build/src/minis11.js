@@ -10,8 +10,8 @@ function mpRivals(self, q, mk, cfg, W, H, max = 8) {
   const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx;   // (__thumbCtx : seulement pour fabriquer les vignettes de la salle d'arcade)
   if (self.mode || self._ghost || !CTX || (q && !mgMine(q))) return out;   // seulement dans MA partie (pas sur les mini-écrans des spectateurs)
   const gk = CTX.gk;
-  CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, max).forEach((e, i) => {
-    const R = {n: e.rec ? 'Ton record' : e.q.n, nm: e.q.n, col: e.rec ? '#d9dee8' : pcol(e.q), rec: !!e.rec, gk, sc: null, a: null, at: 0, i};
+  CTX.list.map((e, ord) => ({e, ord})).filter(({e}) => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, max).forEach(({e, ord}, i) => {
+    const R = {n: e.rec ? 'Ton record' : e.q.n, nm: e.q.n, col: e.rec ? '#d9dee8' : pcol(e.q), rec: !!e.rec, gk, sc: null, a: null, at: 0, i, ord};
     if (e.q.bot && e.v !== undefined) { const sc = mk(cfg, e.q); sc.ghostly(); sc.init(W, H); sc.ai(e.v, i + 1); R.sc = sc; }
     out.push(R);
   });
@@ -84,9 +84,8 @@ function cordeRun(T, decide) {
   return {cl, plan: out, hearts};
 }
 function cordeScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0, myOrd = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
   const GY = () => H * .74, HX = () => [W * .07, W * .93], HY = () => GY() - H * .2;
-  const slots = () => { const n = 1 + rivals.length, w = W * .78, order = [0]; for (let d = 1; order.length < n; d++) order.push(d, -d); return order.slice(0, n).map(o => W / 2 + o * w / n); };
   function judge(k, t) {
     const tau = P.T[k] - S.j;
     if (P.T[k] < S.stum) return;
@@ -102,7 +101,8 @@ function cordeScene(cfg, q) {
   let this_ = null;
   return {
     dur: CD_DUR + 1.5, hint: 'Touche l’écran pour sauter quand la corde passe sous tes pieds',
-    init(w, h) { W = w; H = h; this_ = this; P = cordePlan(cfg.seed); S = {cl: 0, hearts: CD_LIVES, j: -9, qd: 0, stum: -1, k: 0, out: 0, combo: 0, best: 0, hitT: -9, ghost: !!this._ghost}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, cordeScene, cfg, W, H); },
+    init(w, h) { W = w; H = h; this_ = this; P = cordePlan(cfg.seed);
+      { const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx; myOrd = CTX ? Math.max(0, CTX.list.findIndex(e => !e.rec && (e.q === q || (q && e.q.n === q.n)))) : 0; } S = {cl: 0, hearts: CD_LIVES, j: -9, qd: 0, stum: -1, k: 0, out: 0, combo: 0, best: 0, hitT: -9, ghost: !!this._ghost}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, cordeScene, cfg, W, H); },
     down(x, y, t) {
       if (this.mode || S.out || t < S.stum) return;
       if (t >= S.j + CD_AIR) { S.j = t; L.snd('hop'); this.urgent = true; }
@@ -149,27 +149,34 @@ function cordeScene(cfg, q) {
       };
       for (const front of [false]) { rope(th - .32, .18, front); rope(th - .16, .35, front); rope(th, 1, front); }
       // les enfants : moi au milieu, les autres de chaque côté
-      const xs = slots(), n = xs.length, sMe = Math.min(W * .1, H * .072), sR = Math.min(sMe * .8, W * .78 / n * .36);
+      // tout le monde en rang sous la même corde, dans l'ordre de la partie (même rang sur tous les téléphones), tous de la même taille
+      const lineup = rivals.filter(R => !R.rec).map(R => ({R, o: R.ord})); lineup.push({me: true, o: myOrd}); lineup.sort((a, b) => a.o - b.o);
+      rivals.filter(R => R.rec).forEach(R => lineup.splice(lineup.findIndex(e => e.me) + 1, 0, {R}));
+      const n = lineup.length, span = W * Math.min(.74, .2 * (n - 1)), gap = n > 1 ? span / (n - 1) : 0, xs = lineup.map((e, i) => W / 2 - span / 2 + i * gap);
+      const myX = xs[lineup.findIndex(e => e.me)], sMe = Math.min(W * .1, H * .072, n > 1 ? gap * .44 : W), sR = sMe;
       const drawOne = (x, s, nm, col, st, isMe, alpha) => {
         const air = t - st.j, h = air >= 0 && air < CD_AIR ? Math.sin(Math.PI * air / CD_AIR) * H * .085 : 0, inStum = t < st.stum, outK = st.out ? t - st.out : 0;
         ell(g, x, gy + 2, s * .55 * (1 - h / (H * .2)), s * .14, 'rgba(0,0,0,.25)');
         const pose = st.out ? 'out' : inStum ? 'fall' : h > 0 ? 'jump' : 'stand';
         mpKid(g, x, gy - h, s, nm, col, pose, inStum ? (t - st.hitT) / CD_STUM : outK, alpha * (st.out ? .6 : 1));
+        if (isMe && n > 1) {                                  // moi : une flèche « TOI » au-dessus de la tête
+          const ay = gy - h - s * 2.55 - Math.sin(t * 5) * s * .08; g.beginPath(); g.moveTo(x, ay + s * .32); g.lineTo(x - s * .22, ay + s * .05); g.lineTo(x + s * .22, ay + s * .05); g.closePath(); g.fillStyle = MGOLD; g.fill();
+          rr(g, x - s * .5, ay - s * .38, s, s * .44, s * .2, MGOLD, '#2a1a0c', 2); txf(g, 'TOI', x, ay - s * .16, s * .3, '#2a1a0c', {w: 900}); }
         if (!isMe) { const tw = Math.min(W * .2, s * 3.4); rr(g, x - tw / 2, gy + s * .35, tw, s * .5, s * .2, 'rgba(10,8,30,.55)'); txf(g, nm, x, gy + s * .6, s * .3, '#fff', {w: 700, mw: tw * .9}); for (let i = 0; i < CD_LIVES; i++) circ(g, x + (i - 1) * s * .32, gy + s * 1.02, s * .1, i < st.hearts ? '#ff5a6e' : 'rgba(255,255,255,.25)'); }
       };
-      rivals.forEach((R, i) => {
+      lineup.forEach((e, i) => { if (e.me) return; const R = e.R;
         let st;
         if (R.sc) st = R.sc.state();
         else if (R.a) { const a = R.a; st = {j: a[3], stum: a[4], hitT: a[4] - CD_STUM, hearts: a[2], out: a[5] ? (R.outT = R.outT || t) : 0, cl: a[1]}; }
         else st = {j: -9, stum: -1, hearts: CD_LIVES, out: 0, cl: 0};
-        drawOne(xs[i + 1], sR, R.n, R.col, st, false, R.rec ? .55 : 1);
+        drawOne(xs[i], sR, R.n, R.col, st, false, R.rec ? .55 : 1);
       });
-      drawOne(xs[0], sMe, me, mcol, S, true, 1);
+      drawOne(myX, sMe, me, mcol, S, true, 1);
       // la corde devant (quand elle arrive vers nous)
       rope(th - .32, .18, true); rope(th - .16, .35, true); rope(th, 1, true);
       // les deux surveillants qui la font tourner
       for (const [x, sd] of [[xl, 1], [xr, -1]]) {
-        const s = sMe * 1.25, hx = x + sd * Math.cos(th) * s * .12, hyy = hy + Math.sin(th) * s * .12;
+        const s = Math.min(W * .1, H * .072) * 1.25, hx = x + sd * Math.cos(th) * s * .12, hyy = hy + Math.sin(th) * s * .12;
         g.save(); g.translate(x - sd * s * .55, gy);
         for (const lg of [-1, 1]) line(g, lg * s * .16, -s * .7, lg * s * .18, 0, '#283048', s * .22);
         rr(g, -s * .36, -s * 1.5, s * .72, s * .85, s * .2, sd > 0 ? '#e8584a' : '#2f9e6b');
@@ -177,7 +184,7 @@ function cordeScene(cfg, q) {
         g.restore(); line(g, x - sd * s * .5, gy - s * 1.3, hx, hyy, sd > 0 ? '#e8584a' : '#2f9e6b', s * .17); circ(g, hx, hyy, s * .1, '#e9b48c');
       }
       // les premiers passages : un rond qui se resserre jusqu'au bon moment
-      if (!this.mode && S.k < 4 && !S.out) { const tk = P.T[S.k], dtk = tk - t - CD_AIR / 2; if (dtk > -.05 && dtk < .9) { const rr2 = sMe * (1.2 + dtk * 2.2); g.beginPath(); g.ellipse(xs[0], gy, rr2, rr2 * .3, 0, 0, Math.PI * 2); g.strokeStyle = dtk < .08 ? MGOOD : 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke(); if (dtk < .1) txf(g, 'Saute !', xs[0], gy + sMe * 1.1, sMe * .55, MGOOD, {w: 800}); } }
+      if (!this.mode && S.k < 4 && !S.out) { const tk = P.T[S.k], dtk = tk - t - CD_AIR / 2; if (dtk > -.05 && dtk < .9) { const rr2 = sMe * (1.2 + dtk * 2.2); g.beginPath(); g.ellipse(myX, gy, rr2, rr2 * .3, 0, 0, Math.PI * 2); g.strokeStyle = dtk < .08 ? MGOOD : 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke(); if (dtk < .1) txf(g, 'Saute !', myX, gy + sMe * 1.1, sMe * .55, MGOOD, {w: 800}); } }
       g.restore();
       // le panneau : cœurs, sauts, série
       rr(g, W * .04, H * .025, W * .3, H * .06, H * .03, 'rgba(10,8,30,.6)');

@@ -270,8 +270,20 @@ function qdH(x) {                                         // la hauteur du terra
 }
 const qdGround = x => { let h = Math.sin(x * .09) * .5 + Math.sin(x * .23 + 1) * .25; for (const j of QD_JUMPS) if (x > j - 7 && x <= j) h += 2.2 * (x - j + 7) / 7; return h; };
 const qdGhost = t => QD_D * Math.min(1, (t / QD_GARO) * (.45 + .55 * t / QD_GARO));
+// le quad à la couleur d'un joueur (la carrosserie prend sa teinte, les pneus restent noirs) : une image par couleur, gardée
+const QD_TINT = {};
+function qdTint(col) {
+  if (!QUADIMG.complete || !QUADIMG.naturalWidth) return null;
+  if (QD_TINT[col]) return QD_TINT[col];
+  const c = document.createElement('canvas'); c.width = QUADIMG.naturalWidth; c.height = QUADIMG.naturalHeight; const g = c.getContext('2d');
+  g.drawImage(QUADIMG, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(QUADIMG, 0, 0);
+  return (QD_TINT[col] = c);
+}
 function quadScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
+  let W, H, S, fx, ban, plan = null, rivals = null, this_ = null; const L = mkLoud(), BG = {};
+  // tout le monde sur la même piste : les autres pilotes roulent à côté (un peu plus loin dans le décor), chacun sur un quad à sa couleur
+  const rivX = (R, t) => { if (R.sc) return R.sc.state().x; if (!R.a) return 0; const [, x, v, fin] = R.a; return fin >= 0 ? x : Math.min(QD_D, x + v * Math.max(0, Math.min(.6, t - R.got))); };
   const PX = () => W / 15, QX = () => W * .3, GY = () => H * .7;
   function land(t) {
     const bad = S.airBad; S.air = -1; S.airBad = false;
@@ -281,7 +293,9 @@ function quadScene(cfg, q) {
   return {
     dur: QD_MAX + 1.4, hint: 'Tape vite (gauche-droite), et lâche les gaz pendant les sauts',
     bar: t => S.fin >= 0 ? 0 : Math.max(0, 1 - t / QD_MAX),
-    init(w, h) { W = w; H = h; S = {x: 0, v: 0, fin: -1, air: -1, airBad: false, side: 0, taps: 0, last: -9, mud: 0}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, fin: -1, air: -1, airBad: false, side: 0, taps: 0, last: -9, mud: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; },
+    ghostly() { this._ghost = true; this.mode = 'ai'; },
+    state: () => S,
     down(x, y, t) {
       if (this.mode || S.fin >= 0) return;
       const side = x < W / 2 ? 1 : 2; S.taps++; S.last = t;
@@ -290,6 +304,8 @@ function quadScene(cfg, q) {
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
+      if (rivals === null) rivals = mpRivals(this, q, quadScene, cfg, W, H, 7);
+      for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) { R.a = a; R.got = t; } } }
       if (this.mode === 'tv') { if (S.fin < 0) S.x = Math.min(QD_D, S.x + S.v * dt); return; }
       if (this.mode === 'ai') {
         if (plan && S.fin < 0) { const u = Math.min(1, t / plan.T), x = QD_D * u * (.45 + .55 * u); S.v = (x - S.x) / Math.max(dt, 1e-3); S.x = x; if (u >= 1) { S.fin = plan.T; this.overAt = t + 1.2; } }
@@ -333,16 +349,43 @@ function quadScene(cfg, q) {
       if (QD_D > x0 && QD_D - 3 < x1) { const fxx = X(QD_D); for (const s of [-1, 1]) line(g, fxx + s * W * .02, Y(QD_D), fxx + s * W * .02, Y(QD_D) - H * .2, '#e8e8e8', 4); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) g.fillStyle = (i + j) % 2 ? '#222' : '#fff', g.fillRect(fxx - W * .12 + i * W * .03, Y(QD_D) - H * .2 + j * H * .02, W * .03, H * .02); txf(g, 'ARRIVÉE', fxx, Y(QD_D) - H * .225, W * .04, '#fff', {w: 800}); }
       // le fantôme de Garo
       const gxg = X(qdGhost(t)); if (gxg > -W * .2 && gxg < W * 1.2) { g.globalAlpha = .35; const gh = qdH(qdGhost(t)); if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, gxg - W * .1, gy - gh * px * .55 - W * .17, W * .2, W * .2 * QUADIMG.naturalHeight / QUADIMG.naturalWidth); g.globalAlpha = 1; txf(g, 'Garo', gxg, gy - gh * px * .55 - W * .2, W * .03, '#fff', {w: 700}); }
-      // le quad et son pilote (casque de sa couleur)
+      // les autres pilotes, dans les couloirs du fond (le plus loin en premier), avec leur nom
+      if (rivals && rivals.length) {
+        const n = rivals.length, step = Math.min(H * .068, H * .26 / n);
+        for (let i = n - 1; i >= 0; i--) {
+          const R = rivals[i], xr = rivX(R, t), sx = X(xr), k = Math.max(.5, .8 - i * .07), rw = W * .24 * k, im = qdTint(R.col);
+          if (sx < -rw * .3 || sx > W + rw * .3) {                // hors de l'écran : une bulle au bord, avec son visage et l'écart
+            const rt = sx > 0, br = W * .045, bx = rt ? W - W * .075 : W * .075, by = H * .2 + i * br * 3.1;
+            g.save(); g.globalAlpha = R.rec ? .6 : 1;
+            g.beginPath(); g.moveTo(bx + (rt ? br * 1.55 : -br * 1.55), by); g.lineTo(bx + (rt ? br * .7 : -br * .7), by - br * .75); g.lineTo(bx + (rt ? br * .7 : -br * .7), by + br * .75); g.closePath(); g.fillStyle = R.col; g.fill();
+            circ(g, bx, by, br + 2.5, R.col); if (R.rec) circ(g, bx, by, br, 'rgba(255,255,255,.85)'); else face(g, R.nm, bx, by, br, 0);
+            const d = Math.round(Math.abs(xr - S.x)); txf(g, `${rt ? '+' : '-'}${d} m`, bx, by + br * 1.75, W * .028, '#fff', {w: 800, st: true, sw: 3});
+            g.restore(); continue;
+          }
+          const ry = gy - qdH(xr) * px * .55 - (i + 1) * step, rh = rw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .7), sl = Math.atan2(-(qdH(xr + .6) - qdH(xr - .6)) * px * .55, 1.2 * px);
+          g.save(); g.globalAlpha = R.rec ? .45 : .92; g.translate(sx, ry); g.rotate(qdAir(xr) >= 0 ? sl * .6 - .08 : sl);
+          rr(g, -rw * .12, -rh * 1.05, rw * .2, rh * .4, 6, shade(R.col, -.2)); circ(g, -rw * .02, -rh * 1.15, rw * .1, R.col);
+          if (!R.rec) face(g, R.nm, -rw * .02, -rh * 1.15, rw * .085, 1.5);
+          if (im) g.drawImage(im, -rw / 2, -rh, rw, rh); else rr(g, -rw / 2, -rh, rw, rh, 8, R.col);
+          g.restore();
+          const fw = W * .026; g.font = `800 ${fw}px Fredoka`; const lab = R.rec ? 'Ton record' : String(R.n).split(' ')[0], tw = g.measureText(lab).width + 12;
+          rr(g, sx - tw / 2, ry - rh * 1.55 - fw, tw, fw * 1.5, fw * .75, R.rec ? 'rgba(0,0,0,.35)' : R.col, 'rgba(0,0,0,.35)', 1.2); txf(g, lab, sx, ry - rh * 1.55 - fw * .25, fw, '#fff', {w: 800});
+        }
+      }
+      // le quad et son pilote (casque et carrosserie de sa couleur)
       const hq = qdH(S.x), yq = gy - hq * px * .55, slope = Math.atan2(-(qdH(S.x + .6) - qdH(S.x - .6)) * px * .55, 1.2 * px), qw = W * .24, qh = qw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .7);
       g.save(); g.translate(QX(), yq); g.rotate(qdAir(S.x) >= 0 ? slope * .6 - .08 : slope); if (qdAir(S.x) < 0 && S.v > 2) g.translate(0, Math.sin(t * 40) * 1.2);
       const col = pcol(q); rr(g, -qw * .12, -qh * 1.05, qw * .2, qh * .4, 6, shade(col, -.2)); circ(g, -qw * .02, -qh * 1.15, qw * .1, col); rr(g, qw * .0, -qh * 1.2, qw * .09, qh * .1, 3, '#1d2b3a');
-      if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, -qw / 2, -qh, qw, qh); else rr(g, -qw / 2, -qh, qw, qh, 8, '#c0392b');
+      { const im = rivals && rivals.length ? qdTint(col) : null; if (im) g.drawImage(im, -qw / 2, -qh, qw, qh); else if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, -qw / 2, -qh, qw, qh); else rr(g, -qw / 2, -qh, qw, qh, 8, '#c0392b'); }
+      if (rivals && rivals.length) face(g, q && q.n, -qw * .02, -qh * 1.15, qw * .085, 1.5);
       g.restore();
       if (qdAir(S.x) >= 0 && !this.mode) tx(g, S.airBad ? 'Trop tard…' : 'LÂCHE !', QX(), yq - H * .17, W * .06, S.airBad ? MBAD : MGOLD);
       // la petite carte de la course, le compteur de vitesse, les deux zones où taper
       rr(g, W * .06, H * .035, W * .88, H * .018, 6, 'rgba(0,0,0,.3)'); for (const j of QD_JUMPS) circ(g, W * (.06 + .88 * j / QD_D), H * .044, 3, '#d4a463');
-      circ(g, W * (.06 + .88 * Math.min(1, qdGhost(t) / QD_D)), H * .044, W * .018, 'rgba(255,255,255,.55)'); circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022, pcol(q));
+      circ(g, W * (.06 + .88 * Math.min(1, qdGhost(t) / QD_D)), H * .044, W * .018, 'rgba(255,255,255,.55)'); if (rivals) for (const R of rivals) { const mx = W * (.06 + .88 * Math.min(1, rivX(R, t) / QD_D)); circ(g, mx, H * .044, W * .016 + 1.5, 'rgba(0,0,0,.5)'); circ(g, mx, H * .044, W * .016, R.rec ? 'rgba(255,255,255,.6)' : R.col); }
+      if (rivals && rivals.length) circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022 + 2.5, '#fff');
+      circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022, pcol(q));
+      if (rivals && rivals.some(R => !R.rec) && !this.mode) { const pos = 1 + rivals.filter(R => !R.rec && rivX(R, t) > S.x + .01).length; rr(g, W * .78, H * .065, W * .16, H * .05, 10, pos === 1 ? MGOLD : 'rgba(0,0,0,.45)'); tx(g, mpRank(pos), W * .86, H * .09, W * .045, pos === 1 ? '#2a1a0c' : '#fff', {sw: 0}); }
       const kmh = Math.round(S.v * 3.6), gx0 = W * .16, gy0 = H * .9;
       g.beginPath(); g.arc(gx0, gy0, W * .1, Math.PI, 0); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = W * .025; g.stroke();
       g.beginPath(); g.arc(gx0, gy0, W * .1, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 95)); g.strokeStyle = kmh > 70 ? '#ff7a1a' : MGOLD; g.stroke();
@@ -367,6 +410,7 @@ PLACE_GAMES.quad = {
   sim: (v, c, t) => { const T = Math.min(QD_MAX * 1000, v); if (t >= T) return {fin: v}; const u = t / T; return {v: Math.round(QD_D * u * (.45 + .55 * u))}; },
   dur: v => Math.min(QD_MAX * 1000, v) + 1300,
   viz: s => lanePts(QUAD, s.fin !== undefined ? {fin: QD_D} : s, QD_D), scene: quadScene,
+  ghostRec: r => -r.k,                                      // en arcade : ton record roule à côté de toi (la clé, c'est -temps)
 };
 
 // ================================================================ 3. DÉGAINE ! : trois duels au soleil de midi, place du Mercadial
@@ -411,9 +455,10 @@ function degaineScene(cfg, q) {
   function setupFoes() {
     foes = [];
     if (typeof MG_CTX === 'undefined' || !MG_CTX || !q) return;
-    const gk = MG_CTX.gk;
+    const gk = MG_CTX.gk, pair = cfg.pairs && cfg.pairs.find(p => p.includes(q.n)), mate = pair && pair.find(n => n !== q.n);
     for (const e of MG_CTX.list) {
       if (e.rec || e.q === q || e.q.n === q.n || !PERSO[e.q.n]) continue;
+      if (mate && e.q.n !== mate) continue;                 // par deux : seulement mon adversaire
       if (e.q.bot && e.v !== undefined) { const sp = dgSplit(cfg, e.v); foes.push({n: e.q.n, ms: r => sp[r]}); }
       else foes.push({n: e.q.n, ms: r => { const Lv = LIVE[e.q.n]; if (!Lv || Lv.k !== gk || !Lv.s) return undefined; const a = Lv.s.split(',').map(Number); const v = a[6 + r]; return isFinite(v) && v !== -2 ? v : undefined; }});
     }
@@ -518,7 +563,15 @@ function degaineScene(cfg, q) {
 }
 PLACE_GAMES.degaine = {
   name: 'Dégaine !', rule: 'Trois duels au soleil de midi, place du Mercadial, contre ton vrai adversaire. Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », touche l’écran le plus vite possible pour dégainer. Mais le crieur s’amuse : « SAUCISSE ! », « SAMEDI ! »… Touche sur un faux signal ou trop tôt, c’est le faux départ (+0,9 s). Le plus petit temps total sur les trois duels gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 3 * DG_SLOW, 3 * DG_SLOW)), key: v => -v,
+  cfg: duo => {                                             // tout le monde joue, en nombre pair : par deux, toujours contre le même (les humains entre eux d'abord)
+    const c = {seed: Math.floor(R() * 2e9)};
+    if (Array.isArray(duo) && duo.length >= 2 && duo.length % 2 === 0) {
+      const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const ord = [...mix(duo.filter(q => !q.bot)), ...mix(duo.filter(q => q.bot))].map(q => q.n);
+      c.pairs = []; for (let i = 0; i < ord.length; i += 2) c.pairs.push([ord[i], ord[i + 1]]);
+    }
+    return c;
+  }, ok: v => Math.round(mgNum(v, 0, 3 * DG_SLOW, 3 * DG_SLOW)), key: v => -v,
   fmt: v => v + ' ms', sub: (v, c) => { const f = dgSplit(c, v).filter(x => x < 0).length; return f ? `dont ${f} faux départ${f > 1 ? 's' : ''}` : 'sur les 3 duels'; },
   bot: () => { let s = 0; for (let i = 0; i < 3; i++) s += R() < .05 ? DG_FALSE : Math.round(Math.min(800, 290 + Math.abs(mgGauss()) * 90)); return s; },
   sim: (v, c, t) => { const P = dgPlan(c.seed), sp = dgSplit(c, v); let e = 0, n = 0; sp.forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; if (e * 1000 <= t) n++; }); return n >= 3 ? {fin: v} : {v: n}; },

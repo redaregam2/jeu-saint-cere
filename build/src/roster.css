@@ -150,7 +150,9 @@
 @keyframes iltBar{from{transform:scaleX(0)}to{transform:none}}
 #intro .ilt span{font:400 clamp(18px,3.4vw,30px) "Lilita One";color:#fbf3df;-webkit-text-stroke:5px #231a12;paint-order:stroke fill;text-shadow:0 3px 0 #231a12;white-space:nowrap}
 /* le logo animé, façon générique After Effects : les lettres tombent et s'écrasent, les traits de vitesse fusent, « Tous chez » s'écrit, un reflet passe */
-#intro .lg{width:min(86vw,740px,105vh);height:auto;overflow:visible;filter:drop-shadow(0 1.4vh 2.2vh #000a)}
+#intro .lg{width:min(86vw,740px,105vh);height:auto;overflow:visible}
+/* l'ombre sur l'enveloppe (avec de la marge), pas sur le SVG : Safari coupait net l'ombre au bord du dessin */
+#intro .ititle .alogo{filter:drop-shadow(0 1.4vh 2.2vh #000a);padding:8vh 8vw;margin:-8vh -8vw}
 /* le logo animé (intro, accueil, télé) : sans la classe .on il est posé, fini, immobile */
 .alogo .lg{display:block;overflow:visible}
 .alogo .lg *{transform-box:fill-box}
