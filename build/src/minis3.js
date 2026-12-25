@@ -109,7 +109,7 @@ function mkBanner() {
   return {
     show(txt, col, sub, life = 1.15) { b = {txt, col, sub, t: 0, life}; },
     draw(g, W, y, dt, sz = 34) {
-      if (!b || window.__thumbClean) return; b.t += dt;   // (__thumbClean : les vignettes de la salle d'arcade, sans les messages) if (b.t > b.life) { b = null; return; }
+      if (!b || window.__thumbClean) return; b.t += dt; if (b.t > b.life) { b = null; return; }   // (__thumbClean : les vignettes de la salle d'arcade, sans les messages)
       const k = b.t, s = k < .14 ? .5 + k / .14 * .65 : k < .26 ? 1.15 - (k - .14) / .12 * .15 : 1, a = k > b.life - .25 ? (b.life - k) / .25 : 1;
       g.save(); g.globalAlpha = clamp01(a); g.translate(W / 2, y); g.scale(s, s);
       tx(g, b.txt, 0, 0, sz, b.col || MGOLD, {sw: 7, mw: W * .9 / s});            // jamais coupé sur les bords : la phrase rétrécit
@@ -117,6 +117,7 @@ function mkBanner() {
       g.restore();
     },
     on: () => !!b,
+    hide() { if (b && b.t < b.life - .25) b.t = b.life - .25; },
   };
 }
 // le clavier à chiffres dessiné (« Combien de chaises ? ») : 1-9, effacer, 0, OK
