@@ -27,6 +27,9 @@ const GUIDE = {
   prisonnier: {how: 'L’équipe d’en face te vise : glisse le doigt pour esquiver les ballons, au dernier moment.', ctl: [['hand-swipe-right', 'Glisse pour bouger']], goal: 'Tenir 20 secondes (3 vies)'},
   controle: {how: 'Interro de calcul mental : touche la bonne réponse parmi 4, le plus vite possible.', ctl: [['brain', 'Calcule'], ['hand-tap', 'Touche la réponse']], goal: 'Bonne +1 · fausse −1 · 20 secondes'},
   guetteur: {how: 'Du haut des tours, trouve dans la foule du marché le pote qu’on te demande.', ctl: [['binoculars', 'Cherche dans la foule'], ['hand-tap', 'Touche-le']], goal: 'Le plus rapide (erreur : +1,5 s)'},
+  corde: {how: 'La grande corde tourne de plus en plus vite : touche l’écran pour sauter quand elle passe sous tes pieds. Tout le monde saute en même temps !', ctl: [['hand-tap', 'Touche pour sauter'], ['heart', '3 cœurs, pas plus']], goal: 'Le plus de sauts'},
+  sac: {how: 'Touche pour sauter dans ton sac, et retouche dès que tu retombes : en rythme, tu vas de plus en plus loin. Trop tôt, en l’air : patatras !', ctl: [['hand-tap', 'Touche à chaque retombée'], ['fire', 'En rythme : plus loin']], goal: 'Le plus loin en 20 s'},
+  flechettes: {how: 'Une ligne balaie la cible : touche pour la bloquer, puis une deuxième, et la fléchette part. Tout le monde lance sur la même cible !', ctl: [['hand-tap', 'Bloque les deux lignes'], ['target', 'Vise le triple 20']], goal: 'Le plus de points'},
   vitrail: {how: 'Tourne les anneaux de la rosace pour reformer les pétales, puis remets droits les carreaux du grand vitrail : un lieu du coin, différent à chaque partie.', ctl: [['arrows-clockwise', 'Fais tourner les anneaux'], ['hand-tap', 'Touche les carreaux']], goal: 'Le plus vite possible'},
 };
 const PREP = {el: null, list: null, ok: null, kind: null};

@@ -13,6 +13,7 @@ const MG_PLACE = {
   tampon: ['Mairie', {place: 'mairie', zoom: 1.1}], balance: ['La Halle', {place: 'halle', zoom: 1.2}], prisonnier: ['Nouveau gymnase', {place: 'ngym'}],
   controle: ['Collège Jean Lurçat', {place: 'college', zoom: .85}], guetteur: ['Tours de Saint-Laurent', {spot: 'tours', zoom: .9}],
   vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
+  corde: ['Collège Jean Lurçat', {place: 'college', zoom: .85, az: .5}], sac: ['Jardin public', {place: 'jardin', zoom: .5, az: .4, pol: .88}], flechettes: ['Café Maury', {spot: 'cafe', az: 2.3, zoom: 1.25}],
   tireuse: ['Café Maury', {spot: 'cafe', az: 1.05, zoom: 1.15}], commande: ['Café Maury', {spot: 'cafe', az: 1.45, zoom: 1.2}], pong: ['Café Maury', {spot: 'cafe', az: 1.8, zoom: 1.3}],
   quad: ['Le quad de Garo', {place: 'quad', zoom: .5, near: .34, up: 2.2, az: .9, pol: .95}], degaine: ['Place du Mercadial', {place: 'mercadial', zoom: .34, az: -.5, pol: .95}], attrape: ['Jardin public', {place: 'jardin', zoom: .5, az: -.2, pol: .88}],
 };
