@@ -824,3 +824,11 @@ div.tno-strip i{border-color:var(--ink)}
 div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
 .lb-chef span b em{font-style:normal}
 .lb-wait b{color:var(--yel)!important}
+/* ---- le kit « Maury 2.5D » sur la coque des mini-jeux (pour l'instant : le jeu pilote, la balance) */
+#mini.sk-ds .mg-bar{gap:10px}
+#mini.sk-ds .mg-sc{background:#fffaf0;color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:3px 14px 3px 10px;min-width:0;font-size:19px;line-height:1.15;text-shadow:none;box-shadow:0 3px 0 var(--ink),0 6px 10px #0003}
+#mini.sk-ds .mg-sc .icn{color:var(--ink)}
+#mini.sk-ds .mg-time{height:18px;border:2px solid var(--ink);border-radius:999px;background:#ffffff40;box-shadow:inset 0 3px 0 #0002,0 3px 0 var(--ink)}
+#mini.sk-ds .mg-time i{border-radius:999px;background:linear-gradient(#ffe582,#ffc21a 60%,#f0a400);box-shadow:inset 0 3px 0 #ffffff80,inset 0 -2px 0 #0002;transition:width .12s linear}
+#mini.sk-ds .mg-zone.cv{box-shadow:0 0 0 3px var(--ink),0 7px 0 var(--ink),0 16px 28px #0006}
+#mini.sk-ds .mg-hint{opacity:.95;font-weight:800;text-shadow:0 2px 0 #0003}

@@ -5,7 +5,7 @@
 // ---------- le moteur commun : un canvas qui remplit l'écran, une barre de temps, le score en haut
 function runCanvas(head, game, send) {
   return new Promise(res => {
-    const el = mgShow(head + `<div class="mg-bar"><b class="mg-sc"></b><div class="mg-time"><i></i></div></div><div class="mg-zone cv"></div><p class="mg-hint">${game.hint || ''}</p>`, 'play cvplay');
+    const el = mgShow(head + `<div class="mg-bar"><b class="mg-sc"></b><div class="mg-time"><i></i></div></div><div class="mg-zone cv"></div><p class="mg-hint">${game.hint || ''}</p>`, 'play cvplay' + (game.skin ? ' sk-' + game.skin : ''));
     const zone = el.querySelector('.mg-zone'), sc = el.querySelector('.mg-sc'), bar = el.querySelector('.mg-time i');
     const W = zone.clientWidth || 360, H = zone.clientHeight || 480, dpr = Math.min(2, window.devicePixelRatio || 1);
     const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
