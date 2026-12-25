@@ -106,9 +106,9 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = "maury3d-2026-12-25-golf"
+BUILD_ID = "maury3d-2026-12-25-golf2"
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
-rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=19" crossorigin>\n<meta property="og:type"')
+rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
 rep("api(`/room/${code}/start`, {ver: BUILD})", "api(`/room/${code}/start`, {ver: BUILD, opts: {potes: !!$('potesNet')?.checked, tn: TN_N, pool: tnMyPool()}})")
 rep("else actions.push(mySeat || ROOM.host ? `<div class=\"btns\"><button type=\"button\" class=\"main\" id=\"go\">Lancer la partie</button></div>",

@@ -2411,37 +2411,58 @@ function buildPlaces() {
       if (signed) { box(.2, 1.2, 4.6, '#2d5a3a', -GL / 2, 1.4, 0); sign('tennis', .8, -GL / 2 - .15, 2, 0, -Math.PI / 2); }
     },
     golf() {
-      // le golf de Montal en miniature : un trou complet (départ, fairway rayé qui tourne, bunkers, l'étang, le green et son drapeau),
-      // le club-house et sa terrasse, la voiturette, et le château de Montal (Renaissance, toits d'ardoise) qui a donné son nom au golf
-      const RG = '#5c9a44', FW = '#7ec45a', FW2 = '#73b851', GR = '#92de68', SA = '#ead69e', ST = '#e8d8b4', SL = '#4d5761';
-      box(60, .55, 38, RG, 0, -.35, 0);
-      for (let i = 0; i < 6; i++) box(10, .56, 38, i % 2 ? '#589640' : '#5f9f47', -25 + i * 10, -.35, 0);            // le rough tondu en bandes
-      for (let i = 0; i < 10; i++) { const x = -19 + i * 4.3, z = 2.2 * Math.sin(i * .45 - .6); box(4.8, .08, 10.5 - Math.abs(i - 4.5) * .35, i % 2 ? FW : FW2, x, .14, z, -.12 * Math.cos(i * .45 - .6)); }
-      cyl(7.6, 7.6, .1, 28, '#7fcf59', 21, .14, -1.5); cyl(6.6, 6.6, .14, 28, GR, 21, .15, -1.5);                         // l'avant-green et le green
-      for (let i = 0; i < 3; i++) box(13 - i * 4.2, .02, 1.1, '#9ce673', 21, .29, -4.8 + i * 3.3);                        // les rayures du green
-      cyl(.32, .32, .03, 10, '#151515', 22.6, .29, -2.6);                                                                  // le trou
-      cyl(.07, .07, 4.6, 6, '#f6f6f6', 22.6, .1, -2.6); box(.06, 1.15, 1.9, '#e63946', 22.6, 3.4, -1.6);                  // le drapeau
-      for (const [x, z, r] of [[15.2, 4.6, 2.3], [16.2, -7.6, 1.8], [27.6, 2.2, 1.6], [6, 6.5, 2.2]]) { cyl(r + .35, r + .35, .1, 16, '#cbb57f', x, .14, z); cyl(r, r, .12, 16, SA, x, .15, z); }
-      cyl(5.8, 5.8, .08, 24, '#2f7d4f', -5, .14, 11); put('water', new THREE.CylinderGeometry(5.2, 5.2, .1, 24), '#3f9fd6', -5, .24, 11);   // l'étang
-      for (let i = 0; i < 6; i++) rock(.5, .3, .45, '#bdb3a0', -5 + 5.6 * Math.cos(i * 1.05), .22, 11 + 5.6 * Math.sin(i * 1.05), i);
-      box(5, .16, 5, '#9bd96f', -25, .14, 0);                                                                              // le départ
-      ball(.28, '#f4f4f4', -23.8, .3, 1.6); ball(.28, '#2f62d0', -23.8, .3, -1.6);
-      cyl(.1, .1, .5, 6, '#f4f4f4', -23.2, .1, 0); ball(.75, '#ffffff', -23.2, 1.3, 0);                                    // une grosse balle sur son tee
-      // au fond : le club-house et sa terrasse, la voiturette
-      box(10, 3.8, 6.5, '#efe4cf', -22.5, 0, -12.6); roof(10.6, 7.1, 2.4, '#b5523b', -22.5, 3.8, -12.6);
-      for (const x of [-25.5, -22.5, -19.5]) win(x, 1.2, -9.3, 1.4, 1.5);
-      box(10, .2, 3.4, '#b8916a', -22.5, 0, -7.5); for (const x of [-25.8, -21.6]) { cyl(.9, .9, .08, 10, '#f4f4f4', x, .95, -7.5); cyl(.07, .07, .95, 5, '#555', x, 0, -7.5); }
-      box(2.4, .7, 1.4, '#f2f2f2', -14.6, .45, -10.4); box(2.2, .08, 1.5, '#2f7a4a', -14.6, 1.9, -10.4); for (const dx of [-.9, .9]) box(.08, 1.1, .08, '#888', -14.6 + dx, 1.05, -10.4);
-      for (const [dx, dz] of [[-.8, -.7], [.8, -.7], [-.8, .7], [.8, .7]]) cyl(.32, .32, .25, 8, '#222', -14.6 + dx, .2, -10.4 + dz);
-      // au fond aussi : le château de Montal, le corps de logis, deux tours rondes, les toits d'ardoise
-      box(11, 6, 5.2, ST, 9, 0, -14.6); roof(11.6, 5.8, 3.4, SL, 9, 6, -14.6);
-      for (const x of [3.2, 14.8]) { cyl(1.8, 1.8, 8.5, 12, '#e2cfa8', x, 0, -14.6); put('solid', new THREE.ConeGeometry(2.15, 3.6, 12), SL, x, 8.5 + 1.8, -14.6); }
-      for (const x of [6, 9, 12]) { win(x, 1.4, -11.95, .9, 1.5); win(x, 3.9, -11.95, .9, 1.3); }
-      box(1.4, .9, .3, ST, 9, 6.5, -11.85);                                                                               // la lucarne
-      // les arbres tout autour (chênes et pins du Quercy), surtout au fond pour ne rien cacher
-      for (const [x, z, s, c] of [[-28.5, -16.5, 1, 0], [-11, -16.5, 1.1, 0], [-6.5, -15.5, .9, 1], [20, -16, 1, 0], [27, -14, 1.1, 1], [28.5, -6, 1, 0],
-        [28.5, 12, .9, 1], [-28.5, -3, .9, 0], [-28.5, 7, 1, 1], [-10, -8.5, .8, 1], [-28, 16, .8, 0], [26, 16.5, .8, 0]]) tree(x, z, s, c ? '#3f7a32' : '#4f8f3c');
-      cyl(.08, .08, 2.6, 5, '#6b4a2f', -13, 0, 17.6); cyl(.08, .08, 2.6, 5, '#6b4a2f', -7, 0, 17.6); sign('golf', .85, -10, 2.4, 17.7, 0);
+      // le golf de Montal, dans le coin du plateau : un terrain qui épouse le relief et se fond dans la carte (pas de dalle),
+      // un trou complet (départ, fairway, bunkers, l'étang, le green et son drapeau), au fond le château de Montal et le club-house
+      const ca = Math.cos(here.ar), sa = Math.sin(here.ar), AX = 29.5, AZ = 18.5;
+      const gy = (lx, lz) => (hAt(here.x + lx * ca - lz * sa, here.y + lx * sa + lz * ca) - here.h0) / U;   // le sol du plateau sous un point du golf
+      const blob = (lx, lz) => { const a = Math.atan2(lz / AZ, lx / AX), k = 1 + .07 * Math.sin(a * 3 + .7) + .045 * Math.sin(a * 5 + 2.1) + .03 * Math.sin(a * 9); return (Math.abs(lx / AX) ** 2.4 + Math.abs(lz / AZ) ** 2.4) / k ** 2.4; };
+      const fz = x => 2.6 * Math.sin((x + 10) * .14) - 1.2, GRC = [20, 1.5], BUN = [[14.5, 7.2, 2], [15.6, -5.2, 1.7], [25.6, -3.2, 1.4], [3.5, 6.8, 1.9]], POND = [3.5, -10.4, 4.4];
+      const hex = c => { const C = new THREE.Color(c); return [C.r, C.g, C.b]; };          // (en couleurs linéaires, comme le reste)
+      const MAP = hex('#778139'), mix = (a, b, u) => a.map((v, k) => v + (b[k] - v) * u);
+      const zone = (x, z) => {                                     // la couleur du terrain en un point (null : hors du golf)
+        const q = blob(x, z); if (q > 1) return null;
+        let c;
+        const dg = Math.hypot(x - GRC[0], z - GRC[1]), dp = Math.hypot(x - POND[0], z - POND[1]);
+        if (dp < POND[2]) c = hex(dp < POND[2] - 1 ? '#3f86b8' : '#5d8a5a');
+        else if (dg < 6) c = hex(Math.floor((z + 20) / 2.2) % 2 ? '#a6cf5c' : '#9cc455');
+        else if (BUN.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br)) c = hex('#e4d29a');
+        else if (BUN.some(([bx, bz, br]) => Math.hypot(x - bx, z - bz) < br + .5)) c = hex('#bfae78');
+        else if (dg < 7.2) c = hex('#8fb84d');
+        else if (Math.abs(x + 15) < 2.6 && Math.abs(z + 2) < 2.6) c = hex('#a2c35a');
+        else if (x > -11 && x < 15 && Math.abs(z - fz(x)) < 4.4 - Math.abs(x - 2) * .03) c = hex(Math.floor((x + 40) / 4) % 2 ? '#93b04e' : '#88a647');
+        else c = hex(Math.floor((x + 40) / 9) % 2 ? '#7f9a42' : '#76903d');
+        return q > .78 ? mix(c, MAP, Math.min(1, (q - .78) / .22)) : c;       // le bord se fond dans l'herbe de la carte
+      };
+      { const P = [], Cl = [], st = .55, lift = .45;
+        for (let x = -AX - 1; x < AX + 1; x += st) for (let z = -AZ - 1; z < AZ + 1; z += st) {
+          const V = [[x, z], [x + st, z], [x + st, z + st], [x, z + st]], C = V.map(([a, b]) => zone(a, b)); if (C.some(c => !c)) continue;
+          for (const t of [[0, 2, 1], [0, 3, 2]]) for (const k of t) { const [a, b] = V[k]; P.push(a, gy(a, b) + lift, b); Cl.push(...C[k]); }
+        }
+        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); gg.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); gg.computeVertexNormals();
+        put('solid', gg, null, 0, 0, 0); }
+      const Y = (x, z) => gy(x, z) + .45;
+      // l'eau, le drapeau, le trou, les marques de départ, une grosse balle sur son tee
+      put('water', new THREE.CylinderGeometry(POND[2] - 1, POND[2] - 1, .1, 22), '#3f9fd6', POND[0], Y(POND[0], POND[1]) + .08, POND[1]);
+      for (let k = 0; k < 6; k++) { const a = k * 1.05, x = POND[0] + Math.cos(a) * POND[2], z = POND[1] + Math.sin(a) * POND[2]; rock(.45, .28, .4, '#bdb3a0', x, Y(x, z) + .1, z, k); }
+      cyl(.3, .3, .03, 10, '#151515', 21.6, Y(21.6, .6) + .02, .6);
+      cyl(.07, .07, 4.6, 6, '#f6f6f6', 21.6, Y(21.6, .6), .6); box(1.9, 1.15, .06, '#e63946', 22.55, Y(21.6, .6) + 3.4, .6);
+      ball(.26, '#f4f4f4', -14, Y(-14, -.4) + .26, -.4); ball(.26, '#2f62d0', -14, Y(-14, -3.6) + .26, -3.6);
+      cyl(.1, .1, .5, 6, '#f4f4f4', -13.2, Y(-13.2, -2), -2); ball(.7, '#ffffff', -13.2, Y(-13.2, -2) + 1.2, -2);
+      // au fond : le château de Montal (corps de logis, deux tours rondes, toits d'ardoise), face au parcours
+      const ST = '#e8d8b4', SL = '#4d5761', cx = -22, cz = 7.5, cy = Y(cx, cz) - .2;
+      box(5.2, 6, 11, ST, cx, cy, cz); roof(11.6, 5.8, 3.4, SL, cx, cy + 6, cz, 'gable', Math.PI / 2);
+      for (const dz of [-5.8, 5.8]) { cyl(1.8, 1.8, 8.5, 12, '#e2cfa8', cx, cy, cz + dz); put('solid', new THREE.ConeGeometry(2.15, 3.6, 12), SL, cx, cy + 8.5 + 1.8, cz + dz); }
+      for (const dz of [-3, 0, 3]) { win(cx + 2.65, cy + 1.4, cz + dz, .9, 1.5, Math.PI / 2); win(cx + 2.65, cy + 3.9, cz + dz, .9, 1.3, Math.PI / 2); }
+      // au fond aussi : le club-house, sa terrasse et la voiturette
+      const hx = -22, hz = -8.5, hy = Y(hx, hz) - .2;
+      box(6.5, 3.8, 10, '#efe4cf', hx, hy, hz); roof(10.6, 7.1, 2.4, '#b5523b', hx, hy + 3.8, hz, 'gable', Math.PI / 2);
+      for (const dz of [-3, 0, 3]) win(hx + 3.3, hy + 1.2, hz + dz, 1.4, 1.5, Math.PI / 2);
+      box(3.4, .2, 10, '#b8916a', hx + 5, Y(hx + 5, hz), hz); for (const dz of [-3.3, 1]) { cyl(.9, .9, .08, 10, '#f4f4f4', hx + 5, Y(hx + 5, hz + dz) + .95, hz + dz); cyl(.07, .07, .95, 5, '#555', hx + 5, Y(hx + 5, hz + dz), hz + dz); }
+      { const vx = -14, vz = -12.5, vy = Y(vx, vz); box(1.4, .7, 2.4, '#f2f2f2', vx, vy + .45, vz); box(1.5, .08, 2.2, '#2f7a4a', vx, vy + 1.9, vz); for (const dz of [-.9, .9]) box(.08, 1.1, .08, '#888', vx, vy + 1.05, vz + dz); for (const [dx, dz] of [[-.7, -.8], [.7, -.8], [-.7, .8], [.7, .8]]) cyl(.32, .32, .25, 8, '#222', vx + dx, vy + .2, vz + dz); }
+      // des arbres sur le pourtour (comme ceux de la carte), surtout au fond pour ne rien cacher
+      for (const [x, z, sc2, c] of [[-27, 15, 1, 0], [-27.5, -15.5, .9, 1], [-14, 15.8, .9, 1], [-6, 16.2, 1, 0], [-4, -16, .9, 0], [8, -15.6, .9, 1], [9, 15.4, .8, 0], [-15, 9, .8, 1],
+        [-9, -9, .7, 0], [27, 9, .6, 1]]) { const y = Y(x, z) - .1, cc = c ? '#4c7a33' : '#5b8a3a'; box(.5 * sc2, 2 * sc2, .5 * sc2, '#6b4a2f', x, y, z); ball(1.9 * sc2, cc, x, y + 2.9 * sc2, z); ball(1.2 * sc2, cc, x + .9 * sc2, y + 2.3 * sc2, z + .4 * sc2); }
+      { const sx = 24.5, sz = -9.5; for (const dz of [-3, 3]) cyl(.08, .08, 2.6, 5, '#6b4a2f', sx, Y(sx, sz + dz), sz + dz); sign('golf', .85, sx + .1, Y(sx, sz) + 2.4, sz, Math.PI / 2); }
     },
     tennis2() { B.tennis(2, false); },
     parking() {                                                                          // entre les deux groupes de courts : juste de la terre
@@ -2626,7 +2647,7 @@ function buildPlaces() {
     for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0]]) { const hh = hAt(x + lx * ca - lz * sa, y + lx * sa + lz * ca); hmin = Math.min(hmin, hh); hmax = Math.max(hmax, hh); }
     base.compose(V.set((x - 500) * U, TOP + hmax + (PLACE_LIFT[k] || 0) * U * sc, (y - 500) * U), Q.setFromEuler(E.set(0, -ar, 0)), new THREE.Vector3(U * sc, U * sc, U * sc));
     here = {x, y, ar, h0: hmax}; PLACE_H[k] = TOP + hmax + (PLACE_LIFT[k] || 0) * U * sc;
-    if (hmax - hmin > .002 && k !== 'cascade') box(w / sc, ((hmax - hmin) / U + .5) / sc, d / sc, PLACE_SOCLE[k] || '#cbbf9f', 0, -((hmax - hmin) / U + .4) / sc, 0);    // socle sur le relief
+    if (hmax - hmin > .002 && k !== 'cascade' && k !== 'golf') box(w / sc, ((hmax - hmin) / U + .5) / sc, d / sc, PLACE_SOCLE[k] || '#cbbf9f', 0, -((hmax - hmin) / U + .4) / sc, 0);    // socle sur le relief
     B[k]();
   }
   const merge = (list, uv) => {
@@ -3443,7 +3464,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=19').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=20').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
