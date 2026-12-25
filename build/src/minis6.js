@@ -706,8 +706,8 @@ function balanceScene(cfg, q) {
       // 8. les boutons, ou le ticket de pesée une fois que c'est pesé
       if (!S.done) {
         const hv = b => !this.mode && S.hov && dsIn(b, S.hov.x, S.hov.y), on = S.n > 0;
-        for (const [b, lab, all, ico] of [[RM(), 'Retirer', false, DS_ICO.undo], [CL(), 'Vider', true, DS_ICO.empty]]) dsButton(g, b, lab, {col: '#e0893d', on, down: S.back && S.back.all === all && t - S.back.t < .15, hover: hv(b), icon: ico, size: W * .036});
-        dsButton(g, OK(), 'C’est pesé !', {col: DS.good, on, hover: hv(OK()), icon: DS_ICO.check, size: W * .05});
+        for (const [b, lab, all, ico] of [[RM(), 'Retirer', false, DS_ICO.undo], [CL(), 'Vider', true, DS_ICO.empty]]) dsButton(g, b, lab, {kind: 'sec', on, down: S.back && S.back.all === all && t - S.back.t < .15, hover: hv(b), icon: ico, size: W * .039});
+        dsButton(g, OK(), 'C’est pesé !', {kind: 'main', on, hover: hv(OK()), icon: DS_ICO.check, size: W * .055, shine: t});
       } else {
         const u = clamp01((t - S.done) / .4), e = 1 - Math.pow(1 - u, 3) * Math.cos(u * 3.5), tw = W * .7, th = H * .1, tyy = lerp(H * .8, H * .695, e), d = S.dev;
         g.save(); g.translate(W / 2, tyy); g.rotate(-.025);

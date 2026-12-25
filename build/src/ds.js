@@ -4,7 +4,7 @@
 // Règles : contours encre bleu nuit (jamais noir pur), lumière qui vient d'en haut à gauche, ombres douces posées au sol,
 // une seule police de titres (Lilita One) et une de texte (Nunito), les vraies photos des potes gardées telles quelles.
 const DS = {
-  ink: '#1d2556', ink2: 'rgba(29,37,86,.55)', paper: '#fffaf0', cream: '#fff3dc',
+  ink: '#1c1b3a', ink2: 'rgba(28,27,58,.55)', paper: '#fffaf0', cream: '#fff3dc',
   gold: '#ffd23f', good: '#33c46c', bad: '#ff5a4e', blue: '#3f8ee8', wood: '#b9773f',
   title: '"Lilita One"', body: 'Nunito', hand: '"Permanent Marker"',
 };
@@ -77,20 +77,29 @@ function dsPanel(g, x, y, w, h, o = {}) {
   if (o.gloss !== false) { g.save(); rrect(g, x, y, w, h, r); g.clip(); g.fillStyle = 'rgba(255,255,255,.28)'; rrect(g, x + 3, y + 2, w - 6, Math.max(3, h * .3), Math.max(2, r - 3)); g.fill(); g.restore(); }
   if (o.edge !== false) { rrect(g, x, y, w, h, r); g.strokeStyle = o.edge || DS.ink; g.lineWidth = o.ew || 2; g.stroke(); }
 }
-// ---- les boutons : en relief, qui s'enfoncent ; survol (souris), appuyé, désactivé
-// b = {x, y, w, h} (centre) ; o = {col, on, down, hover, icon(g, x, y, s, col), size}
+// ---- les boutons : le style de l'accueil (fond plat, contour encre épais, ombre encre pleine dessous, liseré clair en haut)
+// b = {x, y, w, h} (centre) ; o = {kind: 'main' (vert, texte Lilita blanc cerné) | 'sec' (blanc, texte encre) | 'alt' (jaune), col, on, down, hover, icon, size, shine (t)}
+function dsGray(hex, k) { const n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, gg = n >> 8 & 255, b = n & 255, l = .3 * r + .59 * gg + .11 * b, f = c => Math.round(c + (l - c) * k); return '#' + [f(r), f(gg), f(b)].map(c => c.toString(16).padStart(2, '0')).join(''); }
 function dsButton(g, b, label, o = {}) {
-  const on = o.on !== false, col = on ? (o.col || DS.good) : '#aab0c4', lip = Math.max(3, b.h * .13), dn = o.down ? lip * .8 : 0;
-  const x = b.x - b.w / 2, y = b.y - b.h / 2, r = Math.min(b.h * .42, 18), top = on ? (o.hover ? shade(col, .14) : col) : col;
-  rrect(g, x + 1, y + lip + 3, b.w, b.h, r); g.fillStyle = 'rgba(20,14,50,.25)'; g.fill();                                  // ombre au sol
-  rrect(g, x, y + lip, b.w, b.h, r); g.fillStyle = shade(col, -.38); g.fill();                                                // la lèvre (le relief)
-  rrect(g, x, y + dn, b.w, b.h, r); g.fillStyle = vgrad(g, y + dn, y + dn + b.h, [shade(top, .22), top, shade(top, -.1)]); g.fill();
-  g.save(); rrect(g, x, y + dn, b.w, b.h, r); g.clip(); g.fillStyle = 'rgba(255,255,255,.3)'; rrect(g, x + 4, y + dn + 2.5, b.w - 8, b.h * .34, r * .7); g.fill(); g.restore();
-  rrect(g, x, y + dn, b.w, b.h + lip - dn, r); g.strokeStyle = DS.ink; g.lineWidth = 2; g.stroke();
-  const sz = o.size || b.h * .44, tc = on ? (o.tc || '#fff') : '#eef0f6';
-  g.font = `400 ${sz}px ${DS.title}`; const tw = Math.min(g.measureText(label).width, b.w * .8), iw = o.icon ? sz * 1.1 : 0, x0 = b.x - (tw + iw) / 2;
-  if (o.icon) o.icon(g, x0 + sz * .45, b.y + dn + 1, sz * .9, tc);
-  dsText(g, label, x0 + iw + tw / 2, b.y + dn + 1, sz, tc, {mw: b.w * .8, sh: on ? 'rgba(10,20,40,.3)' : false});
+  const ink = DS.ink, on = o.on !== false, kind = o.kind || 'main', base = o.col || (kind === 'main' ? '#22a447' : kind === 'alt' ? '#ffd23f' : '#ffffff');
+  const col = !on ? dsGray(base, .5) : o.hover ? shade(base, .06) : base, sh = kind === 'main' ? Math.max(4, Math.round(b.h * .12)) : Math.max(3, Math.round(b.h * .09));
+  const dn = o.down ? sh - 1 : 0, x = b.x - b.w / 2, y = b.y - b.h / 2 + dn, r = Math.min(14, b.h * .32), bw = 2.6;
+  g.save(); if (!on) g.globalAlpha *= .7;
+  rrect(g, x, y + sh - dn, b.w, b.h, r); g.fillStyle = ink; g.fill();                                     // l'ombre encre pleine
+  rrect(g, x, y, b.w, b.h, r); g.fillStyle = col; g.fill();                                                // le fond plat
+  g.save(); rrect(g, x, y, b.w, b.h, r); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x, y, b.w, 3); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(x, y + b.h - (kind === 'main' ? 6 : 4), b.w, 6);
+  if (o.shine !== undefined && on) { const k = (o.shine % 2.8) / 2.8, sx = x + b.w * (-1.2 + k * 3.4) * .6, gr = g.createLinearGradient(sx, 0, sx + b.w * .6, 0);
+    gr.addColorStop(.2, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.4)'); gr.addColorStop(.8, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(sx + b.w * .15, y); g.lineTo(sx + b.w * .6, y); g.lineTo(sx + b.w * .45, y + b.h); g.lineTo(sx, y + b.h); g.closePath(); g.fill(); }
+  g.restore();
+  rrect(g, x, y, b.w, b.h, r); g.strokeStyle = ink; g.lineWidth = bw; g.stroke();                        // le contour encre
+  const main = kind === 'main', f = main ? DS.title : DS.body, w = main ? 400 : 900, sz = o.size || b.h * (main ? .46 : .36), tc = main ? '#fff' : ink;
+  g.font = `${w} ${sz}px ${f}`; const tw = Math.min(g.measureText(label).width, b.w * .78), iw = o.icon ? sz * 1.15 : 0, x0 = b.x - (tw + iw) / 2, ty = b.y + dn + 1;
+  if (o.icon) { if (main) o.icon(g, x0 + sz * .45, ty + 2, sz * .9, ink); o.icon(g, x0 + sz * .45, ty, sz * .9, tc); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; const cxT = x0 + iw + tw / 2;
+  if (main) { g.lineJoin = 'round'; g.fillStyle = ink; g.fillText(label, cxT, ty + 2.5, b.w * .78); g.strokeStyle = ink; g.lineWidth = Math.max(3, sz * .2); g.strokeText(label, cxT, ty, b.w * .78); }
+  g.fillStyle = tc; g.fillText(label, cxT, ty, b.w * .78);
+  g.restore();
 }
 const dsIn = (b, x, y, mx = 4, my = 8) => Math.abs(x - b.x) < b.w / 2 + mx && Math.abs(y - b.y) < b.h / 2 + my;
 // petites icônes dessinées (pour les boutons)
