@@ -1928,11 +1928,11 @@ function buildCafe(sx, sy, rotDeg) {
 // mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
 const placeNight = [];                               // [matière, intensité la nuit]
 const PLACE_LIFT = {mercadial: .6};
-const PLACE_SOCLE = {quad: '#8d6d49'}, PLACE_H = {};      // couleur du socle quand le lieu est posé sur une pente ; hauteur du sol de chaque lieu                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
+const PLACE_SOCLE = {quad: '#8d6d49', golf: '#5c9a44'}, PLACE_H = {};      // couleur du socle quand le lieu est posé sur une pente ; hauteur du sol de chaque lieu                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
-  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO'};
+  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO', golf: 'GOLF DE MONTAL'};
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
-  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff']};
+  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff'], golf: ['#2f6b3a', '#ffffff']};
 const SIGN_IMG = {spar: ['img/spar_logo.webp?v=1', 1280 / 204]};   // enseignes faites d'une image plutôt que d'un texte
 function placeSignAtlas(keys) {
   const RH = 64, rows = {};
@@ -2409,6 +2409,39 @@ function buildPlaces() {
       for (let i = 0; i <= n + 1; i++) for (const x of [-GL / 2, GL / 2]) box(.2, 3, .2, '#2d5a3a', x, 0, -GD / 2 + i * GD / (n + 1));
       for (const z of [-GD / 2, GD / 2]) box(GL, .15, .15, '#2d5a3a', 0, 2.9, z); for (const x of [-GL / 2, GL / 2]) box(.15, .15, GD, '#2d5a3a', x, 2.9, 0);
       if (signed) { box(.2, 1.2, 4.6, '#2d5a3a', -GL / 2, 1.4, 0); sign('tennis', .8, -GL / 2 - .15, 2, 0, -Math.PI / 2); }
+    },
+    golf() {
+      // le golf de Montal en miniature : un trou complet (départ, fairway rayé qui tourne, bunkers, l'étang, le green et son drapeau),
+      // le club-house et sa terrasse, la voiturette, et le château de Montal (Renaissance, toits d'ardoise) qui a donné son nom au golf
+      const RG = '#5c9a44', FW = '#7ec45a', FW2 = '#73b851', GR = '#92de68', SA = '#ead69e', ST = '#e8d8b4', SL = '#4d5761';
+      box(60, .55, 38, RG, 0, -.35, 0);
+      for (let i = 0; i < 6; i++) box(10, .56, 38, i % 2 ? '#589640' : '#5f9f47', -25 + i * 10, -.35, 0);            // le rough tondu en bandes
+      for (let i = 0; i < 10; i++) { const x = -19 + i * 4.3, z = 2.2 * Math.sin(i * .45 - .6); box(4.8, .08, 10.5 - Math.abs(i - 4.5) * .35, i % 2 ? FW : FW2, x, .14, z, -.12 * Math.cos(i * .45 - .6)); }
+      cyl(7.6, 7.6, .1, 28, '#7fcf59', 21, .14, -1.5); cyl(6.6, 6.6, .14, 28, GR, 21, .15, -1.5);                         // l'avant-green et le green
+      for (let i = 0; i < 3; i++) box(13 - i * 4.2, .02, 1.1, '#9ce673', 21, .29, -4.8 + i * 3.3);                        // les rayures du green
+      cyl(.32, .32, .03, 10, '#151515', 22.6, .29, -2.6);                                                                  // le trou
+      cyl(.07, .07, 4.6, 6, '#f6f6f6', 22.6, .1, -2.6); box(.06, 1.15, 1.9, '#e63946', 22.6, 3.4, -1.6);                  // le drapeau
+      for (const [x, z, r] of [[15.2, 4.6, 2.3], [16.2, -7.6, 1.8], [27.6, 2.2, 1.6], [6, 6.5, 2.2]]) { cyl(r + .35, r + .35, .1, 16, '#cbb57f', x, .14, z); cyl(r, r, .12, 16, SA, x, .15, z); }
+      cyl(5.8, 5.8, .08, 24, '#2f7d4f', -5, .14, 11); put('water', new THREE.CylinderGeometry(5.2, 5.2, .1, 24), '#3f9fd6', -5, .24, 11);   // l'étang
+      for (let i = 0; i < 6; i++) rock(.5, .3, .45, '#bdb3a0', -5 + 5.6 * Math.cos(i * 1.05), .22, 11 + 5.6 * Math.sin(i * 1.05), i);
+      box(5, .16, 5, '#9bd96f', -25, .14, 0);                                                                              // le départ
+      ball(.28, '#f4f4f4', -23.8, .3, 1.6); ball(.28, '#2f62d0', -23.8, .3, -1.6);
+      cyl(.1, .1, .5, 6, '#f4f4f4', -23.2, .1, 0); ball(.75, '#ffffff', -23.2, 1.3, 0);                                    // une grosse balle sur son tee
+      // au fond : le club-house et sa terrasse, la voiturette
+      box(10, 3.8, 6.5, '#efe4cf', -22.5, 0, -12.6); roof(10.6, 7.1, 2.4, '#b5523b', -22.5, 3.8, -12.6);
+      for (const x of [-25.5, -22.5, -19.5]) win(x, 1.2, -9.3, 1.4, 1.5);
+      box(10, .2, 3.4, '#b8916a', -22.5, 0, -7.5); for (const x of [-25.8, -21.6]) { cyl(.9, .9, .08, 10, '#f4f4f4', x, .95, -7.5); cyl(.07, .07, .95, 5, '#555', x, 0, -7.5); }
+      box(2.4, .7, 1.4, '#f2f2f2', -14.6, .45, -10.4); box(2.2, .08, 1.5, '#2f7a4a', -14.6, 1.9, -10.4); for (const dx of [-.9, .9]) box(.08, 1.1, .08, '#888', -14.6 + dx, 1.05, -10.4);
+      for (const [dx, dz] of [[-.8, -.7], [.8, -.7], [-.8, .7], [.8, .7]]) cyl(.32, .32, .25, 8, '#222', -14.6 + dx, .2, -10.4 + dz);
+      // au fond aussi : le château de Montal, le corps de logis, deux tours rondes, les toits d'ardoise
+      box(11, 6, 5.2, ST, 9, 0, -14.6); roof(11.6, 5.8, 3.4, SL, 9, 6, -14.6);
+      for (const x of [3.2, 14.8]) { cyl(1.8, 1.8, 8.5, 12, '#e2cfa8', x, 0, -14.6); put('solid', new THREE.ConeGeometry(2.15, 3.6, 12), SL, x, 8.5 + 1.8, -14.6); }
+      for (const x of [6, 9, 12]) { win(x, 1.4, -11.95, .9, 1.5); win(x, 3.9, -11.95, .9, 1.3); }
+      box(1.4, .9, .3, ST, 9, 6.5, -11.85);                                                                               // la lucarne
+      // les arbres tout autour (chênes et pins du Quercy), surtout au fond pour ne rien cacher
+      for (const [x, z, s, c] of [[-28.5, -16.5, 1, 0], [-11, -16.5, 1.1, 0], [-6.5, -15.5, .9, 1], [20, -16, 1, 0], [27, -14, 1.1, 1], [28.5, -6, 1, 0],
+        [28.5, 12, .9, 1], [-28.5, -3, .9, 0], [-28.5, 7, 1, 1], [-10, -8.5, .8, 1], [-28, 16, .8, 0], [26, 16.5, .8, 0]]) tree(x, z, s, c ? '#3f7a32' : '#4f8f3c');
+      cyl(.08, .08, 2.6, 5, '#6b4a2f', -13, 0, 17.6); cyl(.08, .08, 2.6, 5, '#6b4a2f', -7, 0, 17.6); sign('golf', .85, -10, 2.4, 17.7, 0);
     },
     tennis2() { B.tennis(2, false); },
     parking() {                                                                          // entre les deux groupes de courts : juste de la terre
@@ -3410,7 +3443,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=18').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=19').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
