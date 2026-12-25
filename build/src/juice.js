@@ -157,6 +157,13 @@ const SND = (() => {
     crash: play(() => { nz({type: 'highpass', f: 3500, a: .002, d: 1.6, v: .26, rev: .5}); osc({f: 92, f2: 45, d: .4, v: .28}); }),
     dun: play(() => [0, .3, .6].forEach((dt, i) => brass([55, 54, 50][i], now() + dt, i === 2 ? 1 : .25, .06))),
     tick: play(() => osc({type: 'square', f: 1800, d: .02, v: .02, lp: 4000})),
+    banda: play((n = 0) => {                         // les 4 instruments de la banda : trompette, grosse caisse, tuba, cymbales
+      const t = now();
+      if (n === 0) brass(74, t, .26, .07);
+      else if (n === 1) { osc({f: 120, f2: 42, d: .32, v: .5}); nz({type: 'lowpass', f: 900, d: .12, v: .3}); }
+      else if (n === 2) brass(41, t, .34, .1);
+      else { nz({type: 'highpass', f: 5200, a: .002, d: .55, v: .17, rev: .3}); nz({type: 'bandpass', f: 8500, q: .7, d: .35, v: .08}); }
+    }),
     // ---- les bruitages des mini-jeux des lieux
     whistle: play((long = 1) => {                    // le sifflet du maître-nageur (roulement de la bille)
       const t0 = now(), n = Math.round(10 * long);

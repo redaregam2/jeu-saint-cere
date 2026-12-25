@@ -15,6 +15,7 @@ const MG_PLACE = {
   vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
   corde: ['Collège Jean Lurçat', {place: 'college', zoom: .85, az: .5}], sac: ['Jardin public', {place: 'jardin', zoom: .5, az: .4, pol: .88}], flechettes: ['Café Maury', {spot: 'cafe', az: 2.3, zoom: 1.25}],
   tireuse: ['Café Maury', {spot: 'cafe', az: 1.05, zoom: 1.15}], commande: ['Café Maury', {spot: 'cafe', az: 1.45, zoom: 1.2}], pong: ['Café Maury', {spot: 'cafe', az: 1.8, zoom: 1.3}],
+  cave: ['La cave du Café Maury', {spot: 'cafe', az: .3, zoom: 1.25}], banda: ['Place du Mercadial', {place: 'mercadial', zoom: .45, az: .6, pol: .92}], peche: ['Les bords de la Bave', {place: 'cascade', az: .8, zoom: .9}],
   petard: ['Le stade', {place: 'stade', zoom: 1.1, az: -.4}], descente: ['Les Tours de Saint-Laurent', {spot: 'tours', zoom: 1.1, az: .9}], glissade: ['Café Maury', {spot: 'cafe', az: -.9, zoom: 1.2}],
   maire: ['Mairie', {place: 'mairie', zoom: 1.05, az: .35}], radeaux: ['Le Saut-Grand', {place: 'cascade', az: -.3, zoom: .85}], capsules: ['La Halle', {place: 'halle', zoom: 1.15, az: .6}],
   quad: ['Le quad de Garo', {place: 'quad', zoom: .5, near: .34, up: 2.2, az: .9, pol: .95}], degaine: ['Place du Mercadial', {place: 'mercadial', zoom: .34, az: -.5, pol: .95}], attrape: ['Jardin public', {place: 'jardin', zoom: .5, az: -.2, pol: .88}],
