@@ -543,7 +543,7 @@ const server = http.createServer(async (req, res) => {
         if (typeof b.ver !== 'string' || b.ver.length > 40) return send(res, 400, {error: 'version'});
         r.status = 'play'; r.inputs = {};
         const ro = rosterOf(r);
-        r.game = {gid: crypto.randomBytes(6).toString('hex'), seed: crypto.randomBytes(4).readUInt32LE(0), roster: ro, humans: ro.filter(n => r.seats[n]), ver: b.ver, at: Date.now(), mode: modeOf(r), opts: {potes: !!(b.opts && b.opts.potes === true)}, cq: modeOf(r) === 'classique' ? [] : QS.approved.map(pubQ)};   // les questions des visiteurs validées, figées pour toute la partie
+        r.game = {gid: crypto.randomBytes(6).toString('hex'), seed: crypto.randomBytes(4).readUInt32LE(0), roster: ro, humans: ro.filter(n => r.seats[n]), ver: b.ver, at: Date.now(), mode: modeOf(r), opts: {potes: !!(b.opts && b.opts.potes === true), tn: b.opts && [5, 8, 12].includes(b.opts.tn) ? b.opts.tn : 8, pool: b.opts && Array.isArray(b.opts.pool) ? b.opts.pool.filter(x => typeof x === 'string' && /^[a-z0-9]{2,16}$/.test(x)).slice(0, 40) : null}, cq: modeOf(r) === 'classique' ? [] : QS.approved.map(pubQ)};   // les questions des visiteurs validées, figées pour toute la partie
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }
       if (m[2] === 'lobby') {
