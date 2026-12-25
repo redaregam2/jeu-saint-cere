@@ -106,11 +106,11 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-25-multi'
+BUILD_ID = "maury3d-2026-12-25-vignettes"
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
-rep("api(`/room/${code}/start`, {ver: BUILD})", "api(`/room/${code}/start`, {ver: BUILD, opts: {potes: !!$('potesNet')?.checked}})")
+rep("api(`/room/${code}/start`, {ver: BUILD})", "api(`/room/${code}/start`, {ver: BUILD, opts: {potes: !!$('potesNet')?.checked, tn: TN_N, pool: tnMyPool()}})")
 rep("else actions.push(mySeat || ROOM.host ? `<div class=\"btns\"><button type=\"button\" class=\"main\" id=\"go\">Lancer la partie</button></div>",
     "else actions.push(mySeat || ROOM.host ? `<label class=\"opt\"><input type=\"checkbox\" id=\"potesNet\"> Ajouter les questions « entre potes »</label><div class=\"btns\"><button type=\"button\" class=\"main\" id=\"go\">Lancer la partie</button></div>")
 rep("  drawBoard(); render(); renderLog();\n  loop(id);\n}\nfunction renderOnline()", "  drawBoard(); render(); renderLog(); on3DGame();\n  introThen(!Object.keys(d.inputs || {}).length, () => loop(id), id);\n}\nfunction renderOnline()")
@@ -350,7 +350,7 @@ rep("api(`/room/${code}/seat`, {n: b.dataset.take, take: true})", "api(`/room/${
 rep("    const status = v === 'me' ? 'toi' : v ? (on ? 'un pote, connecté' : 'un pote, pas connecté') : (playing ? 'bot' : 'libre (bot)');",
     "    const pn = ROOM.who && ROOM.who[n];\n    const status = v === 'me' ? (pn ? `toi (${esc(pn)})` : 'toi') : v ? `${pn ? esc(pn) : 'un pote'}, ${on ? 'connecté' : 'pas connecté'}` : (playing ? 'bot' : 'libre (bot)');")
 # ---------------------------------------------------------------- deux versions : Classique (le plateau, tel quel) et Ultra (tout le reste)
-rep("OPTS.potes = !!(d.game.opts && d.game.opts.potes);", "OPTS.potes = !!(d.game.opts && d.game.opts.potes); OPTS.mode = modeOk(d.game.mode);")
+rep("OPTS.potes = !!(d.game.opts && d.game.opts.potes);", "OPTS.potes = !!(d.game.opts && d.game.opts.potes); OPTS.mode = modeOk(d.game.mode); OPTS.tn = d.game.opts && d.game.opts.tn; OPTS.pool = d.game.opts && Array.isArray(d.game.opts.pool) ? d.game.opts.pool : null;")
 rep("{ OPTS.potes = $('potesOpt').checked; start(null); }", "{ OPTS.potes = $('potesOpt').checked; OPTS.mode = MODE; start(null); }")
 rep("const CQL = NET ? (NET.cq || []) : auto ? [] : CQ;", "const CQL = modeOk(OPTS.mode) === 'classique' ? [] : NET ? (NET.cq || []) : auto ? [] : CQ;")
 rep("  S.roster = order.slice(); syncHouses(order);", "  S.mode = modeOk(OPTS.mode); S.roster = order.slice(); syncHouses(order);")
@@ -360,7 +360,7 @@ rep("'défi : mini-jeu, mise 1 à ' + K.defi", "'défi : duel, mise 1 à ' + K.d
 rep("(ROOM.roster || CLASSIC).length < MAXP ? `<div class=\"addp\">", "(ROOM.roster || CLASSIC).length < maxOf(ROOM.mode) ? `<div class=\"addp\">")
 rep("${ORDER.filter(n => !(ROOM.roster || CLASSIC).includes(n))", "${poolOf(ROOM.mode).filter(n => !(ROOM.roster || CLASSIC).includes(n))")
 rep("<p class=\"cap\">${(ROOM.roster || CLASSIC).length} joueurs dans la partie, dans l’ordre du tour :</p>", "${lobbyModeHTML(st, mySeat)}<p class=\"cap\">${(ROOM.roster || CLASSIC).length} joueurs dans la partie, dans l’ordre du tour :</p>")
-rep("  box.querySelectorAll('[data-rm]').forEach(", "  box.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on')) api(`/room/${code}/mode`, {mode: b.dataset.rmode}).catch(x => netBar(x.message)); }));\n  box.querySelectorAll('[data-rm]').forEach(")
+rep("  box.querySelectorAll('[data-rm]').forEach(", "  box.querySelectorAll('.tnopt.net').forEach(t => bindTnOpt(t, renderOnline));\n  box.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on')) api(`/room/${code}/mode`, {mode: b.dataset.rmode}).catch(x => netBar(x.message)); }));\n  box.querySelectorAll('[data-rm]').forEach(")
 rep("const d = await api('/room');", "const d = await api('/room', {mode: MODE});")
 # ---------------------------------------------------------------- accueil style C : deux écrans (accueil / nouvelle partie), carte « en ligne »
 rep("  $('solo').hidden = !!code;", "  { const st = $('setup'); if (code) st.dataset.v = 'room'; else if (st.dataset.v === 'room') st.dataset.v = 'home'; }")

@@ -45,6 +45,7 @@ function rrect(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y
 let pops = [];                                          // (chaque écran de spectateur a les siens)                                        // « +1 », « −2 » qui s'envolent
 function popTxt(x, y, txt, col) { pops.push({x, y, txt, col, t: 0}); }
 function drawPops(g, dt) {
+  if (window.__thumbClean) return;
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i]; p.t += dt; if (p.t > .8) { pops.splice(i, 1); continue; }
     g.globalAlpha = 1 - p.t / .8; g.fillStyle = p.col; g.font = '400 24px "Titan One"'; g.textAlign = 'center';

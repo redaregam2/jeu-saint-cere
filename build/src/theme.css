@@ -715,3 +715,79 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .dfoot.one button:not(.home){min-height:58px;padding:5px 2px;font-size:11.5px;border-radius:14px}
 .dfoot.one button:not(.home) .icn{font-size:21px}
 .dfoot.one button.home{min-height:50px}
+
+/* ================================================================ les vignettes des mini-jeux : salle d'arcade, tournoi « à la carte », « le dernier choisit », roulette */
+#panel.arcade .pbody,#panel.arcade .ph{width:min(980px,100%)}
+.arc-seg{display:flex;gap:5px;margin:10px 0 2px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px}
+.arc-seg::-webkit-scrollbar{display:none}
+.arc-seg button{flex:none;min-height:0;height:auto;padding:7px 10px;border-radius:999px;background:#fff;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:900 13px/1 Nunito;color:var(--ink);display:flex;align-items:center;gap:6px}
+.arc-seg button i{font-style:normal;font:900 11px/1 Nunito;background:var(--soft);border-radius:999px;padding:3px 6px}
+.arc-seg button.on{background:var(--ink);color:#fff}.arc-seg button.on i{background:var(--yel);color:var(--ink)}
+.arcg.th{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+@media (min-width:640px){.arcg.th{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media (min-width:960px){.arcg.th{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.arct{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;height:auto;padding:0;margin:0;border-radius:18px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);overflow:hidden;text-align:left;color:var(--ink);transition:transform .12s,box-shadow .12s}
+.arct:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+@media (hover:hover){.arct:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--ink),0 0 0 4px var(--yel)}}
+.gth{position:relative;display:block;aspect-ratio:16/10;background:#243088 center/cover no-repeat;border-bottom:3px solid var(--ink);overflow:hidden}
+.gth::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 58%,#0007);pointer-events:none}
+.gth.noth{display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#3a55d8,#1a2160)}
+.gth-ico{font-size:44px}
+.gth-b{position:absolute;left:6px;bottom:6px;z-index:1;font-size:19px;line-height:0;font-style:normal;filter:drop-shadow(0 2px 0 #0006)}
+.gth-tag,.gth-new{position:absolute;top:6px;z-index:1;font:900 10px/1 Nunito;font-style:normal;border:2px solid var(--ink);border-radius:999px;padding:3px 7px;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.gth-tag{right:6px;background:var(--yel);color:var(--ink)}.gth-tag .icn{width:12px;height:12px}
+.gth-new{left:6px;background:var(--red);color:#fff;text-transform:uppercase;letter-spacing:.05em}
+.gtx{display:block;padding:7px 10px 9px;min-width:0}
+.gtx b{display:block;font:400 16px/1.12 "Lilita One";color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtx small{display:flex;align-items:center;gap:4px;font:900 11.5px/1.25 Nunito;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtx small .icn{width:13px;height:13px;flex:none;color:var(--org)}
+@media (max-width:380px){.gtx b{font-size:14.5px}.gtx small{font-size:10.5px}.gth-tag{font-size:9px;padding:2px 5px}}
+/* la carte « Au hasard » : quatre vignettes qui défilent derrière un gros point d'interrogation */
+.gth.rnd{background:repeating-linear-gradient(135deg,#6a48f0 0 18px,#5a3ae0 18px 36px)}
+.rnd-m{position:absolute;width:46%;aspect-ratio:16/10;border-radius:8px;border:2px solid #fff;background:center/cover;box-shadow:0 3px 8px #0006;font-style:normal;animation:rndFlt 3.2s ease-in-out infinite}
+.rnd-m.m0{left:3%;top:6%;transform:rotate(-8deg)}.rnd-m.m1{right:3%;top:4%;transform:rotate(7deg);animation-delay:-.8s}
+.rnd-m.m2{left:6%;bottom:6%;transform:rotate(5deg);animation-delay:-1.6s}.rnd-m.m3{right:5%;bottom:8%;transform:rotate(-6deg);animation-delay:-2.4s}
+@keyframes rndFlt{50%{translate:0 -4px}}
+.rnd-q{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font:400 64px/1 "Lilita One";color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
+.arc-rand .gtx{background:var(--yel)}
+.arc-rand .gtx small .icn{color:var(--ink)}
+/* tournoi à la carte : coché / pas coché */
+.arcg.tnsel .arct{opacity:.55;filter:grayscale(.75);transform:scale(.97)}
+.arcg.tnsel .arct.on{opacity:1;filter:none;transform:none;box-shadow:0 4px 0 var(--ink),0 0 0 4px var(--grn)}
+.gth-ck{position:absolute;right:6px;bottom:6px;z-index:2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2.5px solid var(--ink);color:transparent;font-style:normal}
+.gth-ck .icn{width:18px;height:18px}
+.arct.on .gth-ck{background:var(--grn);color:#fff}
+.tnpick .arct .gth-tag{display:none}
+.tnp-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.tnp-bar button{min-height:0;height:auto;padding:7px 11px;border-radius:999px;background:#fff;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:900 13px/1 Nunito;color:var(--ink);display:flex;align-items:center;gap:5px}
+.tnp-bar .icn{width:15px;height:15px}
+.tnp-go{position:sticky;bottom:0;padding:14px 0 calc(10px + env(safe-area-inset-bottom));margin-top:6px;pointer-events:none}.tnp-go button{pointer-events:auto;box-shadow:0 4px 0 var(--ink),0 10px 26px #0008}
+.tnp-go button{width:100%}
+/* le réglage « Les jeux » du tournoi, et la bande des jeux choisis */
+.tnopt{flex-direction:column;gap:8px}
+.tno-r{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.tno-r>span{display:flex;align-items:center;gap:6px;font:900 13px Nunito;min-width:86px}
+.tno-r>span svg,.tno-r>span .icn{width:18px;height:18px}
+.tnopt button.tsel{font:900 13px/1 Nunito;flex-direction:row;gap:6px;padding:8px 12px}
+.tnopt button.tsel small{font:900 13px/1 Nunito;margin:0;opacity:1}
+.tnopt button.tsel .icn{width:17px;height:17px}
+.tnopt .tno-strip{flex-direction:row;gap:0;padding:5px 8px 5px 14px;border-radius:14px;max-width:100%;overflow:hidden}
+.tno-strip i{flex:none;width:44px;aspect-ratio:16/10;border-radius:6px;background:center/cover;border:2px solid #fff;margin-left:-10px;box-shadow:0 2px 5px #0005}
+.tno-strip b{font:900 12px Nunito;margin-left:6px}
+.tno-strip em{font-style:normal;margin-left:8px;display:grid;place-items:center}.tno-strip em .icn{width:16px;height:16px}
+.tno-note{margin:2px 0 0;font-size:12px;opacity:.8}
+/* « le dernier choisit » : les trois jeux en vignettes */
+.mgp{display:block;position:relative;width:100%;margin-bottom:6px}
+.mgp .gth{border-radius:12px;border:2.5px solid var(--ink)}
+.mgpick.one{max-width:280px;margin:10px auto 0}
+/* la roulette : les vignettes défilent */
+.mg-strip .ri-th{flex:none;position:relative;height:72px;aspect-ratio:16/10;border-radius:12px;background:#243088 center/cover;border:3px solid #fff;box-shadow:0 4px 10px #0007}
+.mg-strip .ri-th i{position:absolute;left:-8px;bottom:-8px;font-size:17px;line-height:0;font-style:normal}
+.mg-strip .ri.on .ri-th,.mg-strip .ri.sel .ri-th{border-color:var(--yel)}
+.btns:has(>.mgpb){display:flex;flex-wrap:nowrap;justify-content:center;gap:8px}.btns>.mgpb{flex:0 1 calc((100% - 16px) / 3);min-width:0}
+.btns>.mgpb{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;height:auto;min-height:0;padding:5px 5px 8px;font:400 14px/1.1 "Lilita One";white-space:normal;text-align:center;margin:0}
+.btns>.mgpb .gth{border-radius:10px;border:2.5px solid var(--ink)}
+.mgpb .gth-tag,.mgpb .gth-new{display:none}
+.mgpb .gth-b{font-size:15px;left:4px;bottom:4px}
+.tno-r>span{color:#fff;text-shadow:0 2px 0 var(--ink)}
+@media (min-width:1200px){#panel.arcade .pbody,#panel.arcade .ph{width:min(1180px,100%)}.arcg.th{grid-template-columns:repeat(5,minmax(0,1fr))}}

@@ -172,12 +172,29 @@ if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 // tous les jeux ensemble, par ordre alphabétique (sans « Le », « La », « L’ »… ni le « 1, 2, 3… » de Moussette)
 const arcKey = g => MINI[g].name.replace(/^(1, 2, 3… |Les |Le |La |L’|L')/i, '');
+// une carte de jeu : sa vignette (le jeu en pleine partie), son nom, ton record
+function mgCardHTML(g, sub, extra) {
+  const th = mgTh(g);
+  return `<span class="gth${th ? '' : ' noth'}"${th ? ` style="background-image:url(${th})"` : ''}>${th ? '' : `<span class="gth-ico">${MINI[g].ico}</span>`}<i class="gth-b">${MINI[g].ico}</i>${MG_MULTI.has(g) ? `<em class="gth-tag">${ic('users-three')} Tous ensemble</em>` : ''}${extra || ''}</span><span class="gtx"><b>${esc(MINI[g].name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
+}
+let ARC_F = 'all';
 function openArcade() {
   if (NET && S && !S.over) { toast('Termine d’abord ta partie en ligne.', 2200); return; }
   const recOf = g => (ACCT && ACCT.ar && ACCT.ar[g]) || ARCREC[g];
+  const all = arcIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr'));
+  const F = {all: ['Tous', () => true], multi: ['Tous ensemble', g => MG_MULTI.has(g)], new: ['Jamais joués', g => !recOf(g)]};
+  if (!all.some(F[ARC_F][1])) ARC_F = 'all';
+  const ids = all.filter(F[ARC_F][1]);
   const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
-    <div class="arcg">${arcIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr')).map(g => { const r = recOf(g); return `<button type="button" class="arcc" data-g="${g}"><span class="ai">${MINI[g].ico}</span><b>${esc(MINI[g].name)}</b><small class="aw">${esc(mgWhere(g))}</small><small>${r ? ic('trophy') + ' ' + esc(r.txt) : 'pas encore de record'}</small></button>`; }).join('')}</div>`, 'arcp');
+    <div class="arc-seg">${Object.entries(F).map(([k, [t, f]]) => `<button type="button" data-f="${k}" class="${k === ARC_F ? 'on' : ''}">${t}<i>${all.filter(f).length}</i></button>`).join('')}</div>
+    <div class="arcg th"><button type="button" class="arct arc-rand"><span class="gth rnd"><span class="rnd-q">?</span>${ids.slice(0, 4).map((g, i) => `<i class="rnd-m m${i}" style="background-image:url(${mgTh(g)})"></i>`).join('')}</span><span class="gtx"><b>Au hasard</b><small>${ic('shuffle')} la roulette choisit</small></span></button>${ids.map(g => { const r = recOf(g); return `<button type="button" class="arct" data-g="${g}">${mgCardHTML(g, r ? ic('trophy') + ' ' + esc(r.txt) : `${ic('map-pin')} ${esc(mgWhere(g) || 'à découvrir')}`, MG_NEW.has(g) && !r ? '<em class="gth-new">Nouveau</em>' : '')}</button>`; }).join('')}</div>`, 'arcade');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
+  box.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { ARC_F = b.dataset.f; SND.tick(); openArcade(); }));
+  box.querySelector('.arc-rand').addEventListener('click', async () => {      // la roulette, comme en partie, parmi les jeux affichés
+    const gid = ids[Math.floor(Math.random() * ids.length)]; const el = $('panel'); if (el) el.hidden = true;
+    mgThPreload(); await mgRoulette(gid, 'Salle d’arcade', 'au hasard', ids); playArcade(gid);
+  });
+  mgThPreload();
 }
 // le vrai match contre un bot, comme en duel (sans record)
 async function arcadeVs(id) {

@@ -104,7 +104,7 @@ function mkBanner() {
   return {
     show(txt, col, sub, life = 1.15) { b = {txt, col, sub, t: 0, life}; },
     draw(g, W, y, dt, sz = 34) {
-      if (!b) return; b.t += dt; if (b.t > b.life) { b = null; return; }
+      if (!b || window.__thumbClean) return; b.t += dt;   // (__thumbClean : les vignettes de la salle d'arcade, sans les messages) if (b.t > b.life) { b = null; return; }
       const k = b.t, s = k < .14 ? .5 + k / .14 * .65 : k < .26 ? 1.15 - (k - .14) / .12 * .15 : 1, a = k > b.life - .25 ? (b.life - k) / .25 : 1;
       g.save(); g.globalAlpha = clamp01(a); g.translate(W / 2, y); g.scale(s, s);
       tx(g, b.txt, 0, 0, sz, b.col || MGOLD, {sw: 7, mw: W * .9 / s});            // jamais coupé sur les bords : la phrase rétrécit

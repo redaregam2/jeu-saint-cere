@@ -8,6 +8,13 @@
 // Tout passe par R() et par les choix enregistrés (askP, askMany) : en ligne, chaque téléphone joue exactement le même tournoi.
 const TN_LEN = [5, 8, 12], TN_ONLINE = 8, TN_FIN = 2;
 let TN_N = 8; try { const v = +localStorage.getItem('jeuSCtn'); if (TN_LEN.includes(v)) TN_N = v; } catch (e) { /* rien */ }
+// les jeux du tournoi : « au hasard » (tous) ou « à la carte » (ceux qu'on a cochés), gardés sur le téléphone
+const tnAllIds = () => MINI_IDS.filter(x => x !== 'chifoumi' && MINI[x]);
+let TN_SEL = 'hasard', TN_POOL = [];
+try { TN_SEL = localStorage.getItem('jeuSCtnSel') === 'carte' ? 'carte' : 'hasard'; TN_POOL = JSON.parse(localStorage.getItem('jeuSCtnPool') || '[]').filter(x => typeof x === 'string'); } catch (e) { /* rien */ }
+const tnSave = () => { try { localStorage.setItem('jeuSCtn', TN_N); localStorage.setItem('jeuSCtnSel', TN_SEL); localStorage.setItem('jeuSCtnPool', JSON.stringify(TN_POOL)); } catch (e) { /* rien */ } };
+const tnMyPool = () => { const p = TN_POOL.filter(x => tnAllIds().includes(x)); return TN_SEL === 'carte' && p.length ? p : null; };
+const tnPool = () => { const all = tnAllIds(), p = (S && S.tnPool || []).filter(x => all.includes(x)); return p.length ? p : all; };
 const TN_EV = {
   or: {ico: ic('star'), name: 'Pinte en or', d: '+3 pour le vainqueur'},
   tout: {ico: ic('lightning'), name: 'Tout ou rien', d: '8 pour le vainqueur, 0 pour les autres'},
@@ -29,16 +36,17 @@ const tnOrder = () => S.players.slice().sort((a, b) => b.pintes - a.pintes || b.
 const tnVis = () => !auto && !behind();
 const tnFinale = r => r > S.tnN - TN_FIN;
 function tnInit() {
-  S.tnN = NET ? TN_ONLINE : TN_N; S.tnR = 1; S.tnDeck = []; S.round = 1; S.cur = 0;
+  S.tnN = NET ? (TN_LEN.includes(OPTS.tn) ? OPTS.tn : TN_ONLINE) : TN_N; S.tnR = 1; S.tnDeck = []; S.round = 1; S.cur = 0;
+  S.tnPool = NET ? (Array.isArray(OPTS.pool) && OPTS.pool.length ? OPTS.pool.slice() : null) : tnMyPool();   // en ligne : les jeux choisis par celui qui a lancé
   S.troph = []; S.mcard = {}; S.maurice = 0; S.log = [];        // rien du jeu de plateau sur la table : ni trophées, ni missions, ni Maurice
   for (const p of S.players) { p.pintes = 0; p.pos = 0; p.tn = {wins: 0, pods: 0, last: 0, fin: 0, streak: 0, best: 0}; }
-  log(null, `Tournoi en ${S.tnN} manches : que des mini-jeux, la finale compte double.`);
+  log(null, `Tournoi en ${S.tnN} manches : que des mini-jeux${S.tnPool ? ` (${S.tnPool.length} au choix)` : ''}, la finale compte double.`);
 }
 // la pioche des mini-jeux : chacun une fois avant qu'on rebatte
 function tnDraw(k) {
-  const pool = MINI_IDS.filter(x => x !== 'chifoumi' && MINI[x]), out = [];
-  while (out.length < k) {
-    if (!S.tnDeck.length) S.tnDeck = shuffle(pool.filter(x => x !== S.lastMini));
+  const pool = tnPool(), out = []; k = Math.min(k, pool.length);
+  for (let guard = 0; out.length < k && guard < 200; guard++) {
+    if (!S.tnDeck.length) { const rest = pool.filter(x => x !== S.lastMini); S.tnDeck = shuffle(rest.length ? rest : pool); }
     const id = S.tnDeck.shift(); if (!out.includes(id)) out.push(id);
   }
   return out;
@@ -99,13 +107,14 @@ async function tnRound(r, id) {
   if (r % 3 === 0) {
     const ch = tnOrder()[n - 1], opts = tnDraw(3);
     const head = card('Le dernier choisit', '#14a3a8', `<p><b style="color:${PERSO[ch.n].c}">${esc(ch.n)}</b> est dernier : il choisit le prochain jeu.</p>`, 'manche ' + r);
-    if (ch.bot) { gid = opts[Math.floor(R() * opts.length)]; if (tnVis()) await flash(head + `<p class="cap">${esc(ch.n)} choisit <b>${esc(MINI[gid].name)}</b>.</p>`, 1.6); }
-    else gid = await askP(ch, head + (ch.n === me ? '<p class="cap">C’est toi qui choisis !</p>' : ''), opts.map(x => [MINI[x].name, x]));
+    if (opts.length === 1) gid = opts[0];
+    else if (ch.bot) { gid = opts[Math.floor(R() * opts.length)]; if (tnVis()) await flash(head + `<div class="mgpick one"><span class="mgp">${mgCardHTML(gid)}</span></div><p class="cap">${esc(ch.n)} choisit <b>${esc(MINI[gid].name)}</b>.</p>`, 1.8); }
+    else gid = await askP(ch, head + (ch.n === me ? '<p class="cap">C’est toi qui choisis !</p>' : ''), opts.map(x => [MINI[x].name, x, 'mgpb', mgCardHTML(x).replace(/<span class="gtx">[\s\S]*$/, '')]));
     S.tnDeck = S.tnDeck.filter(x => x !== gid); closeT();
     if (tnVis()) await mgFly(gid);
   } else {
     gid = tnDraw(1)[0];
-    if (tnVis()) { await mgRoulette(gid, title, sub, MINI_IDS.filter(x => x !== 'chifoumi')); await mgFly(gid); }
+    if (tnVis()) { await mgRoulette(gid, title, sub, tnPool()); await mgFly(gid); }
   }
   if (id !== runId) return;
   S.lastMini = gid;

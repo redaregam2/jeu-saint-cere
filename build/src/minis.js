@@ -314,12 +314,21 @@ function playRps(cfg, send, head) {
   });
 }
 
+// ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
+// fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
+const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes']);
+const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=1` : '';
+const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes']);         // tout le monde sur le même écran
+const MG_NEW = new Set(['corde', 'sac', 'flechettes']);                       // les derniers arrivés : badge « Nouveau »
+let mgThPre = false;
+function mgThPreload() { if (mgThPre) return; mgThPre = true; for (const g of MG_TH) { const im = new Image(); im.decoding = 'async'; im.src = mgTh(g); } }
+window.addEventListener('load', () => setTimeout(mgThPreload, 6000));        // la roulette doit les avoir sous la main
 // ---------------------------------------------------------------- roulette, préparation, paris, compte à rebours
 async function mgRoulette(id, title, sub, pool) {
-  const ids = pool || MINI_IDS, n = ids.length, end = Math.max(0, ids.indexOf(id)), tgt = 3 * n + end;
+  const ids = pool && pool.length ? pool : MINI_IDS, n = ids.length, end = Math.max(0, ids.indexOf(id)), tgt = Math.max(3, Math.ceil(16 / n)) * n + end;   // assez de tours même avec peu de jeux
   const strip = []; for (let i = 0; i <= tgt + 2; i++) strip.push(ids[(i + n) % n]);
   const el = mgShow(`<div class="mg-head"><span class="mg-ico">${bdg('sparkle', 'ye')}</span><div><b>Mini-jeu !</b><small>${esc(title)}${sub ? ' · ' + esc(sub) : ''}</small></div></div>
-    <div class="mg-slot"><div class="mg-reel"><div class="mg-strip">${strip.map(x => `<div class="ri"><span class="ri-i">${MINI[x].ico}</span><div class="ri-t"><b>${esc(MINI[x].name)}</b><small>${mgWhere(x) ? ic('map-pin') + ' ' + esc(mgWhere(x)) : 'mini-jeu'}</small></div></div>`).join('')}</div></div><i class="mg-slot-l"></i><i class="mg-slot-r"></i></div>
+    <div class="mg-slot"><div class="mg-reel"><div class="mg-strip">${strip.map(x => `<div class="ri">${mgTh(x) ? `<span class="ri-th" style="background-image:url(${mgTh(x)})"><i>${MINI[x].ico}</i></span>` : `<span class="ri-i">${MINI[x].ico}</span>`}<div class="ri-t"><b>${esc(MINI[x].name)}</b><small>${mgWhere(x) ? ic('map-pin') + ' ' + esc(mgWhere(x)) : 'mini-jeu'}</small></div></div>`).join('')}</div></div><i class="mg-slot-l"></i><i class="mg-slot-r"></i></div>
     <div class="mg-dest"></div>`, 'roul');
   const reel = el.querySelector('.mg-reel'), stripEl = el.querySelector('.mg-strip'), items = [...stripEl.children];
   const ih = items[1] ? items[1].offsetTop - items[0].offsetTop : 88, off = (reel.clientHeight - ih) / 2;

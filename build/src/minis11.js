@@ -7,9 +7,10 @@
 // ---------- les adversaires à l'écran
 function mpRivals(self, q, mk, cfg, W, H, max = 8) {
   const out = [];
-  if (self.mode || self._ghost || typeof MG_CTX === 'undefined' || !MG_CTX || (q && !mgMine(q))) return out;   // seulement dans MA partie (pas sur les mini-écrans des spectateurs)
-  const gk = MG_CTX.gk;
-  MG_CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, max).forEach((e, i) => {
+  const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx;   // (__thumbCtx : seulement pour fabriquer les vignettes de la salle d'arcade)
+  if (self.mode || self._ghost || !CTX || (q && !mgMine(q))) return out;   // seulement dans MA partie (pas sur les mini-écrans des spectateurs)
+  const gk = CTX.gk;
+  CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, max).forEach((e, i) => {
     const R = {n: e.rec ? 'Ton record' : e.q.n, nm: e.q.n, col: e.rec ? '#d9dee8' : pcol(e.q), rec: !!e.rec, gk, sc: null, a: null, at: 0, i};
     if (e.q.bot && e.v !== undefined) { const sc = mk(cfg, e.q); sc.ghostly(); sc.init(W, H); sc.ai(e.v, i + 1); R.sc = sc; }
     out.push(R);
@@ -193,7 +194,7 @@ function cordeScene(cfg, q) {
     ai(v, salt = 1) {                                           // un bot : il rate quelques passages, et en saute pile v
       const r = seedR(cfg, 401 + salt), T = P.T; v = Math.min(v, T.length);
       for (let early = 2; early >= 0; early--) {
-        const miss = new Set(); while (miss.size < early) miss.add(Math.floor(r() * Math.max(1, v + 1)));
+        const miss = new Set(), want = Math.min(early, v + 1); while (miss.size < want) miss.add(Math.floor(r() * (v + 1)));   // v = 0 : un seul trou possible (sinon boucle sans fin)
         const run = cordeRun(T, (k, s) => s.cl < v && !(miss.has(k) && s.hearts > 1) ? 'c' : 'm');
         if (run.cl === v) { plan = run.plan; break; }
       }

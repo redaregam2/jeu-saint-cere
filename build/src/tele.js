@@ -76,7 +76,7 @@ function teleLobby() {
       <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, lancez la partie depuis un téléphone…</p>
         <button type="button" class="tv-go small" id="tvStart">${ic('play')}<span>… ou d’ici</span></button></div>
     </div></div>`;
-  $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: {potes: false}}).catch(x => { netBar(x.message); renderOnline(); }); });
+  $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: {potes: false, tn: TN_N, pool: tnMyPool()}}).catch(x => { netBar(x.message); renderOnline(); }); });
   return true;
 }
 // ---------------------------------------------------------------- 3. les téléphones quand une télé est là : silence, et une note dans la salle

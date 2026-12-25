@@ -25,8 +25,9 @@ function moussetteScene(cfg, q) {
   // plan que chez les spectateurs), les joueurs en ligne d'après ce que leur téléphone publie ; en arcade, ton record en fantôme
   function setupRivals(self) {
     rivals = [];
-    if (self.mode || ghost || typeof MG_CTX === 'undefined' || !MG_CTX) return;
-    const list = MG_CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, 8);
+    const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx;   // (__thumbCtx : seulement pour fabriquer les vignettes de la salle d'arcade)
+    if (self.mode || ghost || !CTX) return;
+    const list = CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, 8);
     NL = Math.max(3, list.length + 1 + (list.length % 2 ? 0 : 1));            // toujours impair : tu restes au milieu (3, 5, 7 ou 9 couloirs)
     const c = (NL - 1) / 2, order = []; for (let d = 1; order.length < NL - 1; d++) order.push(c + d, c - d);   // les plus proches de toi d'abord
     list.forEach((e, i) => {

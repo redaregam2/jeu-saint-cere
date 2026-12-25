@@ -7,7 +7,7 @@ function vfx(k, p, d) {
   try { juiceEv(k, p, d); } catch (e) { /* jamais bloquant */ }
   if (HAS3D && B3.event) try { B3.event(k, p.n, d); } catch (e) { /* jamais bloquant */ }
 }
-const OPTS = {potes: false};
+const OPTS = {potes: false, tn: 0, pool: null};
 const pad2 = c => String(c).padStart(2, '0');
 const TREF = {client: 'T1', intello: 'T2', coursier: 'T3', pilier: 'T4', crapule: 'T5', trouillard: 'T6', radin: 'T7', cancre: 'T8'};
 const OREF = {relance: 'O1', excuse: 'O2', de8: 'O3', coupbas: 'O4', truque: 'O5', platre: 'O6', piston: 'O7'};
