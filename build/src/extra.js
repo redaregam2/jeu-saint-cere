@@ -181,7 +181,7 @@ function on3DGame() {
   const c = S.players[S.cur]; if (c) B3.follow(c.n);
 }
 $('menuBtn').addEventListener('click', () => openDrawer());
-$('homeBtn').addEventListener('click', () => { closeDrawer(); openSetup(); });   // l'accueil (la partie solo reste sauvegardée : « Reprendre la partie »)
+$('homeBtn').addEventListener('click', () => { closeDrawer(); podiumHide(); openSetup(); });   // l'accueil (la partie solo reste sauvegardée : « Reprendre la partie »)
 $('closeDrawer').addEventListener('click', closeDrawer);
 $('scrim').addEventListener('click', closeDrawer);
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));

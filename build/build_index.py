@@ -106,7 +106,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = "maury3d-2026-12-25-vignettes"
+BUILD_ID = "maury3d-2026-12-25-chef"
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -450,6 +450,11 @@ rep("function renderOnline() {\n  try { renderAccBar(); } catch (e) { /* rien */
 rep("function onRoom(d) {\n  ROOM = d; ROOM.lost = false; netBar();\n", "function onRoom(d) {\n  ROOM = d; ROOM.lost = false; netBar(); queueMicrotask(teleRoom);\n")
 rep("  const c = roomCode(); if (c) connect(c); else renderOnline();\n}", "  if (teleBoot() && !roomCode()) return;\n  const c = roomCode(); if (c) connect(c); else renderOnline();\n}")
 rep("async function probeApi() {", "// ---------- mode télé\nvar QRGEN = " + open(W + 'vendor/qrcode.min.js').read().strip().removeprefix('var QRGEN=').rstrip(';') + ";\n" + open(W + 'src/tele.js').read() + "\nasync function probeApi() {")
+# ---------------------------------------------------------------- le salon en ligne : un chef de salle (src/lobby.js remplace le bas de renderOnline)
+i = s.index('function renderOnline() {'); i = s.index("  const link = location.origin + location.pathname + '#salle=' + code;\n  const mySeat", i)
+j = s.index("api(`/room/${code}/lobby`).catch(x => netBar(x.message)); });\n}", i) + len("api(`/room/${code}/lobby`).catch(x => netBar(x.message)); });\n}")
+s = s[:i] + "  lobbyRender(box, code, st);\n}" + s[j:]
+rep("async function probeApi() {", open(W + 'src/lobby.js').read() + "\nasync function probeApi() {")
 k = s.rindex('</style>'); s = s[:k] + open(W + 'src/tele.css').read() + '\n' + s[k:]
 for a, b in PAL.items():
     s = s.replace(a, b).replace(a.upper(), b)

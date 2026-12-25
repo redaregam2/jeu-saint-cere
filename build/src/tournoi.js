@@ -121,7 +121,7 @@ async function tnRound(r, id) {
   const g = MINI[gid];
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
   await askMany(list, mgWaitHk(list, g, title, sub));
-  const cfg = g.cfg ? g.cfg() : {};
+  const cfg = g.cfg ? g.cfg(pl) : {};                    // le tennis : en vrai match quand on est 2 (ou par matchs à deux)
   const vals = await mgPlay(g, gid, cfg, pl, title, sub);
   if (id !== runId) return;
   // les pintes de la manche

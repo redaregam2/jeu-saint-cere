@@ -430,6 +430,8 @@ const tnvSide = () => Math.random() < .5 ? -1 : 1;
 const tnvEnc = (p, c) => TNV_BASE + 10 * Math.min(9, p) + Math.min(9, c);
 const tnvDec = v => v >= TNV_BASE ? {p: Math.floor((v - TNV_BASE) / 10) % 10, c: (v - TNV_BASE) % 10} : {p: 0, c: TNV_PTS};
 const tnvOn = (cfg, q) => !!(cfg && Array.isArray(cfg.vs) && q && cfg.vs.indexOf(q.n) >= 0);
+// tout le monde joue par matchs à deux : le match de ce joueur (sa graine, son adversaire), sinon la config telle quelle
+const tnvCfg = (cfg, q) => { const p = cfg && cfg.pairs && q && cfg.pairs.find(x => x.vs.includes(q.n)); return p ? {...cfg, ...p, pairs: null, order: null} : cfg; };
 // une partie entière, avec ses temps : win = la suite des gagnants des points (0/1, index dans cfg.vs), sinon tirée aux niveaux
 function tnvMatch(cfg, win) {
   const r = seedR(cfg, win ? 909 : 404), sk = cfg.sk || [.86, .86], pts = [0, 0], pp = [];
@@ -700,7 +702,7 @@ function tennisVsScene(cfg, q, send) {
   return sc;
 }
 function tennisScene(cfg, q, send) {
-  if (tnvOn(cfg, q)) return tennisVsScene(cfg, q, send);   // en duel : le vrai match
+  { const vc = tnvCfg(cfg, q); if (tnvOn(vc, q)) return tennisVsScene(vc, q, send); }   // en duel (ou par matchs à deux) : le vrai match
   let W, H, sides, S, fx, ban, plan = null; const Lo = mkLoud(), BG = {};
   const col = pcol(q);
   // le court en perspective : y = 0 (fond) .. 1 (devant) ; x = -1..1
@@ -848,10 +850,16 @@ function tennisScene(cfg, q, send) {
 PLACE_GAMES.tennis = {
   name: 'L’échange', rule: 'La balle arrive en coup droit ou en revers : le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert pour la renvoyer. Pile dans le temps (rond doré), ta balle part plus vite ! En duel, vous jouez l’un contre l’autre : le premier à 5 points gagne le set. Quand tout le monde joue : enchaîne le plus de renvois possible en 25 secondes.',
   cfg: duo => {                                              // en duel (duo) : le vrai match, à deux humains en ligne ou contre un bot
-    const c = {seed: Math.floor(R() * 2e9)};
+    const c = {seed: Math.floor(R() * 2e9)}, net = typeof NET !== 'undefined' && !!NET;
     if (Array.isArray(duo) && duo.length === 2) {
       const sk = [.8 + R() * .12, .8 + R() * .12];          // tirés à chaque duel : même suite de R() partout
-      if (duo.filter(q => !q.bot).length < 2 || (typeof NET !== 'undefined' && NET)) Object.assign(c, {vs: duo.map(q => q.n), vb: duo.map(q => q.bot ? 1 : 0), sk});
+      if (duo.filter(q => !q.bot).length < 2 || net) Object.assign(c, {vs: duo.map(q => q.n), vb: duo.map(q => q.bot ? 1 : 0), sk});
+    } else if (Array.isArray(duo) && duo.length >= 4 && duo.length % 2 === 0 && (duo.filter(q => !q.bot).length < 2 || net)) {
+      // tout le monde joue, en nombre pair : des matchs en même temps ; les humains d'abord entre eux, puis les bots
+      const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const ord = [...mix(duo.filter(q => !q.bot)), ...mix(duo.filter(q => q.bot))];
+      c.order = duo.map(q => q.n); c.pairs = [];
+      for (let i = 0; i < ord.length; i += 2) { const d = [ord[i], ord[i + 1]]; c.pairs.push({vs: d.map(q => q.n), vb: d.map(q => q.bot ? 1 : 0), sk: [.8 + R() * .12, .8 + R() * .12], seed: Math.floor(R() * 2e9)}); }
     }
     return c;
   },
@@ -860,6 +868,7 @@ PLACE_GAMES.tennis = {
   sub: v => { if (v >= TNV_BASE) { const d = tnvDec(v); return `set ${d.p}–${d.c}`; } return 'meilleur échange : ' + v % 100; },
   // les deux résultats d'un vrai match, mis d'accord : chacun fait foi pour ses fautes ; contre un bot, le joueur fait foi pour tout
   fix: (c, vals) => {
+    if (c.pairs) { const out = vals.slice(); for (const p of c.pairs) { const i = c.order.indexOf(p.vs[0]), j = c.order.indexOf(p.vs[1]); if (i < 0 || j < 0) continue; [out[i], out[j]] = PLACE_GAMES.tennis.fix(p, [vals[i], vals[j]]); } return out; }
     if (!c.vs || vals.length !== 2) return vals;
     const d = vals.map(tnvDec), hu = c.vb.map(b => !b); let A = d[0], B = d[1];
     if (hu[0] && hu[1]) { A = {p: d[1].c, c: d[0].c}; B = {p: d[0].c, c: d[1].c}; }
@@ -869,7 +878,8 @@ PLACE_GAMES.tennis = {
   },
   mirror: v => { const d = tnvDec(v); return tnvEnc(d.c, d.p); }, vsArcade: true,
   bot: (c, q) => {
+    c = tnvCfg(c, q);
     if (c.vs) { if (!(c.vb[0] && c.vb[1])) return tnvEnc(0, 0); const m = tnvMatch(c), i = Math.max(0, c.vs.indexOf(q && q.n)); return tnvEnc(m.pts[i], m.pts[1 - i]); } const sk = .8 + R() * .14, run = tennisRun(tennisSides(c.seed), (i, k) => R() < sk - k * .012 ? (R() < .35 ? 'perf' : 'good') : 'miss'); return run.pts * 100 + Math.min(99, run.best); },
-  sim: progSim(v => v >= TNV_BASE ? tnvDec(v).p : Math.floor(v / 100), TN_DUR * 1000), dur: (v, c) => c && c.vs ? (c.vb[0] && c.vb[1] ? tnvMatch(c).end * 1000 : 0) : TN_DUR * 1000,
+  sim: progSim(v => v >= TNV_BASE ? tnvDec(v).p : Math.floor(v / 100), TN_DUR * 1000), dur: (v, c) => c && c.pairs ? Math.max(0, ...c.pairs.map(p => p.vb[0] && p.vb[1] ? tnvMatch(p).end * 1000 : 0)) : c && c.vs ? (c.vb[0] && c.vb[1] ? tnvMatch(c).end * 1000 : 0) : TN_DUR * 1000,
   viz: s => lanePts(ic('tennis-ball'), { ...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined }, 40), scene: tennisScene,
 };

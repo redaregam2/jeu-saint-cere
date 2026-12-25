@@ -73,10 +73,10 @@ function teleLobby() {
       <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : ROOM.mode === 'tournoi' ? 'trophy' : 'lightning')}</span><div><b>${ROOM.mode === 'tournoi' ? 'Le tournoi' : 'Version ' + (ROOM.mode === 'classique' ? 'Classique' : 'Ultra')}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : ROOM.mode === 'tournoi' ? 'que des mini-jeux, podium à la fin' : 'mini-jeux, paris, événements'}</small></div></div>
       <h2>${ro.length} joueurs · ${nIn ? `${nIn} sur leur téléphone` : 'en attente des téléphones…'}</h2>
       <div class="tv-ps n${ro.length}">${ro.map(card).join('')}</div>
-      <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, lancez la partie depuis un téléphone…</p>
+      <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, ${ROOM.chefN ? `<b>${esc(ROOM.chefN)}</b> (le chef) lance la partie depuis son téléphone…` : 'le premier qui prend son perso devient le chef et lance la partie…'}</p>
         <button type="button" class="tv-go small" id="tvStart">${ic('play')}<span>… ou d’ici</span></button></div>
     </div></div>`;
-  $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: {potes: false, tn: TN_N, pool: tnMyPool()}}).catch(x => { netBar(x.message); renderOnline(); }); });
+  $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: netOpts()}).catch(x => { netBar(x.message); renderOnline(); }); });
   return true;
 }
 // ---------------------------------------------------------------- 3. les téléphones quand une télé est là : silence, et une note dans la salle

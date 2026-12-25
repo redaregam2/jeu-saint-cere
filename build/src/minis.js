@@ -569,7 +569,7 @@ async function miniAll(force) {
   if (vis()) { await mgRoulette(id, title, sub, pool); await mgFly(id); }
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
   await askMany(list, mgWaitHk(list, g, title, sub));
-  const cfg = g.cfg ? g.cfg() : {};
+  const cfg = g.cfg ? g.cfg(pl) : {};                    // le tennis : en vrai match quand on est 2 (ou par matchs à deux)
   const vals = await mgPlay(g, id, cfg, pl, title, sub);
   const ks = vals.map(v => g.key(v, cfg)), lv = [...new Set(ks)].sort((a, b) => b - a);
   const medals = ks.map(k => lv.indexOf(k));

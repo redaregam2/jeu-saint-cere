@@ -12,7 +12,8 @@ function mgTv(st) {
     const sc = mk(st.cfg, q), pp = [];
     const keep = pops; pops = pp; sc.init(TVW, TVH); pops = keep;
     const T = {sc, pp, mode: null, lastL: null, clock0: 0, tFix: null};
-    const opp = st.pl.length === 2 && st.cfg && st.cfg.vs && st.pl.find(o => o !== q);
+    const vc = st.cfg && st.cfg.pairs && typeof tnvCfg === 'function' ? tnvCfg(st.cfg, q) : st.cfg;     // tennis par matchs à deux : son adversaire
+    const opp = (st.pl.length === 2 || (st.cfg && st.cfg.pairs)) && vc && vc.vs && st.pl.find(o => o !== q && vc.vs.includes(o.n));
     if (q.bot && opp && !opp.bot && st.g.mirror) { sc.mode = 'tv'; T.mode = 'wait'; T.src = opp.n; T.mir = true; }   // vrai match contre un humain : le bot est vu à travers la partie de l'autre
     else if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
     else { sc.mode = 'tv'; T.mode = 'wait'; }

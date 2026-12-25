@@ -613,6 +613,12 @@ function juicePodium(r, fresh) {
   el.querySelector('.pphoto').addEventListener('click', () => { if (typeof ALBUM !== 'undefined') ALBUM.take(r); });
 }
 function skipT(fresh) { return !fresh; }
+// on quitte le podium par un autre chemin (menu : retour à l'accueil) : il ne doit pas rester par-dessus
+function podiumHide() {
+  const el = $('podium'); if (!el || el.hidden) return;
+  el.hidden = true; el.classList.remove('on', 'p3d');
+  try { if (typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.endPodium) B3.endPodium(); } catch (e) { /* rien */ }
+}
 function confettiDOM(box) {
   if (!box) return;
   const cols = ['#ffcf3a', '#ff5a7a', '#4fd1ff', '#7cf08a', '#ffffff', '#c58bff', '#ff8a3a'];

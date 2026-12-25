@@ -144,31 +144,35 @@ function setMode(m) {
 // texte d'un perso : en Classique, on enlève ce qui ne vaut qu'à 5 joueurs ou plus
 const persoD = n => modeOk(MODE) === 'classique' ? String(PERSO[n].d).replace(/ En ligne, à \d+ joueurs ou plus[^.]*\./, '') : PERSO[n].d;
 const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}" title="${esc(m.long || m.d)}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
-// salle en ligne : la version se choisit au salon (par un joueur assis ou celui qui a créé la salle)
+// salle en ligne : la version se choisit au salon, par le chef de la salle ; les autres voient ses réglages
 function lobbyModeHTML(st, mySeat) {
-  const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur];
-  if (st === 'lobby' && (mySeat || ROOM.host)) return `<p class="lead">Quelle version ?</p><div class="modesel">${modeSelHTML(cur, 'data-rmode')}</div>${cur === 'tournoi' ? `<div class="tnopt net">${tnOptHTML()}</div><p class="cap tno-note">Le tournoi se joue avec les réglages de celui qui le lance.</p>` : ''}`;
-  return `<p class="cap modetag">${bdg(m.ico, m.c)} Version <b>${m.name}</b> : ${esc(m.d)}</p>`;
+  const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur], o = netOpts();
+  if (st === 'lobby' && ROOM.chef) return `<p class="lead">Quelle version ?</p><div class="modesel">${modeSelHTML(cur, 'data-rmode')}</div>${cur === 'tournoi' ? `<div class="tnopt net">${tnOptHTML(o)}</div>` : ''}`;
+  const extra = st === 'lobby' && cur === 'tournoi' ? tnOptHTML(o, true) : st === 'lobby' && o.potes ? `<div class="tno-sum">${ic('chat-circle')} avec les questions « entre potes »</div>` : '';
+  return `<div class="modecard">${bdg(m.ico, m.c)}<div><b>Version ${m.name}</b><span>${esc(m.d)}</span>${extra}</div></div>`;
 }
-function tnOptHTML() {
-  const pool = tnMyPool(), n = pool ? pool.length : 0;
-  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === TN_N ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}</div>
+// les réglages du tournoi : o = {tn, pool} (pool = null : au hasard) ; ro = juste les montrer (pas le chef)
+function tnOptHTML(o, ro) {
+  const pool = o.pool && o.pool.length ? o.pool : null, n = pool ? pool.length : 0;
+  const strip = tag => `<${tag}${tag === 'button' ? ' type="button" aria-label="Changer les jeux"' : ''} class="tno-strip">${pool.slice(0, 10).map(g => `<i style="background-image:url(${mgTh(g)})"></i>`).join('')}${n > 10 ? `<b>+${n - 10}</b>` : ''}${tag === 'button' ? `<em>${ic('pencil-simple')}</em>` : ''}</${tag}>`;
+  if (ro) return `<div class="tno-sum">${ic('flag-checkered')} <b>${o.tn} manches</b> · ${pool ? `${ic('hand-pointing')} <b>${n} jeu${n > 1 ? 'x' : ''} choisi${n > 1 ? 's' : ''}</b>` : `${ic('shuffle')} jeux <b>au hasard</b>`}</div>${pool ? strip('div') : ''}`;
+  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === o.tn ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}</div>
     <div class="tno-r"><span>${ic('game-controller')} Les jeux</span><button type="button" data-tsel="hasard" class="tsel${pool ? '' : ' on'}">${ic('shuffle')}<small>Au hasard</small></button><button type="button" data-tsel="carte" class="tsel${pool ? ' on' : ''}">${ic('hand-pointing')}<small>À la carte${pool ? ` · ${n}` : ''}</small></button></div>
-    ${pool ? `<button type="button" class="tno-strip" aria-label="Changer les jeux">${pool.slice(0, 10).map(g => `<i style="background-image:url(${mgTh(g)})"></i>`).join('')}${n > 10 ? `<b>+${n - 10}</b>` : ''}<em>${ic('pencil-simple')}</em></button>` : ''}`;
+    ${pool ? strip('button') : ''}`;
 }
-function bindTnOpt(root, redraw) {
-  root.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => { TN_N = +b.dataset.tn; tnSave(); SND.tick(); redraw(); }));
-  root.querySelectorAll('[data-tsel]').forEach(b => b.addEventListener('click', async () => {
-    if (b.dataset.tsel === 'hasard') { TN_SEL = 'hasard'; tnSave(); SND.tick(); redraw(); return; }
-    await openTnPicker(); redraw();
-  }));
-  root.querySelectorAll('.tno-strip').forEach(b => b.addEventListener('click', async () => { await openTnPicker(); redraw(); }));
+// apply(nouveaux réglages) : en solo, on les garde sur le téléphone ; en ligne, le chef les envoie à la salle
+function bindTnOpt(root, o, apply) {
+  const pick = async () => { const p = await openTnPicker(o.pool || (TN_POOL.length ? TN_POOL : null)); apply({...o, pool: p}); };
+  root.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => apply({...o, tn: +b.dataset.tn})));
+  root.querySelectorAll('[data-tsel]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tsel === 'hasard') apply({...o, pool: null}); else pick(); }));
+  root.querySelectorAll('button.tno-strip').forEach(b => b.addEventListener('click', pick));
 }
+const tnSoloSet = o => { TN_N = o.tn; if (o.pool && o.pool.length) { TN_POOL = o.pool.slice(); TN_SEL = 'carte'; } else TN_SEL = 'hasard'; tnSave(); SND.tick(); renderPick(); };
 // « à la carte » : la grille des vignettes, on coche les jeux du tournoi
-function openTnPicker() {
+function openTnPicker(init) {              // rend la liste choisie (null : aucun jeu coché, donc tous au hasard)
   return new Promise(res => {
-    const all = tnAllIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr')), sel = new Set(tnMyPool() || (TN_POOL.length ? TN_POOL : all));
-    const done = () => { const p = all.filter(g => sel.has(g)); if (p.length) { TN_POOL = p; TN_SEL = 'carte'; } else TN_SEL = 'hasard'; tnSave(); closePanel(); res(); };
+    const all = tnAllIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr')), sel = new Set(init && init.length ? init : all);
+    const done = () => { const p = all.filter(g => sel.has(g)); closePanel(); res(p.length ? p : null); };
     const box = panel(`${bdg('hand-pointing', 'pu')} Les jeux du tournoi`, `<p class="cap">Touche les jeux pour les garder ou les enlever. Le tournoi les tire au sort parmi ceux-là.</p>
       <div class="tnp-bar"><button type="button" data-all>${ic('check-circle')} Tous</button><button type="button" data-none>${ic('x-circle')} Aucun</button><button type="button" data-multi>${ic('users-three')} Tous ensemble</button></div>
       <div class="arcg th tnsel">${all.map(g => `<button type="button" class="arct" data-p="${g}">${mgCardHTML(g, '', `<em class="gth-ck">${ic('check')}</em>`)}</button>`).join('')}</div>
@@ -180,6 +184,7 @@ function openTnPicker() {
     box.querySelector('[data-multi]').addEventListener('click', () => { sel.clear(); all.filter(g => MG_MULTI.has(g)).forEach(g => sel.add(g)); sync(); });
     box.querySelector('[data-ok]').addEventListener('click', done);
     const x = $('panel') && $('panel').querySelector('.pclose'); if (x) { x.removeEventListener('click', closePanel); x.addEventListener('click', done); }
+    const go = box.querySelector('.tnp-go'); if (go && $('panel')) $('panel').appendChild(go);   // le bouton reste collé en bas, hors de la zone qui défile
     sync(); mgThPreload();
   });
 }
@@ -200,7 +205,7 @@ function renderPick() {
   const tno = $('tnOpt'), po = $('potesOpt'), sb = $('startBtn');
   if (tno) {
     tno.hidden = MODE !== 'tournoi';
-    tno.innerHTML = tnOptHTML(); bindTnOpt(tno, renderPick);
+    { const o = {tn: TN_N, pool: tnMyPool()}; tno.innerHTML = tnOptHTML(o); bindTnOpt(tno, o, tnSoloSet); }
   }
   if (po && po.closest('label')) po.closest('label').hidden = MODE === 'tournoi';
   if (sb) sb.innerHTML = ic('play') + (MODE === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie');
