@@ -26,7 +26,8 @@ const MG_IC = {chrono: ['timer', 'bl'], tireuse: ['beer-stein', 'ye'], quad: ['q
   basket: ['basketball', 'or'], salto: ['waves', 'bl'], transfo: ['football', 'gr'], tampon: ['stamp', 're'], balance: ['scales', 'ye'],
   prisonnier: ['volleyball', 'pu'], controle: ['exam', 'bl'], guetteur: ['binoculars', 'pu'], vitrail: ['church', 'pu'],
   // les jeux « tous sur le même écran »
-  corde: ['sneaker-move', 'or'], sac: ['person-simple-run', 're'], flechettes: ['target', 'gr']};
+  corde: ['sneaker-move', 'or'], sac: ['person-simple-run', 're'], flechettes: ['target', 'gr'],
+  maire: ['megaphone', 'bl'], radeaux: ['lifebuoy', 're'], capsules: ['coins', 'ye']};
 const mgIco = id => { const [n, c] = MG_IC[id] || ['game-controller', 'pu']; return n === 'quad' ? `<span class="bdg bdg-wh bdg-quad" aria-hidden="true"><img src="img/ui/quad.svg" alt=""></span>` : bdg(n, c); };
 const EV_IC = {happy: ['beer-stein', 'ye'], marche: ['shopping-cart', 'gr'], patrouille: ['siren', 'bl'], patron: ['hand-coins', 'or'], tous: ['game-controller', 'pu'], or: ['star', 'ye']};
 const evIco = k => { const [n, c] = EV_IC[k] || ['sparkle', 'pu']; return bdg(n, c); };
