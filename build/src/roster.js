@@ -177,12 +177,13 @@ function openTnPicker(init) {              // rend la liste choisie (null : aucu
       <div class="tnp-bar"><button type="button" data-all>${ic('check-circle')} Tous</button><button type="button" data-none>${ic('x-circle')} Aucun</button><button type="button" data-multi>${ic('users-three')} Tous ensemble</button></div>
       <div class="arcg th tnsel">${all.map(g => `<button type="button" class="arct" data-p="${g}">${mgCardHTML(g, '', `<em class="gth-ck">${ic('check')}</em>`)}</button>`).join('')}</div>
       <div class="tnp-go"><button type="button" class="main" data-ok></button></div>`, 'arcade tnpick');
-    const sync = () => { box.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', sel.has(b.dataset.p))); const n = sel.size, ok = box.querySelector('[data-ok]'); ok.innerHTML = n ? `${ic('check')} Garder ces ${n} jeu${n > 1 ? 'x' : ''}` : `${ic('shuffle')} Aucun : tous au hasard`; };
+    const okB = box.querySelector('[data-ok]');      // gardé tout de suite : le bouton est ensuite déplacé hors de la zone qui défile
+    const sync = () => { box.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', sel.has(b.dataset.p))); const n = sel.size, ok = okB; ok.innerHTML = n ? `${ic('check')} Garder ces ${n} jeu${n > 1 ? 'x' : ''}` : `${ic('shuffle')} Aucun : tous au hasard`; };
     box.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { const g = b.dataset.p; if (sel.has(g)) sel.delete(g); else sel.add(g); SND.tick(); sync(); }));
     box.querySelector('[data-all]').addEventListener('click', () => { all.forEach(g => sel.add(g)); sync(); });
     box.querySelector('[data-none]').addEventListener('click', () => { sel.clear(); sync(); });
     box.querySelector('[data-multi]').addEventListener('click', () => { sel.clear(); all.filter(g => MG_MULTI.has(g)).forEach(g => sel.add(g)); sync(); });
-    box.querySelector('[data-ok]').addEventListener('click', done);
+    okB.addEventListener('click', done);
     const x = $('panel') && $('panel').querySelector('.pclose'); if (x) { x.removeEventListener('click', closePanel); x.addEventListener('click', done); }
     const go = box.querySelector('.tnp-go'); if (go && $('panel')) $('panel').appendChild(go);   // le bouton reste collé en bas, hors de la zone qui défile
     sync(); mgThPreload();
