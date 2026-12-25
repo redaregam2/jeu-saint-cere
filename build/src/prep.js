@@ -27,7 +27,7 @@ const GUIDE = {
   prisonnier: {how: 'L’équipe d’en face te vise : glisse le doigt pour esquiver les ballons, au dernier moment.', ctl: [['hand-swipe-right', 'Glisse pour bouger']], goal: 'Tenir 20 secondes (3 vies)'},
   controle: {how: 'Interro de calcul mental : touche la bonne réponse parmi 4, le plus vite possible.', ctl: [['brain', 'Calcule'], ['hand-tap', 'Touche la réponse']], goal: 'Bonne +1 · fausse −1 · 20 secondes'},
   guetteur: {how: 'Du haut des tours, trouve dans la foule du marché le pote qu’on te demande.', ctl: [['binoculars', 'Cherche dans la foule'], ['hand-tap', 'Touche-le']], goal: 'Le plus rapide (erreur : +1,5 s)'},
-  vitrail: {how: 'Tourne les anneaux de la rosace pour reformer les pétales, puis remets droits les carreaux de la fenêtre.', ctl: [['arrows-clockwise', 'Fais tourner les anneaux'], ['hand-tap', 'Touche les carreaux']], goal: 'Le plus vite possible'},
+  vitrail: {how: 'Tourne les anneaux de la rosace pour reformer les pétales, puis remets droits les carreaux du grand vitrail : un lieu du coin, différent à chaque partie.', ctl: [['arrows-clockwise', 'Fais tourner les anneaux'], ['hand-tap', 'Touche les carreaux']], goal: 'Le plus vite possible'},
 };
 const PREP = {el: null, list: null, ok: null, kind: null};
 
