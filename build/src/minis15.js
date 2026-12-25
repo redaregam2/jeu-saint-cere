@@ -2,7 +2,7 @@
 // Au fond du Café Maury, le mur est couvert de photos de la bande… retournées. Touche une carte, puis une autre : si c'est la
 // même photo, la paire reste. Sinon elles se retournent : retiens où elles sont ! Tout le monde joue en même temps, sur le même
 // mur (les mêmes cartes aux mêmes places). 8 paires en 40 secondes ; chaque seconde d'avance rapporte un bonus.
-const MM_NIMG = 17, MM_P = 8, MM_GO = 1.8, MM_T = 40, MM_END = MM_GO + MM_T, MM_SHOW = .7;
+const MM_NIMG = 19, MM_P = 8, MM_GO = 1.8, MM_T = 40, MM_END = MM_GO + MM_T, MM_SHOW = .7;
 const MM_IMG = [];
 function mmImgs() {                                             // les photos de la bande (chargées une fois)
   if (!MM_IMG.length) for (let i = 1; i <= MM_NIMG; i++) { const im = new Image(); im.src = `img/memo/m${String(i).padStart(2, '0')}.jpg?v=1`; MM_IMG.push(im); }
