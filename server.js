@@ -42,8 +42,21 @@ prune(); setInterval(prune, 6 * 3600e3).unref();
 const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => { for (;;) { const c = Array.from(crypto.randomBytes(5), b => ALPH[b % ALPH.length]).join(''); if (!rooms.has(c)) return c; } };
 const online = (r, tok) => !!tok && [...r.clients].some(c => c.tok === tok);
+// le chef de la salle : celui qui l'a créée (il règle tout et lance la partie). S'il n'est plus là (ou si c'est une télé),
+// c'est le premier arrivé parmi les joueurs assis et connectés : la salle n'est jamais bloquée.
+function chefOf(r) {
+  if (!r.tv && online(r, r.host)) return r.host;
+  const at = r.seatAt || {}, seated = NAMES.map(n => r.seats[n]).filter(t => t && online(r, t));
+  seated.sort((a, b) => (at[a] || 0) - (at[b] || 0));
+  return seated[0] || r.host;
+}
+const isChef = (r, tok) => !!tok && (tok === chefOf(r) || (!!r.tv && tok === r.tv));   // la télé peut toujours lancer
+const chefName = r => { const t = chefOf(r); return NAMES.find(n => r.seats[n] && r.seats[n] === t) || null; };
+const notChef = (res, r, what) => send(res, 403, {error: `C’est ${chefName(r) || 'le chef de la salle'} qui ${what}`});
+const cleanOpts = o => ({potes: !!(o && o.potes === true), tn: o && [5, 8, 12].includes(o.tn) ? o.tn : 8,
+  pool: o && Array.isArray(o.pool) ? o.pool.filter(x => typeof x === 'string' && /^[a-z0-9]{2,16}$/.test(x)).slice(0, 40) : null});
 const view = (r, tok) => ({
-  code: r.code, status: r.status, host: r.host === tok, roster: rosterOf(r), mode: modeOf(r), tv: !!r.tv && online(r, r.tv), tvMe: !!r.tv && r.tv === tok,
+  code: r.code, status: r.status, host: r.host === tok, chef: isChef(r, tok), chefN: chefName(r), opts: r.opts || null, roster: rosterOf(r), mode: modeOf(r), tv: !!r.tv && online(r, r.tv), tvMe: !!r.tv && r.tv === tok,
   seats: Object.fromEntries(NAMES.map(n => [n, r.seats[n] ? (r.seats[n] === tok ? 'me' : 'taken') : null])),
   online: Object.fromEntries(NAMES.map(n => [n, !!r.seats[n] && online(r, r.seats[n])])),
   game: r.game, inputs: r.inputs,
@@ -466,7 +479,7 @@ const server = http.createServer(async (req, res) => {
       rooms.set(r.code, r); persist(r);
       return send(res, 200, {code: r.code});
     }
-    const m = p.match(/^\/api\/room\/([A-Z0-9]{5})\/(events|seat|start|input|lobby|emote|live|roster|result|mode)$/);
+    const m = p.match(/^\/api\/room\/([A-Z0-9]{5})\/(events|seat|start|input|lobby|emote|live|roster|result|mode|opts)$/);
     if (m) {
       const r = rooms.get(m[1]);
       if (m[2] === 'events') {
@@ -489,16 +502,22 @@ const server = http.createServer(async (req, res) => {
       if (m[2] === 'seat') {
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
         if (!NAMES.includes(b.n)) return send(res, 400, {error: 'perso inconnu'});
+        if (b.free === true) {                        // le chef libère la place d'un autre (mauvais perso, pote parti…)
+          if (!isChef(r, tok)) return notChef(res, r, 'gère les places');
+          const t = r.seats[b.n]; if (t && t !== tok) { r.seats[b.n] = null; if (r.acc) delete r.acc[b.n]; if (r.seatAt) delete r.seatAt[t]; }
+          persist(r); pushState(r); return send(res, 200, {ok: true});
+        }
         if (b.take && !poolOf(r).includes(b.n)) return send(res, 409, {error: b.n + ' n’est pas dans la version Classique'});
         if (b.take) {
           if (r.seats[b.n] && r.seats[b.n] !== tok) return send(res, 409, {error: 'place déjà prise'});
           const ro = rosterOf(r);
           if (!ro.includes(b.n)) { if (ro.length >= maxOf(r)) return send(res, 409, {error: maxOf(r) + ' joueurs maximum'}); r.roster = NAMES.filter(n => ro.includes(n) || n === b.n); }
+          r.seatAt = r.seatAt || {}; if (!seated || !r.seatAt[tok]) r.seatAt[tok] = Date.now();   // l'ordre d'arrivée (pour passer chef)
           for (const n of NAMES) if (r.seats[n] === tok) r.seats[n] = null;
           r.seats[b.n] = tok;
           r.acc = r.acc || {}; for (const n of Object.keys(r.acc)) if (!r.seats[n]) delete r.acc[n];
           const a = accByTok(b.atok); if (a) r.acc[b.n] = a.id; else delete r.acc[b.n];
-        } else if (r.seats[b.n] === tok) { r.seats[b.n] = null; if (r.acc) delete r.acc[b.n]; }
+        } else if (r.seats[b.n] === tok) { r.seats[b.n] = null; if (r.acc) delete r.acc[b.n]; if (r.seatAt) delete r.seatAt[tok]; }
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }
       if (m[2] === 'result') {                      // fin de partie : le premier téléphone qui l'envoie la fait compter (une seule fois)
@@ -509,8 +528,9 @@ const server = http.createServer(async (req, res) => {
         r.game.rep = true; r.result = rr.map(x => ({n: x.n, tot: x.tot})); const n = recordGame(r, rr); persist(r);
         return send(res, 200, {ok: true, counted: n});
       }
-      if (m[2] === 'roster') {                      // qui joue : on ajoute ou on retire un perso (2 à 8)
+      if (m[2] === 'roster') {                      // qui joue : on ajoute ou on retire un perso (2 à 8) ; le chef seulement
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
+        if (!isChef(r, tok)) return notChef(res, r, 'choisit qui joue');
         if (!NAMES.includes(b.n)) return send(res, 400, {error: 'perso inconnu'});
         const ro = rosterOf(r);
         if (b.on && !poolOf(r).includes(b.n)) return send(res, 409, {error: b.n + ' n’est pas dans la version Classique'});
@@ -524,7 +544,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (m[2] === 'mode') {                        // la version (au salon) : en Classique, on repart des 4 potes du plateau
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
-        if (!seated && r.host !== tok) return send(res, 403, {error: 'prends une place pour choisir'});
+        if (!isChef(r, tok)) return notChef(res, r, 'choisit la version');
         const md = b.mode === 'classique' || b.mode === 'ultra' || b.mode === 'tournoi' ? b.mode : null;
         if (!md) return send(res, 400, {error: 'version inconnue'});
         if (md !== modeOf(r)) {
@@ -539,15 +559,20 @@ const server = http.createServer(async (req, res) => {
       }
       if (m[2] === 'start') {
         if (r.status !== 'lobby') return send(res, 409, {error: 'déjà lancée'});
-        if (!seated && r.host !== tok) return send(res, 403, {error: 'prends une place pour lancer'});
+        if (!isChef(r, tok)) return notChef(res, r, 'lance la partie');
         if (typeof b.ver !== 'string' || b.ver.length > 40) return send(res, 400, {error: 'version'});
         r.status = 'play'; r.inputs = {};
         const ro = rosterOf(r);
-        r.game = {gid: crypto.randomBytes(6).toString('hex'), seed: crypto.randomBytes(4).readUInt32LE(0), roster: ro, humans: ro.filter(n => r.seats[n]), ver: b.ver, at: Date.now(), mode: modeOf(r), opts: {potes: !!(b.opts && b.opts.potes === true), tn: b.opts && [5, 8, 12].includes(b.opts.tn) ? b.opts.tn : 8, pool: b.opts && Array.isArray(b.opts.pool) ? b.opts.pool.filter(x => typeof x === 'string' && /^[a-z0-9]{2,16}$/.test(x)).slice(0, 40) : null}, cq: modeOf(r) === 'classique' ? [] : QS.approved.map(pubQ)};   // les questions des visiteurs validées, figées pour toute la partie
+        r.game = {gid: crypto.randomBytes(6).toString('hex'), seed: crypto.randomBytes(4).readUInt32LE(0), roster: ro, humans: ro.filter(n => r.seats[n]), ver: b.ver, at: Date.now(), mode: modeOf(r), opts: cleanOpts(r.opts || b.opts), cq: modeOf(r) === 'classique' ? [] : QS.approved.map(pubQ)};   // les questions des visiteurs validées, figées pour toute la partie
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }
+      if (m[2] === 'opts') {                        // les réglages de la partie (tournoi, questions entre potes) : le chef seulement
+        if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
+        if (!isChef(r, tok)) return notChef(res, r, 'règle la partie');
+        r.opts = cleanOpts(b.opts); persist(r); pushState(r); return send(res, 200, {ok: true});
+      }
       if (m[2] === 'lobby') {
-        if (!seated && r.host !== tok) return send(res, 403, {error: 'réservé aux joueurs'});
+        if (!isChef(r, tok)) return notChef(res, r, 'ramène tout le monde au salon');
         r.status = 'lobby'; r.game = null; r.inputs = {};
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }

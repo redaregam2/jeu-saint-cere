@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-vignettes">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-chef">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -2146,7 +2146,7 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .tnp-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
 .tnp-bar button{min-height:0;height:auto;padding:7px 11px;border-radius:999px;background:#fff;border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);font:900 13px/1 Nunito;color:var(--ink);display:flex;align-items:center;gap:5px}
 .tnp-bar .icn{width:15px;height:15px}
-.tnp-go{position:sticky;bottom:0;padding:14px 0 calc(10px + env(safe-area-inset-bottom));margin-top:6px;pointer-events:none}.tnp-go button{pointer-events:auto;box-shadow:0 4px 0 var(--ink),0 10px 26px #0008}
+#panel>.tnp-go{flex:none;width:min(980px,100%);margin:0 auto;padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -12px 18px -10px #0006}
 .tnp-go button{width:100%}
 /* le réglage « Les jeux » du tournoi, et la bande des jeux choisis */
 .tnopt{flex-direction:column;gap:8px}
@@ -2176,6 +2176,39 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .mgpb .gth-b{font-size:15px;left:4px;bottom:4px}
 .tno-r>span{color:#fff;text-shadow:0 2px 0 var(--ink)}
 @media (min-width:1200px){#panel.arcade .pbody,#panel.arcade .ph{width:min(1180px,100%)}.arcg.th{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* ================================================================ le salon en ligne : le chef de salle */
+.lb-chef{display:flex;align-items:center;gap:11px;margin:12px 0 6px;padding:10px 12px;border-radius:16px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:left}
+.lb-chef>.icn{flex:none;width:34px;height:34px;padding:6px;border-radius:11px;background:var(--yel);border:2.5px solid var(--ink);color:var(--ink);box-sizing:border-box}
+.lb-chef.me{background:var(--yel)}.lb-chef.me>.icn{background:#fff}
+.lb-chef span{font:400 17px/1.15 "Lilita One";color:var(--ink)}
+.lb-chef span b{display:block;font:400 17px/1.15 "Lilita One"}
+.lb-chef span small,.lb-chef.me span{font-family:Nunito}
+.lb-chef span small{display:block;font:800 12.5px/1.3 Nunito;color:var(--muted);margin-top:2px}
+.lb-chef.me span{font:800 12.5px/1.3 Nunito;color:var(--ink)}.lb-chef.me span b{font:400 17px/1.15 "Lilita One";margin-bottom:2px}
+.lb-wait{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 6px;padding:12px 14px;border-radius:16px;background:#ffffff1c;border:2.5px dashed #ffffff8c;color:#fff;font:800 14.5px/1.35 Nunito;text-align:left}
+.lb-wait>.icn{flex:none;width:28px;height:28px;color:var(--yel)}
+.lb-wait small{font:800 12.5px/1.3 Nunito;opacity:.85}
+.lb-wait b{text-shadow:0 1px 0 #0006}
+.online .seat{position:relative}
+.online .seat.chef{box-shadow:0 4px 0 var(--ink),0 0 0 3px var(--yel)}
+.lb-crown{position:absolute;left:14px;top:-13px;z-index:1;font-style:normal;line-height:0;color:var(--yel);filter:drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink))}
+.lb-crown .icn{width:26px;height:26px}
+.online .seat .lb-free{min-height:34px;padding:2px 10px;font:900 12.5px Nunito;background:#fff;color:var(--red);border:2.5px solid var(--ink);border-radius:12px;box-shadow:0 3px 0 var(--ink);display:flex;align-items:center;gap:4px}
+.online .seat .lb-free .icn{width:15px;height:15px}
+.modecard{display:flex;align-items:flex-start;gap:12px;margin:6px 0 10px;padding:11px 13px;border-radius:16px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:left}
+.modecard>.bdg{font-size:26px;flex:none}
+.modecard>div{min-width:0;flex:1}
+.modecard b{display:block;font:400 19px/1.15 "Lilita One";color:var(--ink)}
+.modecard span{display:block;font:800 13px/1.3 Nunito;color:var(--muted);margin-top:1px}
+.modecard .tno-sum{margin-top:7px;font:800 13px/1.3 Nunito;color:var(--ink);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.modecard .tno-sum b{display:inline;font:900 13px Nunito}
+.modecard .tno-sum .icn{width:15px;height:15px;color:var(--pur)}
+div.tno-strip{display:flex;align-items:center;margin-top:7px;padding-left:10px}
+div.tno-strip i{border-color:var(--ink)}
+div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
+.lb-chef span b em{font-style:normal}
+.lb-wait b{color:var(--yel)!important}
 
 /* ================================================================ le mode télé */
 #tele{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at 30% 20%,#4b3bb8 0%,#2a1f7a 45%,#140f45 100%);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:Nunito,sans-serif}
@@ -3763,7 +3796,7 @@ function on3DGame() {
   const c = S.players[S.cur]; if (c) B3.follow(c.n);
 }
 $('menuBtn').addEventListener('click', () => openDrawer());
-$('homeBtn').addEventListener('click', () => { closeDrawer(); openSetup(); });   // l'accueil (la partie solo reste sauvegardée : « Reprendre la partie »)
+$('homeBtn').addEventListener('click', () => { closeDrawer(); podiumHide(); openSetup(); });   // l'accueil (la partie solo reste sauvegardée : « Reprendre la partie »)
 $('closeDrawer').addEventListener('click', closeDrawer);
 $('scrim').addEventListener('click', closeDrawer);
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -4399,6 +4432,12 @@ function juicePodium(r, fresh) {
   el.querySelector('.pphoto').addEventListener('click', () => { if (typeof ALBUM !== 'undefined') ALBUM.take(r); });
 }
 function skipT(fresh) { return !fresh; }
+// on quitte le podium par un autre chemin (menu : retour à l'accueil) : il ne doit pas rester par-dessus
+function podiumHide() {
+  const el = $('podium'); if (!el || el.hidden) return;
+  el.hidden = true; el.classList.remove('on', 'p3d');
+  try { if (typeof HAS3D !== 'undefined' && HAS3D && window.B3 && B3.endPodium) B3.endPodium(); } catch (e) { /* rien */ }
+}
 function confettiDOM(box) {
   if (!box) return;
   const cols = ['#ffcf3a', '#ff5a7a', '#4fd1ff', '#7cf08a', '#ffffff', '#c58bff', '#ff8a3a'];
@@ -5833,7 +5872,7 @@ async function miniAll(force) {
   if (vis()) { await mgRoulette(id, title, sub, pool); await mgFly(id); }
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
   await askMany(list, mgWaitHk(list, g, title, sub));
-  const cfg = g.cfg ? g.cfg() : {};
+  const cfg = g.cfg ? g.cfg(pl) : {};                    // le tennis : en vrai match quand on est 2 (ou par matchs à deux)
   const vals = await mgPlay(g, id, cfg, pl, title, sub);
   const ks = vals.map(v => g.key(v, cfg)), lv = [...new Set(ks)].sort((a, b) => b - a);
   const medals = ks.map(k => lv.indexOf(k));
@@ -6326,7 +6365,8 @@ function mgTv(st) {
     const sc = mk(st.cfg, q), pp = [];
     const keep = pops; pops = pp; sc.init(TVW, TVH); pops = keep;
     const T = {sc, pp, mode: null, lastL: null, clock0: 0, tFix: null};
-    const opp = st.pl.length === 2 && st.cfg && st.cfg.vs && st.pl.find(o => o !== q);
+    const vc = st.cfg && st.cfg.pairs && typeof tnvCfg === 'function' ? tnvCfg(st.cfg, q) : st.cfg;     // tennis par matchs à deux : son adversaire
+    const opp = (st.pl.length === 2 || (st.cfg && st.cfg.pairs)) && vc && vc.vs && st.pl.find(o => o !== q && vc.vs.includes(o.n));
     if (q.bot && opp && !opp.bot && st.g.mirror) { sc.mode = 'tv'; T.mode = 'wait'; T.src = opp.n; T.mir = true; }   // vrai match contre un humain : le bot est vu à travers la partie de l'autre
     else if (q.bot) { sc.mode = 'ai'; sc.ai(st.botV[i], i + 1); T.mode = 'bot'; }
     else { sc.mode = 'tv'; T.mode = 'wait'; }
@@ -7257,6 +7297,8 @@ const tnvSide = () => Math.random() < .5 ? -1 : 1;
 const tnvEnc = (p, c) => TNV_BASE + 10 * Math.min(9, p) + Math.min(9, c);
 const tnvDec = v => v >= TNV_BASE ? {p: Math.floor((v - TNV_BASE) / 10) % 10, c: (v - TNV_BASE) % 10} : {p: 0, c: TNV_PTS};
 const tnvOn = (cfg, q) => !!(cfg && Array.isArray(cfg.vs) && q && cfg.vs.indexOf(q.n) >= 0);
+// tout le monde joue par matchs à deux : le match de ce joueur (sa graine, son adversaire), sinon la config telle quelle
+const tnvCfg = (cfg, q) => { const p = cfg && cfg.pairs && q && cfg.pairs.find(x => x.vs.includes(q.n)); return p ? {...cfg, ...p, pairs: null, order: null} : cfg; };
 // une partie entière, avec ses temps : win = la suite des gagnants des points (0/1, index dans cfg.vs), sinon tirée aux niveaux
 function tnvMatch(cfg, win) {
   const r = seedR(cfg, win ? 909 : 404), sk = cfg.sk || [.86, .86], pts = [0, 0], pp = [];
@@ -7527,7 +7569,7 @@ function tennisVsScene(cfg, q, send) {
   return sc;
 }
 function tennisScene(cfg, q, send) {
-  if (tnvOn(cfg, q)) return tennisVsScene(cfg, q, send);   // en duel : le vrai match
+  { const vc = tnvCfg(cfg, q); if (tnvOn(vc, q)) return tennisVsScene(vc, q, send); }   // en duel (ou par matchs à deux) : le vrai match
   let W, H, sides, S, fx, ban, plan = null; const Lo = mkLoud(), BG = {};
   const col = pcol(q);
   // le court en perspective : y = 0 (fond) .. 1 (devant) ; x = -1..1
@@ -7675,10 +7717,16 @@ function tennisScene(cfg, q, send) {
 PLACE_GAMES.tennis = {
   name: 'L’échange', rule: 'La balle arrive en coup droit ou en revers : le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert pour la renvoyer. Pile dans le temps (rond doré), ta balle part plus vite ! En duel, vous jouez l’un contre l’autre : le premier à 5 points gagne le set. Quand tout le monde joue : enchaîne le plus de renvois possible en 25 secondes.',
   cfg: duo => {                                              // en duel (duo) : le vrai match, à deux humains en ligne ou contre un bot
-    const c = {seed: Math.floor(R() * 2e9)};
+    const c = {seed: Math.floor(R() * 2e9)}, net = typeof NET !== 'undefined' && !!NET;
     if (Array.isArray(duo) && duo.length === 2) {
       const sk = [.8 + R() * .12, .8 + R() * .12];          // tirés à chaque duel : même suite de R() partout
-      if (duo.filter(q => !q.bot).length < 2 || (typeof NET !== 'undefined' && NET)) Object.assign(c, {vs: duo.map(q => q.n), vb: duo.map(q => q.bot ? 1 : 0), sk});
+      if (duo.filter(q => !q.bot).length < 2 || net) Object.assign(c, {vs: duo.map(q => q.n), vb: duo.map(q => q.bot ? 1 : 0), sk});
+    } else if (Array.isArray(duo) && duo.length >= 4 && duo.length % 2 === 0 && (duo.filter(q => !q.bot).length < 2 || net)) {
+      // tout le monde joue, en nombre pair : des matchs en même temps ; les humains d'abord entre eux, puis les bots
+      const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const ord = [...mix(duo.filter(q => !q.bot)), ...mix(duo.filter(q => q.bot))];
+      c.order = duo.map(q => q.n); c.pairs = [];
+      for (let i = 0; i < ord.length; i += 2) { const d = [ord[i], ord[i + 1]]; c.pairs.push({vs: d.map(q => q.n), vb: d.map(q => q.bot ? 1 : 0), sk: [.8 + R() * .12, .8 + R() * .12], seed: Math.floor(R() * 2e9)}); }
     }
     return c;
   },
@@ -7687,6 +7735,7 @@ PLACE_GAMES.tennis = {
   sub: v => { if (v >= TNV_BASE) { const d = tnvDec(v); return `set ${d.p}–${d.c}`; } return 'meilleur échange : ' + v % 100; },
   // les deux résultats d'un vrai match, mis d'accord : chacun fait foi pour ses fautes ; contre un bot, le joueur fait foi pour tout
   fix: (c, vals) => {
+    if (c.pairs) { const out = vals.slice(); for (const p of c.pairs) { const i = c.order.indexOf(p.vs[0]), j = c.order.indexOf(p.vs[1]); if (i < 0 || j < 0) continue; [out[i], out[j]] = PLACE_GAMES.tennis.fix(p, [vals[i], vals[j]]); } return out; }
     if (!c.vs || vals.length !== 2) return vals;
     const d = vals.map(tnvDec), hu = c.vb.map(b => !b); let A = d[0], B = d[1];
     if (hu[0] && hu[1]) { A = {p: d[1].c, c: d[0].c}; B = {p: d[0].c, c: d[1].c}; }
@@ -7696,8 +7745,9 @@ PLACE_GAMES.tennis = {
   },
   mirror: v => { const d = tnvDec(v); return tnvEnc(d.c, d.p); }, vsArcade: true,
   bot: (c, q) => {
+    c = tnvCfg(c, q);
     if (c.vs) { if (!(c.vb[0] && c.vb[1])) return tnvEnc(0, 0); const m = tnvMatch(c), i = Math.max(0, c.vs.indexOf(q && q.n)); return tnvEnc(m.pts[i], m.pts[1 - i]); } const sk = .8 + R() * .14, run = tennisRun(tennisSides(c.seed), (i, k) => R() < sk - k * .012 ? (R() < .35 ? 'perf' : 'good') : 'miss'); return run.pts * 100 + Math.min(99, run.best); },
-  sim: progSim(v => v >= TNV_BASE ? tnvDec(v).p : Math.floor(v / 100), TN_DUR * 1000), dur: (v, c) => c && c.vs ? (c.vb[0] && c.vb[1] ? tnvMatch(c).end * 1000 : 0) : TN_DUR * 1000,
+  sim: progSim(v => v >= TNV_BASE ? tnvDec(v).p : Math.floor(v / 100), TN_DUR * 1000), dur: (v, c) => c && c.pairs ? Math.max(0, ...c.pairs.map(p => p.vb[0] && p.vb[1] ? tnvMatch(p).end * 1000 : 0)) : c && c.vs ? (c.vb[0] && c.vb[1] ? tnvMatch(c).end * 1000 : 0) : TN_DUR * 1000,
   viz: s => lanePts(ic('tennis-ball'), { ...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined }, 40), scene: tennisScene,
 };
 
@@ -12246,31 +12296,35 @@ function setMode(m) {
 // texte d'un perso : en Classique, on enlève ce qui ne vaut qu'à 5 joueurs ou plus
 const persoD = n => modeOk(MODE) === 'classique' ? String(PERSO[n].d).replace(/ En ligne, à \d+ joueurs ou plus[^.]*\./, '') : PERSO[n].d;
 const modeSelHTML = (cur, attr) => Object.entries(MODES).map(([k, m]) => `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}" title="${esc(m.long || m.d)}">${bdg(m.ico, m.c)}<b>${m.name}</b><span>${esc(m.d)}</span></button>`).join('');
-// salle en ligne : la version se choisit au salon (par un joueur assis ou celui qui a créé la salle)
+// salle en ligne : la version se choisit au salon, par le chef de la salle ; les autres voient ses réglages
 function lobbyModeHTML(st, mySeat) {
-  const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur];
-  if (st === 'lobby' && (mySeat || ROOM.host)) return `<p class="lead">Quelle version ?</p><div class="modesel">${modeSelHTML(cur, 'data-rmode')}</div>${cur === 'tournoi' ? `<div class="tnopt net">${tnOptHTML()}</div><p class="cap tno-note">Le tournoi se joue avec les réglages de celui qui le lance.</p>` : ''}`;
-  return `<p class="cap modetag">${bdg(m.ico, m.c)} Version <b>${m.name}</b> : ${esc(m.d)}</p>`;
+  const cur = modeOk(st !== 'lobby' && ROOM.game && ROOM.game.mode ? ROOM.game.mode : ROOM.mode), m = MODES[cur], o = netOpts();
+  if (st === 'lobby' && ROOM.chef) return `<p class="lead">Quelle version ?</p><div class="modesel">${modeSelHTML(cur, 'data-rmode')}</div>${cur === 'tournoi' ? `<div class="tnopt net">${tnOptHTML(o)}</div>` : ''}`;
+  const extra = st === 'lobby' && cur === 'tournoi' ? tnOptHTML(o, true) : st === 'lobby' && o.potes ? `<div class="tno-sum">${ic('chat-circle')} avec les questions « entre potes »</div>` : '';
+  return `<div class="modecard">${bdg(m.ico, m.c)}<div><b>Version ${m.name}</b><span>${esc(m.d)}</span>${extra}</div></div>`;
 }
-function tnOptHTML() {
-  const pool = tnMyPool(), n = pool ? pool.length : 0;
-  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === TN_N ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}</div>
+// les réglages du tournoi : o = {tn, pool} (pool = null : au hasard) ; ro = juste les montrer (pas le chef)
+function tnOptHTML(o, ro) {
+  const pool = o.pool && o.pool.length ? o.pool : null, n = pool ? pool.length : 0;
+  const strip = tag => `<${tag}${tag === 'button' ? ' type="button" aria-label="Changer les jeux"' : ''} class="tno-strip">${pool.slice(0, 10).map(g => `<i style="background-image:url(${mgTh(g)})"></i>`).join('')}${n > 10 ? `<b>+${n - 10}</b>` : ''}${tag === 'button' ? `<em>${ic('pencil-simple')}</em>` : ''}</${tag}>`;
+  if (ro) return `<div class="tno-sum">${ic('flag-checkered')} <b>${o.tn} manches</b> · ${pool ? `${ic('hand-pointing')} <b>${n} jeu${n > 1 ? 'x' : ''} choisi${n > 1 ? 's' : ''}</b>` : `${ic('shuffle')} jeux <b>au hasard</b>`}</div>${pool ? strip('div') : ''}`;
+  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === o.tn ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}</div>
     <div class="tno-r"><span>${ic('game-controller')} Les jeux</span><button type="button" data-tsel="hasard" class="tsel${pool ? '' : ' on'}">${ic('shuffle')}<small>Au hasard</small></button><button type="button" data-tsel="carte" class="tsel${pool ? ' on' : ''}">${ic('hand-pointing')}<small>À la carte${pool ? ` · ${n}` : ''}</small></button></div>
-    ${pool ? `<button type="button" class="tno-strip" aria-label="Changer les jeux">${pool.slice(0, 10).map(g => `<i style="background-image:url(${mgTh(g)})"></i>`).join('')}${n > 10 ? `<b>+${n - 10}</b>` : ''}<em>${ic('pencil-simple')}</em></button>` : ''}`;
+    ${pool ? strip('button') : ''}`;
 }
-function bindTnOpt(root, redraw) {
-  root.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => { TN_N = +b.dataset.tn; tnSave(); SND.tick(); redraw(); }));
-  root.querySelectorAll('[data-tsel]').forEach(b => b.addEventListener('click', async () => {
-    if (b.dataset.tsel === 'hasard') { TN_SEL = 'hasard'; tnSave(); SND.tick(); redraw(); return; }
-    await openTnPicker(); redraw();
-  }));
-  root.querySelectorAll('.tno-strip').forEach(b => b.addEventListener('click', async () => { await openTnPicker(); redraw(); }));
+// apply(nouveaux réglages) : en solo, on les garde sur le téléphone ; en ligne, le chef les envoie à la salle
+function bindTnOpt(root, o, apply) {
+  const pick = async () => { const p = await openTnPicker(o.pool || (TN_POOL.length ? TN_POOL : null)); apply({...o, pool: p}); };
+  root.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => apply({...o, tn: +b.dataset.tn})));
+  root.querySelectorAll('[data-tsel]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tsel === 'hasard') apply({...o, pool: null}); else pick(); }));
+  root.querySelectorAll('button.tno-strip').forEach(b => b.addEventListener('click', pick));
 }
+const tnSoloSet = o => { TN_N = o.tn; if (o.pool && o.pool.length) { TN_POOL = o.pool.slice(); TN_SEL = 'carte'; } else TN_SEL = 'hasard'; tnSave(); SND.tick(); renderPick(); };
 // « à la carte » : la grille des vignettes, on coche les jeux du tournoi
-function openTnPicker() {
+function openTnPicker(init) {              // rend la liste choisie (null : aucun jeu coché, donc tous au hasard)
   return new Promise(res => {
-    const all = tnAllIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr')), sel = new Set(tnMyPool() || (TN_POOL.length ? TN_POOL : all));
-    const done = () => { const p = all.filter(g => sel.has(g)); if (p.length) { TN_POOL = p; TN_SEL = 'carte'; } else TN_SEL = 'hasard'; tnSave(); closePanel(); res(); };
+    const all = tnAllIds().sort((x, y) => arcKey(x).localeCompare(arcKey(y), 'fr')), sel = new Set(init && init.length ? init : all);
+    const done = () => { const p = all.filter(g => sel.has(g)); closePanel(); res(p.length ? p : null); };
     const box = panel(`${bdg('hand-pointing', 'pu')} Les jeux du tournoi`, `<p class="cap">Touche les jeux pour les garder ou les enlever. Le tournoi les tire au sort parmi ceux-là.</p>
       <div class="tnp-bar"><button type="button" data-all>${ic('check-circle')} Tous</button><button type="button" data-none>${ic('x-circle')} Aucun</button><button type="button" data-multi>${ic('users-three')} Tous ensemble</button></div>
       <div class="arcg th tnsel">${all.map(g => `<button type="button" class="arct" data-p="${g}">${mgCardHTML(g, '', `<em class="gth-ck">${ic('check')}</em>`)}</button>`).join('')}</div>
@@ -12282,6 +12336,7 @@ function openTnPicker() {
     box.querySelector('[data-multi]').addEventListener('click', () => { sel.clear(); all.filter(g => MG_MULTI.has(g)).forEach(g => sel.add(g)); sync(); });
     box.querySelector('[data-ok]').addEventListener('click', done);
     const x = $('panel') && $('panel').querySelector('.pclose'); if (x) { x.removeEventListener('click', closePanel); x.addEventListener('click', done); }
+    const go = box.querySelector('.tnp-go'); if (go && $('panel')) $('panel').appendChild(go);   // le bouton reste collé en bas, hors de la zone qui défile
     sync(); mgThPreload();
   });
 }
@@ -12302,7 +12357,7 @@ function renderPick() {
   const tno = $('tnOpt'), po = $('potesOpt'), sb = $('startBtn');
   if (tno) {
     tno.hidden = MODE !== 'tournoi';
-    tno.innerHTML = tnOptHTML(); bindTnOpt(tno, renderPick);
+    { const o = {tn: TN_N, pool: tnMyPool()}; tno.innerHTML = tnOptHTML(o); bindTnOpt(tno, o, tnSoloSet); }
   }
   if (po && po.closest('label')) po.closest('label').hidden = MODE === 'tournoi';
   if (sb) sb.innerHTML = ic('play') + (MODE === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie');
@@ -12776,7 +12831,7 @@ async function tnRound(r, id) {
   const g = MINI[gid];
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
   await askMany(list, mgWaitHk(list, g, title, sub));
-  const cfg = g.cfg ? g.cfg() : {};
+  const cfg = g.cfg ? g.cfg(pl) : {};                    // le tennis : en vrai match quand on est 2 (ou par matchs à deux)
   const vals = await mgPlay(g, gid, cfg, pl, title, sub);
   if (id !== runId) return;
   // les pintes de la manche
@@ -12840,7 +12895,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-25-vignettes';
+const BUILD = 'maury3d-2026-12-25-chef';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
@@ -12937,38 +12992,7 @@ function renderOnline() {
     box.innerHTML = `<h3>Salle ${esc(code)}</h3><p>Cette salle n’existe pas (ou plus).</p><div class="btns"><button type="button" class="main" id="bye">Retour</button></div>`;
     $('bye').addEventListener('click', leaveRoom); return;
   }
-  const link = location.origin + location.pathname + '#salle=' + code;
-  const mySeat = NAMES.find(n => ROOM.seats[n] === 'me');
-  const playing = st === 'play' && ROOM.game;
-  const stale = playing && ROOM.game.ver !== BUILD;
-  const seat = n => {
-    const v = ROOM.seats[n], on = ROOM.online[n];
-    const pn = ROOM.who && ROOM.who[n];
-    const status = v === 'me' ? (pn ? `toi (${esc(pn)})` : 'toi') : v ? `${pn ? esc(pn) : 'un pote'}, ${on ? 'connecté' : 'pas connecté'}` : (playing ? 'bot' : 'libre (bot)');
-    const btn = st !== 'lobby' ? '' : v === 'me' ? `<button type="button" data-leave="${n}">Laisser</button>` : v ? '' : `<button type="button" class="main" data-take="${n}">Prendre</button>`;
-    const rm = st === 'lobby' && !v && (ROOM.roster || CLASSIC).length > 2 ? `<button type="button" class="rm" data-rm="${esc(n)}" title="Retirer de la partie">${ic('x')}</button>` : '';
-    return `<div class="seat${v === 'me' ? ' mine' : ''}">${faceHTML(n)}<b style="color:color-mix(in srgb,${PERSO[n].c} 62%,#fff)">${esc(n)}</b><span>${status}</span>${btn}${rm}</div>`;
-  };
-  const actions = [];
-  if (stale) actions.push(`<p class="cap twist">La partie a été lancée avec une autre version du jeu : recharge la page (Ctrl + F5, ou tire vers le bas sur téléphone).</p>`);
-  else if (playing) actions.push(`<p class="cap">Partie en cours${mySeat && ROOM.game.humans.includes(mySeat) ? '' : ' : tu la regardes'}.</p><div class="btns"><button type="button" class="main" id="back">Retourner à la partie</button>${mySeat || ROOM.host ? '<button type="button" id="toLobby">Arrêter et revenir au salon</button>' : ''}</div>`);
-  else actions.push(mySeat || ROOM.host ? `<label class="opt"><input type="checkbox" id="potesNet"> Ajouter les questions « entre potes »</label><div class="btns"><button type="button" class="main" id="go">${ROOM.mode === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</button></div><p class="cap">Les places libres seront jouées par des bots.</p>` : `<p class="cap">Prends un perso, puis lancez la partie.</p>`);
-  box.innerHTML = `<h3>Partie en ligne</h3>
-    <div class="bigcode"><span>Code de la partie</span><b>${esc(code)}</b><small>Donne ce code à tes potes : ils le tapent sur l’accueil, dans « Rejoindre ».</small></div>
-    <div class="share"><input type="text" readonly value="${esc(link)}" aria-label="Lien de la salle"><button type="button" id="copy">Copier le lien</button></div>
-    ${lobbyModeHTML(st, mySeat)}<p class="cap">${(ROOM.roster || CLASSIC).length} joueurs dans la partie, dans l’ordre du tour :</p><div class="seats">${(ROOM.roster || CLASSIC).map(seat).join('')}</div>${st === 'lobby' && (ROOM.roster || CLASSIC).length < maxOf(ROOM.mode) ? `<div class="addp"><span class="lbl">Ajouter un pote (joué par un bot si personne ne le prend) :</span>${poolOf(ROOM.mode).filter(n => !(ROOM.roster || CLASSIC).includes(n)).map(n => `<button type="button" class="rc" data-add="${esc(n)}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<b>${esc(n)}</b></button>`).join('')}</div>` : ''}${actions.join('')}
-    <div class="btns"><button type="button" id="quit">Quitter la salle</button></div>`;
-  $('copy').addEventListener('click', () => { navigator.clipboard?.writeText(link).then(() => { $('copy').textContent = 'Lien copié'; }, () => {}); box.querySelector('.share input').select(); });
-  $('quit').addEventListener('click', leaveRoom);
-  box.querySelectorAll('[data-take]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/seat`, {n: b.dataset.take, take: true, atok: ACCT && ACCT.tok}).catch(x => netBar(x.message))));
-  box.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/seat`, {n: b.dataset.leave, take: false}).catch(x => netBar(x.message))));
-  box.querySelectorAll('.tnopt.net').forEach(t => bindTnOpt(t, renderOnline));
-  box.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on')) api(`/room/${code}/mode`, {mode: b.dataset.rmode}).catch(x => netBar(x.message)); }));
-  box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/roster`, {n: b.dataset.rm, on: false}).catch(x => netBar(x.message))));
-  box.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { SND.select(b.dataset.add); api(`/room/${code}/roster`, {n: b.dataset.add, on: true}).catch(x => netBar(x.message)); }));
-  $('go')?.addEventListener('click', e => { e.target.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: {potes: !!$('potesNet')?.checked, tn: TN_N, pool: tnMyPool()}}).catch(x => { e.target.disabled = false; netBar(x.message); }); });
-  $('back')?.addEventListener('click', () => { $('setup').hidden = true; });
-  $('toLobby')?.addEventListener('click', () => { if (confirm('Arrêter la partie pour tout le monde ?')) api(`/room/${code}/lobby`).catch(x => netBar(x.message)); });
+  lobbyRender(box, code, st);
 }
 // ---------- mode télé
 var QRGEN = (()=>{var or=(L,T)=>()=>{try{return T||L((T={exports:{}}).exports,T),T.exports}catch(N){throw T=0,N}};var vr=or((W,V)=>{var $=(function(){var L=function(x,w){var g=236,l=17,n=x,s=N[w],t=null,r=0,h=null,i=[],v={},_=function(a,f){r=n*4+17,t=(function(e){for(var u=new Array(e),o=0;o<e;o+=1){u[o]=new Array(e);for(var d=0;d<e;d+=1)u[o][d]=null}return u})(r),B(0,0),B(r-7,0),B(0,r-7),E(),C(),m(a,f),n>=7&&O(a),h==null&&(h=ir(n,s,i)),U(h,f)},B=function(a,f){for(var e=-1;e<=7;e+=1)if(!(a+e<=-1||r<=a+e))for(var u=-1;u<=7;u+=1)f+u<=-1||r<=f+u||(0<=e&&e<=6&&(u==0||u==6)||0<=u&&u<=6&&(e==0||e==6)||2<=e&&e<=4&&2<=u&&u<=4?t[a+e][f+u]=!0:t[a+e][f+u]=!1)},y=function(){for(var a=0,f=0,e=0;e<8;e+=1){_(!0,e);var u=P.getLostPoint(v);(e==0||a>u)&&(a=u,f=e)}return f},C=function(){for(var a=8;a<r-8;a+=1)t[a][6]==null&&(t[a][6]=a%2==0);for(var f=8;f<r-8;f+=1)t[6][f]==null&&(t[6][f]=f%2==0)},E=function(){for(var a=P.getPatternPosition(n),f=0;f<a.length;f+=1)for(var e=0;e<a.length;e+=1){var u=a[f],o=a[e];if(t[u][o]==null)for(var d=-2;d<=2;d+=1)for(var c=-2;c<=2;c+=1)d==-2||d==2||c==-2||c==2||d==0&&c==0?t[u+d][o+c]=!0:t[u+d][o+c]=!1}},O=function(a){for(var f=P.getBCHTypeNumber(n),e=0;e<18;e+=1){var u=!a&&(f>>e&1)==1;t[Math.floor(e/3)][e%3+r-8-3]=u}for(var e=0;e<18;e+=1){var u=!a&&(f>>e&1)==1;t[e%3+r-8-3][Math.floor(e/3)]=u}},m=function(a,f){for(var e=s<<3|f,u=P.getBCHTypeInfo(e),o=0;o<15;o+=1){var d=!a&&(u>>o&1)==1;o<6?t[o][8]=d:o<8?t[o+1][8]=d:t[r-15+o][8]=d}for(var o=0;o<15;o+=1){var d=!a&&(u>>o&1)==1;o<8?t[8][r-o-1]=d:o<9?t[8][15-o-1+1]=d:t[8][15-o-1]=d}t[r-8][8]=!a},U=function(a,f){for(var e=-1,u=r-1,o=7,d=0,c=P.getMaskFunction(f),p=r-1;p>0;p-=2)for(p==6&&(p-=1);;){for(var b=0;b<2;b+=1)if(t[u][p-b]==null){var D=!1;d<a.length&&(D=(a[d]>>>o&1)==1);var A=c(u,p-b);A&&(D=!D),t[u][p-b]=D,o-=1,o==-1&&(d+=1,o=7)}if(u+=e,u<0||r<=u){u-=e,e=-e;break}}},H=function(a,f){for(var e=0,u=0,o=0,d=new Array(f.length),c=new Array(f.length),p=0;p<f.length;p+=1){var b=f[p].dataCount,D=f[p].totalCount-b;u=Math.max(u,b),o=Math.max(o,D),d[p]=new Array(b);for(var A=0;A<d[p].length;A+=1)d[p][A]=255&a.getBuffer()[A+e];e+=b;var R=P.getErrorCorrectPolynomial(D),I=K(d[p],R.getLength()-1),S=I.mod(R);c[p]=new Array(R.getLength()-1);for(var A=0;A<c[p].length;A+=1){var X=A+S.getLength()-c[p].length;c[p][A]=X>=0?S.getAt(X):0}}for(var Z=0,A=0;A<f.length;A+=1)Z+=f[A].totalCount;for(var J=new Array(Z),Q=0,A=0;A<u;A+=1)for(var p=0;p<f.length;p+=1)A<d[p].length&&(J[Q]=d[p][A],Q+=1);for(var A=0;A<o;A+=1)for(var p=0;p<f.length;p+=1)A<c[p].length&&(J[Q]=c[p][A],Q+=1);return J},ir=function(a,f,e){for(var u=Y.getRSBlocks(a,f),o=G(),d=0;d<e.length;d+=1){var c=e[d];o.put(c.getMode(),4),o.put(c.getLength(),P.getLengthInBits(c.getMode(),a)),c.write(o)}for(var p=0,d=0;d<u.length;d+=1)p+=u[d].dataCount;if(o.getLengthInBits()>p*8)throw"code length overflow. ("+o.getLengthInBits()+">"+p*8+")";for(o.getLengthInBits()+4<=p*8&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=p*8||(o.put(g,8),o.getLengthInBits()>=p*8));)o.put(l,8);return H(o,u)};v.addData=function(a,f){f=f||"Byte";var e=null;switch(f){case"Numeric":e=q(a);break;case"Alphanumeric":e=z(a);break;case"Byte":e=rr(a);break;case"Kanji":e=tr(a);break;default:throw"mode:"+f}i.push(e),h=null},v.isDark=function(a,f){if(a<0||r<=a||f<0||r<=f)throw a+","+f;return t[a][f]},v.getModuleCount=function(){return r},v.make=function(){if(n<1){for(var a=1;a<40;a++){for(var f=Y.getRSBlocks(a,s),e=G(),u=0;u<i.length;u++){var o=i[u];e.put(o.getMode(),4),e.put(o.getLength(),P.getLengthInBits(o.getMode(),a)),o.write(e)}for(var d=0,u=0;u<f.length;u++)d+=f[u].dataCount;if(e.getLengthInBits()<=d*8)break}n=a}_(!1,y())},v.createTableTag=function(a,f){a=a||2,f=typeof f>"u"?a*4:f;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+f+"px;",e+='">',e+="<tbody>";for(var u=0;u<v.getModuleCount();u+=1){e+="<tr>";for(var o=0;o<v.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+a+"px;",e+=" height: "+a+"px;",e+=" background-color: ",e+=v.isDark(u,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>",e},v.createSvgTag=function(a,f,e,u){var o={};typeof arguments[0]=="object"&&(o=arguments[0],a=o.cellSize,f=o.margin,e=o.alt,u=o.title),a=a||2,f=typeof f>"u"?a*4:f,e=typeof e=="string"?{text:e}:e||{},e.text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,u=typeof u=="string"?{text:u}:u||{},u.text=u.text||null,u.id=u.text?u.id||"qrcode-title":null;var d=v.getModuleCount()*a+f*2,c,p,b,D,A="",R;for(R="l"+a+",0 0,"+a+" -"+a+",0 0,-"+a+"z ",A+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',A+=o.scalable?"":' width="'+d+'px" height="'+d+'px"',A+=' viewBox="0 0 '+d+" "+d+'" ',A+=' preserveAspectRatio="xMinYMin meet"',A+=u.text||e.text?' role="img" aria-labelledby="'+F([u.id,e.id].join(" ").trim())+'"':"",A+=">",A+=u.text?'<title id="'+F(u.id)+'">'+F(u.text)+"</title>":"",A+=e.text?'<description id="'+F(e.id)+'">'+F(e.text)+"</description>":"",A+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',A+='<path d="',b=0;b<v.getModuleCount();b+=1)for(D=b*a+f,c=0;c<v.getModuleCount();c+=1)v.isDark(b,c)&&(p=c*a+f,A+="M"+p+","+D+R);return A+='" stroke="transparent" fill="black"/>',A+="</svg>",A},v.createDataURL=function(a,f){a=a||2,f=typeof f>"u"?a*4:f;var e=v.getModuleCount()*a+f*2,u=f,o=e-f;return fr(e,e,function(d,c){if(u<=d&&d<o&&u<=c&&c<o){var p=Math.floor((d-u)/a),b=Math.floor((c-u)/a);return v.isDark(b,p)?0:1}else return 1})},v.createImgTag=function(a,f,e){a=a||2,f=typeof f>"u"?a*4:f;var u=v.getModuleCount()*a+f*2,o="";return o+="<img",o+=' src="',o+=v.createDataURL(a,f),o+='"',o+=' width="',o+=u,o+='"',o+=' height="',o+=u,o+='"',e&&(o+=' alt="',o+=F(e),o+='"'),o+="/>",o};var F=function(a){for(var f="",e=0;e<a.length;e+=1){var u=a.charAt(e);switch(u){case"<":f+="&lt;";break;case">":f+="&gt;";break;case"&":f+="&amp;";break;case'"':f+="&quot;";break;default:f+=u;break}}return f},ur=function(a){var f=1;a=typeof a>"u"?f*2:a;var e=v.getModuleCount()*f+a*2,u=a,o=e-a,d,c,p,b,D,A={"\u2588\u2588":"\u2588","\u2588 ":"\u2580"," \u2588":"\u2584","  ":" "},R={"\u2588\u2588":"\u2580","\u2588 ":"\u2580"," \u2588":" ","  ":" "},I="";for(d=0;d<e;d+=2){for(p=Math.floor((d-u)/f),b=Math.floor((d+1-u)/f),c=0;c<e;c+=1)D="\u2588",u<=c&&c<o&&u<=d&&d<o&&v.isDark(p,Math.floor((c-u)/f))&&(D=" "),u<=c&&c<o&&u<=d+1&&d+1<o&&v.isDark(b,Math.floor((c-u)/f))?D+=" ":D+="\u2588",I+=a<1&&d+1>=o?R[D]:A[D];I+=`
@@ -13049,10 +13073,10 @@ function teleLobby() {
       <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : ROOM.mode === 'tournoi' ? 'trophy' : 'lightning')}</span><div><b>${ROOM.mode === 'tournoi' ? 'Le tournoi' : 'Version ' + (ROOM.mode === 'classique' ? 'Classique' : 'Ultra')}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : ROOM.mode === 'tournoi' ? 'que des mini-jeux, podium à la fin' : 'mini-jeux, paris, événements'}</small></div></div>
       <h2>${ro.length} joueurs · ${nIn ? `${nIn} sur leur téléphone` : 'en attente des téléphones…'}</h2>
       <div class="tv-ps n${ro.length}">${ro.map(card).join('')}</div>
-      <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, lancez la partie depuis un téléphone…</p>
+      <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, ${ROOM.chefN ? `<b>${esc(ROOM.chefN)}</b> (le chef) lance la partie depuis son téléphone…` : 'le premier qui prend son perso devient le chef et lance la partie…'}</p>
         <button type="button" class="tv-go small" id="tvStart">${ic('play')}<span>… ou d’ici</span></button></div>
     </div></div>`;
-  $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: {potes: false, tn: TN_N, pool: tnMyPool()}}).catch(x => { netBar(x.message); renderOnline(); }); });
+  $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: netOpts()}).catch(x => { netBar(x.message); renderOnline(); }); });
   return true;
 }
 // ---------------------------------------------------------------- 3. les téléphones quand une télé est là : silence, et une note dans la salle
@@ -13110,6 +13134,78 @@ function teleRoom() {
   if (TELE) teleSound();
   if (TELE && ROOM && ROOM.status === 'play' && ROOM.game) { const el = $('tele'); if (el) el.hidden = true; }
   telePhone();
+}
+
+// ================================================================ LE SALON EN LIGNE : un chef de salle
+// Celui qui a créé la salle en est le chef : lui seul règle la partie (version, manches, jeux du tournoi, questions entre potes,
+// qui joue) et la lance. Les autres prennent leur perso et voient les réglages en direct. Si le chef s'en va, le serveur
+// donne la main au premier arrivé encore connecté (avec la télé : le premier téléphone assis).
+let lobbyOptsSent = '';
+// les réglages de la salle (ceux du serveur, sinon ceux par défaut)
+function netOpts() {
+  const o = (ROOM && ROOM.opts) || {};
+  return {potes: !!o.potes, tn: TN_LEN.includes(o.tn) ? o.tn : TN_ONLINE, pool: Array.isArray(o.pool) && o.pool.length ? o.pool.filter(x => MINI[x]) : null};
+}
+// le chef change un réglage : on l'envoie au serveur (et on le garde comme préférence sur son téléphone)
+function netOptsSet(o) {
+  TN_N = o.tn; if (o.pool && o.pool.length) { TN_POOL = o.pool.slice(); TN_SEL = 'carte'; } else TN_SEL = 'hasard'; tnSave();
+  SND.tick();
+  api(`/room/${ROOM.code}/opts`, {opts: {potes: !!o.potes, tn: o.tn, pool: o.pool && o.pool.length ? o.pool : null}}).catch(x => netBar(x.message));
+}
+function lobbyRender(box, code, st) {
+  const link = location.origin + location.pathname + '#salle=' + code;
+  const mySeat = NAMES.find(n => ROOM.seats[n] === 'me');
+  const playing = st === 'play' && ROOM.game, lob = st === 'lobby';
+  const stale = playing && ROOM.game.ver !== BUILD;
+  const over = playing && typeof S !== 'undefined' && S && S.over && NET;
+  const chef = !!ROOM.chef, chefN = ROOM.chefN, ro = ROOM.roster || CLASSIC, o = netOpts();
+  const chefTxt = chefN ? `<b style="color:${PERSO[chefN].c}">${esc(chefN)}</b>` : '<b>le créateur de la salle</b>';
+  // le chef arrive dans une salle neuve : ses réglages habituels (manches, jeux) deviennent ceux de la salle
+  if (chef && lob && !ROOM.opts && lobbyOptsSent !== code) { lobbyOptsSent = code; netOptsSet({potes: false, tn: TN_N, pool: tnMyPool()}); }
+  const seat = n => {
+    const v = ROOM.seats[n], on = ROOM.online[n];
+    const pn = ROOM.who && ROOM.who[n];
+    const status = v === 'me' ? (pn ? `toi (${esc(pn)})` : 'toi') : v ? `${pn ? esc(pn) : 'un pote'}, ${on ? 'connecté' : 'pas connecté'}` : (playing ? 'bot' : 'libre (bot)');
+    let btn = '';
+    if (lob) {
+      if (v === 'me') btn = `<button type="button" data-leave="${n}">Laisser</button>`;
+      else if (!v) btn = `<button type="button" class="main" data-take="${n}">Prendre</button>`;
+      else if (chef) btn = `<button type="button" class="lb-free" data-free="${esc(n)}" title="Libérer la place">${ic('x-circle')} Libérer</button>`;
+    }
+    const rm = chef && lob && !v && ro.length > 2 ? `<button type="button" class="rm" data-rm="${esc(n)}" title="Retirer de la partie">${ic('x')}</button>` : '';
+    const crown = n === chefN ? `<i class="lb-crown" title="Chef de la salle">${ic('crown')}</i>` : '';
+    return `<div class="seat${v === 'me' ? ' mine' : ''}${n === chefN ? ' chef' : ''}">${faceHTML(n)}${crown}<b style="color:color-mix(in srgb,${PERSO[n].c} 62%,#fff)">${esc(n)}</b><span>${status}</span>${btn}${rm}</div>`;
+  };
+  const actions = [];
+  if (stale) actions.push(`<p class="cap twist">La partie a été lancée avec une autre version du jeu : recharge la page (Ctrl + F5, ou tire vers le bas sur téléphone).</p>`);
+  else if (playing) {
+    const mine = mySeat && ROOM.game.humans.includes(mySeat);
+    actions.push(`<p class="cap">${over ? 'La partie est finie.' : `Partie en cours${mine ? '' : ' : tu la regardes'}.`}</p><div class="btns"><button type="button" class="main" id="back">${over ? 'Revoir la fin' : 'Retourner à la partie'}</button>${chef ? `<button type="button" id="toLobby">${over ? 'Revenir au salon pour rejouer' : 'Arrêter et revenir au salon'}</button>` : ''}</div>${!chef && over ? `<p class="cap lb-wait">${ic('crown')} ${chefTxt} vous ramène au salon pour la prochaine.</p>` : ''}`);
+  } else if (chef) {
+    actions.push(`${ROOM.mode !== 'tournoi' ? `<label class="opt"><input type="checkbox" id="potesNet"${o.potes ? ' checked' : ''}> Ajouter les questions « entre potes »</label>` : ''}<div class="btns"><button type="button" class="main" id="go">${ROOM.mode === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</button></div><p class="cap">Les places libres seront jouées par des bots.</p>`);
+  } else {
+    actions.push(`<div class="lb-wait">${ic('crown')}<span>On attend ${chefTxt} : c’est le chef qui lance la partie.${mySeat ? '' : '<br><small>Prends un perso en attendant !</small>'}</span></div>`);
+  }
+  const chefBar = lob ? `<div class="lb-chef${chef ? ' me' : ''}">${ic('crown')}<span>${chef ? '<b>Tu es le chef de la salle</b>Tu choisis la version, les joueurs et les réglages, puis tu lances.' : `<b>${chefN ? `<em style="color:${PERSO[chefN].c}">${esc(chefN)}</em>` : 'Le créateur de la salle'} est le chef de la salle</b><small>C’est lui qui règle et lance la partie. Toi, prends ton perso.</small>`}</span></div>` : '';
+  box.innerHTML = `<h3>Partie en ligne</h3>
+    <div class="bigcode"><span>Code de la partie</span><b>${esc(code)}</b><small>Donne ce code à tes potes : ils le tapent sur l’accueil, dans « Rejoindre ».</small></div>
+    <div class="share"><input type="text" readonly value="${esc(link)}" aria-label="Lien de la salle"><button type="button" id="copy">Copier le lien</button></div>
+    ${chefBar}${lobbyModeHTML(st, mySeat)}<p class="cap">${ro.length} joueurs dans la partie, dans l’ordre du tour :</p><div class="seats">${ro.map(seat).join('')}</div>${chef && lob && ro.length < maxOf(ROOM.mode) ? `<div class="addp"><span class="lbl">Ajouter un pote (joué par un bot si personne ne le prend) :</span>${poolOf(ROOM.mode).filter(n => !ro.includes(n)).map(n => `<button type="button" class="rc" data-add="${esc(n)}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<b>${esc(n)}</b></button>`).join('')}</div>` : ''}${actions.join('')}
+    <div class="btns"><button type="button" id="quit">Quitter la salle</button></div>`;
+  const fail = x => netBar(x.message);
+  $('copy').addEventListener('click', () => { navigator.clipboard?.writeText(link).then(() => { $('copy').textContent = 'Lien copié'; }, () => {}); box.querySelector('.share input').select(); });
+  $('quit').addEventListener('click', leaveRoom);
+  box.querySelectorAll('[data-take]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/seat`, {n: b.dataset.take, take: true, atok: ACCT && ACCT.tok}).catch(fail)));
+  box.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/seat`, {n: b.dataset.leave, take: false}).catch(fail)));
+  box.querySelectorAll('[data-free]').forEach(b => b.addEventListener('click', () => { if (confirm(`Libérer la place de ${b.dataset.free} ?`)) api(`/room/${code}/seat`, {n: b.dataset.free, free: true}).catch(fail); }));
+  box.querySelectorAll('.tnopt.net').forEach(t => bindTnOpt(t, netOpts(), netOptsSet));
+  box.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { if (!b.classList.contains('on')) api(`/room/${code}/mode`, {mode: b.dataset.rmode}).catch(fail); }));
+  box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => api(`/room/${code}/roster`, {n: b.dataset.rm, on: false}).catch(fail)));
+  box.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { SND.select(b.dataset.add); api(`/room/${code}/roster`, {n: b.dataset.add, on: true}).catch(fail); }));
+  $('potesNet')?.addEventListener('change', e => netOptsSet({...netOpts(), potes: e.target.checked}));
+  $('go')?.addEventListener('click', e => { e.target.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: netOpts()}).catch(x => { e.target.disabled = false; fail(x); }); });
+  $('back')?.addEventListener('click', () => { $('setup').hidden = true; });
+  $('toLobby')?.addEventListener('click', () => { if (over || confirm('Arrêter la partie pour tout le monde ?')) { try { podiumHide(); } catch (e) { /* rien */ } api(`/room/${code}/lobby`).catch(fail); } });
 }
 
 async function probeApi() {
