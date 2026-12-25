@@ -8,9 +8,9 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-golf">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-golf2">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
-<link rel="preload" as="fetch" href="data/relief.json?v=19" crossorigin>
+<link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tous chez Maury !">
 <meta property="og:title" content="Tous chez Maury ! — la soirée à Saint-Céré">
@@ -6473,7 +6473,7 @@ const MG_PLACE = {
   vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
   corde: ['Collège Jean Lurçat', {place: 'college', zoom: .85, az: .5}], sac: ['Jardin public', {place: 'jardin', zoom: .5, az: .4, pol: .88}], flechettes: ['Café Maury', {spot: 'cafe', az: 2.3, zoom: 1.25}],
   tireuse: ['Café Maury', {spot: 'cafe', az: 1.05, zoom: 1.15}], commande: ['Café Maury', {spot: 'cafe', az: 1.45, zoom: 1.2}], pong: ['Café Maury', {spot: 'cafe', az: 1.8, zoom: 1.3}],
-  golf: ['Golf de Montal', {place: 'golf', zoom: .45, near: .36, az: .5, pol: .9}],
+  golf: ['Golf de Montal', {place: 'golf', zoom: .55, near: .3, az: .3, pol: .78}],
   memo: ['Le mur du Café Maury', {spot: 'cafe', az: 2.0, zoom: 1.2}],
   cave: ['La cave du Café Maury', {spot: 'cafe', az: .3, zoom: 1.25}], banda: ['Place du Mercadial', {place: 'mercadial', zoom: .45, az: .6, pol: .92}], peche: ['Les bords de la Bave', {place: 'cascade', az: .8, zoom: .9}],
   petard: ['Le stade', {place: 'stade', zoom: 1.1, az: -.4}], descente: ['Les Tours de Saint-Laurent', {spot: 'tours', zoom: 1.1, az: .9}], glissade: ['Café Maury', {spot: 'cafe', az: -.9, zoom: 1.2}],
@@ -15331,7 +15331,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-25-golf';
+const BUILD = 'maury3d-2026-12-25-golf2';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
