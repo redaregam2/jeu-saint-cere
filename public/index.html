@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-chef">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-ensemble">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -1237,7 +1237,9 @@ body.mgfly #table,body.mgfly #recenter,body.mgfly #setup,body.mgfly #panel{opaci
 @keyframes iltBar{from{transform:scaleX(0)}to{transform:none}}
 #intro .ilt span{font:400 clamp(18px,3.4vw,30px) "Lilita One";color:#fbf3df;-webkit-text-stroke:5px #231a12;paint-order:stroke fill;text-shadow:0 3px 0 #231a12;white-space:nowrap}
 /* le logo animé, façon générique After Effects : les lettres tombent et s'écrasent, les traits de vitesse fusent, « Tous chez » s'écrit, un reflet passe */
-#intro .lg{width:min(86vw,740px,105vh);height:auto;overflow:visible;filter:drop-shadow(0 1.4vh 2.2vh #000a)}
+#intro .lg{width:min(86vw,740px,105vh);height:auto;overflow:visible}
+/* l'ombre sur l'enveloppe (avec de la marge), pas sur le SVG : Safari coupait net l'ombre au bord du dessin */
+#intro .ititle .alogo{filter:drop-shadow(0 1.4vh 2.2vh #000a);padding:8vh 8vw;margin:-8vh -8vw}
 /* le logo animé (intro, accueil, télé) : sans la classe .on il est posé, fini, immobile */
 .alogo .lg{display:block;overflow:visible}
 .alogo .lg *{transform-box:fill-box}
@@ -2363,7 +2365,7 @@ body.manette #game .wrap,body.manette #hud,body.manette #turnpill,body.manette #
     <h4>Les cases</h4><p>Lieu : on lance le marqueur, pinte vide = effet du haut, pinte pleine = effet du bas. Maison : chez toi +5 et protégé, chez un pote −3 (rien s’il n’est pas de la partie). Pinte : +3. Quiz : bonne réponse +5 et tu gardes la carte (ses points comptent à la fin). Défi : un duel sur un mini-jeu tiré à la roulette, mise de 1 à 10 ; les autres parient 1 à 3 pintes sur le gagnant. Raccourci : 14, 25, 44.</p>
     <h4>Comptes et classement</h4><p>Crée ton compte sur l’accueil (un pseudo, un avatar, un code à 4 chiffres). Tes parties en ligne comptent pour le classement et le championnat du mois (3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e) ; les parties contre les bots vont seulement sur ton profil.</p>
     <h4>Les persos</h4><p>En ligne, 11 persos et de 2 à 8 joueurs : on choisit qui joue sur l’accueil (ou dans la salle en ligne). Chacun a son pouvoir, et les nouveaux ont leur maison sur une case « Rue ». Les pouvoirs ont été réglés sur des milliers de parties simulées pour que chacun ait autant de chances de gagner.</p>
-    <h4>Mini-jeux et événements</h4><p>Vingt-cinq mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, les fléchettes, la piscine de Moussette. On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
+    <h4>Mini-jeux et événements</h4><p>Vingt-cinq mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, la course de quad, les fléchettes, la piscine de Moussette. On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
     <h4 class="tnr">Le tournoi</h4><p class="tnr">Une troisième version, sans plateau à parcourir : que des mini-jeux, en 5, 8 ou 12 manches. Les jeux sont tirés au hasard parmi tous, ou « à la carte » parmi ceux que tu as cochés (en ligne, ce sont les réglages de celui qui lance). Chaque manche rapporte des pintes au classement (5, 3, 2, 1) et fait avancer ton pion. Le dernier choisit le jeu une manche sur trois, les séries de victoires te mettent en feu, certaines manches sont spéciales et les deux dernières comptent double. Podium à la fin.</p>
     <h4>Hôpital, comico, Maurice</h4><p>Hôpital : tu passes un tour. Comico : paie 5, ou fais 5-6 au dé ; au 3e tour tu sors. Tu perds ta mission dans les deux cas. Maurice se refile dès que deux pions se croisent ; arriver avec lui coûte 5 pintes.</p>
     <h4>Boutique et missions</h4><p>2 objets maximum (plus les cartes secours). Une mission à la fois : le pari (mise doublée à la Cabane), Bexor (+10 au Château), le quad de Garo (+10 chez Garo).</p>
@@ -5621,7 +5623,7 @@ function playRps(cfg, send, head) {
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes']);
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=1` : '';
-const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes']);         // tout le monde sur le même écran
+const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes', 'quad']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['corde', 'sac', 'flechettes']);                       // les derniers arrivés : badge « Nouveau »
 let mgThPre = false;
 function mgThPreload() { if (mgThPre) return; mgThPre = true; for (const g of MG_TH) { const im = new Image(); im.decoding = 'async'; im.src = mgTh(g); } }
@@ -10311,8 +10313,20 @@ function qdH(x) {                                         // la hauteur du terra
 }
 const qdGround = x => { let h = Math.sin(x * .09) * .5 + Math.sin(x * .23 + 1) * .25; for (const j of QD_JUMPS) if (x > j - 7 && x <= j) h += 2.2 * (x - j + 7) / 7; return h; };
 const qdGhost = t => QD_D * Math.min(1, (t / QD_GARO) * (.45 + .55 * t / QD_GARO));
+// le quad à la couleur d'un joueur (la carrosserie prend sa teinte, les pneus restent noirs) : une image par couleur, gardée
+const QD_TINT = {};
+function qdTint(col) {
+  if (!QUADIMG.complete || !QUADIMG.naturalWidth) return null;
+  if (QD_TINT[col]) return QD_TINT[col];
+  const c = document.createElement('canvas'); c.width = QUADIMG.naturalWidth; c.height = QUADIMG.naturalHeight; const g = c.getContext('2d');
+  g.drawImage(QUADIMG, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(QUADIMG, 0, 0);
+  return (QD_TINT[col] = c);
+}
 function quadScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
+  let W, H, S, fx, ban, plan = null, rivals = null, this_ = null; const L = mkLoud(), BG = {};
+  // tout le monde sur la même piste : les autres pilotes roulent à côté (un peu plus loin dans le décor), chacun sur un quad à sa couleur
+  const rivX = (R, t) => { if (R.sc) return R.sc.state().x; if (!R.a) return 0; const [, x, v, fin] = R.a; return fin >= 0 ? x : Math.min(QD_D, x + v * Math.max(0, Math.min(.6, t - R.got))); };
   const PX = () => W / 15, QX = () => W * .3, GY = () => H * .7;
   function land(t) {
     const bad = S.airBad; S.air = -1; S.airBad = false;
@@ -10322,7 +10336,9 @@ function quadScene(cfg, q) {
   return {
     dur: QD_MAX + 1.4, hint: 'Tape vite (gauche-droite), et lâche les gaz pendant les sauts',
     bar: t => S.fin >= 0 ? 0 : Math.max(0, 1 - t / QD_MAX),
-    init(w, h) { W = w; H = h; S = {x: 0, v: 0, fin: -1, air: -1, airBad: false, side: 0, taps: 0, last: -9, mud: 0}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, fin: -1, air: -1, airBad: false, side: 0, taps: 0, last: -9, mud: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; },
+    ghostly() { this._ghost = true; this.mode = 'ai'; },
+    state: () => S,
     down(x, y, t) {
       if (this.mode || S.fin >= 0) return;
       const side = x < W / 2 ? 1 : 2; S.taps++; S.last = t;
@@ -10331,6 +10347,8 @@ function quadScene(cfg, q) {
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
+      if (rivals === null) rivals = mpRivals(this, q, quadScene, cfg, W, H, 7);
+      for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) { R.a = a; R.got = t; } } }
       if (this.mode === 'tv') { if (S.fin < 0) S.x = Math.min(QD_D, S.x + S.v * dt); return; }
       if (this.mode === 'ai') {
         if (plan && S.fin < 0) { const u = Math.min(1, t / plan.T), x = QD_D * u * (.45 + .55 * u); S.v = (x - S.x) / Math.max(dt, 1e-3); S.x = x; if (u >= 1) { S.fin = plan.T; this.overAt = t + 1.2; } }
@@ -10374,16 +10392,43 @@ function quadScene(cfg, q) {
       if (QD_D > x0 && QD_D - 3 < x1) { const fxx = X(QD_D); for (const s of [-1, 1]) line(g, fxx + s * W * .02, Y(QD_D), fxx + s * W * .02, Y(QD_D) - H * .2, '#e8e8e8', 4); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) g.fillStyle = (i + j) % 2 ? '#222' : '#fff', g.fillRect(fxx - W * .12 + i * W * .03, Y(QD_D) - H * .2 + j * H * .02, W * .03, H * .02); txf(g, 'ARRIVÉE', fxx, Y(QD_D) - H * .225, W * .04, '#fff', {w: 800}); }
       // le fantôme de Garo
       const gxg = X(qdGhost(t)); if (gxg > -W * .2 && gxg < W * 1.2) { g.globalAlpha = .35; const gh = qdH(qdGhost(t)); if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, gxg - W * .1, gy - gh * px * .55 - W * .17, W * .2, W * .2 * QUADIMG.naturalHeight / QUADIMG.naturalWidth); g.globalAlpha = 1; txf(g, 'Garo', gxg, gy - gh * px * .55 - W * .2, W * .03, '#fff', {w: 700}); }
-      // le quad et son pilote (casque de sa couleur)
+      // les autres pilotes, dans les couloirs du fond (le plus loin en premier), avec leur nom
+      if (rivals && rivals.length) {
+        const n = rivals.length, step = Math.min(H * .068, H * .26 / n);
+        for (let i = n - 1; i >= 0; i--) {
+          const R = rivals[i], xr = rivX(R, t), sx = X(xr), k = Math.max(.5, .8 - i * .07), rw = W * .24 * k, im = qdTint(R.col);
+          if (sx < -rw * .3 || sx > W + rw * .3) {                // hors de l'écran : une bulle au bord, avec son visage et l'écart
+            const rt = sx > 0, br = W * .045, bx = rt ? W - W * .075 : W * .075, by = H * .2 + i * br * 3.1;
+            g.save(); g.globalAlpha = R.rec ? .6 : 1;
+            g.beginPath(); g.moveTo(bx + (rt ? br * 1.55 : -br * 1.55), by); g.lineTo(bx + (rt ? br * .7 : -br * .7), by - br * .75); g.lineTo(bx + (rt ? br * .7 : -br * .7), by + br * .75); g.closePath(); g.fillStyle = R.col; g.fill();
+            circ(g, bx, by, br + 2.5, R.col); if (R.rec) circ(g, bx, by, br, 'rgba(255,255,255,.85)'); else face(g, R.nm, bx, by, br, 0);
+            const d = Math.round(Math.abs(xr - S.x)); txf(g, `${rt ? '+' : '-'}${d} m`, bx, by + br * 1.75, W * .028, '#fff', {w: 800, st: true, sw: 3});
+            g.restore(); continue;
+          }
+          const ry = gy - qdH(xr) * px * .55 - (i + 1) * step, rh = rw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .7), sl = Math.atan2(-(qdH(xr + .6) - qdH(xr - .6)) * px * .55, 1.2 * px);
+          g.save(); g.globalAlpha = R.rec ? .45 : .92; g.translate(sx, ry); g.rotate(qdAir(xr) >= 0 ? sl * .6 - .08 : sl);
+          rr(g, -rw * .12, -rh * 1.05, rw * .2, rh * .4, 6, shade(R.col, -.2)); circ(g, -rw * .02, -rh * 1.15, rw * .1, R.col);
+          if (!R.rec) face(g, R.nm, -rw * .02, -rh * 1.15, rw * .085, 1.5);
+          if (im) g.drawImage(im, -rw / 2, -rh, rw, rh); else rr(g, -rw / 2, -rh, rw, rh, 8, R.col);
+          g.restore();
+          const fw = W * .026; g.font = `800 ${fw}px Nunito`; const lab = R.rec ? 'Ton record' : String(R.n).split(' ')[0], tw = g.measureText(lab).width + 12;
+          rr(g, sx - tw / 2, ry - rh * 1.55 - fw, tw, fw * 1.5, fw * .75, R.rec ? 'rgba(0,0,0,.35)' : R.col, 'rgba(0,0,0,.35)', 1.2); txf(g, lab, sx, ry - rh * 1.55 - fw * .25, fw, '#fff', {w: 800});
+        }
+      }
+      // le quad et son pilote (casque et carrosserie de sa couleur)
       const hq = qdH(S.x), yq = gy - hq * px * .55, slope = Math.atan2(-(qdH(S.x + .6) - qdH(S.x - .6)) * px * .55, 1.2 * px), qw = W * .24, qh = qw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .7);
       g.save(); g.translate(QX(), yq); g.rotate(qdAir(S.x) >= 0 ? slope * .6 - .08 : slope); if (qdAir(S.x) < 0 && S.v > 2) g.translate(0, Math.sin(t * 40) * 1.2);
       const col = pcol(q); rr(g, -qw * .12, -qh * 1.05, qw * .2, qh * .4, 6, shade(col, -.2)); circ(g, -qw * .02, -qh * 1.15, qw * .1, col); rr(g, qw * .0, -qh * 1.2, qw * .09, qh * .1, 3, '#1d2b3a');
-      if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, -qw / 2, -qh, qw, qh); else rr(g, -qw / 2, -qh, qw, qh, 8, '#c0392b');
+      { const im = rivals && rivals.length ? qdTint(col) : null; if (im) g.drawImage(im, -qw / 2, -qh, qw, qh); else if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, -qw / 2, -qh, qw, qh); else rr(g, -qw / 2, -qh, qw, qh, 8, '#c0392b'); }
+      if (rivals && rivals.length) face(g, q && q.n, -qw * .02, -qh * 1.15, qw * .085, 1.5);
       g.restore();
       if (qdAir(S.x) >= 0 && !this.mode) tx(g, S.airBad ? 'Trop tard…' : 'LÂCHE !', QX(), yq - H * .17, W * .06, S.airBad ? MBAD : MGOLD);
       // la petite carte de la course, le compteur de vitesse, les deux zones où taper
       rr(g, W * .06, H * .035, W * .88, H * .018, 6, 'rgba(0,0,0,.3)'); for (const j of QD_JUMPS) circ(g, W * (.06 + .88 * j / QD_D), H * .044, 3, '#d4a463');
-      circ(g, W * (.06 + .88 * Math.min(1, qdGhost(t) / QD_D)), H * .044, W * .018, 'rgba(255,255,255,.55)'); circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022, pcol(q));
+      circ(g, W * (.06 + .88 * Math.min(1, qdGhost(t) / QD_D)), H * .044, W * .018, 'rgba(255,255,255,.55)'); if (rivals) for (const R of rivals) { const mx = W * (.06 + .88 * Math.min(1, rivX(R, t) / QD_D)); circ(g, mx, H * .044, W * .016 + 1.5, 'rgba(0,0,0,.5)'); circ(g, mx, H * .044, W * .016, R.rec ? 'rgba(255,255,255,.6)' : R.col); }
+      if (rivals && rivals.length) circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022 + 2.5, '#fff');
+      circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022, pcol(q));
+      if (rivals && rivals.some(R => !R.rec) && !this.mode) { const pos = 1 + rivals.filter(R => !R.rec && rivX(R, t) > S.x + .01).length; rr(g, W * .78, H * .065, W * .16, H * .05, 10, pos === 1 ? MGOLD : 'rgba(0,0,0,.45)'); tx(g, mpRank(pos), W * .86, H * .09, W * .045, pos === 1 ? '#2a1a0c' : '#fff', {sw: 0}); }
       const kmh = Math.round(S.v * 3.6), gx0 = W * .16, gy0 = H * .9;
       g.beginPath(); g.arc(gx0, gy0, W * .1, Math.PI, 0); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = W * .025; g.stroke();
       g.beginPath(); g.arc(gx0, gy0, W * .1, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 95)); g.strokeStyle = kmh > 70 ? '#ff7a1a' : MGOLD; g.stroke();
@@ -10408,6 +10453,7 @@ PLACE_GAMES.quad = {
   sim: (v, c, t) => { const T = Math.min(QD_MAX * 1000, v); if (t >= T) return {fin: v}; const u = t / T; return {v: Math.round(QD_D * u * (.45 + .55 * u))}; },
   dur: v => Math.min(QD_MAX * 1000, v) + 1300,
   viz: s => lanePts(QUAD, s.fin !== undefined ? {fin: QD_D} : s, QD_D), scene: quadScene,
+  ghostRec: r => -r.k,                                      // en arcade : ton record roule à côté de toi (la clé, c'est -temps)
 };
 
 // ================================================================ 3. DÉGAINE ! : trois duels au soleil de midi, place du Mercadial
@@ -10452,9 +10498,10 @@ function degaineScene(cfg, q) {
   function setupFoes() {
     foes = [];
     if (typeof MG_CTX === 'undefined' || !MG_CTX || !q) return;
-    const gk = MG_CTX.gk;
+    const gk = MG_CTX.gk, pair = cfg.pairs && cfg.pairs.find(p => p.includes(q.n)), mate = pair && pair.find(n => n !== q.n);
     for (const e of MG_CTX.list) {
       if (e.rec || e.q === q || e.q.n === q.n || !PERSO[e.q.n]) continue;
+      if (mate && e.q.n !== mate) continue;                 // par deux : seulement mon adversaire
       if (e.q.bot && e.v !== undefined) { const sp = dgSplit(cfg, e.v); foes.push({n: e.q.n, ms: r => sp[r]}); }
       else foes.push({n: e.q.n, ms: r => { const Lv = LIVE[e.q.n]; if (!Lv || Lv.k !== gk || !Lv.s) return undefined; const a = Lv.s.split(',').map(Number); const v = a[6 + r]; return isFinite(v) && v !== -2 ? v : undefined; }});
     }
@@ -10559,7 +10606,15 @@ function degaineScene(cfg, q) {
 }
 PLACE_GAMES.degaine = {
   name: 'Dégaine !', rule: 'Trois duels au soleil de midi, place du Mercadial, contre ton vrai adversaire. Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », touche l’écran le plus vite possible pour dégainer. Mais le crieur s’amuse : « SAUCISSE ! », « SAMEDI ! »… Touche sur un faux signal ou trop tôt, c’est le faux départ (+0,9 s). Le plus petit temps total sur les trois duels gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 3 * DG_SLOW, 3 * DG_SLOW)), key: v => -v,
+  cfg: duo => {                                             // tout le monde joue, en nombre pair : par deux, toujours contre le même (les humains entre eux d'abord)
+    const c = {seed: Math.floor(R() * 2e9)};
+    if (Array.isArray(duo) && duo.length >= 2 && duo.length % 2 === 0) {
+      const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const ord = [...mix(duo.filter(q => !q.bot)), ...mix(duo.filter(q => q.bot))].map(q => q.n);
+      c.pairs = []; for (let i = 0; i < ord.length; i += 2) c.pairs.push([ord[i], ord[i + 1]]);
+    }
+    return c;
+  }, ok: v => Math.round(mgNum(v, 0, 3 * DG_SLOW, 3 * DG_SLOW)), key: v => -v,
   fmt: v => v + ' ms', sub: (v, c) => { const f = dgSplit(c, v).filter(x => x < 0).length; return f ? `dont ${f} faux départ${f > 1 ? 's' : ''}` : 'sur les 3 duels'; },
   bot: () => { let s = 0; for (let i = 0; i < 3; i++) s += R() < .05 ? DG_FALSE : Math.round(Math.min(800, 290 + Math.abs(mgGauss()) * 90)); return s; },
   sim: (v, c, t) => { const P = dgPlan(c.seed), sp = dgSplit(c, v); let e = 0, n = 0; sp.forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; if (e * 1000 <= t) n++; }); return n >= 3 ? {fin: v} : {v: n}; },
@@ -11437,8 +11492,8 @@ function mpRivals(self, q, mk, cfg, W, H, max = 8) {
   const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx;   // (__thumbCtx : seulement pour fabriquer les vignettes de la salle d'arcade)
   if (self.mode || self._ghost || !CTX || (q && !mgMine(q))) return out;   // seulement dans MA partie (pas sur les mini-écrans des spectateurs)
   const gk = CTX.gk;
-  CTX.list.filter(e => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, max).forEach((e, i) => {
-    const R = {n: e.rec ? 'Ton record' : e.q.n, nm: e.q.n, col: e.rec ? '#d9dee8' : pcol(e.q), rec: !!e.rec, gk, sc: null, a: null, at: 0, i};
+  CTX.list.map((e, ord) => ({e, ord})).filter(({e}) => e.rec || (e.q !== q && !(q && e.q.n === q.n))).slice(0, max).forEach(({e, ord}, i) => {
+    const R = {n: e.rec ? 'Ton record' : e.q.n, nm: e.q.n, col: e.rec ? '#d9dee8' : pcol(e.q), rec: !!e.rec, gk, sc: null, a: null, at: 0, i, ord};
     if (e.q.bot && e.v !== undefined) { const sc = mk(cfg, e.q); sc.ghostly(); sc.init(W, H); sc.ai(e.v, i + 1); R.sc = sc; }
     out.push(R);
   });
@@ -11511,9 +11566,8 @@ function cordeRun(T, decide) {
   return {cl, plan: out, hearts};
 }
 function cordeScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0, myOrd = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
   const GY = () => H * .74, HX = () => [W * .07, W * .93], HY = () => GY() - H * .2;
-  const slots = () => { const n = 1 + rivals.length, w = W * .78, order = [0]; for (let d = 1; order.length < n; d++) order.push(d, -d); return order.slice(0, n).map(o => W / 2 + o * w / n); };
   function judge(k, t) {
     const tau = P.T[k] - S.j;
     if (P.T[k] < S.stum) return;
@@ -11529,7 +11583,8 @@ function cordeScene(cfg, q) {
   let this_ = null;
   return {
     dur: CD_DUR + 1.5, hint: 'Touche l’écran pour sauter quand la corde passe sous tes pieds',
-    init(w, h) { W = w; H = h; this_ = this; P = cordePlan(cfg.seed); S = {cl: 0, hearts: CD_LIVES, j: -9, qd: 0, stum: -1, k: 0, out: 0, combo: 0, best: 0, hitT: -9, ghost: !!this._ghost}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, cordeScene, cfg, W, H); },
+    init(w, h) { W = w; H = h; this_ = this; P = cordePlan(cfg.seed);
+      { const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx; myOrd = CTX ? Math.max(0, CTX.list.findIndex(e => !e.rec && (e.q === q || (q && e.q.n === q.n)))) : 0; } S = {cl: 0, hearts: CD_LIVES, j: -9, qd: 0, stum: -1, k: 0, out: 0, combo: 0, best: 0, hitT: -9, ghost: !!this._ghost}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, cordeScene, cfg, W, H); },
     down(x, y, t) {
       if (this.mode || S.out || t < S.stum) return;
       if (t >= S.j + CD_AIR) { S.j = t; L.snd('hop'); this.urgent = true; }
@@ -11576,27 +11631,34 @@ function cordeScene(cfg, q) {
       };
       for (const front of [false]) { rope(th - .32, .18, front); rope(th - .16, .35, front); rope(th, 1, front); }
       // les enfants : moi au milieu, les autres de chaque côté
-      const xs = slots(), n = xs.length, sMe = Math.min(W * .1, H * .072), sR = Math.min(sMe * .8, W * .78 / n * .36);
+      // tout le monde en rang sous la même corde, dans l'ordre de la partie (même rang sur tous les téléphones), tous de la même taille
+      const lineup = rivals.filter(R => !R.rec).map(R => ({R, o: R.ord})); lineup.push({me: true, o: myOrd}); lineup.sort((a, b) => a.o - b.o);
+      rivals.filter(R => R.rec).forEach(R => lineup.splice(lineup.findIndex(e => e.me) + 1, 0, {R}));
+      const n = lineup.length, span = W * Math.min(.74, .2 * (n - 1)), gap = n > 1 ? span / (n - 1) : 0, xs = lineup.map((e, i) => W / 2 - span / 2 + i * gap);
+      const myX = xs[lineup.findIndex(e => e.me)], sMe = Math.min(W * .1, H * .072, n > 1 ? gap * .44 : W), sR = sMe;
       const drawOne = (x, s, nm, col, st, isMe, alpha) => {
         const air = t - st.j, h = air >= 0 && air < CD_AIR ? Math.sin(Math.PI * air / CD_AIR) * H * .085 : 0, inStum = t < st.stum, outK = st.out ? t - st.out : 0;
         ell(g, x, gy + 2, s * .55 * (1 - h / (H * .2)), s * .14, 'rgba(0,0,0,.25)');
         const pose = st.out ? 'out' : inStum ? 'fall' : h > 0 ? 'jump' : 'stand';
         mpKid(g, x, gy - h, s, nm, col, pose, inStum ? (t - st.hitT) / CD_STUM : outK, alpha * (st.out ? .6 : 1));
+        if (isMe && n > 1) {                                  // moi : une flèche « TOI » au-dessus de la tête
+          const ay = gy - h - s * 2.55 - Math.sin(t * 5) * s * .08; g.beginPath(); g.moveTo(x, ay + s * .32); g.lineTo(x - s * .22, ay + s * .05); g.lineTo(x + s * .22, ay + s * .05); g.closePath(); g.fillStyle = MGOLD; g.fill();
+          rr(g, x - s * .5, ay - s * .38, s, s * .44, s * .2, MGOLD, '#2a1a0c', 2); txf(g, 'TOI', x, ay - s * .16, s * .3, '#2a1a0c', {w: 900}); }
         if (!isMe) { const tw = Math.min(W * .2, s * 3.4); rr(g, x - tw / 2, gy + s * .35, tw, s * .5, s * .2, 'rgba(10,8,30,.55)'); txf(g, nm, x, gy + s * .6, s * .3, '#fff', {w: 700, mw: tw * .9}); for (let i = 0; i < CD_LIVES; i++) circ(g, x + (i - 1) * s * .32, gy + s * 1.02, s * .1, i < st.hearts ? '#ff5a6e' : 'rgba(255,255,255,.25)'); }
       };
-      rivals.forEach((R, i) => {
+      lineup.forEach((e, i) => { if (e.me) return; const R = e.R;
         let st;
         if (R.sc) st = R.sc.state();
         else if (R.a) { const a = R.a; st = {j: a[3], stum: a[4], hitT: a[4] - CD_STUM, hearts: a[2], out: a[5] ? (R.outT = R.outT || t) : 0, cl: a[1]}; }
         else st = {j: -9, stum: -1, hearts: CD_LIVES, out: 0, cl: 0};
-        drawOne(xs[i + 1], sR, R.n, R.col, st, false, R.rec ? .55 : 1);
+        drawOne(xs[i], sR, R.n, R.col, st, false, R.rec ? .55 : 1);
       });
-      drawOne(xs[0], sMe, me, mcol, S, true, 1);
+      drawOne(myX, sMe, me, mcol, S, true, 1);
       // la corde devant (quand elle arrive vers nous)
       rope(th - .32, .18, true); rope(th - .16, .35, true); rope(th, 1, true);
       // les deux surveillants qui la font tourner
       for (const [x, sd] of [[xl, 1], [xr, -1]]) {
-        const s = sMe * 1.25, hx = x + sd * Math.cos(th) * s * .12, hyy = hy + Math.sin(th) * s * .12;
+        const s = Math.min(W * .1, H * .072) * 1.25, hx = x + sd * Math.cos(th) * s * .12, hyy = hy + Math.sin(th) * s * .12;
         g.save(); g.translate(x - sd * s * .55, gy);
         for (const lg of [-1, 1]) line(g, lg * s * .16, -s * .7, lg * s * .18, 0, '#283048', s * .22);
         rr(g, -s * .36, -s * 1.5, s * .72, s * .85, s * .2, sd > 0 ? '#e8584a' : '#2f9e6b');
@@ -11604,7 +11666,7 @@ function cordeScene(cfg, q) {
         g.restore(); line(g, x - sd * s * .5, gy - s * 1.3, hx, hyy, sd > 0 ? '#e8584a' : '#2f9e6b', s * .17); circ(g, hx, hyy, s * .1, '#e9b48c');
       }
       // les premiers passages : un rond qui se resserre jusqu'au bon moment
-      if (!this.mode && S.k < 4 && !S.out) { const tk = P.T[S.k], dtk = tk - t - CD_AIR / 2; if (dtk > -.05 && dtk < .9) { const rr2 = sMe * (1.2 + dtk * 2.2); g.beginPath(); g.ellipse(xs[0], gy, rr2, rr2 * .3, 0, 0, Math.PI * 2); g.strokeStyle = dtk < .08 ? MGOOD : 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke(); if (dtk < .1) txf(g, 'Saute !', xs[0], gy + sMe * 1.1, sMe * .55, MGOOD, {w: 800}); } }
+      if (!this.mode && S.k < 4 && !S.out) { const tk = P.T[S.k], dtk = tk - t - CD_AIR / 2; if (dtk > -.05 && dtk < .9) { const rr2 = sMe * (1.2 + dtk * 2.2); g.beginPath(); g.ellipse(myX, gy, rr2, rr2 * .3, 0, 0, Math.PI * 2); g.strokeStyle = dtk < .08 ? MGOOD : 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke(); if (dtk < .1) txf(g, 'Saute !', myX, gy + sMe * 1.1, sMe * .55, MGOOD, {w: 800}); } }
       g.restore();
       // le panneau : cœurs, sauts, série
       rr(g, W * .04, H * .025, W * .3, H * .06, H * .03, 'rgba(10,8,30,.6)');
@@ -12895,7 +12957,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-25-chef';
+const BUILD = 'maury3d-2026-12-25-ensemble';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
