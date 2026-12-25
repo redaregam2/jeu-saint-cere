@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-24-check">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-25-pong3d">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=18" crossorigin>
 <meta property="og:type" content="website">
@@ -10501,12 +10501,16 @@ PLACE_GAMES.attrape = {
   scene: attrapeScene,
 };
 
-// ================================================================ 6. LE BEER PONG : l'arrière-salle du Maury
-// Dix gobelets en triangle (4-3-2-1), dont un doré qui compte double. 8 balles : pose le doigt sur la balle, glisse vers les gobelets
-// et lâche (plus tu glisses loin, plus elle part loin). Le drapeau montre le vent. Deux paniers d'affilée : une balle en plus.
-// Une balle qui tape le bord du gobelet peut ressortir. Tout vider avant la fin : les balles en trop départagent.
-const PG_BALLS = 8, PG_FLY = .75, PG_RES = .7;
-const PG_CUPS = (() => { const c = []; [[.9, 4], [.82, 3], [.74, 2], [.66, 1]].forEach(([w, n]) => { for (let i = 0; i < n; i++) c.push({u: (i - (n - 1) / 2) * .2, w}); }); return c; })();
+// ================================================================ 6. LE BEER PONG : l'arrière-salle du Maury, en 3D
+// Dix gobelets en triangle (4-3-2-1), dont un doré qui compte double. 8 balles : pose le doigt sur la balle, glisse vers le haut,
+// la ligne pointillée montre où elle va tomber… sans le vent. Le drapeau dit d'où il souffle : corrige ton tir. Lâche pour lancer.
+// Deux paniers d'affilée : une balle en plus. Une balle qui tape le bord tourne sur le gobelet et peut ressortir.
+// La scène est en vraie 3D (three.js, le même que le plateau) ; sans WebGL, le même monde est dessiné en 2D.
+const PG_BALLS = 8, PG_FLY = .9, PG_RES = .9;
+// le monde, en mètres : la table part du joueur (z = 0) vers le fond ; le gobelet de pointe est le plus proche
+const PG = {CR: .048, CB: .033, CH: .12, BR: .02, SP: .099, ZB: 1.38, WIND: .075, TW: .78, TL: 1.64, SX: -1};   // SX : la droite de l'écran, c'est x négatif
+const PG_CUPS = (() => { const c = [], dz = PG.SP * Math.sqrt(3) / 2; [4, 3, 2, 1].forEach((n, r) => { for (let i = 0; i < n; i++) c.push({x: (i - (n - 1) / 2) * PG.SP, z: PG.ZB - r * dz}); }); return c; })();
+const PG_ZN = PG_CUPS[9].z - .34, PG_ZF = PG.ZB + .3;
 function pgPlan(seed) {
   const r = mulberry((seed ^ 0x4b1d07) >>> 0);
   return {gold: Math.floor(r() * 10), wind: Array.from({length: 16}, () => Math.round((r() * 2 - 1) * 100) / 100), rim: Array.from({length: 16}, () => r())};
@@ -10532,110 +10536,296 @@ function pgBot(cfg, v) {                                        // les lancers d
   if (PG_MEMO.size > 200) PG_MEMO.clear(); PG_MEMO.set(key, throws);
   return throws;
 }
+// ---------- la caméra (la même pour la 3D et pour le dessin de secours) : derrière le joueur, un peu en hauteur
+const pgC = (v, a, b) => Math.max(a, Math.min(b, v));
+const v3 = {sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }};
+function pgCam(W, H) {
+  const a = W / H, fov = pgC(41 + (.58 - a) * 26, 30, 52), P = [0, .6, -.3], T = [0, .17, 1.1];
+  const f = v3.nrm(v3.sub(T, P)), r = v3.nrm(v3.cross(f, [0, 1, 0])), u = v3.cross(r, f), F = H / 2 / Math.tan(fov * Math.PI / 360);
+  const C = {W, H, fov, P, T, F};
+  C.proj = (x, y, z) => { const d = [x - P[0], y - P[1], z - P[2]], zc = Math.max(.01, v3.dot(d, f)); return [W / 2 + v3.dot(d, r) / zc * F, H / 2 - v3.dot(d, u) / zc * F, zc]; };
+  C.ray = (sx, sy, dist) => { const kx = (sx - W / 2) / F, ky = -(sy - H / 2) / F, d = v3.nrm([f[0] + r[0] * kx + u[0] * ky, f[1] + r[1] * kx + u[1] * ky, f[2] + r[2] * kx + u[2] * ky]); return [P[0] + d[0] * dist, P[1] + d[1] * dist, P[2] + d[2] * dist]; };
+  { const d0 = C.ray(W / 2, H * .86, 1), dy = d0[1] - P[1]; C.A = C.ray(W / 2, H * .86, dy < -.01 ? pgC((.15 - P[1]) / dy, .4, 1.2) : .8); }   // la balle dans la main : en bas au milieu de l'écran, juste au-dessus de la table
+  return C;
+}
+// le geste → le point visé, sans le vent (x de côté, z en profondeur) ; p : la force (0 → 1,12)
+function pgAimOf(d, W, H) {
+  const L = d.y0 - d.y; if (L < H * .045) return null;
+  const p = Math.min(1.12, (L - H * .045) / (H * .4));
+  return {x: pgC(PG.SX * (d.x - d.x0) * .82 / W, -.62, .62), z: PG_ZN + p * (PG_ZF - PG_ZN), p};
+}
+// la trajectoire : une cloche jusqu'au plan du haut des gobelets, le vent la fait dériver de plus en plus (k²)
+function pgPos(A, f, k) {
+  const h = .3 + .1 * clamp01((f.zn - .8) / .7);
+  return [lerp(A[0], f.xn, k) + (f.xf - f.xn) * k * k, lerp(A[1], PG.CH + PG.BR, k) + 4 * h * k * (1 - k), lerp(A[2], f.zn, k) + (f.zf - f.zn) * k * k];
+}
+function pgNear(alive, x, z) { let best = 9, bi = -1; PG_CUPS.forEach((c, i) => { if (alive && !alive[i]) return; const d = Math.hypot(x - c.x, z - c.z); if (d < best) { best = d; bi = i; } }); return [bi, best]; }
+// après l'impact : rebonds simples (la table s'arrête à ses bords, au-delà la balle tombe)
+function pgBounce(p0, v0, T) {
+  const p = [...p0], v = [...v0], dt = 1 / 120;
+  for (let t = 0; t < T; t += dt) {
+    v[1] -= 5.4 * dt; p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt;
+    const fl = Math.abs(p[0]) < PG.TW / 2 && p[2] > -.05 && p[2] < PG.TL - .05 ? PG.BR : -3;
+    if (p[1] < fl && v[1] < 0 && p[1] > fl - .05) { p[1] = fl; v[1] = -v[1] * .5; v[0] *= .8; v[2] *= .8; }
+  }
+  return p;
+}
+
+// ---------- la 3D : un seul contexte WebGL pour toutes les parties de beer pong (le plateau garde le sien)
+let PG3 = null;
+function pg3Kit() {
+  if (PG3) return PG3; if (PG3 === false) return null;
+  const T = window.B3 && B3.THREE; if (!T || /[?&]no3d\b/.test(location.search)) return null;
+  try {
+    const r = new T.WebGLRenderer({antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
+    r.setPixelRatio(1); r.setSize(8, 8, false);
+    r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1;
+    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+    const ctex = (w, h, paint, col = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (col) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+    // la table : bleue, liserés blancs, ligne du milieu, « Café Maury » au centre
+    const tabT = ctex(512, 1024, (x, w, h) => {
+      const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2c74b4'); gr.addColorStop(1, '#1d548a'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1800; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * .04})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      x.strokeStyle = '#f4f2ea'; x.lineWidth = 14; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 6; x.beginPath(); x.moveTo(w / 2, 10); x.lineTo(w / 2, h - 10); x.stroke();
+      x.save(); x.translate(w / 2, h / 2); x.rotate(Math.PI); x.fillStyle = '#1b4a78'; x.beginPath(); x.arc(0, 0, 118, 0, 7); x.fill(); x.strokeStyle = '#f4f2ea'; x.lineWidth = 6; x.stroke();
+      x.fillStyle = '#ffd23f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 54px "Lilita One"'; x.fillText('MAURY', 0, 10); x.fillStyle = '#f4f2ea'; x.font = '700 24px Nunito'; x.fillText('CAFÉ', 0, -40); x.fillText('SAINT-CÉRÉ', 0, 56); x.restore();
+    });
+    tabT.wrapS = tabT.wrapT = T.ClampToEdgeWrapping;
+    // le mur du fond : lambris, la cible de fléchettes, l'affiche du tournoi, l'enseigne
+    const wallT = ctex(1024, 512, (x, w, h) => {                 // 3,2 m × 1,6 m ; la caméra en voit la bande du milieu
+      const top = x.createLinearGradient(0, 0, 0, h * .62); top.addColorStop(0, '#4a2f1c'); top.addColorStop(1, '#6b4a2e'); x.fillStyle = top; x.fillRect(0, 0, w, h * .62);
+      for (let i = 0; i < 34; i++) { const px = i * w / 34; x.fillStyle = i % 2 ? '#4a2c1a' : '#432716'; x.fillRect(px, h * .62, w / 34 - 2, h * .38); x.fillStyle = '#2a170d'; x.fillRect(px + w / 34 - 2, h * .62, 2, h * .38); }
+      x.fillStyle = '#2a170d'; x.fillRect(0, h * .61, w, 9); x.fillStyle = '#8a5a32'; x.fillRect(0, h * .61, w, 3);
+      const dart = (cx, cy, R) => { [['#1d1d1d', 1], ['#e8dcc0', .86], ['#c0392b', .62], ['#e8dcc0', .5], ['#2e7d4f', .26], ['#c0392b', .1]].forEach(([c, k]) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, R * k, 0, 7); x.fill(); }); x.strokeStyle = '#0006'; x.lineWidth = 1.5; for (let a = 0; a < 20; a++) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a * Math.PI / 10) * R * .86, cy + Math.sin(a * Math.PI / 10) * R * .86); x.stroke(); } };
+      dart(w * .41, h * .47, 30);
+      x.save(); x.translate(w * .595, h * .47); x.rotate(-.03); x.scale(.66, .66); x.fillStyle = '#e8dcc0'; x.fillRect(-84, -56, 168, 112); x.strokeStyle = '#5a3420'; x.lineWidth = 5; x.strokeRect(-84, -56, 168, 112);
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#a02c2c'; x.font = '400 28px "Lilita One"'; x.fillText('TOURNOI', 0, -28); x.fillStyle = '#26338e'; x.font = '400 19px "Lilita One"'; x.fillText('DE BEER PONG', 0, 2); x.font = '700 18px Nunito'; x.fillText('samedi 21 h', 0, 30); x.restore();
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 30px "Lilita One"'; x.shadowColor = '#ff9a2e'; x.shadowBlur = 18; x.fillStyle = '#ffe2b0'; x.fillText('Café Maury', w * .5, h * .335); x.fillText('Café Maury', w * .5, h * .335); x.shadowBlur = 0;
+    });
+    const cupT = (top, mid, bot) => ctex(64, 256, (x, w, h) => {      // sur le tour du gobelet : v monte du fond vers le bord
+      const gr = x.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, bot); gr.addColorStop(.6, mid); gr.addColorStop(1, top); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      [.42, .62].forEach(v => { x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(0, h * (1 - v), w, 3); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, h * (1 - v) + 3, w, 2); });
+    });
+    const beerT = ctex(128, 128, (x, w) => { const gr = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, '#f6b638'); gr.addColorStop(.62, '#e89a1e'); gr.addColorStop(.8, '#fff0c8'); gr.addColorStop(1, '#fff7e2'); x.fillStyle = gr; x.fillRect(0, 0, w, w); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(255,250,230,.55)'; x.beginPath(); x.arc(w / 2 + (Math.random() - .5) * w * .6, w / 2 + (Math.random() - .5) * w * .6, Math.random() * 2.2, 0, 7); x.fill(); } });
+    const glowT = ctex(64, 64, (x, w) => { const gr = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.3, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, w); });
+    // le profil d'un gobelet rouge (tourné), avec ses deux petites nervures
+    const prof = [[0, .002], [.031, .002], [.033, .006], [.0345, .03], [.0362, .045], [.0355, .047], [.0385, .062], [.0405, .074], [.0398, .076], [.0445, .1], [.0475, .117], [.0482, .12]].map(([r0, y]) => new T.Vector2(r0, y));
+    const K = {T, r, cw: 8, ch: 8, glowT,
+      g: {cup: new T.LatheGeometry(prof, 40), rim: new T.TorusGeometry(.0478, .0027, 8, 40), beer: new T.CircleGeometry(.0418, 32), ball: new T.SphereGeometry(PG.BR, 28, 18), dot: new T.SphereGeometry(.0065, 10, 8),
+        ring: new T.RingGeometry(.03, .043, 40), halo: new T.RingGeometry(.052, .062, 48), table: new T.BoxGeometry(PG.TW, .045, PG.TL), floor: new T.PlaneGeometry(9, 9), wall: new T.PlaneGeometry(3.2, 1.6),
+        shade: new T.CylinderGeometry(.055, .2, .17, 32, 1, true), bulb: new T.SphereGeometry(.035, 16, 12), lamp: new T.SphereGeometry(.012, 8, 6)},
+      m: {red: new T.MeshStandardMaterial({map: cupT('#ff6150', '#e02a1f', '#9a1610'), roughness: .38, metalness: 0}),
+        gold: new T.MeshStandardMaterial({map: cupT('#fff1a8', '#e6b422', '#a87a10'), roughness: .28, metalness: .35, emissive: 0x3a2600}),
+        inner: new T.MeshStandardMaterial({color: 0xf4efe6, roughness: .55, side: T.BackSide}), rim: new T.MeshStandardMaterial({color: 0xfaf8f2, roughness: .35}),
+        beer: new T.MeshStandardMaterial({map: beerT, roughness: .25, emissive: 0x3a2000, emissiveIntensity: .6}), ball: new T.MeshStandardMaterial({color: 0xfbfbf6, roughness: .3, emissive: 0x6a6660}),
+        dot: new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .9, depthWrite: false}), ring: new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide}),
+        halo: new T.MeshBasicMaterial({color: 0xffd84d, transparent: true, opacity: .6, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide}),
+        table: [0, 1, 2, 3, 4, 5].map(i => i === 2 ? new T.MeshStandardMaterial({map: tabT, roughness: .42, metalness: .05}) : new T.MeshStandardMaterial({color: 0x163e66, roughness: .6})),
+        floor: new T.MeshStandardMaterial({color: 0x24150c, roughness: .9}), wall: new T.MeshStandardMaterial({map: wallT, roughness: .92}),
+        shade: new T.MeshStandardMaterial({color: 0x1f4d36, roughness: .45, metalness: .3, side: T.DoubleSide}), bulb: new T.MeshBasicMaterial({color: 0xfff1c8})}};
+    PG3 = K;
+  } catch (e) { PG3 = false; return null; }
+  return PG3;
+}
+function pg3Make(K, C, gold) {
+  const {T, g, m} = K, sc = new T.Scene();
+  sc.background = new T.Color(0x150c07); sc.fog = new T.Fog(0x150c07, 3.4, 7);
+  const cam = new T.PerspectiveCamera(C.fov, C.W / C.H, .04, 20); cam.position.set(...C.P); cam.lookAt(...C.T);
+  sc.add(new T.HemisphereLight(0xffe0b8, 0x2a170c, .55));
+  const spot = new T.SpotLight(0xffd8a0, 6, 4, .8, .7, 1.2); spot.position.set(0, 1.25, 1.05); spot.target.position.set(0, 0, 1.12);
+  spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -.0004; spot.shadow.radius = 3; spot.shadow.camera.near = .3; spot.shadow.camera.far = 3; sc.add(spot, spot.target);
+  const fill = new T.DirectionalLight(0xfff0dc, .5); fill.position.set(.4, 1.4, -1.2); fill.target.position.set(0, 0, 1.2); sc.add(fill, fill.target);
+  const wash = new T.PointLight(0xffa860, 1.6, 3, 1.4); wash.position.set(0, .95, PG.TL + .1); sc.add(wash);
+  const tab = new T.Mesh(g.table, m.table); tab.position.set(0, -.0225, PG.TL / 2 - .05); tab.receiveShadow = true; sc.add(tab);
+  const fl = new T.Mesh(g.floor, m.floor); fl.rotation.x = -Math.PI / 2; fl.position.set(0, -.76, 2); fl.receiveShadow = true; sc.add(fl);
+  const wl = new T.Mesh(g.wall, m.wall); wl.position.set(0, .55, PG.TL + .32); wl.rotation.y = Math.PI; sc.add(wl);
+  const sh = new T.Mesh(g.shade, m.shade); sh.position.set(0, .98, 1.2); const bu = new T.Mesh(g.bulb, m.bulb); bu.position.set(0, .91, 1.2); sc.add(sh, bu);
+  // la guirlande, devant le mur
+  const glowM = new T.SpriteMaterial({map: K.glowT, transparent: true, depthWrite: false, blending: T.AdditiveBlending});
+  ['#ffd84d', '#ff7a5c', '#7ce0ff', '#a6f07a'].forEach((c, ci) => {
+    const lm = new T.MeshBasicMaterial({color: c}), gm = glowM.clone(); gm.color = new T.Color(c); gm.opacity = .75;
+    for (let i = ci; i < 20; i += 4) { const x = -1.2 + i * .126, y = .86 - .07 * Math.sin(((i % 5) / 5 + .1) * Math.PI); const b = new T.Mesh(g.lamp, lm); b.position.set(x, y, PG.TL + .26); const s = new T.Sprite(gm); s.position.copy(b.position); s.scale.setScalar(.14); sc.add(b, s); }
+  });
+  const cups = PG_CUPS.map((c, i) => {
+    const gr = new T.Group(), out = new T.Mesh(g.cup, (i === gold ? m.gold : m.red).clone()), inn = new T.Mesh(g.cup, m.inner), rim = new T.Mesh(g.rim, m.rim), beer = new T.Mesh(g.beer, m.beer);
+    inn.scale.set(.95, 1, .95); inn.position.y = .003; rim.rotation.x = Math.PI / 2; rim.position.y = PG.CH; beer.rotation.x = -Math.PI / 2; beer.position.y = .086;
+    out.castShadow = true; out.receiveShadow = true; gr.add(out, inn, rim, beer); gr.position.set(c.x, 0, c.z); gr.userData.mat = out.material; sc.add(gr); return gr;
+  });
+  const halo = new T.Mesh(g.halo, m.halo.clone()); halo.rotation.x = -Math.PI / 2; sc.add(halo);
+  const ball = new T.Mesh(g.ball, m.ball); ball.castShadow = true; sc.add(ball);
+  const dots = Array.from({length: 18}, () => { const d = new T.Mesh(g.dot, m.dot.clone()); d.renderOrder = 5; sc.add(d); return d; });
+  const ring = new T.Mesh(g.ring, m.ring.clone()); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 6; sc.add(ring);
+  return {sc, cam, cups, ball, dots, ring, halo, base: cam.position.clone()};
+}
+function pg3Draw(K, V, g, W, H) {
+  const k = Math.min(2, (g.getTransform ? g.getTransform().a : 1) || 1); let w = Math.round(W * k), h = Math.round(H * k);
+  const s = Math.sqrt(1.4e6 / (w * h)); if (s < 1) { w = Math.round(w * s); h = Math.round(h * s); }
+  if (w > K.cw || h > K.ch) { K.cw = Math.max(K.cw, w); K.ch = Math.max(K.ch, h); K.r.setSize(K.cw, K.ch, false); }
+  K.r.setViewport(0, 0, w, h); K.r.setScissor(0, 0, w, h); K.r.setScissorTest(true);
+  K.r.render(V.sc, V.cam);
+  g.drawImage(K.r.domElement, 0, K.ch - h, w, h, 0, 0, W, H);
+}
+
 function pongScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
-  const BX = () => W / 2, BY = () => H * .87;
-  const proj = (u, w) => { const k = 1 - .35 * w; return [W / 2 + u * W * .62 * k, lerp(H * .7, H * .3, w), k]; };
+  let W, H, P, S, C, K, V, fx, ban, plan = null, shake = 0; const L = mkLoud(), BG = {};
+  const windOf = () => P.wind[S.thrown % 16];
+  const lvlOf = w => { const a = Math.abs(w); return a < .15 ? 0 : a < .45 ? 1 : a < .75 ? 2 : 3; };
   const goldOf = i => i === P.gold;
+  const sp = (x, y, z) => C.proj(x, y, z);
+  function scored(cup, t, rimIn) {
+    S.alive[cup] = 0; S.gone[cup] = t + (rimIn ? .55 : .2); S.splash = {t: S.gone[cup], cup};
+    const g2 = goldOf(cup); S.pts += g2 ? 2 : 1; S.streak++;
+    if (S.streak % 2 === 0) { S.balls++; ban.show(g2 ? 'Gobelet doré !' : 'Deux d’affilée !', MGOLD, g2 ? '+2 et une balle en plus' : 'une balle en plus', 1.3); }
+    else ban.show(g2 ? 'Gobelet doré !' : rimIn ? 'Sur le bord… DEDANS !' : 'Dedans !', g2 ? MGOLD : MGOOD, g2 ? '+2' : null, 1);
+  }
   function land(t) {
-    const f = S.fly; let res = 'miss', cup = -1;
-    if (f.cup !== undefined && f.cup >= 0) { res = 'in'; cup = f.cup; }
+    const f = S.fly; let res = 'miss';
+    if (f.cup >= 0) { res = 'in'; scored(f.cup, t, false); }
     else if (f.cup === undefined) {
-      let best = 9, bi = -1; PG_CUPS.forEach((c, i) => { if (!S.alive[i]) return; const d = Math.hypot((f.u - c.u) / .085, (f.w - c.w) / .036); if (d < best) { best = d; bi = i; } });
-      if (best < .62) { res = 'in'; cup = bi; } else if (best < 1.05) { res = P.rim[S.thrown % 16] < .45 ? 'in' : 'rim'; cup = res === 'in' ? bi : -1; f.rimCup = bi; }
+      const [bi, d] = pgNear(S.alive, f.xf, f.zf);
+      if (d < PG.CR - PG.BR * .3) { res = 'in'; f.cup = bi; scored(bi, t, false); }
+      else if (d < PG.CR + PG.BR * .85) { f.rimCup = bi; f.rimIn = P.rim[S.thrown % 16] < .45; if (f.rimIn) { res = 'in'; f.cup = bi; scored(bi, t, true); } else { res = 'rim'; ban.show('Sur le bord…', '#fff', 'elle ressort !', 1); } L.snd('boing'); }
     }
-    S.thrown++;
-    if (res === 'in') {
-      S.alive[cup] = 0; const g2 = goldOf(cup); S.pts += g2 ? 2 : 1; S.streak++; const [x, y] = proj(PG_CUPS[cup].u, PG_CUPS[cup].w);
-      if (S.streak % 2 === 0) { S.balls++; ban.show(g2 ? 'Gobelet doré !' : 'Deux d’affilée !', MGOLD, g2 ? '+2 et une balle en plus' : 'une balle en plus', 1.2); } else ban.show(g2 ? 'Gobelet doré !' : 'Dedans !', g2 ? MGOLD : MGOOD, g2 ? '+2' : null, .9);
-      L.snd(g2 ? 'fanfare' : 'splash'); L.vib(30); fx.burst(x, y, 18, g2 ? ['#ffd84d', '#ffffff'] : ['#ffe39a', '#ffffff', '#f0a21b'], 180, .6, 380, 3.5);
-    } else { S.streak = 0; if (res === 'rim') { ban.show('Sur le bord…', '#fff', 'elle ressort !', .9); L.snd('boing'); } else L.snd('bounce'); }
-    S.res = res; S.ph = 'res'; S.phT = t;
+    if (res !== 'in') S.streak = 0;
+    if (res === 'miss') L.snd('bounce');
+    S.thrown++; S.res = res; S.ph = 'res'; S.phT = t;
+  }
+  // où est la balle (dans le monde) ; null : pas de balle à montrer
+  function ballAt(t) {
+    if (S.ph === 'aim') { if (S.end >= 0) return null; const a = S.drag && pgAimOf(S.drag, W, H); return [C.A[0] + (a ? a.x * .08 : 0), C.A[1] + (a ? a.p * .035 : 0), C.A[2] - (a ? a.p * .03 : 0)]; }
+    const f = S.fly; if (!f) return null;
+    if (S.ph === 'fly') return pgPos(C.A, f, clamp01((t - S.phT) / PG_FLY));
+    const kr = t - S.phT, top = PG.CH + PG.BR * .7;
+    if (S.res === 'in' || S.res === 'rim') {
+      const ci = S.res === 'in' ? (f.cup >= 0 ? f.cup : pgNear(null, f.xf, f.zf)[0]) : (f.rimCup >= 0 ? f.rimCup : pgNear(null, f.xf, f.zf)[0]), c = PG_CUPS[ci];
+      const spin = f.rimIn || S.res === 'rim', a0 = Math.atan2(f.zf - c.z, f.xf - c.x), R = PG.CR;
+      if (spin && kr < .42) { const a = a0 + kr * 13; return [c.x + Math.cos(a) * R, top + Math.sin(kr * 40) * .002, c.z + Math.sin(a) * R]; }
+      if (S.res === 'in') { const k0 = spin ? .42 : 0, e = clamp01((kr - k0) / .16); if (e >= 1) return null; const ax = spin ? c.x + Math.cos(a0 + .42 * 13) * R : f.xf, az = spin ? c.z + Math.sin(a0 + .42 * 13) * R : f.zf; return [lerp(ax, c.x, e), lerp(top, PG.CH * .68, e * e), lerp(az, c.z, e)]; }
+      const a = a0 + .42 * 13, dx = Math.cos(a), dz = Math.sin(a);
+      return pgBounce([c.x + dx * R * 1.3, top, c.z + dz * R * 1.3], [dx * .55, .75, dz * .55 + .1], kr - .42);
+    }
+    const vx = (f.xf - C.A[0]) / PG_FLY * .45, vz = (f.zf - C.A[2]) / PG_FLY * .45;
+    return pgBounce([f.xf, PG.CH + PG.BR, f.zf], [vx, -.7, vz], kr);
+  }
+  // l'état d'un gobelet : 1 posé, 0 parti ; entre les deux il se lève et s'efface (« bu »)
+  const cupK = (i, t) => S.alive[i] ? 0 : S.gone[i] === undefined ? 1 : clamp01((t - S.gone[i] - .12) / .55);
+  function draw3(t) {
+    const T = K.T;
+    V.cups.forEach((gr, i) => {
+      const e = cupK(i, t); gr.visible = e < 1; if (!gr.visible) return;
+      gr.position.y = .26 * easeOut(e); gr.scale.setScalar(1 - .35 * e); gr.rotation.z = .5 * e * (i % 2 ? 1 : -1);
+      const mt = gr.userData.mat; mt.transparent = e > 0; mt.opacity = 1 - e;
+    });
+    const gi = P.gold, ge = cupK(gi, t); V.halo.visible = ge === 0;
+    if (V.halo.visible) { const k = (t * .8) % 1; V.halo.position.set(PG_CUPS[gi].x, PG.CH + .004, PG_CUPS[gi].z); V.halo.scale.setScalar(1 + k * .3); V.halo.material.opacity = .55 * (1 - k); }
+    const b = ballAt(t); V.ball.visible = !!b; if (b) { V.ball.position.set(...b); V.ball.rotation.x += .25; V.ball.scale.setScalar(S.ph === 'aim' ? 1.5 : S.ph === 'fly' ? lerp(1.5, 1, clamp01((t - S.phT) / PG_FLY * 2.5)) : 1); }   // dans la main, elle paraît plus grosse
+    // la visée : les pointillés de la cloche, et un anneau où elle tombe (sans le vent)
+    const a = S.ph === 'aim' && S.drag && !this_mode() ? pgAimOf(S.drag, W, H) : null;
+    V.ring.visible = !!a; V.dots.forEach(d => { d.visible = false; });
+    if (a) {
+      const f = {xn: a.x, zn: a.z, xf: a.x, zf: a.z}, A = ballAt(t) || C.A;
+      V.dots.forEach((d, i) => { const k = (i + 1) / (V.dots.length + 1), p = pgPos(A, f, k); d.visible = true; d.position.set(...p); d.material.opacity = .85 * (1 - k * .55); d.scale.setScalar(1 - k * .3); });
+      const [bi, dd] = pgNear(S.alive, a.x, a.z), on = dd < PG.CR + PG.BR * .85;
+      V.ring.position.set(a.x, on ? PG.CH + .004 : .003, a.z); V.ring.material.color.set(on ? (dd < PG.CR - PG.BR * .3 ? 0x7cf08a : 0xffd23f) : 0xffffff);
+    }
+    if (shake > 0) { V.cam.position.set(V.base.x + (Math.random() - .5) * .012 * shake, V.base.y + (Math.random() - .5) * .012 * shake, V.base.z); shake = Math.max(0, shake - .06); } else V.cam.position.copy(V.base);
+  }
+  let modeRef = null; const this_mode = () => modeRef && modeRef.mode;
+  // le dessin de secours (sans WebGL) : le même monde, à plat
+  function draw2(g, t) {
+    bgLayer(g, W, H, BG, 'pong2', g => {
+      g.fillStyle = vgrad(g, 0, H, ['#3b2214', '#150c07']); g.fillRect(0, 0, W, H);
+      const q = [[PG.TW / 2, 0, -.05], [-PG.TW / 2, 0, -.05], [-PG.TW / 2, 0, PG.TL - .05], [PG.TW / 2, 0, PG.TL - .05]].map(p => sp(...p));
+      g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = vgrad(g, H * .3, H, ['#1d548a', '#2c74b4']); g.fill(); g.strokeStyle = '#f4f2ea'; g.lineWidth = 3; g.stroke();
+      const m1 = sp(0, 0, -.05), m2 = sp(0, 0, PG.TL - .05); line(g, m1[0], m1[1], m2[0], m2[1], 'rgba(255,255,255,.5)', 2);
+    });
+    PG_CUPS.map((c, i) => [c, i]).sort((a, b) => b[0].z - a[0].z).forEach(([c, i]) => {
+      const e = cupK(i, t); if (e >= 1) return; const lift = .26 * easeOut(e);
+      const [x, y, zc] = sp(c.x, PG.CH + lift, c.z), [, yb] = sp(c.x, lift, c.z), r = PG.CR * C.F / zc, rb = PG.CB * C.F / zc;
+      g.globalAlpha = 1 - e; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x - rb, yb); g.quadraticCurveTo(x, yb + r * .3, x + rb, yb); g.lineTo(x + r, y); g.closePath();
+      g.fillStyle = goldOf(i) ? vgrad(g, y, yb, ['#fff1a8', '#e6b422', '#a87a10']) : vgrad(g, y, yb, ['#ff5a4a', '#d0281e', '#8a1610']); g.fill();
+      ell(g, x, y, r, r * .32, '#f4f4f0'); ell(g, x, y + r * .03, r * .86, r * .25, '#f0b43a'); g.globalAlpha = 1;
+    });
+    const b = ballAt(t);
+    if (b) { const [sx, sy, zc] = sp(...b), [hx, hy] = sp(b[0], 0, b[2]), r = PG.BR * C.F / zc * (S.ph === 'aim' ? 1.5 : 1); if (b[1] > .01) ell(g, hx, hy, r, r * .3, 'rgba(0,0,0,.25)'); circ(g, sx, sy, r, '#fbfbf7'); circ(g, sx - r * .3, sy - r * .3, r * .3, '#fff'); }
+    const a = S.ph === 'aim' && S.drag && !this_mode() ? pgAimOf(S.drag, W, H) : null;
+    if (a) { const f = {xn: a.x, zn: a.z, xf: a.x, zf: a.z}; for (let i = 1; i <= 16; i++) { const k = i / 17, p = sp(...pgPos(b || C.A, f, k)); g.globalAlpha = .85 * (1 - k * .5); circ(g, p[0], p[1], 2.6, '#fff'); } g.globalAlpha = 1; const [, dd] = pgNear(S.alive, a.x, a.z), on = dd < PG.CR + PG.BR * .85, rp = sp(a.x, on ? PG.CH : 0, a.z), rr2 = .03 * C.F / rp[2]; g.beginPath(); g.ellipse(rp[0], rp[1], rr2, rr2 * .35, 0, 0, 7); g.strokeStyle = on ? MGOOD : '#fff'; g.lineWidth = 2.5; g.stroke(); }
+  }
+  // par-dessus : le vent, les balles, les points, la jauge, les messages
+  function hud(g, t) {
+    const dt = 1 / 60, wind = windOf(), lv = lvlOf(wind), dir = wind > 0 ? 1 : -1;
+    // des filets d'air qui traversent l'écran dans le sens du vent
+    if (lv > 0 && S.end < 0) { g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1.5; for (let i = 0; i < 3 + lv * 2; i++) { const y = H * (.08 + ((i * .137) % .45)), sp0 = W * (.35 + lv * .22), x = ((t * sp0 * dir + i * W * .37) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * .2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - dir * W * (.06 + lv * .03), y); g.stroke(); } }
+    // la pastille du vent
+    const bx = W * .04, by = H * .025, bh = Math.min(H * .068, W * .12), bw = bh * 3.4; rr(g, bx, by, bw, bh, bh / 2, 'rgba(10,8,30,.62)', 'rgba(255,255,255,.18)', 1.5);
+    txf(g, 'VENT', bx + bh * .62, by + bh / 2, bh * .3, '#fff9', {w: 700, a: 'left'});
+    if (lv === 0) txf(g, 'calme', bx + bw * .64, by + bh / 2, bh * .36, '#fff', {w: 700});
+    else { const col = lv === 3 ? '#ff6a55' : lv === 2 ? '#ff9a2e' : '#ffd23f', cx = bx + bw * .7; for (let i = 0; i < lv; i++) { const ox = cx + (i - (lv - 1) / 2) * bh * .4 * dir; g.beginPath(); g.moveTo(ox - dir * bh * .14, by + bh * .26); g.lineTo(ox + dir * bh * .14, by + bh / 2); g.lineTo(ox - dir * bh * .14, by + bh * .74); g.strokeStyle = col; g.lineWidth = bh * .13; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); } }
+    // les balles qui restent, la série
+    const left = Math.max(0, S.balls - S.thrown - (S.ph === 'fly' ? 1 : 0)), rb = Math.min(W * .018, (W * .5) / Math.max(8, left) / 2.6);
+    for (let i = 0; i < left; i++) { circ(g, W * .07 + i * rb * 2.6, H * .955, rb, '#fbfbf7'); circ(g, W * .07 + i * rb * 2.6 - rb * .3, H * .955 - rb * .3, rb * .32, '#fff'); }
+    if (S.streak % 2 === 1 && S.end < 0) { txf(g, 'encore un : balle en plus !', W * .07 - rb, H * .915, W * .032, MGOLD, {w: 700, a: 'left', mw: W * .5}); }
+    tx(g, String(S.pts), W * .9, H * .925, W * .085, MGOLD); txf(g, S.pts > 1 ? 'points' : 'point', W * .9, H * .965, W * .03, '#fff', {w: 700});
+    // la jauge de force, à gauche, pendant la visée
+    if (S.ph === 'aim' && S.drag && !this_mode()) { const a = pgAimOf(S.drag, W, H), p = a ? a.p / 1.12 : 0, gx = W * .045, gy = H * .5, gh = H * .3; rr(g, gx, gy, W * .028, gh, 6, 'rgba(0,0,0,.4)'); rr(g, gx, gy + gh * (1 - p), W * .028, gh * p, 6, p > .92 ? MBAD : MGOLD); }
+    else if (S.ph === 'aim' && !this_mode() && S.thrown === 0 && S.end < 0) { const k = (t * .8) % 1, [ax, ay] = sp(...C.A); g.globalAlpha = 1 - k; tx(g, '↑', ax, ay - H * .07 - k * H * .09, W * .09, '#fff'); g.globalAlpha = 1; }
+    // l'éclaboussure quand la balle touche la bière
+    if (S.splash && t >= S.splash.t) { const c = PG_CUPS[S.splash.cup], [x, y] = sp(c.x, PG.CH, c.z), g2 = goldOf(S.splash.cup); fx.burst(x, y, 22, g2 ? ['#ffd84d', '#ffffff'] : ['#ffe39a', '#ffffff', '#f0a21b'], 190, .65, 420, 3.6, 120); fx.ring(x, y, '#fff', W * .09, .45, 3, .35); L.snd(g2 ? 'fanfare' : 'splash'); L.vib(30); shake = 1; S.splash = null; }
+    fx.step(dt); fx.draw(g); ban.draw(g, W, H * .2, dt, W * .08); drawPops(g, dt);
   }
   return {
-    dur: 16 * (PG_FLY + PG_RES + 1.6) + 1, hint: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche',
+    dur: 16 * (PG_FLY + PG_RES + 1.6) + 1, hint: 'Glisse vers le haut : les pointillés montrent où elle tombe… sans le vent !',
     bar: () => Math.max(0, 1 - S.thrown / Math.max(1, S.balls)),
-    init(w, h) { W = w; H = h; P = pgPlan(cfg.seed); S = {alive: PG_CUPS.map(() => 1), balls: PG_BALLS, thrown: 0, pts: 0, streak: 0, ph: 'aim', phT: 0, fly: null, drag: null, res: '', end: -1}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) {
+      W = w; H = h; P = pgPlan(cfg.seed); C = pgCam(W, H); modeRef = this;
+      S = {alive: PG_CUPS.map(() => 1), gone: {}, balls: PG_BALLS, thrown: 0, pts: 0, streak: 0, ph: 'aim', phT: 0, fly: null, drag: null, res: '', end: -1, splash: null};
+      fx = mkFx(); ban = mkBanner(); pops.length = 0;
+      K = pg3Kit(); V = K ? pg3Make(K, C, P.gold) : null;
+    },
     down(x, y, t) { if (this.mode || S.ph !== 'aim' || S.end >= 0) return; S.drag = {x0: x, y0: y, x, y}; },
     move(x, y) { if (S.drag) { S.drag.x = x; S.drag.y = y; } },
     up(x, y, t) {
       if (this.mode || !S.drag || S.ph !== 'aim') return; const d = S.drag; S.drag = null; d.x = x; d.y = y;
-      const dy = d.y0 - d.y; if (dy < H * .04) return;                       // trop court : on garde la balle
-      const wind = P.wind[S.thrown % 16], u = (d.x - d.x0) / (W * .45) + wind * .09, w = Math.min(1.15, Math.max(0, (dy - H * .05) / (H * .42)));
-      S.fly = {u, w, t0: t}; S.ph = 'fly'; S.phT = t; L.snd('whoosh');
+      const a = pgAimOf(d, W, H); if (!a) return;                              // trop court : on garde la balle
+      const wo = PG.SX * windOf() * PG.WIND;
+      S.fly = {xn: a.x, zn: a.z, xf: a.x + wo, zf: a.z}; S.ph = 'fly'; S.phT = t; L.snd('whoosh'); this.urgent = true;
     },
     step(dt, t) {
-      fx.step(dt); L.quiet = !!this.mode;
+      L.quiet = !!this.mode;
       if (this.mode === 'tv') return;
-      if (S.end >= 0) { if (t - S.end > 1.2) this.over = true; return; }
+      if (S.end >= 0) { if (t - S.end > 1.3) this.over = true; return; }
       if (S.ph === 'aim' && this.mode === 'ai' && plan && t - S.phT > 1.1) {
-        const p = plan[S.thrown]; if (p) { const c = p.cup >= 0 ? PG_CUPS[p.cup] : null; S.fly = c ? {u: c.u, w: c.w, cup: p.cup, t0: t} : {u: p.u, w: p.w, cup: -1, t0: t}; S.ph = 'fly'; S.phT = t; }
+        const p = plan[S.thrown];
+        if (p) {
+          const r = seedR(cfg, 900 + S.thrown), wo = PG.SX * windOf() * PG.WIND;
+          if (p.cup >= 0) { const c = PG_CUPS[p.cup], xf = c.x + (r() - .5) * .02, zf = c.z + (r() - .5) * .02; S.fly = {xn: xf - wo, zn: zf, xf, zf, cup: p.cup}; }
+          else { const xf = PG.SX * p.u * .3, zf = p.w < .8 ? PG_ZN + .03 + (p.w - .5) * .3 : PG_ZF - .06 + (p.w - .97) * .8; S.fly = {xn: xf - wo, zn: zf, xf, zf, cup: -1}; }
+          S.ph = 'fly'; S.phT = t;
+        }
       }
       if (S.ph === 'fly' && t - S.phT >= PG_FLY) land(t);
       else if (S.ph === 'res' && t - S.phT >= PG_RES) {
-        if (S.alive.every(a => !a)) { S.end = t; ban.show('Tout vidé !', MGOLD, `${S.balls - S.thrown} balle${S.balls - S.thrown > 1 ? 's' : ''} en trop`, 1.3); L.snd('cheer'); }
-        else if (S.thrown >= S.balls) { S.end = t; ban.show('Plus de balles !', '#fff', `${S.pts} point${S.pts > 1 ? 's' : ''}`, 1.3); L.snd('whistle'); }
+        if (S.alive.every(a => !a)) { S.end = t; ban.show('Tout vidé !', MGOLD, `${S.balls - S.thrown} balle${S.balls - S.thrown > 1 ? 's' : ''} en trop`, 1.4); L.snd('cheer'); }
+        else if (S.thrown >= S.balls) { S.end = t; ban.show('Plus de balles !', '#fff', `${S.pts} point${S.pts > 1 ? 's' : ''}`, 1.4); L.snd('whistle'); }
         S.ph = 'aim'; S.phT = t;
       }
     },
     draw(g, t) {
-      const dt = 1 / 60;
-      bgLayer(g, W, H, BG, 'pong', g => {
-        // l'arrière-salle : lambris, guirlande, cible de fléchettes, la grande table
-        g.fillStyle = vgrad(g, 0, H * .5, ['#3a2216', '#5a3420']); g.fillRect(0, 0, W, H * .5);
-        for (let i = 0; i < 14; i++) line(g, W * i / 13, 0, W * i / 13, H * .5, 'rgba(0,0,0,.22)', 2);
-        rr(g, 0, H * .3, W, H * .2, 0, '#2a170d'); line(g, 0, H * .3, W, H * .3, '#8a5a32', 4);
-        circ(g, W * .14, H * .17, W * .07, '#1d1d1d'); circ(g, W * .14, H * .17, W * .055, '#e8dcc0'); circ(g, W * .14, H * .17, W * .035, '#c0392b'); circ(g, W * .14, H * .17, W * .012, '#2e7d4f');
-        rr(g, W * .7, H * .09, W * .22, H * .13, 4, '#e8dcc0', '#5a3420', 3); txf(g, 'TOURNOI', W * .81, H * .12, W * .035, '#a02c2c', {w: 800}); txf(g, 'DE BEER PONG', W * .81, H * .15, W * .028, '#26338e', {w: 700}); txf(g, 'samedi 21 h', W * .81, H * .19, W * .026, '#26338e', {w: 700});
-        g.fillStyle = vgrad(g, H * .5, H, ['#2a170d', '#1d1009']); g.fillRect(0, H * .5, W, H * .5);
-        const c = (u, w) => proj(u, w);
-        g.beginPath(); let p = c(-.72, 1.05); g.moveTo(p[0], p[1]); p = c(.72, 1.05); g.lineTo(p[0], p[1]); p = c(.72, -.08); g.lineTo(p[0], p[1]); p = c(-.72, -.08); g.lineTo(p[0], p[1]); g.closePath();
-        g.fillStyle = vgrad(g, H * .28, H * .74, ['#1f5a8a', '#2f7ab8']); g.fill(); g.strokeStyle = '#f4f4f0'; g.lineWidth = 3; g.stroke();
-        p = c(0, 1.05); let p2 = c(0, -.08); line(g, p[0], p[1], p2[0], p2[1], 'rgba(255,255,255,.45)', 2);
-        p = c(-.72, -.08); p2 = c(.72, -.08); rr(g, p[0], p[1], p2[0] - p[0], H * .025, 3, '#16456b');
-        for (let i = 0; i < 6; i++) { const x = W * (.05 + i * .18), y = H * (.02 + (i % 2) * .015); line(g, x, y, x + W * .18, y + H * .015 * (i % 2 ? -1 : 1), '#3a2a1a', 1.5); circ(g, x, y + 4, 5, ['#ffd84d', '#ff7a5c', '#7ce0ff', '#a6f07a'][i % 4]); }
-      });
-      // le drapeau du vent
-      const wind = P.wind[S.thrown % 16], fxp = W * .935, fyp = H * .34;
-      line(g, fxp, fyp, fxp, fyp + H * .13, '#d9d9d9', 3);
-      g.beginPath(); g.moveTo(fxp, fyp); for (let i = 0; i <= 6; i++) g.lineTo(fxp + wind * W * .09 * i / 6, fyp + H * .012 * Math.sin(t * 9 + i) * Math.abs(wind) + (1 - Math.abs(wind)) * H * .035 * i / 6); g.lineTo(fxp, fyp + H * .045); g.closePath(); g.fillStyle = '#e8584a'; g.fill();
-      txf(g, Math.abs(wind) < .15 ? 'calme' : wind > 0 ? 'vent →' : '← vent', fxp, fyp + H * .155, W * .028, '#fff', {w: 700, mw: W * .12});
-      // les gobelets, du fond vers l'avant
-      PG_CUPS.map((c, i) => [c, i]).sort((a, b) => b[0].w - a[0].w).forEach(([c, i]) => {
-        if (!S.alive[i]) return; const [x, y, k] = proj(c.u, c.w), r = W * .062 * k, gd = goldOf(i);
-        g.beginPath(); g.moveTo(x - r, y - r * 1.5); g.lineTo(x - r * .72, y + r * .25); g.quadraticCurveTo(x, y + r * .45, x + r * .72, y + r * .25); g.lineTo(x + r, y - r * 1.5); g.closePath();
-        g.fillStyle = gd ? vgrad(g, y - r * 1.5, y, ['#fff1a8', '#e6b422', '#a87a10']) : vgrad(g, y - r * 1.5, y, ['#ff5a4a', '#d0281e', '#8a1610']); g.fill();
-        line(g, x - r * .95, y - r * 1.1, x + r * .95, y - r * 1.1, 'rgba(255,255,255,.55)', 1.5);
-        ell(g, x, y - r * 1.5, r, r * .35, '#f4f4f0'); ell(g, x, y - r * 1.48, r * .85, r * .27, '#f0b43a');
-        if (gd) { const k2 = (t * 2) % 1; g.globalAlpha = .6 * (1 - k2); ell(g, x, y - r * 1.5, r * (1 + k2 * .8), r * .35 * (1 + k2 * .8), null); g.strokeStyle = '#ffd84d'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - r * 1.5, r * (1 + k2 * .8), r * .35 * (1 + k2 * .8), 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
-      });
-      // la balle : en vol, ou posée devant le joueur
-      if (S.ph === 'fly' && S.fly) {
-        const k = clamp01((t - S.phT) / PG_FLY), f = S.fly, wl = Math.min(1.1, f.w), [x1, y1, sc] = proj(f.u, wl), x = lerp(BX(), x1, k), y = lerp(BY(), y1 - W * .08 * sc, k) - Math.sin(k * Math.PI) * H * .22, r = W * .03 * lerp(1, sc, k);
-        ell(g, lerp(BX(), x1, k), lerp(BY(), y1, k) + 4, r, r * .3, 'rgba(0,0,0,.25)'); circ(g, x, y, r, '#fbfbf7'); circ(g, x - r * .3, y - r * .3, r * .3, 'rgba(255,255,255,.9)');
-      } else if (S.ph === 'res' && S.res !== 'in' && S.fly) {
-        const k = clamp01((t - S.phT) / PG_RES), [x1, y1, sc] = proj(S.fly.u, Math.min(1.1, S.fly.w)), x = x1 + k * W * .2 * (S.fly.u >= 0 ? 1 : -1), y = y1 - W * .08 * sc - Math.sin(k * Math.PI) * H * .06 + k * H * .05;
-        g.globalAlpha = 1 - k; circ(g, x, y, W * .03 * sc, '#fbfbf7'); g.globalAlpha = 1;
-      }
-      if ((S.ph === 'aim' || S.ph === 'res') && S.end < 0) {
-        let bx = BX(), by = BY(); if (S.drag) { bx += (S.drag.x - S.drag.x0) * .25; by += Math.min(0, S.drag.y - S.drag.y0) * .15; }
-        if (S.ph === 'aim') { circ(g, bx, by, W * .045, 'rgba(255,255,255,.12)'); circ(g, bx, by, W * .03, '#fbfbf7'); circ(g, bx - 4, by - 4, W * .01, '#ffffff'); }
-        if (S.drag) { const dy = S.drag.y0 - S.drag.y, w = Math.min(1.15, Math.max(0, (dy - H * .05) / (H * .42))); g.setLineDash([6, 6]); line(g, BX(), BY(), BX() + (S.drag.x - S.drag.x0) * .9, BY() - dy * .9, 'rgba(255,255,255,.6)', 3); g.setLineDash([]); rr(g, W * .06, H * .74, W * .025, H * .19, 5, 'rgba(0,0,0,.35)'); rr(g, W * .06, H * .74 + H * .19 * (1 - w / 1.15), W * .025, H * .19 * w / 1.15, 5, w > .62 && w < .95 ? MGOOD : MGOLD); }
-        else if (S.ph === 'aim' && !this.mode && S.thrown === 0) { const k = (t * .8) % 1; g.globalAlpha = 1 - k; tx(g, '↑', BX(), BY() - H * .06 - k * H * .08, W * .08, '#fff'); g.globalAlpha = 1; }
-      }
-      // les balles qui restent, les points
-      const left = S.balls - S.thrown - (S.ph === 'fly' ? 0 : 0);
-      for (let i = 0; i < Math.max(0, left); i++) circ(g, W * (.08 + i * .045), H * .965, W * .016, i < left - (S.ph === 'fly' ? 1 : 0) ? '#fbfbf7' : 'rgba(255,255,255,.25)');
-      tx(g, String(S.pts), W * .9, H * .93, W * .08, MGOLD); txf(g, 'points', W * .9, H * .965, W * .03, '#fff', {w: 700});
-      fx.draw(g); ban.draw(g, W, H * .22, dt, W * .08); drawPops(g, dt);
+      if (K && V) { try { draw3(t); pg3Draw(K, V, g, W, H); } catch (e) { K = null; V = null; } }
+      if (!K || !V) draw2(g, t);
+      hud(g, t);
     },
     value: () => S.pts * 10 + (S.alive.every(a => !a) ? Math.min(9, S.balls - S.thrown) : 0),
     live: () => S.pts, scoreTxt: () => `${ic('beer-stein')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`,
     endTxt: v => `${Math.floor(v / 10)} point${Math.floor(v / 10) > 1 ? 's' : ''}${v % 10 ? ` · ${v % 10} balle${v % 10 > 1 ? 's' : ''} en trop` : ''}`,
-    snap: t => [t, S.thrown, S.balls, S.pts, S.streak, S.alive.reduce((a, x, i) => a + (x ? 1 << i : 0), 0), ['aim', 'fly', 'res'].indexOf(S.ph), S.phT, S.fly ? Math.round(S.fly.u * 1000) / 1000 : 0, S.fly ? Math.round(S.fly.w * 1000) / 1000 : 0, ['', 'in', 'miss', 'rim'].indexOf(S.res), S.end],
+    snap: t => [t, S.thrown, S.balls, S.pts, S.streak, S.alive.reduce((a, x, i) => a + (x ? 1 << i : 0), 0), ['aim', 'fly', 'res'].indexOf(S.ph), S.phT, S.fly ? Math.round(S.fly.xf * 1000) / 1000 : 0, S.fly ? Math.round(S.fly.zf * 1000) / 1000 : 0, ['', 'in', 'miss', 'rim'].indexOf(S.res), S.end],
     apply(a) {
-      const [, th, balls, pts, streak, mask, ph, phT, u, w, res, end] = a, was = S.ph + S.thrown;
-      S.thrown = th; S.balls = balls; S.pts = pts; S.streak = streak; S.alive = PG_CUPS.map((c, i) => (mask >> i) & 1); S.ph = ['aim', 'fly', 'res'][ph] || 'aim'; S.phT = phT; S.fly = {u, w, cup: -1}; S.res = ['', 'in', 'miss', 'rim'][res] || ''; S.end = end;
+      const [, th, balls, pts, streak, mask, ph, phT, x, z, res, end] = a, was = S.ph + S.thrown, prev = S.alive;
+      S.thrown = th; S.balls = balls; S.pts = pts; S.streak = streak; S.alive = PG_CUPS.map((c, i) => (mask >> i) & 1); S.ph = ['aim', 'fly', 'res'][ph] || 'aim'; S.phT = phT; S.res = ['', 'in', 'miss', 'rim'][res] || ''; S.end = end;
+      if (!S.fly || S.fly.xf !== x || S.fly.zf !== z) S.fly = {xn: x, zn: z, xf: x, zf: z};
+      PG_CUPS.forEach((c, i) => { if (prev[i] && !S.alive[i]) { S.gone[i] = phT + .2; S.fly.cup = i; S.splash = {t: phT + .2, cup: i}; } });
+      if (S.res === 'rim') S.fly.rimCup = pgNear(null, x, z)[0];
       if (S.ph === 'res' && was !== S.ph + S.thrown) { ban.show(S.res === 'in' ? 'Dedans !' : S.res === 'rim' ? 'Sur le bord…' : 'Raté', S.res === 'in' ? MGOOD : '#fff', null, .8); L.snd(S.res === 'in' ? 'splash' : 'bounce'); }
     },
     ai(v) { plan = pgBot(cfg, v); },
@@ -10643,7 +10833,7 @@ function pongScene(cfg, q) {
   };
 }
 PLACE_GAMES.pong = {
-  name: 'Le beer pong', rule: 'Dans l’arrière-salle du Maury : dix gobelets en triangle, dont un doré qui compte double. Tu as 8 balles : pose le doigt sur la balle, glisse vers les gobelets et lâche (plus tu glisses loin, plus elle part loin). Le drapeau montre le vent. Deux paniers d’affilée : une balle en plus. Une balle qui tape le bord peut ressortir. Le plus de points gagne ; si tu vides tout, les balles en trop départagent.',
+  name: 'Le beer pong', rule: 'Dans l’arrière-salle du Maury : dix gobelets en triangle, dont un doré qui compte double. Tu as 8 balles. Pose le doigt sur la balle et glisse vers le haut : les pointillés montrent où elle va tomber, mais sans le vent. Le drapeau en haut dit d’où il souffle et à quelle force : vise un peu à côté pour compenser, puis lâche. Deux paniers d’affilée : une balle en plus. Une balle qui tape le bord tourne sur le gobelet et peut ressortir. Le plus de points gagne ; si tu vides tout, les balles en trop départagent.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 119, 0)), key: v => v,
   fmt: v => `${Math.floor(v / 10)} pt${Math.floor(v / 10) > 1 ? 's' : ''}`, sub: v => v % 10 ? `tout vidé, ${v % 10} balle${v % 10 > 1 ? 's' : ''} en trop` : Math.floor(v / 10) >= 11 ? 'tout vidé !' : 'gobelets touchés',
   bot: c => { const P = pgPlan(c.seed); let balls = PG_BALLS, th = 0, st = 0, pts = 0; const alive = PG_CUPS.map(() => 1); while (th < balls && alive.some(x => x)) { th++; if (R() < .42) { const l = alive.map((x, i) => x ? i : -1).filter(i => i >= 0), i = l[Math.floor(R() * l.length)]; alive[i] = 0; pts += i === P.gold ? 2 : 1; st++; if (st % 2 === 0) balls++; } else st = 0; } return pts * 10 + (alive.every(x => !x) ? Math.min(9, balls - th) : 0); },
@@ -10888,7 +11078,7 @@ const GUIDE = {
   commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
   attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points'},
-  pong: {how: 'Pose le doigt sur la balle, glisse vers les gobelets et lâche : plus tu glisses loin, plus elle va loin. Surveille le vent !', ctl: [['arrow-fat-up', 'Glisse vers les gobelets'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (doré ×2)'},
+  pong: {how: 'Pose le doigt sur la balle et glisse vers le haut : les pointillés montrent où elle tombe, mais sans le vent. Regarde le drapeau, vise un peu à côté, et lâche.', ctl: [['arrow-fat-up', 'Glisse : plus loin, plus fort'], ['wind', 'Corrige le vent'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (doré ×2)'},
   tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points'},
   pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute'},
   chaises: {how: 'La terrasse s’affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ?', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Choisis le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
@@ -11767,7 +11957,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-24-check';
+const BUILD = 'maury3d-2026-12-25-pong3d';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
