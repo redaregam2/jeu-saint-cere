@@ -4,7 +4,7 @@
 // 12. LA PÊCHE À LA BAVE : le bouchon frétille (fausse alerte !)… ferre seulement quand il coule pour de bon
 
 // ================================================================ 10. LES CAVES DU MAURY
-// Toute la bande descend à la cave du Café Maury. À chaque marche, on découvre ce qu'il y a : des bouteilles (le butin grossit)
+// Toute la bande descend à la cave du Dyonisos. À chaque marche, on découvre ce qu'il y a : des bouteilles (le butin grossit)
 // ou un danger (un rat, l'ampoule qui grille, le patron qui descend). Le premier rat, ce n'est qu'une alerte… mais au DEUXIÈME
 // danger du même genre, tous ceux qui sont encore en bas lâchent tout et perdent le butin de la descente.
 // Touche l'écran pour remonter avec ce que tu as : c'est gagné pour de bon. Trois descentes.
@@ -138,7 +138,7 @@ function caveScene(cfg, q) {
         g.restore();
         if (!card.v && !over && u >= 1) txf(g, 'Attention : au 2e, ceux qui restent perdent tout !', W / 2, H * .5, H * .019, '#ffb4b4', {w: 800, st: true, sw: 3});
       } else if (roundAt(t) >= 0) { txf(g, 'Tout le monde descend…', W / 2, H * .33, H * .032, '#e9d8b8', {w: 900, st: true, sw: 4}); }
-      else tx(g, 'La cave du Maury', W / 2, H * .33, H * .045, '#ffd28a');
+      else tx(g, 'La cave du Dyonisos', W / 2, H * .33, H * .045, '#ffd28a');
       // le butin de la descente (celui de tous ceux qui sont encore en bas)
       const pot = K.P[n] || 0;
       rr(g, W * .27, H * .52, W * .46, H * .07, H * .02, over ? 'rgba(120,20,20,.75)' : 'rgba(30,20,12,.8)', '#c79a5a', 2);
@@ -197,7 +197,7 @@ function caveScene(cfg, q) {
 }
 PLACE_GAMES.cave = {
   ghostRec: r => r.k,
-  name: 'Les caves du Maury', rule: 'Toute la bande descend à la cave du Café Maury, marche après marche. À chaque marche, on découvre ce qu’il y a : des bouteilles (le butin de la descente grossit, les grands crus rapportent gros)… ou un danger : un rat, l’ampoule qui grille, le patron qui descend. Le premier, ce n’est qu’une alerte. Mais au DEUXIÈME danger du même genre, tous ceux qui sont encore en bas lâchent tout et perdent le butin de la descente. Touche l’écran pour remonter avec ton butin : là, il est à l’abri pour de bon. Trois descentes, le plus gros butin gagne.',
+  name: 'La cave du Dyonisos', rule: 'Toute la bande descend à la cave du Dyonisos, marche après marche. À chaque marche, on découvre ce qu’il y a : des bouteilles (le butin de la descente grossit, les grands crus rapportent gros)… ou un danger : un rat, l’ampoule qui grille, le patron qui descend. Le premier, ce n’est qu’une alerte. Mais au DEUXIÈME danger du même genre, tous ceux qui sont encore en bas lâchent tout et perdent le butin de la descente. Touche l’écran pour remonter avec ton butin : là, il est à l’abri pour de bon. Trois descentes, le plus gros butin gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 3000, 0)), key: v => v,
   fmt: v => `${v} pts`, sub: () => 'en trois descentes',
   bot: c => {

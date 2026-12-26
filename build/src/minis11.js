@@ -1,6 +1,6 @@
 // ================================================================ LES JEUX « TOUS SUR LE MÊME ÉCRAN » (à la Mario Party)
 // Tout le monde joue en même temps, et chacun voit les autres à côté de lui, en direct : la corde à sauter dans la cour du collège,
-// la course en sac à la fête, les fléchettes du Maury (une seule cible pour tous). Chaque téléphone joue SA partie, tirée de la même
+// la course en sac à la fête, les fléchettes du Dyonisos (une seule cible pour tous). Chaque téléphone joue SA partie, tirée de la même
 // graine : mêmes passages de corde, mêmes balayages de cible. Le score se mesure sur place, sans attendre le réseau ; les autres ne
 // sont qu'affichés (les bots rejoués pour de vrai, les joueurs en ligne d'après ce que leur téléphone publie) : zéro latence, zéro biais.
 
@@ -613,7 +613,7 @@ function flechettesScene(cfg, q) {
     }
   }
   let this_ = null;
-  // le décor : l'arrière-salle du Maury (papier peint vert, lambris), le néon, le meuble de la cible, la cible, l'étagère, l'ardoise
+  // le décor : l'arrière-salle du Dyonisos (papier peint vert, lambris), le néon, le meuble de la cible, la cible, l'étagère, l'ardoise
   function paintBg(g) {
     const ink = DS.ink, [cx, cy] = BC(), R0 = BR(), ly = H * .69, sy0 = H * .728, sy1 = H * .875;
     g.fillStyle = vgrad(g, 0, H * .7, ['#1d4a3b', '#163c31', '#10302a']); g.fillRect(0, 0, W, H);
@@ -752,7 +752,7 @@ function flechettesScene(cfg, q) {
       // l'ardoise : tout le monde, classé, à la craie
       const rows = [{n: me, col: mcol, tot: S.tot, k: S.darts.length, me: true}, ...boards.map(b => ({n: b.R.n, col: b.R.col, tot: b.tot, k: b.darts.length}))].sort((a, b) => b.tot - a.tot);
       const head = rows.length <= 2;
-      if (head) { dsText(g, 'Ce soir au Maury : tournoi de fléchettes', W / 2, H * .728 + 20, Math.min(W * .042, H * .024), 'rgba(238,242,236,.8)', {f: DS.hand, sh: false, mw: W * .8}); line(g, W * .2, H * .728 + 31, W * .8, H * .728 + 31, 'rgba(238,242,236,.3)', 1.5); }
+      if (head) { dsText(g, 'Ce soir au Dyonisos : tournoi de fléchettes', W / 2, H * .728 + 20, Math.min(W * .042, H * .024), 'rgba(238,242,236,.8)', {f: DS.hand, sh: false, mw: W * .8}); line(g, W * .2, H * .728 + 31, W * .8, H * .728 + 31, 'rgba(238,242,236,.3)', 1.5); }
       const sy0 = H * .728 + 9 + (head ? 28 : 0), sh = H * .875 - H * .728 - 18 - (head ? 28 : 0), cols = rows.length > 4 ? 2 : 1, per = Math.ceil(rows.length / cols), rh = Math.min(H * .034, sh / per), cw = (W * .92 - 20) / cols;
       rows.forEach((r2, i) => {
         const c = Math.floor(i / per), x0 = W * .04 + 10 + c * cw, y = sy0 + (i % per) * rh + rh / 2 + (sh - per * rh) / 2, chalk = r2.me ? '#ffe9a0' : '#eef2ec', fs = rh * .62;
@@ -792,7 +792,7 @@ function flechettesScene(cfg, q) {
   };
 }
 PLACE_GAMES.flechettes = {
-  name: 'Les fléchettes', rule: 'Dans l’arrière-salle du Maury, tout le monde lance sur la même cible, en même temps ! Six fléchettes chacun. Une ligne balaie la cible de gauche à droite : touche pour la bloquer. Puis une deuxième, de haut en bas : touche encore, et la fléchette part au croisement. Anneau extérieur : double ; anneau du milieu : triple ; le centre : 25, et 50 dans le mille. Le plus de points gagne.',
+  name: 'Les fléchettes', rule: 'Dans l’arrière-salle du Dyonisos, tout le monde lance sur la même cible, en même temps ! Six fléchettes chacun. Une ligne balaie la cible de gauche à droite : touche pour la bloquer. Puis une deuxième, de haut en bas : touche encore, et la fléchette part au croisement. Anneau extérieur : double ; anneau du milieu : triple ; le centre : 25, et 50 dans le mille. Le plus de points gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 360, 0)), key: v => v,
   fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en six fléchettes',
   bot: () => { const sk = .14 + R() * .22; let tot = 0; for (let i = 0; i < FL_N; i++) { const a = R() * 6.283, e = Math.sqrt(-2 * Math.log(1 - R() * .999)) * sk; tot += flScore(Math.sin(a) * e, -.6 + Math.cos(a) * e).pts; } return tot; },
