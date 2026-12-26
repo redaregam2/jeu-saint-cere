@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-transfo">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-cave">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['couvent', 'chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['couvent', 'moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['couvent', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -15029,56 +15029,96 @@ function cavePlan(seed) {
   }
   return {K, end: t};
 }
-function cvBottle(g, x, y, s, gold) {                           // une bouteille de la cave (la dorée : un grand cru)
+// une bouteille de la cave (la dorée : un grand cru), un casier de bouteilles posé sur une marche
+function cvBottle(g, x, y, s, gold) {
+  const ink = DS.ink, lw = Math.max(1.2, s * .03);
   g.save(); g.translate(x, y);
-  rr(g, -s * .2, -s * .3, s * .4, s * .75, s * .12, gold ? '#e9b949' : '#2f5d3a', gold ? '#8a6414' : '#14301c', 2);
-  rr(g, -s * .07, -s * .55, s * .14, s * .3, s * .05, gold ? '#e9b949' : '#2f5d3a', gold ? '#8a6414' : '#14301c', 2);
-  rr(g, -s * .08, -s * .6, s * .16, s * .08, 2, '#b3261e');
-  rr(g, -s * .16, -s * .02, s * .32, s * .24, 3, '#f4ead2'); txf(g, 'MAURY', 0, s * .1, s * .085, '#5a3a1c', {w: 900});
-  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-s * .14, -s * .26, s * .06, s * .6);
-  if (gold) for (let i = 0; i < 4; i++) { const a = i * 1.7; txf(g, '✦', Math.cos(a) * s * .42, Math.sin(a) * s * .42 - s * .05, s * .14, '#fff3b0', {w: 900}); }
+  g.beginPath(); g.moveTo(-s * .2, s * .45); g.lineTo(-s * .2, -s * .18); g.quadraticCurveTo(-s * .2, -s * .3, -s * .08, -s * .36); g.lineTo(-s * .07, -s * .55); g.lineTo(s * .07, -s * .55); g.lineTo(s * .08, -s * .36); g.quadraticCurveTo(s * .2, -s * .3, s * .2, -s * .18); g.lineTo(s * .2, s * .45); g.closePath();
+  g.fillStyle = gold ? vgrad(g, -s * .5, s * .45, ['#ffe27a', '#e0a92a']) : vgrad(g, -s * .5, s * .45, ['#3f7a4c', '#24502f']); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  rr(g, -s * .085, -s * .62, s * .17, s * .1, 2, '#b3261e', ink, lw * .8);
+  rr(g, -s * .16, -s * .02, s * .32, s * .26, 3, gold ? '#fff7dc' : '#f4ead2', ink, lw * .7);
+  g.fillStyle = gold ? '#a8741a' : '#7a2a22'; g.fillRect(-s * .1, s * .06, s * .2, s * .03); g.fillRect(-s * .07, s * .12, s * .14, s * .02);
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-s * .14, -s * .22, s * .05, s * .55);
   g.restore();
 }
+function cvCrate(g, x, y, s, v, gold) {
+  const ink = DS.ink, n = gold ? 1 : Math.min(4, 1 + Math.floor(v / 4));
+  for (let i = 0; i < n; i++) cvBottle(g, x + (i - (n - 1) / 2) * s * .3, y - s * .42 - (i % 2) * s * .04, s * .62, gold);
+  rr(g, x - s * .62, y - s * .34, s * 1.24, s * .38, s * .06, '#b8783e', ink, 1.6);
+  g.fillStyle = 'rgba(80,40,12,.35)'; g.fillRect(x - s * .58, y - s * .2, s * 1.16, s * .04);
+  if (gold) for (let i = 0; i < 5; i++) { const a = i * 1.26 + .3; const sx = x + Math.cos(a) * s * .62, sy = y - s * .55 + Math.sin(a) * s * .5; g.fillStyle = '#fff3b0'; g.beginPath(); for (let j = 0; j < 8; j++) { const aa = j * Math.PI / 4, r2 = j % 2 ? s * .03 : s * .08; g.lineTo(sx + Math.cos(aa) * r2, sy + Math.sin(aa) * r2); } g.fill(); }
+}
 function cvRat(g, x, y, s, t) {
+  const ink = DS.ink, lw = Math.max(1.2, s * .035);
   g.save(); g.translate(x, y);
-  g.beginPath(); g.moveTo(s * .38, s * .05); g.quadraticCurveTo(s * .75, s * .1 + Math.sin(t * 6) * s * .08, s * .7, -s * .25); g.strokeStyle = '#d99aa0'; g.lineWidth = s * .05; g.stroke();
-  ell(g, 0, 0, s * .42, s * .24, '#7d828c'); ell(g, -s * .36, -s * .06, s * .2, s * .15, '#7d828c');
-  circ(g, -s * .3, -s * .2, s * .09, '#d99aa0'); circ(g, -s * .44, -s * .1, s * .035, '#111'); circ(g, -s * .55, -s * .02, s * .04, '#e86f7a');
-  for (const dx of [-.2, .15]) line(g, s * dx, s * .2, s * dx, s * .3, '#7d828c', s * .06);
+  g.beginPath(); g.moveTo(s * .38, s * .05); g.quadraticCurveTo(s * .75, s * .1 + Math.sin(t * 6) * s * .08, s * .7, -s * .25); g.strokeStyle = ink; g.lineWidth = s * .08; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#e3a3aa'; g.lineWidth = s * .045; g.stroke();
+  for (const dx of [-.2, .15]) { line(g, s * dx, s * .14, s * dx, s * .3, ink, s * .09); line(g, s * dx, s * .14, s * dx, s * .29, '#8a8f99', s * .05); }
+  g.beginPath(); g.ellipse(0, 0, s * .42, s * .25, 0, 0, Math.PI * 2); g.fillStyle = '#8a8f99'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.ellipse(-s * .36, -s * .06, s * .21, s * .16, -.2, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.beginPath(); g.arc(-s * .3, -s * .22, s * .1, 0, Math.PI * 2); g.fillStyle = '#e3a3aa'; g.fill(); g.strokeStyle = ink; g.stroke();
+  circ(g, -s * .44, -s * .1, s * .04, '#111'); circ(g, -s * .455, -s * .115, s * .012, '#fff'); circ(g, -s * .57, -s * .02, s * .045, '#e86f7a');
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(-s * .05, -s * .12, s * .2, s * .06, 0, 0, Math.PI * 2); g.fill();
   g.restore();
 }
 function cvBulb(g, x, y, s, t, dead) {
-  g.save(); g.translate(x, y); line(g, 0, -s * .7, 0, -s * .35, '#333', 2);
-  rr(g, -s * .12, -s * .38, s * .24, s * .16, 3, '#8d8f96');
-  g.beginPath(); g.arc(0, 0, s * .3, 0, Math.PI * 2); g.fillStyle = dead ? '#4a4a52' : `rgba(255,${200 + Math.sin(t * 40) * 50},90,1)`; g.fill(); g.strokeStyle = '#222'; g.lineWidth = 2; g.stroke();
+  const ink = DS.ink;
+  g.save(); g.translate(x, y); line(g, 0, -s * .7, 0, -s * .35, ink, 2.5);
+  if (!dead) { const gl = g.createRadialGradient(0, 0, s * .1, 0, 0, s * .7); gl.addColorStop(0, 'rgba(255,226,138,.55)'); gl.addColorStop(1, 'rgba(255,226,138,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, 0, s * .7, 0, Math.PI * 2); g.fill(); }
+  rr(g, -s * .13, -s * .4, s * .26, s * .17, 3, '#9aa0aa', ink, 1.6);
+  g.beginPath(); g.arc(0, 0, s * .3, 0, Math.PI * 2); g.fillStyle = dead ? '#4a4a52' : `rgb(255,${210 + Math.round(Math.sin(t * 40) * 40)},100)`; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
   if (dead) { g.strokeStyle = '#ddd'; g.lineWidth = 2; g.beginPath(); g.moveTo(-s * .12, -s * .1); g.lineTo(0, s * .05); g.lineTo(-s * .05, s * .14); g.lineTo(s * .1, s * .2); g.stroke(); }
-  else { g.save(); g.globalAlpha = .3; circ(g, 0, 0, s * .6, '#ffe28a'); g.restore(); }
+  else { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(-s * .1, -s * .1, s * .06, s * .1, -.5, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
 function cvBoss(g, x, y, s, t) {                                // le patron qui descend l'escalier, la lampe à la main
+  const ink = DS.ink, lw = Math.max(1.4, s * .03);
   g.save(); g.translate(x, y);
-  rr(g, -s * .34, -s * .1, s * .68, s * .62, s * .2, '#5b3a29'); rr(g, -s * .22, s * .02, s * .44, s * .5, s * .06, '#f4f1ea');
-  circ(g, 0, -s * .3, s * .24, '#f2c39b'); ell(g, 0, -s * .5, s * .22, s * .07, '#3a2a20');
+  rr(g, -s * .34, -s * .1, s * .68, s * .62, s * .2, '#5b3a29', ink, lw); rr(g, -s * .22, s * .02, s * .44, s * .5, s * .06, '#f4f1ea', ink, lw * .7);
+  g.beginPath(); g.arc(0, -s * .3, s * .24, 0, Math.PI * 2); g.fillStyle = '#f2c39b'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.ellipse(0, -s * .5, s * .22, s * .08, 0, Math.PI, 0); g.fillStyle = '#3a2a20'; g.fill();
   rr(g, -s * .13, -s * .26, s * .26, s * .06, s * .03, '#3a2a20');
   circ(g, -s * .08, -s * .34, s * .03, '#111'); circ(g, s * .08, -s * .34, s * .03, '#111');
-  line(g, -s * .13, -s * .42, -s * .03, -s * .39, '#3a2a20', 2); line(g, s * .13, -s * .42, s * .03, -s * .39, '#3a2a20', 2);
-  rr(g, s * .32, -s * .05, s * .14, s * .2, 3, '#ffd23f', '#7a5a10', 1.5); g.save(); g.globalAlpha = .25 + .1 * Math.sin(t * 9); circ(g, s * .39, s * .05, s * .3, '#ffe28a'); g.restore();
+  line(g, -s * .14, -s * .43, -s * .03, -s * .38, '#3a2a20', 2.4); line(g, s * .14, -s * .43, s * .03, -s * .38, '#3a2a20', 2.4);
+  const gl = g.createRadialGradient(s * .39, s * .05, 2, s * .39, s * .05, s * .35); gl.addColorStop(0, 'rgba(255,226,138,.6)'); gl.addColorStop(1, 'rgba(255,226,138,0)'); g.fillStyle = gl; g.beginPath(); g.arc(s * .39, s * .05, s * .35, 0, Math.PI * 2); g.fill();
+  rr(g, s * .32, -s * .05, s * .14, s * .2, 3, '#ffd23f', ink, 1.5);
   g.restore();
 }
 const cvDanger = (g, d, x, y, s, t, dead) => d === 0 ? cvRat(g, x, y, s, t) : d === 1 ? cvBulb(g, x, y, s, t, dead) : cvBoss(g, x, y, s, t);
 function caveScene(cfg, q) {
   const P = cavePlan(cfg.seed);
-  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null, shake = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null, shake = 0, cam = -1, pp = []; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
   const roundAt = t => { for (let k = CV_N - 1; k >= 0; k--) if (t >= P.K[k].t) return k; return -1; };
+  const BTN = () => ({x: W / 2, y: H * .9, w: W * .86, h: Math.min(H * .085, 64)});
+  const pop = (x, y, txt, col, big) => pp.push({x, y, txt, col, big, t: 0});
   function leave(t) {
     if (!S.in) return;
     S.in = false; S.bank += S.pot; S.leftPot = S.pot; S.leftT = t; S.pot = 0; this_.urgent = true;
-    if (!this_._ghost && !this_.mode) { L.snd('coinLand'); popTxt(W / 2, H * .74, `+${S.leftPot} à l’abri !`, MGOOD); }
+    if (!this_._ghost && !this_.mode) { L.snd('coinLand'); if (S.leftPot) fx.burst(W / 2, H * .88, 16, {kind: 'star', cols: [DS.gold, '#fff'], sp: 200, life: .7, grav: 200, sz: 5}); }
+  }
+  // la marche i à l'écran (la caméra suit la marche du moment) ; l'escalier descend de gauche à droite
+  const SX = () => W * .2, SY = () => H * .085, stepAt = i => [W * .44 + (i - cam) * SX(), H * .5 + (i - cam) * SY()];
+  function paintBg(b) {
+    const ink = DS.ink;
+    b.fillStyle = vgrad(b, 0, H, ['#2a1f19', '#3a2c22', '#22190f']); b.fillRect(0, 0, W, H);
+    const bw = W / 6, bh = H * .045, r0 = mulberry(5);
+    for (let y = 0; y < H; y += bh) for (let x = -((Math.round(y / bh)) % 2) * bw / 2; x < W; x += bw) { const v = r0(); rr(b, x + 2, y + 2, bw - 4, bh - 4, 5, `rgba(${78 + v * 26},${62 + v * 20},${50 + v * 14},.45)`); b.fillStyle = 'rgba(255,240,210,.06)'; b.fillRect(x + 4, y + 3, bw - 8, 2); }
+    // la voûte
+    b.beginPath(); b.moveTo(0, H * .3); b.quadraticCurveTo(W / 2, -H * .08, W, H * .3); b.lineTo(W, 0); b.lineTo(0, 0); b.closePath(); b.fillStyle = 'rgba(15,10,6,.55)'; b.fill();
+    b.beginPath(); b.moveTo(0, H * .3); b.quadraticCurveTo(W / 2, -H * .08, W, H * .3); b.strokeStyle = 'rgba(15,10,6,.8)'; b.lineWidth = W * .035; b.stroke();
+    // les casiers à bouteilles au fond, les tonneaux
+    for (const [x0, w] of [[W * .02, W * .2], [W * .78, W * .2]]) {
+      rr(b, x0, H * .3, w, H * .34, 6, '#5a3a22', ink, 2);
+      for (let r2 = 0; r2 < 7; r2++) for (let c2 = 0; c2 < 3; c2++) { const cx = x0 + w * (.2 + c2 * .3), cy = H * (.33 + r2 * .044); circ(b, cx, cy, w * .12, '#1f1510'); circ(b, cx, cy, w * .09, (r2 + c2) % 4 ? '#2f5d3a' : '#e9b949'); circ(b, cx, cy, w * .035, '#9a2a22'); }
+    }
+    for (const x of [W * .12, W * .88]) { const y = H * .74; b.beginPath(); b.ellipse(x, y, W * .11, H * .06, 0, 0, Math.PI * 2); b.fillStyle = vgrad(b, y - H * .06, y + H * .06, ['#8a5a30', '#5e3a1c']); b.fill(); b.strokeStyle = ink; b.lineWidth = 2; b.stroke(); for (const dy of [-.032, .032]) { b.beginPath(); b.ellipse(x, y + H * dy, W * .108, H * .013, 0, 0, Math.PI * 2); b.strokeStyle = '#2a1a0c'; b.lineWidth = 3; b.stroke(); } }
+    b.fillStyle = vgrad(b, H * .8, H, ['#3b2d22', '#271d16']); b.fillRect(0, H * .8, W, H * .2);
+    const rg = b.createRadialGradient(W / 2, H * .45, W * .25, W / 2, H * .5, W * 1.05); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.6)'); b.fillStyle = rg; b.fillRect(0, 0, W, H);
+    dsGrain(b, W, H, .07);
   }
   return {
-    dur: P.end + .2, hint: 'À chaque marche, un butin ou un danger. Touche pour remonter avec ton butin avant le 2e danger !',
-    init(w, h) { W = w; H = h; this_ = this; S = {k: -1, seen: 0, in: false, pot: 0, bank: 0, leftPot: 0, leftT: -9, lost: 0, lostT: -9}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, caveScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
-    down(x, y, t) { if (!this.mode) leave(t); },              // on remonte avec ce qu'on a VU : une marche pas encore affichée ne compte pas
+    dur: P.end + .2, skin: 'ds', hint: 'Ramasse les bouteilles, puis appuie sur « Remonter » avant que le même danger revienne !',
+    init(w, h) { W = w; H = h; this_ = this; S = {k: -1, seen: 0, in: false, pot: 0, bank: 0, leftPot: 0, leftT: -9, lost: 0, lostT: -9}; fx = mkFx2(); ban = dsBanner(); pp = []; if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, caveScene, cfg, W, H, 7); myOrd = mpMyOrd(q); this._bump = dsBump(); },
+    down(x, y, t) { if (!this.mode && S.in && dsIn(BTN(), x, y, 24, 30)) leave(t); },   // on remonte avec ce qu'on a VU : une marche pas encore affichée ne compte pas
     up() {},
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
@@ -15089,94 +15129,101 @@ function caveScene(cfg, q) {
       if (k !== S.k) {
         S.k = k; S.seen = 0;
         if (this.mode !== 'tv') { S.in = true; S.pot = 0; S.leftT = -9; S.leftPot = 0; S.lost = 0; S.lostT = -9; }
-        if (!this._ghost && !this.mode) { ban.show(`Descente ${k + 1}/${CV_N}`, MGOLD, 'tout le monde descend à la cave', 1.2); L.snd('page'); }
+        if (!this._ghost && !this.mode) { ban.show(`Descente ${k + 1}/${CV_N}`, DS.gold, k === 0 ? 'remplis ton panier, et remonte à temps !' : 'on redescend tous, panier vide', 1.6); L.snd('page'); }
       }
       while (S.seen < K.C.length && t >= K.rev[S.seen]) {      // une marche de plus : on découvre ce qu'il y a
         const i = S.seen++, c = K.C[i], bust = i === K.C.length - 1, loud = !this._ghost && !this.mode;
-        if (c.v) { if (S.in && this.mode !== 'tv') S.pot += c.v; if (loud) { L.snd(c.gold ? 'coinLand' : 'ding', c.gold ? undefined : Math.min(7, i)); if (c.gold) fx.burst(W / 2, H * .3, 18, ['#ffd23f', '#fff3b0'], 200, .7, 120, 4); } }
+        if (c.v) { if (S.in && this.mode !== 'tv') S.pot += c.v; if (loud) { L.snd(c.gold ? 'coinLand' : 'ding', c.gold ? undefined : Math.min(7, i)); this._popStep = {i, v: c.v, gold: c.gold, t}; } }
         else if (bust) {
           if (S.in && this.mode !== 'tv') { S.lost = S.pot; S.lostT = K.rev[i]; S.pot = 0; S.in = false; this.urgent = true; }
-          if (loud) { shake = 1; L.snd('crash'); if (S.lostT === K.rev[i]) L.vib([120, 60, 160]); ban.show(CV_D[c.d].n, MBAD, 'ceux qui sont encore en bas perdent tout !', 1.5); fx.burst(W / 2, H * .32, 26, ['#8d6e63', '#5d4037', '#bdbdbd'], 260, .9, 300, 5); }
+          if (loud) { shake = 1; L.snd('crash'); if (S.lostT === K.rev[i]) L.vib([120, 60, 160]); ban.show(`${CV_D[c.d].n.replace(' !', '')} : 2e fois !`, DS.bad, 'ceux restés en bas lâchent leur panier', 1.8); }
         }
-        else if (loud) { L.snd('ooh'); shake = .35; }
+        else if (loud) { L.snd('ooh'); shake = .35; ban.show(`${CV_D[c.d].n.replace(' !', '')} : alerte !`, '#ff9f1c', 'encore une fois, et ceux en bas perdent tout', 1.5); }
       }
       if (this.mode === 'ai' && plan && S.in && t >= plan.leave[k]) leave(t);
     },
     draw(g, t) {
-      const dt = 1 / 60, k = Math.max(0, roundAt(t)), K = P.K[k], n = roundAt(t) < 0 ? 0 : S.seen, cur = n - 1, card = cur >= 0 ? K.C[cur] : null, over = n === K.C.length;
+      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, kr = roundAt(t), k = Math.max(0, kr), K = P.K[k], n = kr < 0 ? 0 : S.seen, cur = n - 1, over = kr >= 0 && n === K.C.length;
       const cnt = [0, 0, 0]; for (let i = 0; i < n; i++) if (K.C[i].d !== undefined) cnt[K.C[i].d]++;
       g.save(); if (shake > 0) g.translate((Math.random() - .5) * shake * 12, (Math.random() - .5) * shake * 12);
-      // la cave : voûtes de pierre, casiers à bouteilles, tonneaux, l'escalier qui remonte vers le bar
-      bgLayer(g, W, H, BG, 'cave', b => {
-        b.fillStyle = vgrad(b, 0, H, ['#1a130f', '#2a2019', '#1d1611']); b.fillRect(0, 0, W, H);
-        const bw = W / 7, bh = H * .045;
-        for (let y = 0; y < H * .8; y += bh) for (let x = -((y / bh) % 2) * bw / 2; x < W; x += bw) { const v = ((x * 7 + y * 13) % 17) / 17; rr(b, x + 2, y + 2, bw - 4, bh - 4, 4, `rgba(${80 + v * 30},${66 + v * 22},${54 + v * 18},.55)`); }
-        for (const [cx, r] of [[W * .25, W * .42], [W * .75, W * .42]]) { b.beginPath(); b.arc(cx, H * .3, r, Math.PI, 0); b.lineWidth = W * .05; b.strokeStyle = 'rgba(25,18,13,.85)'; b.stroke(); }
-        for (const side of [0, 1]) {                            // les casiers à bouteilles sur les côtés
-          const x0 = side ? W * .83 : W * .02, w = W * .15;
-          rr(b, x0, H * .34, w, H * .3, 4, '#4a3020', '#2a1a10', 2);
-          for (let r2 = 0; r2 < 6; r2++) for (let c2 = 0; c2 < 3; c2++) { circ(b, x0 + w * (.2 + c2 * .3), H * (.36 + r2 * .047), w * .11, '#1f3a26'); circ(b, x0 + w * (.2 + c2 * .3), H * (.36 + r2 * .047), w * .045, '#9a2a22'); }
+      const bk = 'cave2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, paintBg);
+      // la caméra suit la marche qu'on vient de découvrir
+      const tgt = Math.max(-.5, cur); if (cam < -.9 || kr < 0 || (this._ck !== k)) { cam = tgt; this._ck = k; } cam += (tgt - cam) * (1 - Math.exp(-dt * 7));
+      const sw = SX(), top = H * .022, front = SY();
+      // l'escalier de pierre : un seul bloc qui descend ; le palier de la porte du bar en haut ; les marches pas encore vues dans le noir
+      const last = over ? K.C.length - 1 : n, i0 = Math.max(-1, Math.floor(cam) - 3), i1 = Math.ceil(cam) + 4;
+      { g.beginPath(); const [xa, ya] = stepAt(i0); g.moveTo(-5, H + 5); g.lineTo(-5, i0 < 0 ? ya : ya); g.lineTo(i0 < 0 ? -5 : xa - sw / 2, ya);
+        for (let i = i0; i <= i1; i++) { const [x, y] = stepAt(i); g.lineTo(x + sw / 2, y); g.lineTo(x + sw / 2, y + front); }
+        g.lineTo(stepAt(i1)[0] + sw / 2, H + 5); g.closePath();
+        g.fillStyle = vgrad(g, H * .3, H, ['#a68c6d', '#7d6852', '#54453a']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
+        for (let i = i0; i <= i1; i++) { const [x, y] = stepAt(i), xl = i < 0 ? -5 : x - sw / 2;
+          g.fillStyle = '#b8a38a'; g.fillRect(xl, y, x + sw / 2 - xl, top); g.fillStyle = 'rgba(255,240,210,.18)'; g.fillRect(xl, y + 1, x + sw / 2 - xl, 2);
+          line(g, xl, y + top, x + sw / 2, y + top, 'rgba(28,27,58,.55)', 1.5); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x + sw / 2 - sw * .12, y + top, sw * .12, front - top);
+          const r1 = mulberry(i + 40); for (let c = 0; c < 2; c++) line(g, x - sw * .3 + r1() * sw * .5, y + top + front * (.3 + r1() * .5), x - sw * .2 + r1() * sw * .5, y + top + front * (.35 + r1() * .5), 'rgba(28,27,58,.25)', 1); }
+        { const [gx, gy] = stepAt(Math.max(0, cur)), lg = g.createRadialGradient(gx, gy - H * .05, 4, gx, gy - H * .05, W * .42); lg.addColorStop(0, 'rgba(255,196,110,.28)'); lg.addColorStop(1, 'rgba(255,196,110,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, H); }
+        const [dx0] = stepAt(Math.min(last + 1, i1)); const dg = g.createLinearGradient(dx0 - sw * .5, 0, dx0 + sw * 1.6, 0); dg.addColorStop(0, 'rgba(8,5,3,0)'); dg.addColorStop(1, 'rgba(8,5,3,.85)'); g.fillStyle = dg; g.fillRect(dx0 - sw * .5, 0, W, H);
+      }
+      for (let i = Math.max(-1, i0); i <= Math.min(last, i1); i++) {
+        const [x, y] = stepAt(i);
+        if (i < 0) { const dw = W * .16, dh = H * .14, dx = x - sw / 2 - dw * .2; rr(g, dx, y - dh, dw, dh, 6, '#ffcf6b', ink, 2); g.fillStyle = 'rgba(255,240,190,.5)'; g.fillRect(dx + 4, y - dh + 4, dw - 8, dh * .4); dsText(g, 'BAR', dx + dw / 2, y - dh * .72, dw * .28, DS.ink, {sh: false}); dsText(g, '↑', dx + dw / 2, y - dh * .35, dw * .3, DS.ink, {sh: false}); continue; }
+        if (i < n) { const c = K.C[i], cy = y + 1;
+          if (c.v) { cvCrate(g, x + sw * .18, cy, Math.min(W * .12, H * .08), c.v, c.gold); dsText(g, `+${c.v}`, x + sw * .2, cy - H * .095, Math.min(W * .05, H * .03), c.gold ? DS.gold : '#fff', {out: ink, ow: 3, sh: false}); }
+          else { const bustHere = i === K.C.length - 1; cvDanger(g, c.d, x + sw * .12, cy - H * .04, Math.min(W * .14, H * .09), t, bustHere && c.d === 1);
+            if (bustHere) { g.save(); g.globalAlpha = .5 + .3 * Math.sin(t * 10); g.strokeStyle = DS.bad; g.lineWidth = 4; g.strokeRect(x - sw / 2 + 3, y - H * .1, sw - 6, H * .1 + top); g.restore(); } }
+        } else if (!over) {
+          const kk = clamp01(1 - (K.rev[i] - t) / CV_STEP), cy = y - H * .04, rq = Math.min(W * .065, H * .04); circ(g, x, cy, rq, 'rgba(20,14,10,.55)'); dsText(g, '?', x, cy + 1, rq * 1.3, 'rgba(255,235,200,.8)', {sh: false});
+          g.beginPath(); g.arc(x, cy, rq, -Math.PI / 2, -Math.PI / 2 + kk * Math.PI * 2); g.strokeStyle = DS.gold; g.lineWidth = 3; g.stroke();
         }
-        for (const x of [W * .1, W * .9]) { ell(b, x, H * .72, W * .1, H * .055, '#6b4425'); for (const dy of [-.03, .03]) { b.strokeStyle = '#3a2a1a'; b.lineWidth = 3; b.beginPath(); b.ellipse(x, H * (.72 + dy), W * .1, H * .012, 0, 0, Math.PI * 2); b.stroke(); } }
-        for (let i = 0; i < 6; i++) rr(b, W * (.02 + i * .03), H * (.24 - i * .035), W * .14, H * .03, 2, '#5a4636', '#2d2219', 1.5);   // l'escalier
-        rr(b, W * .04, H * .005, W * .17, H * .055, 6, '#ffcf6b'); txf(b, 'BAR ↑', W * .125, H * .033, H * .02, '#5a3a1c', {w: 900});
-        b.fillStyle = vgrad(b, H * .78, H, ['#3b2d22', '#271d16']); b.fillRect(0, H * .78, W, H * .22);
-        const rg = b.createRadialGradient(W / 2, H * .42, W * .2, W / 2, H * .45, W * .95); rg.addColorStop(0, 'rgba(0,0,0,0)'); rg.addColorStop(1, 'rgba(0,0,0,.62)'); b.fillStyle = rg; b.fillRect(0, 0, W, H);
-      });
-      const dark = card && card.d === 1 && over ? Math.min(.55, (t - K.rev[cur]) * 2) : 0;   // l'ampoule a grillé : il fait noir
-      // les trois dangers de la descente : éteint (pas encore vu), orange (une alerte), rouge (c'est fini)
-      for (let d = 0; d < 3; d++) {
-        const x = W * (.32 + d * .18), y = H * .085, c = cnt[d], s = W * .14;
-        rr(g, x - s / 2, y - s * .42, s, s * .84, s * .18, c >= 2 ? 'rgba(229,72,77,.9)' : c === 1 ? 'rgba(255,170,40,.85)' : 'rgba(255,255,255,.08)', c ? '#fff' : 'rgba(255,255,255,.2)', 2);
-        g.save(); g.globalAlpha = c ? 1 : .35; cvDanger(g, d, x, y + s * .05, s * .62, t, c >= 2); g.restore();
-        if (c === 1) txf(g, '!', x + s * .38, y - s * .34, s * .3, '#fff', {w: 900, st: true, sw: 3});
       }
-      txf(g, `descente ${k + 1}/${CV_N} · marche ${n}`, W * .5, H * .165, H * .02, '#e9d8b8', {w: 800});
-      // la marche qu'on vient de découvrir, en grand
-      if (card) {
-        const u = clamp01((t - K.rev[cur]) / .28), sc = easeOut(u), cx = W / 2, cy = H * .33, cs = W * .34;
-        g.save(); g.translate(cx, cy); g.scale(sc, sc);
-        rr(g, -cs * .62, -cs * .5, cs * 1.24, cs * 1.0, cs * .12, card.v ? 'rgba(60,40,22,.85)' : over ? 'rgba(120,20,20,.85)' : 'rgba(110,70,10,.85)', card.v ? '#c79a5a' : '#fff', 3);
-        if (card.v) { cvBottle(g, -cs * .22, cs * .02, cs * .7, card.gold); tx(g, '+' + card.v, cs * .24, cs * .02, cs * (card.gold ? .34 : .3), card.gold ? '#fff3b0' : MGOLD, {sw: 5}); }
-        else { cvDanger(g, card.d, 0, -cs * .06, cs * .62, t, over); txf(g, CV_D[card.d].n, 0, cs * .38, cs * .12, CV_D[card.d].col, {w: 900, st: true, sw: 3}); }
-        g.restore();
-        if (!card.v && !over && u >= 1) txf(g, 'Attention : au 2e, ceux qui restent perdent tout !', W / 2, H * .5, H * .019, '#ffb4b4', {w: 800, st: true, sw: 3});
-      } else if (roundAt(t) >= 0) { txf(g, 'Tout le monde descend…', W / 2, H * .33, H * .032, '#e9d8b8', {w: 900, st: true, sw: 4}); }
-      else tx(g, 'La cave du Dyonisos', W / 2, H * .33, H * .045, '#ffd28a');
-      // le butin de la descente (celui de tous ceux qui sont encore en bas)
-      const pot = K.P[n] || 0;
-      rr(g, W * .27, H * .52, W * .46, H * .07, H * .02, over ? 'rgba(120,20,20,.75)' : 'rgba(30,20,12,.8)', '#c79a5a', 2);
-      txf(g, over ? 'butin perdu pour ceux restés en bas' : 'butin de la descente', W / 2, H * .537, H * .014, '#e9d8b8', {w: 800});
-      txf(g, String(pot), W / 2, H * .568, H * .032, over ? '#ff9a9a' : MGOLD, {w: 900});
-      // ce que je fais, moi
-      if (!this.mode && roundAt(t) >= 0) {
-        let msg = null, col = MGOLD, fg = '#2a1a0c';
-        if (S.in && !over) { msg = n ? `Touche pour remonter avec ${S.pot}` : 'Prêt à remonter à tout moment…'; }
-        else if (S.leftT >= K.t) { msg = `À l’abri avec +${S.leftPot} ✓`; col = '#22b35e'; fg = '#fff'; }
-        else if (S.lostT >= K.t) { msg = S.lost ? `Trop tard : −${S.lost}` : 'Coincé en bas…'; col = MBAD; fg = '#fff'; }
-        if (msg) { const pul = S.in && n ? 1 + .03 * Math.sin(t * 8) : 1; g.save(); g.translate(W / 2, H * .655); g.scale(pul, pul); rr(g, -W * .42, -H * .03, W * .84, H * .06, H * .03, col, 'rgba(0,0,0,.3)', 2); txf(g, msg, 0, 0, H * .024, fg, {w: 900, mw: W * .78}); g.restore(); }
-      }
-      rr(g, W * .66, H * .17 + H * .025, W * .3, H * .042, H * .021, 'rgba(10,8,5,.6)'); txf(g, `${S.bank} pts`, W * .81, H * .216, H * .022, MGOLD, {w: 900});
-      // toute la bande : en bas avec sa lanterne, remontée (✓), ou coincée
-      const line_ = mpLine(rivals, myOrd), nn = line_.length, span = W * Math.min(.78, .22 * (nn - 1)), gap = nn > 1 ? span / (nn - 1) : 0;
-      const s = Math.min(W * .095, H * .066, nn > 1 ? gap * .45 : W), gy = H * .955;
-      line_.forEach((e, i) => {
-        const x = W / 2 - span / 2 + i * gap; let st, nm, col, alpha = 1;
+      // toute la bande : en bas sur la marche du moment (avec la lanterne), à l'abri en haut, ou tombée avec son panier
+      const line_ = mpLine(rivals, myOrd), downs = [], ups = [], lost = [];
+      line_.forEach((e, idx) => {
+        let st, nm, col, alpha = 1;
         if (e.me) { st = S; nm = me; col = mcol; }
         else { const R = e.R; nm = R.n === 'Ton record' ? me : R.nm; col = R.col; alpha = R.rec ? .5 : 1; st = R.sc ? R.sc.state() : R.a ? {bank: R.a[1], in: !!R.a[3], leftPot: R.a[4], leftT: R.a[5], lost: R.a[6], lostT: R.a[7]} : {bank: 0, in: true, leftPot: 0, leftT: -9, lost: 0, lostT: -9}; }
-        const left = st.leftT >= K.t, lost = st.lostT >= K.t, fresh = t - st.leftT < 1.3;
-        ell(g, x, gy + 2, s * .6, s * .15, 'rgba(0,0,0,.35)');
-        mpKid(g, x, gy, s, nm, col, lost ? (t - st.lostT < 1.6 ? 'fall' : 'out') : left && fresh ? 'cheer' : 'stand', lost ? t - st.lostT : t * 2 + i, alpha * (left && !fresh ? .55 : 1));
-        if (!left && !lost && roundAt(t) >= 0) { circ(g, x + s * .55, gy - s * .95, s * .16, '#ffd23f'); g.save(); g.globalAlpha = .18; circ(g, x + s * .55, gy - s * .95, s * .5, '#ffe28a'); g.restore(); }
-        if (left) { rr(g, x - s * .5, gy - s * 2.55, s, s * .4, s * .2, '#22b35e'); txf(g, `+${st.leftPot}`, x, gy - s * 2.35, s * .27, '#fff', {w: 900}); }
-        if (lost && st.lost && t - st.lostT < 2.5) txf(g, `−${st.lost}`, x, gy - s * 2.4 - (t - st.lostT) * 10, s * .4, '#ff7a7a', {w: 900, st: true, sw: 3});
-        if (fresh && st.leftPot) txf(g, '+' + st.leftPot, x, gy - s * 2.9 - (t - st.leftT) * 26, s * .42, MGOLD, {w: 900, st: true, sw: 3});
-        if (e.me && nn > 1 && !left) mpToi(g, x, gy - s * 2.8, s, t);
-        if (!e.me) txf(g, (e.R.rec ? 'Ton record' : String(e.R.n).split(' ')[0]) + ` · ${st.bank}`, x, gy + s * .3, s * .26, '#fff', {w: 800, st: true, sw: 3, mw: gap * .95 || W});
+        const o = {e, st, nm, col, alpha, idx};
+        if (kr >= 0 && st.leftT >= K.t) ups.push(o); else if (kr >= 0 && st.lostT >= K.t) lost.push(o); else downs.push(o);
       });
-      if (dark) { g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, W, H); }
+      const ks = Math.min(W * .075, H * .05);
+      { const [x, y] = stepAt(Math.max(0, cur)), walk = cur >= 0 ? clamp01((t - K.rev[cur]) / .4) : 1, [px, py] = stepAt(Math.max(-1, cur - 1)), bx = lerp(px, x, walk), by = lerp(py, y, walk) - Math.sin(walk * Math.PI) * H * .01;
+        downs.forEach((o, j) => { const m = downs.length, ox = -sw * .14 + (j - (m - 1) / 2) * Math.min(ks * .8, sw * 1.1 / Math.max(1, m)), oz = (j % 2) * 3;
+          mpKid(g, bx + ox, by + oz, ks, o.nm, o.col, 'stand', t * 2 + j, o.alpha);
+          if (o.e.me && line_.length > 1 && !clean) mpToi(g, bx + ox, by - ks * 2.3, ks * .8, t); });
+        if (downs.length && kr >= 0 && !over) { circ(g, bx + sw * .48, by - ks * 1.1, ks * .2, '#ffd23f'); g.save(); g.globalAlpha = .22; circ(g, bx + sw * .48, by - ks * 1.1, ks * .9, '#ffe28a'); g.restore();
+          if (!clean) { const pot = K.P[n] || 0; dsPill(g, bx, by - ks * (downs.some(o => o.e.me) && line_.length > 1 ? 3.1 : 2.2), H * .036, `Panier : ${pot}`, {fill: DS.gold}); } }
+        lost.forEach((o, j) => { const [lx, ly] = stepAt(K.C.length - 1); mpKid(g, lx + (j - (lost.length - 1) / 2) * ks * .8, ly, ks, o.nm, o.col, t - o.st.lostT < 1.6 ? 'fall' : 'out', t - o.st.lostT, o.alpha);
+          if (o.st.lost && t - o.st.lostT < 2.5) dsText(g, `−${o.st.lost}`, lx + (j - (lost.length - 1) / 2) * ks * .8, ly - ks * 2.2 - (t - o.st.lostT) * 10, ks * .5, '#ff7a7a', {out: ink, ow: 3, sh: false}); });
+      }
       g.restore();
-      fx.draw(g); ban.draw(g, W, H * .44, dt, W * .085); drawPops(g, dt);
+      // en haut : la descente, mon score, et ceux qui sont remontés à l'abri (avec ce qu'ils ont sauvé)
+      if (!clean) {
+        dsPill(g, W * .04, H * .045, H * .04, kr < 0 ? 'La cave' : `Descente ${k + 1}/${CV_N}`, {a: 'left', fill: DS.paper});
+        dsPill(g, W * .96, H * .045, H * .044, `${S.bank} à l’abri`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.bank, t) : 1});
+        ups.forEach((o, j) => { const x = W * .1 + j * W * .12, y = H * .11; dsPortrait(g, o.nm, x, y, Math.min(W, H) * .028, {col: o.col}); dsText(g, `+${o.st.leftPot}`, x, y + H * .038, H * .02, '#7cf08a', {out: ink, ow: 3, sh: false}); });
+        if (ups.length) dsText(g, 'à l’abri :', W * .04, H * .085, H * .016, 'rgba(255,240,210,.7)', {a: 'left', f: DS.body, sh: false});
+      }
+      // les trois dangers : ○○ rien vu, ●○ alerte, ●● perdu ; la règle écrite juste dessous
+      { const y = H * .2, tw = W * .27;
+        for (let d = 0; d < 3; d++) { const x = W * (.2 + d * .3), c = cnt[d];
+          dsPanel(g, x - tw / 2, y - H * .045, tw, H * .075, {fill: c >= 2 ? '#c8323a' : c === 1 ? '#f59a23' : '#3a2c22', r: 12, lip: 3, edge: ink, gloss: c > 0});
+          g.save(); g.globalAlpha = c ? 1 : .55; cvDanger(g, d, x - tw * .2, y - H * .005, Math.min(W * .1, H * .06), t, c >= 2 && d === 1); g.restore();
+          for (let j = 0; j < 2; j++) { const px2 = x + tw * (.12 + j * .17), py2 = y - H * .005; circ(g, px2, py2, H * .013, ink); circ(g, px2, py2, H * .0095, j < c ? '#fff' : 'rgba(255,255,255,.18)'); } }
+        if (!clean) dsText(g, 'Le même danger 2 fois : ceux restés en bas perdent leur panier', W / 2, y + H * .052, Math.min(W * .033, H * .019), '#ffe3b0', {f: DS.body, mw: W * .94, sh: false});
+      }
+      if (kr < 0 && !clean) { dsText(g, 'La cave du Dyonisos', W / 2, H * .72, W * .085, DS.gold, {out: ink, ow: 5}); dsText(g, 'Tout le monde descend…', W / 2, H * .78, W * .05, '#fff', {out: ink, ow: 4}); }
+      // le gros bouton pour remonter (ou ce qui m'est arrivé)
+      if (!this.mode && kr >= 0 && !clean) {
+        const b = BTN();
+        if (S.in && !over) dsButton(g, b, S.pot ? `Remonter avec ${S.pot}` : 'Remonter (panier vide)', {kind: S.pot ? 'alt' : 'sec', shine: S.pot ? t : undefined});
+        else if (S.leftT >= K.t) { dsPanel(g, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, {fill: '#22b35e', r: 16}); dsText(g, S.leftPot ? `À l’abri avec +${S.leftPot} !` : 'Remonté les mains vides', b.x, b.y, b.h * .38, '#fff', {mw: b.w * .9}); }
+        else if (S.lostT >= K.t) { dsPanel(g, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, {fill: DS.bad, r: 16}); dsText(g, S.lost ? `Trop tard : panier perdu (−${S.lost})` : 'Coincé en bas…', b.x, b.y, b.h * .36, '#fff', {mw: b.w * .9}); }
+      }
+      if (this._popStep && t - this._popStep.t < .9 && !clean) { const p = this._popStep, [x, y] = stepAt(p.i), k2 = t - p.t; dsText(g, p.gold ? `Grand cru ! +${p.v}` : `+${p.v}`, x, y - H * .12 - k2 * 40, W * (p.gold ? .07 : .06), p.gold ? DS.gold : '#fff', {out: ink, ow: 4, sh: false}); }
+      const dark = cur >= 0 && K.C[cur].d === 1 && over ? Math.min(.55, (t - K.rev[cur]) * 2) : 0;   // l'ampoule a grillé : il fait noir
+      if (dark) { g.fillStyle = `rgba(0,0,0,${dark})`; g.fillRect(0, 0, W, H); }
+      fx.draw(g); ban.draw(g, W, H * .36, dt, W * .075);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9) { pp.splice(i, 1); continue; } dsText(g, p.txt, p.x, p.y - p.t * 40, W * .055, p.col, {out: ink, ow: 4, sh: false}); }
     },
     value: () => S.bank,
     live: () => S.bank, scoreTxt: () => `${ic('wine')} ${S.bank} pts`,
@@ -15201,7 +15248,7 @@ function caveScene(cfg, q) {
 }
 PLACE_GAMES.cave = {
   ghostRec: r => r.k,
-  name: 'La cave du Dyonisos', rule: 'Toute la bande descend à la cave du Dyonisos, marche après marche. À chaque marche, on découvre ce qu’il y a : des bouteilles (le butin de la descente grossit, les grands crus rapportent gros)… ou un danger : un rat, l’ampoule qui grille, le patron qui descend. Le premier, ce n’est qu’une alerte. Mais au DEUXIÈME danger du même genre, tous ceux qui sont encore en bas lâchent tout et perdent le butin de la descente. Touche l’écran pour remonter avec ton butin : là, il est à l’abri pour de bon. Trois descentes, le plus gros butin gagne.',
+  name: 'La cave du Dyonisos', rule: 'Toute la bande descend à la cave du Dyonisos, marche après marche, pour remplir son panier de bouteilles (les grands crus dorés rapportent gros). Mais il y a trois dangers : un rat, l’ampoule qui grille, le patron qui descend. Le premier de chaque sorte n’est qu’une alerte. Si le MÊME danger revient une 2e fois, tous ceux encore en bas lâchent leur panier ! Appuie sur « Remonter » pour mettre ton panier à l’abri pour de bon. Chaque descente finit mal : à toi de remonter à temps. Trois descentes, le plus de bouteilles à l’abri gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 3000, 0)), key: v => v,
   fmt: v => `${v} pts`, sub: () => 'en trois descentes',
   bot: c => {
@@ -16972,7 +17019,7 @@ const GUIDE = {
   golf: {how: 'Trois trous du golf de Montal. Pose le doigt n’importe où et tire vers le bas comme un lance-pierre : plus tu tires, plus ça part loin (le cercle montre où la balle tombe). Glisse sur le côté pour viser, lâche pour frapper. Sur le green, le même geste dose le putt : regarde la pente.', ctl: [['hand-swipe-right', 'Glisse : viser'], ['hand-pointing', 'Tire vers le bas, lâche']], goal: 'Le moins de coups possible'},
   memo: {how: 'Les photos de la bande sont retournées sur le mur du Maury. Touche deux cartes : si c’est la même photo, la paire reste. Sinon elles se retournent : retiens bien où elles sont !', ctl: [['cards', 'Touche une carte, puis une autre'], ['brain', 'Retiens les photos']], goal: 'Les 8 paires, le plus vite possible'},
   couvent: {how: 'Minuit dans le couloir du couvent. Glisse le doigt : ta lampe éclaire juste au-dessus. Garde une nonne fantôme dans la lumière jusqu’à ce qu’elle disparaisse (plus elle est loin, plus ça rapporte). Si elle t’atteint, elle souffle une de tes 3 bougies.', ctl: [['hand-swipe-right', 'Glisse : la lampe suit'], ['ghost', 'Garde-la dans la lumière']], goal: 'Le plus de points avant le jour (ou la fuite)'},
-  cave: {how: 'On descend tous à la cave du Dyonisos. À chaque marche : des bouteilles (le butin grossit) ou un danger. Au 2e danger du même genre, ceux qui sont encore en bas perdent tout. Touche pour remonter avec ton butin !', ctl: [['stairs', 'Ça descend tout seul'], ['hand-pointing', 'Touche : je remonte']], goal: 'Le plus gros butin en 3 descentes'},
+  cave: {how: 'On descend la cave marche par marche : des bouteilles pour ton panier… ou un danger. Le même danger 2 fois, et ceux restés en bas perdent leur panier. Appuie sur « Remonter » pour le mettre à l’abri !', ctl: [['stairs', 'Ça descend tout seul'], ['hand-pointing', 'Remonter : panier à l’abri']], goal: 'Le plus de bouteilles à l’abri en 3 descentes'},
   banda: {how: 'Sur la scène du Mercadial, la banda joue un air : regarde bien quels musiciens s’éclairent. Puis rejoue-le avec les quatre gros boutons, dans le même ordre : chaque bouton fait jouer son musicien. Une note de plus à chaque manche. Une fausse note ? On reprend du début, sans être éliminé.', ctl: [['music-notes', 'Écoute, puis rejoue'], ['hand-pointing', 'Appuie sur les boutons']], goal: 'Le plus de points sur tout le concert'},
   peche: {how: 'Le bouchon frétille et plonge à moitié : fausses alertes ! Touche pour ferrer seulement quand il coule pour de bon. Plus tu es rapide, plus le poisson compte.', ctl: [['fish', 'Attends qu’il coule'], ['hand-pointing', 'Touche pour ferrer']], goal: 'Le plus de points en 5 poissons'},
   petard: {how: 'Pose le doigt et garde-le : la mèche brûle, par à-coups. Lâche pour lancer ton pétard : plus tu l’as gardé, plus ça rapporte. Si la mèche arrive au bout dans ta main : BOUM, zéro !', ctl: [['hand-pointing', 'Garde le doigt posé'], ['rocket-launch', 'Lâche pour lancer']], goal: 'Le plus de points en 3 pétards'},
@@ -17910,7 +17957,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-transfo';
+const BUILD = 'maury3d-2026-12-26-cave';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
