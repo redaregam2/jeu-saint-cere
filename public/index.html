@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-cache-cache">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-cache3d">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -5649,7 +5649,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['cache', 'nuit', 'couvent', 'chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {cache: 1, capsules: 2, pyramide: 2, petard: 2, salto: 2, basket: 2, tampon: 2, memo: 2, peche: 2, couvent: 2, cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {cache: 2, capsules: 2, pyramide: 2, petard: 2, salto: 2, basket: 2, tampon: 2, memo: 2, peche: 2, couvent: 2, cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['cache', 'nuit', 'couvent', 'moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['cache', 'nuit', 'couvent', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -11220,20 +11220,20 @@ function drawMauryCounter(g, W, H, y0) {
 
 // ================================================================ 1. LA TIREUSE : les commandes des potes au comptoir du Maury
 // Reda veut sa pinte pêche (à la tireuse, le sirop est déjà au fond), Nathan son maté (en bouteille, ça mousse énormément),
-// Lucas V. son Perrier tranche (ça coule vite, presque pas de mousse). Garde le doigt appuyé pour verser, lâche pour arrêter :
+// Lucas V. son Perrier tranche (ça coule vite, presque pas de mousse), Quentin sa pinte de blonde (à la tireuse). Garde le doigt appuyé pour verser, lâche pour arrêter :
 // la mousse monte encore un peu après. Le haut doit finir pile sur le trait. Ça déborde : raté.
 const TIR = {
   peche: {sp: 1, w: .29, h: .31, os: .085, lo: 60, who: 'Reda', ask: 'Ma pinte pêche, comme d’hab !', nm: 'Pinte pêche', pr: '6,50 €'},
   mate: {sp: 1.12, w: .21, h: .33, os: .15, lo: 54, who: 'Nathan', ask: 'Un maté, s’il te plaît !', nm: 'Maté', pr: '4,50 €'},
   perrier: {sp: 1.38, w: .27, h: .22, os: .04, lo: 50, who: 'Lucas V.', ask: 'Un Perrier tranche !', nm: 'Perrier tranche', pr: '3 €'},
+  blonde: {sp: 1.06, w: .29, h: .31, os: .1, lo: 58, who: 'Quentin', ask: 'Une pinte de blonde !', nm: 'Pinte blonde', pr: '5,50 €'},
 };
-const TIR_N = 4, TIR_K = [...Array(TIR_N).keys()], TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;   // 4 verres : les trois potes, puis l'un d'eux en reprend un
+const TIR_N = 4, TIR_K = [...Array(TIR_N).keys()], TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;   // 4 verres : un par pote
 const tirLv = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 * u + 14 * u * u);            // le niveau (en %) après u secondes de versage
 const tirOs = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 + 28 * u) * TIR[k].os;         // ce que la mousse monte encore après
 const tirFin = (k, u) => tirLv(k, u) + tirOs(k, u);
 function tirPlan(seed) {
-  const r = mulberry((seed ^ 0x51ed27) >>> 0), ks = ['peche', 'mate', 'perrier'].sort(() => r() - .5);
-  ks.push(ks[Math.floor(r() * 2)]);                              // le 4e verre : « remets-moi la même ! » (jamais celui qui vient d'être servi)
+  const r = mulberry((seed ^ 0x51ed27) >>> 0), ks = ['peche', 'mate', 'perrier', 'blonde'].sort(() => r() - .5);
   return {ks, line: ks.map(k => Math.round(TIR[k].lo + r() * 26)), who: ks.map(k => TIR[k].who)};
 }
 const tirPen = (fin, line) => fin > 100 ? TIR_OVER : Math.min(TIR_OVER, Math.round(Math.abs(fin - line) * 10));
@@ -11252,13 +11252,14 @@ function tirBot(cfg, v) {
 const TIR_COL = {
   peche: {liq: ['#ffc46a', '#f59b45', '#e0782f'], foam: ['#fffaf3', '#ffefdf', '#f9d6b4'], bub: 'rgba(255,240,215,.55)'},
   mate: {liq: ['#f0bd57', '#d18d2c', '#a5621b'], foam: ['#fffdf6', '#fff3d9', '#f0d7a3'], bub: 'rgba(255,245,215,.5)'},
+  blonde: {liq: ['#ffe680', '#f7c63d', '#e3a01f'], foam: ['#fffdf6', '#fff6e2', '#f6e2b4'], bub: 'rgba(255,248,220,.55)'},
   perrier: {liq: ['rgba(214,240,255,.38)', 'rgba(196,230,248,.42)', 'rgba(176,218,240,.48)'], foam: ['rgba(255,255,255,.9)', 'rgba(240,250,255,.7)', 'rgba(220,240,252,.4)'], bub: 'rgba(255,255,255,.85)'},
 };
 function drawTirGlass(g, k, cx, by, W, H, lv, foam, ln, t) {
   const gw = W * TIR[k].w, gh = H * TIR[k].h, top = by - gh, base = k === 'perrier' ? .1 : .05, C = TIR_COL[k];
   const path = () => {
     g.beginPath();
-    if (k === 'peche') { g.moveTo(cx - gw * .38, by); g.lineTo(cx - gw * .5, by - gh * .82); g.quadraticCurveTo(cx - gw * .55, by - gh * .9, cx - gw * .5, top); g.lineTo(cx + gw * .5, top); g.quadraticCurveTo(cx + gw * .55, by - gh * .9, cx + gw * .5, by - gh * .82); g.lineTo(cx + gw * .38, by); }
+    if (k === 'peche' || k === 'blonde') { g.moveTo(cx - gw * .38, by); g.lineTo(cx - gw * .5, by - gh * .82); g.quadraticCurveTo(cx - gw * .55, by - gh * .9, cx - gw * .5, top); g.lineTo(cx + gw * .5, top); g.quadraticCurveTo(cx + gw * .55, by - gh * .9, cx + gw * .5, by - gh * .82); g.lineTo(cx + gw * .38, by); }
     else if (k === 'mate') { g.moveTo(cx - gw * .42, by); g.lineTo(cx - gw * .48, top); g.lineTo(cx + gw * .48, top); g.lineTo(cx + gw * .42, by); }
     else { g.moveTo(cx - gw * .4, by); g.lineTo(cx - gw * .47, top); g.lineTo(cx + gw * .47, top); g.lineTo(cx + gw * .4, by); }
     g.closePath();
@@ -11316,8 +11317,8 @@ function tireuseScene(cfg, q) {
     const k = P.ks[S.r], ln = P.line[S.r], fin = tirFin(k, u), pen = tirPen(fin, ln);
     S.u = u; S.lv = tirLv(k, u); S.os = tirOs(k, u); S.fin = fin; S.pens[S.r] = pen; S.ph = 'set'; S.phT = t;
     const d = Math.abs(fin - ln);
-    const msg = fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : d <= 5 ? (k === 'peche' ? 'Bien tirée !' : 'Bien servi !') : fin < ln ? 'Pas assez…' : k === 'perrier' ? 'Trop plein !' : 'Trop de mousse !';
-    S.say = fin > 100 ? 'Eh, ça coule partout !' : d <= 1.5 ? (k === 'peche' ? 'Ah, la pinte pêche parfaite !' : k === 'mate' ? 'Parfait, merci chef !' : 'Nickel, avec la tranche !') : d <= 5 ? 'Merci, nickel.' : fin < ln ? 'Tu radines ?' : k === 'mate' ? 'Ça mousse de partout !' : k === 'perrier' ? 'Tu l’as rempli à ras !' : 'C’est que de la mousse !';
+    const msg = fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : d <= 5 ? (k === 'peche' || k === 'blonde' ? 'Bien tirée !' : 'Bien servi !') : fin < ln ? 'Pas assez…' : k === 'perrier' ? 'Trop plein !' : 'Trop de mousse !';
+    S.say = fin > 100 ? 'Eh, ça coule partout !' : d <= 1.5 ? (k === 'peche' ? 'Ah, la pinte pêche parfaite !' : k === 'blonde' ? 'Ah, une blonde comme il faut !' : k === 'mate' ? 'Parfait, merci chef !' : 'Nickel, avec la tranche !') : d <= 5 ? 'Merci, nickel.' : fin < ln ? 'Tu radines ?' : k === 'mate' ? 'Ça mousse de partout !' : k === 'perrier' ? 'Tu l’as rempli à ras !' : 'C’est que de la mousse !';
     ban.show(msg, fin > 100 || d > 10 ? MBAD : d <= 1.5 ? MGOLD : MGOOD, fin > 100 ? 'raté' : `${nf(d, 1)} % du trait`, 1.3);
     if (d <= 1.5 && fin <= 100) { L.snd('fanfare'); fx.burst(W / 2, GY() - H * .2, 24, ['#ffd84d', '#ffffff', '#7cf08a'], 220, .8, 260, 4); } else L.snd(fin > 100 ? 'splash' : d <= 5 ? 'ding' : 'quizKo');
     if (fin > 100) fx.burst(W / 2, GY() - H * TIR[k].h, 30, k === 'perrier' ? ['#e6f6ff', '#ffffff', '#bfe6f7'] : ['#ffe9a8', '#fffdf5', TIR_COL[k].liq[1]], 200, .9, 500, 4);
@@ -11348,13 +11349,13 @@ function tireuseScene(cfg, q) {
       const dt = 1 / 60, gy = GY(), r = Math.min(TIR_N - 1, S.r), k = P.ks[r], who = P.who[r];
       bgLayer(g, W, H, BG, 'tir', g => { drawMauryBack(g, W, H, .46); drawMauryCabinet(g, W, H, H * .46, H * .79); drawMauryCounter(g, W, H, H * .79);
         // l'ardoise des prix
-        rr(g, W * .03, H * .335, W * .29, H * .12, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .357, W * .032, '#f4f1e6', {w: 700});
-        ['peche', 'mate', 'perrier'].forEach((k, i) => { txf(g, TIR[k].nm, W * .05, H * (.383 + i * .021), W * .026, '#f4f1e6', {a: 'left', mw: W * .19}); txf(g, TIR[k].pr, W * .305, H * (.383 + i * .021), W * .026, '#ffd98a', {a: 'right'}); });
+        rr(g, W * .03, H * .335, W * .29, H * .135, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .355, W * .032, '#f4f1e6', {w: 700});
+        ['peche', 'blonde', 'mate', 'perrier'].forEach((k, i) => { txf(g, TIR[k].nm, W * .05, H * (.38 + i * .021), W * .026, '#f4f1e6', {a: 'left', mw: W * .19}); txf(g, TIR[k].pr, W * .305, H * (.38 + i * .021), W * .026, '#ffd98a', {a: 'right'}); });
         // la grille de l'égouttoir
         rr(g, W * .3, H * .755, W * .4, H * .025, 4, '#9aa1a9'); for (let i = 0; i < 12; i++) line(g, W * (.31 + i * .033), H * .758, W * (.31 + i * .033), H * .777, '#6b7178', 2);
       });
       // la colonne de la tireuse, la poignée qui bascule quand ça coule
-      const pouring = S.ph === 'pour' && S.pourT >= 0 && S.u < 0, cx = W / 2, sy = H * .415, tap = k === 'peche';
+      const pouring = S.ph === 'pour' && S.pourT >= 0 && S.u < 0, cx = W / 2, sy = H * .415, tap = k === 'peche' || k === 'blonde';
       rr(g, cx - W * .05, H * .25, W * .1, H * .165, 8, vgrad(g, H * .25, H * .415, ['#e8ecef', '#9aa3ab', '#d9dee2']), '#6b7178', 2);
       circ(g, cx, H * .31, W * .035, '#7a1f1f'); tx(g, 'M', cx, H * .312, W * .04, MGOLD, {sw: 2});
       rr(g, cx - W * .015, sy - H * .005, W * .03, H * .045, 4, '#b8c0c7'); rr(g, cx - W * .022, sy + H * .035, W * .044, H * .012, 3, '#8a939b');
@@ -11383,7 +11384,7 @@ function tireuseScene(cfg, q) {
       // le client et sa commande
       if (who && S.ph !== 'end') {
         const fxp = W * .13, fyp = H * .09; face(g, who, fxp, fyp, W * .075, 3);
-        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? (r === TIR_N - 1 ? 'Remets-moi la même !' : TIR[k].ask) : '');
+        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? TIR[k].ask : '');
         if (say) { rr(g, W * .25, H * .045, W * .5, H * .07, 14, 'rgba(255,253,245,.96)', PERSO[who] ? PERSO[who].c : '#888', 2.5); txf(g, say, W * .5, H * .08, W * .036, '#2a1c14', {w: 700, mw: W * .46}); }
         txf(g, who, fxp, fyp + W * .1, W * .028, '#fff', {w: 700});
       }
@@ -11393,7 +11394,7 @@ function tireuseScene(cfg, q) {
         ell(g, bx, byy + 3, W * .042, H * .012, 'rgba(0,0,0,.35)'); ell(g, bx, byy, W * .042, H * .012, p === undefined ? '#e9dcc0' : p >= TIR_OVER ? '#c0392b' : p <= 15 ? '#e6b422' : p <= 50 ? '#2fb36a' : '#b08a5a');
         tx(g, p === undefined ? String(i + 1) : p >= TIR_OVER ? '✕' : p <= 15 ? '★' : nf(p / 10, 1), bx, byy - H * .028, W * (p === undefined || p >= TIR_OVER || p <= 15 ? .036 : .03), p === undefined ? 'rgba(255,255,255,.55)' : '#fff', {sw: 3});
       }
-      if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
+      if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : k === 'blonde' ? 'à la tireuse, une belle blonde avec son col' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .89, dt, W * .08); drawPops(g, dt);
     },
     value: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
@@ -11414,7 +11415,7 @@ function tireuseScene(cfg, q) {
   };
 }
 PLACE_GAMES.tireuse = {
-  name: 'La tireuse', rule: 'Quatre commandes au comptoir du Café Maury : la pinte pêche de Reda (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille), puis l’un d’eux en redemande une. Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
+  name: 'La tireuse', rule: 'Quatre commandes au comptoir du Café Maury : la pinte pêche de Reda et la pinte blonde de Quentin (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille). Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, TIR_N * TIR_OVER, TIR_N * TIR_OVER)), key: v => -v,
   fmt: v => v === 0 ? 'Parfait !' : nf(v / 10, 1) + ' % d’écart', sub: v => { const o = Math.floor(v / TIR_OVER); return o ? `${o} verre${o > 1 ? 's' : ''} débordé${o > 1 ? 's' : ''}` : `sur les ${TIR_N} verres`; },
   bot: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += R() < .05 ? TIR_OVER : Math.min(150, Math.round(Math.abs(mgGauss()) * 32)); return s; },
@@ -17579,8 +17580,192 @@ function chRoom(g) {
   g.fillStyle = vgrad(g, 420, 470, ['rgba(40,20,5,.3)', 'rgba(40,20,5,0)']); g.fillRect(-300, 420, CH_RW + 600, 50);
 }
 
+// ---------- la 3D : la salle du Café Maury en volume (three.js, le même moteur que le golf). Le joueur est à l'entrée
+// et tourne la tête (glisser) ; il touche un objet pour l'essayer. Sans WebGL, la salle dessinée ci-dessus prend le relais.
+const CH_P3 = (() => {                                            // chaque place, dans le même ordre que CH_SPOTS : [x, y, z, rotation]
+  const P = [];
+  for (const x of [-2.8, -2.25, -1.7, -1.15, 1.15, 1.7, 2.25, 2.8]) P.push([x, 1.115, -2.22, 0]);
+  for (const y of [1.97, 1.47]) for (let i = 0; i < 13; i++) P.push([-2.55 + i * .425, y, -3.43, 0]);
+  for (let i = 0; i < 7; i++) P.push([-2.7 + i * .9, 0, -1.42, 0]);
+  for (const [x, z] of [[-4.5, -3.15], [-4.5, -2.45], [4.5, -3.15], [4.5, -2.45]]) P.push([x, 0, z, 0]);
+  for (const [x, z] of [[-4.42, 2.55], [4.42, .3], [4.42, 2.55]]) P.push([x, 0, z, 0]);
+  for (const [x, ry] of [[-4.965, Math.PI / 2], [4.965, -Math.PI / 2]]) for (const [z, y] of [[-1.45, 2], [.35, 1.78], [2.15, 2]]) P.push([x, y, z, ry]);
+  return P;
+})();
+const CH_3C = [[.08, .11], [.16, .13], [.42, .32], [.3, .3], [.42, .36], [0, .32]];   // pour viser : hauteur du centre, rayon (m)
+const CC_YAW = Math.PI, CC_PMIN = -.6, CC_PMAX = .35, CC_EYE = [0, 1.7, .55];
+let CH3 = null;
+function ch3Kit() {                                              // le contexte WebGL du golf, partagé
+  if (CH3 !== null) return CH3 || null;
+  try { CH3 = typeof gf3Kit === 'function' && gf3Kit() || false; } catch (e) { CH3 = false; }
+  return CH3 || null;
+}
+function ch3View(K, L, seed) {
+  const T = K.T, sc = new T.Scene(), bin = [], keep = o => { bin.push(o); return o; };
+  const cam = new T.PerspectiveCamera(58, .6, .05, 40);
+  const STD = {}, M = (c, o = {}) => { const k = c + JSON.stringify(o); return STD[k] || (STD[k] = keep(new T.MeshStandardMaterial(Object.assign({color: c, roughness: .7, metalness: 0}, o)))); };
+  const GEO = {}, G = (k, f) => GEO[k] || (GEO[k] = keep(f()));
+  const outline = w => keep(new T.ShaderMaterial({uniforms: {w: {value: w}, c: {value: new T.Color('#1c1b3a')}}, side: T.BackSide,
+    vertexShader: 'uniform float w; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * w * (0.6 + 0.08 * -mv.z); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform vec3 c; void main() { gl_FragColor = vec4(c, 1.0); }'}));
+  const OUT = outline(.011), OUTs = outline(.006), OUTg = outline(.02); OUTg.uniforms.c.value = new T.Color('#ffd23f');
+  const ctex = (w, h, f, rep) => { const t = keep(K.ctex(w, h, f)); if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; };
+  const mesh = (geo, mat, par, x = 0, y = 0, z = 0, ol = null) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); par.add(m); if (ol) { const o = new T.Mesh(geo, ol); m.add(o); m.userData.ol = o; } return m; };
+  const blobT = ctex(64, 64, (x, w) => { const gr = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(20,10,5,.55)'); gr.addColorStop(1, 'rgba(20,10,5,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, w); });
+  const blobM = keep(new T.MeshBasicMaterial({map: blobT, transparent: true, depthWrite: false}));
+  const blob = (par, x, z, r) => { const m = mesh(G('blob', () => new T.PlaneGeometry(1, 1)), blobM, par, x, .006, z); m.rotation.x = -Math.PI / 2; m.scale.set(r * 2, r * 2, 1); return m; };
+  // -- la pièce
+  const room = new T.Group(); sc.add(room);
+  const wallT = (rx) => ctex(512, 512, (x, w, h) => {
+    const wy = h * .69; x.fillStyle = '#cf9461'; x.fillRect(0, 0, w, wy); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? 'rgba(130,66,28,.16)' : 'rgba(255,220,170,.08)'; x.fillRect(i * w / 16, 0, w / 32, wy); }
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { x.fillStyle = 'rgba(255,230,190,.18)'; x.beginPath(); x.arc((i + .5 + (j % 2) * .5) * w / 8, (j + .5) * wy / 6, 4, 0, 7); x.fill(); }
+    x.fillStyle = '#8a5a32'; x.fillRect(0, wy - 10, w, 14); x.fillStyle = '#1c1b3a'; x.fillRect(0, wy + 3, w, 3);
+    x.fillStyle = '#6b4423'; x.fillRect(0, wy + 6, w, h - wy - 6);
+    for (let i = 0; i < 4; i++) { x.fillStyle = '#7a4f2a'; x.fillRect(i * w / 4 + 10, wy + 22, w / 4 - 20, h - wy - 44); x.strokeStyle = 'rgba(30,15,5,.55)'; x.lineWidth = 4; x.strokeRect(i * w / 4 + 10, wy + 22, w / 4 - 20, h - wy - 44); }
+  }, [rx, 1]);
+  const back = mesh(G('bw', () => new T.PlaneGeometry(10, 3.2)), M('#ffffff', {map: wallT(5)}), room, 0, 1.6, -3.6);
+  for (const s of [-1, 1]) { const w = mesh(G('sw', () => new T.PlaneGeometry(7.2, 3.2)), M('#ffffff', {map: wallT(3.6)}), room, s * 5, 1.6, 0); w.rotation.y = -s * Math.PI / 2; }
+  const frontT = ctex(1024, 330, (x, w, h) => {
+    const m = w / 10, wy = h * .69; x.fillStyle = '#cf9461'; x.fillRect(0, 0, w, wy); for (let i = 0; i < 80; i++) { x.fillStyle = i % 2 ? 'rgba(130,66,28,.16)' : 'rgba(255,220,170,.08)'; x.fillRect(i * w / 80, 0, w / 160, wy); }
+    x.fillStyle = '#8a5a32'; x.fillRect(0, wy - 6, w, 9); x.fillStyle = '#6b4423'; x.fillRect(0, wy + 3, w, h - wy - 3);
+    const win = (x0, x1, y0, y1, door) => { const X0 = x0 * m, X1 = x1 * m, Y0 = h - y1 * h / 3.2, Y1 = h - y0 * h / 3.2;
+      const gr = x.createLinearGradient(0, Y0, 0, Y1); gr.addColorStop(0, '#8fc6ee'); gr.addColorStop(.7, '#d8eefa'); gr.addColorStop(1, '#e9e2cf'); x.fillStyle = gr; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+      const rn = mulberry(Math.round(x0 * 31)); for (let i = 0; i < 4; i++) { const bx = X0 + (X1 - X0) * (i / 4) - 6, bw = (X1 - X0) / 4 + 10, bh = (Y1 - Y0) * (.35 + rn() * .25); x.fillStyle = ['#e8d3a8', '#d9b98a', '#efe2c4', '#cfae80'][i]; x.fillRect(bx, Y1 - bh, bw, bh); x.fillStyle = '#9a5a3a'; x.beginPath(); x.moveTo(bx - 4, Y1 - bh); x.lineTo(bx + bw / 2, Y1 - bh - 16); x.lineTo(bx + bw + 4, Y1 - bh); x.fill(); x.fillStyle = 'rgba(60,70,90,.45)'; x.fillRect(bx + bw * .3, Y1 - bh * .7, bw * .18, bh * .25); }
+      x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.moveTo(X0 + (X1 - X0) * .2, Y0); x.lineTo(X0 + (X1 - X0) * .38, Y0); x.lineTo(X0 + (X1 - X0) * .12, Y1); x.lineTo(X0, Y1); x.fill();
+      x.strokeStyle = '#3a2a1c'; x.lineWidth = 9; x.strokeRect(X0, Y0, X1 - X0, Y1 - Y0); x.lineWidth = 5; x.beginPath(); x.moveTo((X0 + X1) / 2, Y0); x.lineTo((X0 + X1) / 2, Y1); if (!door) { x.moveTo(X0, (Y0 + Y1) * .5); x.lineTo(X1, (Y0 + Y1) * .5); } x.stroke();
+      if (door) { circ(x, X1 - 14, (Y0 + Y1) / 2, 6, '#d4a64a'); }
+    };
+    win(.9, 3.7, .95, 2.6); win(6.3, 9.1, .95, 2.6); win(4.3, 5.7, 0, 2.45, 1);
+    x.save(); x.translate(2.3 * m, h - 2.25 * h / 3.2); x.scale(-1, 1); dsText(x, 'CAFÉ MAURY', 0, 0, 26, 'rgba(255,240,200,.9)', {sh: false}); x.restore();   // le lettrage de la vitrine, vu de dedans
+  });
+  { const fw = mesh(G('fw', () => new T.PlaneGeometry(10, 3.2)), M('#ffffff', {map: frontT}), room, 0, 1.6, 3.6); fw.rotation.y = Math.PI; }
+  const floorT = ctex(256, 256, (x, w) => { x.fillStyle = '#e6d8bb'; x.fillRect(0, 0, w, w); x.fillStyle = '#c4af8a'; x.fillRect(0, 0, w / 2, w / 2); x.fillRect(w / 2, w / 2, w / 2, w / 2); x.strokeStyle = 'rgba(90,60,30,.25)'; x.lineWidth = 3; x.strokeRect(0, 0, w, w); x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, w); x.moveTo(0, w / 2); x.lineTo(w, w / 2); x.stroke(); }, [10, 7.2]);
+  const fl = mesh(G('fl', () => new T.PlaneGeometry(10, 7.4)), M('#ffffff', {map: floorT, roughness: .55}), room, 0, 0, .1); fl.rotation.x = -Math.PI / 2;
+  const ce = mesh(G('ce', () => new T.PlaneGeometry(10, 7.4)), M('#4a2c16'), room, 0, 3.2, .1); ce.rotation.x = Math.PI / 2;
+  for (const z of [-2.6, -.6, 1.4, 3.3]) mesh(G('beam', () => new T.BoxGeometry(10, .2, .24)), M('#3a2210'), room, 0, 3.1, z, OUT);
+  // -- le fond du bar : le buffet, les deux étagères, le miroir, l'ardoise, la porte des WC
+  mesh(G('buf', () => new T.BoxGeometry(6.2, .95, .5)), M('#5a3519'), room, 0, .475, -3.35, OUT);
+  for (const y of [1.45, 1.95]) mesh(G('shelf', () => new T.BoxGeometry(5.9, .05, .3)), M('#8a5a32'), room, 0, y - .025, -3.45, OUT);
+  const mirT = ctex(1024, 340, (x, w, h) => { rr(x, 6, 6, w - 12, h - 12, 30, '#c9a14a', '#1c1b3a', 10); rr(x, 34, 34, w - 68, h - 68, 18, vgrad(x, 34, h - 34, ['#9cc3cf', '#e2f1f4'])); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(300, 34); x.lineTo(420, 34); x.lineTo(300, h - 34); x.lineTo(180, h - 34); x.fill(); dsText(x, 'CAFÉ MAURY', w / 2, h / 2 + 6, 128, '#7a4a1a', {sh: 'rgba(255,255,255,.7)'}); });
+  mesh(G('mir', () => new T.PlaneGeometry(2.6, .86)), M('#ffffff', {map: mirT, roughness: .25}), room, 0, 2.6, -3.585);
+  const cardT = ctex(512, 400, (x, w, h) => { rr(x, 4, 4, w - 8, h - 8, 16, '#8a5a32', '#1c1b3a', 8); rr(x, 26, 26, w - 52, h - 52, 8, '#23291f'); dsText(x, 'LA CARTE', w / 2, 80, 56, '#f4f1e6', {sh: false});
+    [['Pinte pêche', '6,50 €'], ['Pinte blonde', '5,50 €'], ['Maté', '4,50 €'], ['Perrier tranche', '3 €'], ['Café', '1,50 €']].forEach(([a, b], i) => { x.font = '800 30px Nunito, sans-serif'; x.textAlign = 'left'; x.fillStyle = '#f4f1e6'; x.fillText(a, 56, 148 + i * 48); x.textAlign = 'right'; x.fillStyle = '#ffd98a'; x.fillText(b, w - 56, 148 + i * 48); }); });
+  mesh(G('card', () => new T.PlaneGeometry(1.15, .9)), M('#ffffff', {map: cardT}), room, -3.95, 1.75, -3.585);
+  const doorT = ctex(256, 512, (x, w, h) => { x.fillStyle = '#7a4a26'; x.fillRect(0, 0, w, h); x.strokeStyle = '#1c1b3a'; x.lineWidth = 10; x.strokeRect(5, 5, w - 10, h - 10); for (const y of [40, 290]) { x.strokeStyle = 'rgba(30,15,5,.5)'; x.lineWidth = 6; x.strokeRect(36, y, w - 72, 180); } rr(x, w / 2 - 50, 120, 100, 60, 10, '#f4f1e6', '#1c1b3a', 5); dsText(x, 'WC', w / 2, 152, 40, '#1c1b3a', {sh: false}); circ(x, w - 40, h / 2, 12, '#d4a64a'); });
+  mesh(G('door', () => new T.PlaneGeometry(.95, 2.05)), M('#ffffff', {map: doorT}), room, 3.95, 1.025, -3.585);
+  // -- le comptoir, sa barre de cuivre, la tireuse
+  const ctrT = ctex(1024, 180, (x, w, h) => { x.fillStyle = '#6b4423'; x.fillRect(0, 0, w, h); for (let i = 0; i < 10; i++) { x.fillStyle = '#76502c'; x.fillRect(i * w / 10 + 10, 18, w / 10 - 20, h - 36); x.strokeStyle = 'rgba(25,12,4,.6)'; x.lineWidth = 5; x.strokeRect(i * w / 10 + 10, 18, w / 10 - 20, h - 36); } });
+  const counter = mesh(G('ctr', () => new T.BoxGeometry(6.4, 1.04, .62)), [M('#5a3519'), M('#5a3519'), M('#5a3519'), M('#5a3519'), M('#ffffff', {map: ctrT}), M('#5a3519')], room, 0, .52, -2.3, OUT);
+  const ctop = mesh(G('ctop', () => new T.BoxGeometry(6.6, .07, .76)), M('#b07a46', {roughness: .45}), room, 0, 1.075, -2.27, OUT);
+  const rail = mesh(G('rail', () => new T.CylinderGeometry(.025, .025, 6.3, 10)), M('#d4a64a', {metalness: .7, roughness: .3}), room, 0, .2, -1.9, OUTs); rail.rotation.z = Math.PI / 2;
+  const tap = new T.Group(); tap.position.set(0, 1.11, -2.3); room.add(tap);
+  mesh(G('tapb', () => new T.CylinderGeometry(.055, .07, .42, 14)), M('#dfe4ea', {metalness: .8, roughness: .25}), tap, 0, .21, 0, OUTs);
+  mesh(G('tapt', () => new T.BoxGeometry(.5, .06, .09)), M('#dfe4ea', {metalness: .8, roughness: .25}), tap, 0, .42, 0, OUTs);
+  [['#e8453c', -.17], ['#ffd23f', 0], ['#2f73b8', .17]].forEach(([c, x]) => { mesh(G('tapn', () => new T.CylinderGeometry(.012, .012, .1, 8)), M('#9aa2ad', {metalness: .8}), tap, x, .36, .06); mesh(G('taph', () => new T.CylinderGeometry(.02, .016, .15, 10)), M(c), tap, x, .52, 0, OUTs); });
+  mesh(G('drip', () => new T.BoxGeometry(.55, .02, .16)), M('#9aa2ad', {metalness: .6, roughness: .4}), tap, 0, .01, .12);
+  // -- deux tables rondes et leurs chaises
+  const blockers = [counter, ctop];
+  for (const [tx, tz, chs] of [[-2.6, 2.15, [0, 2.1, 4.2]], [2.6, 2.15, [1, 3.1, 5.2]]]) {
+    const tb = new T.Group(); tb.position.set(tx, 0, tz); room.add(tb);
+    blockers.push(mesh(G('tbt', () => new T.CylinderGeometry(.5, .5, .05, 24)), M('#8a5a32', {roughness: .5}), tb, 0, .76, 0, OUT));
+    mesh(G('tbs', () => new T.CylinderGeometry(.04, .04, .74, 10)), M('#2c2a3a'), tb, 0, .38, 0, OUTs);
+    mesh(G('tbf', () => new T.CylinderGeometry(.26, .29, .03, 18)), M('#2c2a3a'), tb, 0, .015, 0);
+    blob(tb, 0, 0, .6);
+    for (const a of chs) { const ch = new T.Group(); ch.position.set(Math.sin(a) * .78, 0, Math.cos(a) * .78); ch.rotation.y = a + Math.PI; tb.add(ch);
+      mesh(G('chs', () => new T.BoxGeometry(.4, .05, .4)), M('#a3303b'), ch, 0, .46, 0, OUTs);
+      mesh(G('chb', () => new T.BoxGeometry(.4, .42, .04)), M('#7a4a26'), ch, 0, .7, -.19, OUTs);
+      for (const [lx, lz] of [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]]) mesh(G('chl', () => new T.CylinderGeometry(.018, .018, .45, 6)), M('#2c2a3a'), ch, lx, .225, lz); }
+  }
+  // -- les suspensions (et leur lumière)
+  sc.add(new T.HemisphereLight(0xfff1dc, 0x6a4428, 1.25));
+  const dl = new T.DirectionalLight(0xfff2de, 1.5); dl.position.set(2.5, 6, 7); sc.add(dl);
+  for (const [lx, lz, on] of [[-2, -2.3, 1], [0, -2.3, 1], [2, -2.3, 1], [-2.6, 2.15, 0], [2.6, 2.15, 0]]) {
+    mesh(G('cord', () => new T.CylinderGeometry(.006, .006, .5, 4)), M('#1c1b3a'), room, lx, 2.95, lz);
+    mesh(G('shade', () => new T.CylinderGeometry(.07, .22, .2, 18, 1, true)), M('#2f6b3a', {side: T.DoubleSide}), room, lx, 2.62, lz, OUTs);
+    mesh(G('bulb', () => new T.SphereGeometry(.06, 12, 8)), new T.MeshBasicMaterial({color: '#fff3c0'}), room, lx, 2.53, lz);
+    if (on) { const p = new T.PointLight(0xffd49a, 5, 6, 1.6); p.position.set(lx, 2.45, lz); sc.add(p); }
+  }
+  { const d = new T.PointLight(0xf4f8ff, 6, 9, 1.4); d.position.set(0, 2.2, 2.9); sc.add(d); }   // le jour qui entre par la vitrine
+  // -- les objets du Maury (une forme par sorte et par variante, partagée)
+  const glass = (c, o = {}) => M(c, Object.assign({roughness: .18, metalness: .05}, o));
+  function build(k, v, ghost) {
+    const outer = new T.Group(), inner = new T.Group(); outer.add(inner); const ol = ghost ? null : (k <= 1 ? OUTs : OUT), gm = ghost;
+    const m = (geo, mat, x, y, z, o = ol) => mesh(geo, gm || mat, inner, x, y, z, o);
+    if (k === 0) {                                                // la pinte
+      const half = v % 3 === 2, dark = v % 3 === 1, bh = half ? .07 : .13;
+      m(G('pgl', () => new T.CylinderGeometry(.043, .034, .16, 16, 1, true)), glass('#ffffff', {transparent: true, opacity: .28, side: T.DoubleSide}), 0, .08, 0, null);
+      const b = m(G('pb' + bh, () => new T.CylinderGeometry(.04 - (.13 - bh) * .03, .032, bh, 16)), M(dark ? '#5a2a0e' : '#f2b330', {roughness: .3}), 0, bh / 2 + .004, 0);
+      m(G('pf' + bh, () => new T.CylinderGeometry(.041 - (.13 - bh) * .03, .04 - (.13 - bh) * .03, .028, 16)), M('#ffffff', {roughness: .8}), 0, bh + .016, 0, null);
+    } else if (k === 1) {                                         // la bouteille
+      const C = ['#2f6b3a', '#9a5418', '#cfe6ea', '#c0303a', '#2f73b8'][v % 5];
+      m(G('bot', () => new T.LatheGeometry([[0, 0], [.038, 0], [.04, .012], [.04, .18], [.03, .225], [.014, .25], [.014, .305], [0, .305]].map(p => new T.Vector2(p[0], p[1])), 14)), glass(C, v % 5 === 2 ? {transparent: true, opacity: .7} : {}), 0, 0, 0);
+      m(G('lab', () => new T.CylinderGeometry(.0405, .0405, .07, 14, 1, true)), M('#f4ecd8'), 0, .1, 0, null);
+      m(G('cap', () => new T.CylinderGeometry(.016, .016, .022, 10)), M(v % 2 ? '#d4a64a' : '#e8453c', {metalness: .4}), 0, .315, 0, null);
+    } else if (k === 2) {                                         // le tabouret
+      const chrome = M('#e2e6ec', {metalness: .8, roughness: .22});
+      m(G('stb', () => new T.CylinderGeometry(.2, .23, .03, 20)), chrome, 0, .015, 0);
+      m(G('sts', () => new T.CylinderGeometry(.03, .03, .68, 10)), chrome, 0, .37, 0);
+      const ring = m(G('str', () => new T.TorusGeometry(.15, .013, 6, 24)), chrome, 0, .28, 0); ring.rotation.x = Math.PI / 2;
+      m(G('stt', () => new T.CylinderGeometry(.2, .18, .09, 22)), M(v % 2 ? '#2c2a3a' : '#a3303b', {roughness: .45}), 0, .75, 0);
+      if (!ghost) blob(inner, 0, 0, .3);
+    } else if (k === 3) {                                         // le fût
+      m(G('keg', () => new T.LatheGeometry([[0, 0], [.19, 0], [.205, .03], [.218, .3], [.205, .57], [.19, .6], [0, .6]].map(p => new T.Vector2(p[0], p[1])), 22)), M('#c9d0d8', {metalness: .65, roughness: .3}), 0, 0, 0);
+      for (const y of [.15, .45]) { const r = m(G('kr', () => new T.TorusGeometry(.216, .014, 6, 26)), M(v % 2 ? '#2f73b8' : '#6b7480', {metalness: .3}), 0, y, 0, null); r.rotation.x = Math.PI / 2; }
+      m(G('kt', () => new T.CylinderGeometry(.05, .05, .06, 12)), M(v % 2 ? '#e8453c' : '#2c2a3a'), 0, .63, 0);
+      if (!ghost) blob(inner, 0, 0, .32);
+    } else if (k === 4) {                                         // la plante
+      m(G('pot', () => new T.CylinderGeometry(.17, .13, .3, 18)), M('#c8643a'), 0, .15, 0);
+      m(G('rim', () => new T.CylinderGeometry(.185, .185, .05, 18)), M('#d9774a'), 0, .3, 0);
+      const lv = v % 2 ? ['#3f8f4a', '#5ab055'] : ['#4c9a3f', '#78bf4f'];
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, tall = v % 2, L2 = tall ? .32 + (i % 3) * .06 : .2 + (i % 2) * .05, lf = m(G('leaf' + tall + (i % 3), () => new T.SphereGeometry(1, 10, 8)), M(lv[i % 2], {roughness: .6}), Math.sin(a) * .05, .32 + L2 * .85, Math.cos(a) * .05);
+        lf.scale.set(tall ? .04 : .07, L2, .018); lf.rotation.set(Math.cos(a) * (tall ? .18 : .7), a, 0); lf.rotation.order = 'YXZ'; lf.rotation.y = a; lf.rotation.x = tall ? .18 : .7; }
+      if (!ghost) blob(inner, 0, 0, .3);
+    } else {                                                      // le cadre (son tableau peint)
+      const pic = FRT[v % 4] || (FRT[v % 4] = ctex(240, 200, (x, w, h) => { x.save(); x.scale(w / 52, h / 44); x.translate(26, 22); chProp(x, 5, 0, 0, v % 4); x.restore(); }));
+      m(G('frb', () => new T.BoxGeometry(.62, .5, .035)), M(v % 2 ? '#c9a14a' : '#6b4423'), 0, 0, 0);
+      m(G('frp', () => new T.PlaneGeometry(.62, .5)), gm ? gm : M('#ffffff', {map: pic}), 0, 0, .019, null);
+    }
+    return {outer, inner};
+  }
+  const FRT = {};
+  const props = CH_P3.map(([x, y, z, ry], i) => { const o = build(CH_SPOTS[i][0], L.vr[i]); o.outer.position.set(x, y, z); o.outer.rotation.y = ry; o.outer.visible = false; sc.add(o.outer); return o; });
+  const ghostM = keep(new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .45, depthWrite: false}));
+  const ghosts = {};
+  const ghost = i => { if (ghosts[i]) return ghosts[i]; const [x, y, z, ry] = CH_P3[i], o = build(CH_SPOTS[i][0], L.vr[i], ghostM); o.outer.position.set(x, y, z); o.outer.rotation.y = ry; sc.add(o.outer); return (ghosts[i] = o); };
+  const markT = ctex(96, 96, (x, w) => { x.lineCap = 'round'; for (const [c, lw] of [['#1c1b3a', 20], ['#e8453c', 12]]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(20, 20); x.lineTo(76, 76); x.moveTo(76, 20); x.lineTo(20, 76); x.stroke(); } });
+  const marks = [], markOf = n => { while (marks.length <= n) { const s = new T.Sprite(keep(new T.SpriteMaterial({map: markT, depthTest: false, transparent: true}))); s.renderOrder = 5; sc.add(s); marks.push(s); } return marks[n]; };
+  const faceS = {}, face = n => { if (faceS[n]) return faceS[n]; const t = ctex(256, 256, (x, w) => dsPortrait(x, n, w / 2, w / 2, w * .4)); const s = new T.Sprite(keep(new T.SpriteMaterial({map: t, depthTest: false, transparent: true}))); s.renderOrder = 6; sc.add(s); return (faceS[n] = s); };
+  return {T, sc, cam, props, ghost, ghosts, ghostM, marks, markOf, face, faceS, blockers, OUT, OUTs, OUTg, ray: new T.Raycaster(),
+    dispose() { for (const o of bin) { try { o.dispose(); } catch (e) { /* rien */ } } }};
+}
+function ch3Cam(V, yaw, pitch, W, H) {                          // la tête du joueur, à l'entrée du café
+  const c = V.cam, cp = Math.cos(pitch - .1); c.position.set(CC_EYE[0], CC_EYE[1], CC_EYE[2]);
+  c.fov = W > H ? 52 : 64; c.aspect = W / H; c.updateProjectionMatrix();
+  c.lookAt(c.position.x + Math.sin(yaw) * cp, c.position.y + Math.sin(pitch - .1), c.position.z - Math.cos(yaw) * cp); c.updateMatrixWorld();
+}
+function ch3Aim(cands, yaw) {                                     // le regard vers la place la plus proche de là où on regarde
+  let best = null, bd = 1e9;
+  for (const i of cands) { const [x, y, z] = CH_P3[i], c = CH_3C[CH_SPOTS[i][0]][0], yw = Math.atan2(x - CC_EYE[0], -(z - CC_EYE[2])), d = Math.abs(yw - yaw); if (d < bd) { bd = d; best = [Math.max(-CC_YAW, Math.min(CC_YAW, yw)), Math.max(CC_PMIN, Math.min(CC_PMAX, Math.atan2(y + c - CC_EYE[1], Math.hypot(x - CC_EYE[0], z - CC_EYE[2])) + .1))]; } }
+  return best;
+}
+function ch3Center(V, i) { const [x, y, z] = CH_P3[i], k = CH_SPOTS[i][0]; return new V.T.Vector3(x, y + CH_3C[k][0], z); }
+function ch3Screen(V, i, W, H) {                                // où est l'objet sur l'écran (et sa taille)
+  const c = ch3Center(V, i), d = c.distanceTo(V.cam.position), p = c.clone().project(V.cam);
+  if (p.z > 1 || p.z < -1) return null;
+  return {x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, r: CH_3C[CH_SPOTS[i][0]][1] / (d * Math.tan(V.cam.fov * Math.PI / 360)) * H / 2, d, c};
+}
+function ch3Pick(V, x, y, W, H, cands, tol) {                   // l'objet visé par le doigt (le plus proche, pas caché par le comptoir ou une table)
+  let best = -1, bs = 1e9;
+  for (const i of cands) { const s = ch3Screen(V, i, W, H); if (!s) continue; const d = Math.hypot(x - s.x, y - s.y), lim = s.r + tol; if (d > lim) continue; const score = d / lim + s.d * .02;
+    if (score >= bs) continue;
+    V.ray.set(V.cam.position, s.c.clone().sub(V.cam.position).normalize()); const hit = V.ray.intersectObjects(V.blockers, false)[0];
+    if (hit && hit.distance < s.d - CH_3C[CH_SPOTS[i][0]][1] * 1.2) continue;
+    best = i; bs = score; }
+  return best;
+}
+
 function cacheScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null, rivals = [], this_ = null, L, BG = null, BGk = '', sc = 1, ox = 0, oy = 0, auto = null, hidBot = false;
+  let W, H, S, fx, ban, plan = null, rivals = [], this_ = null, L, BG = null, BGk = '', sc = 1, ox = 0, oy = 0, auto = null, hidBot = false, K3, V3 = null;
   const L0 = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
   const hid = chHid(cfg, q), role = cfg.hid && q && q.n === cfg.hid ? 'hide' : 'seek';
   const X = x => ox + x * sc, Y = y => oy + y * sc, DX = x => (x - ox) / sc, DY = y => (y - oy) / sc;
@@ -17610,15 +17795,19 @@ function cacheScene(cfg, q) {
     if (R.a) { const a = R.a; return a[1] === 1 ? [1, 0, 0, 1, -1, -9] : [0, a[2], a[4], a[2] || a[7] ? 1 : 0, a[5], a[6]]; }
     return [0, 0, 0, 0, -1, -9];
   }
+  function at(i) {                                              // où est la place i sur l'écran (centre, haut)
+    if (S.three && V3) { const sp = ch3Screen(V3, i, W, H); if (sp) return [sp.x, sp.y, sp.y - Math.max(18, sp.r)]; }
+    const b = chBox(i); return [X(b[0] + b[2] / 2), Y(b[1] + b[3] / 2), Y(b[1])];
+  }
   function tap(t, i) {                                          // un essai sur la place i (un objet de la salle, ou le caché)
     const R0 = resolve(t);
     S.lastTap = i; S.lastTapT = Math.round(t * 1000) / 1000; this_.urgent = true;
     if (R0 && i === R0.spot) { S.found = 1; S.foundT = plan && this_.mode === 'ai' ? plan.tf : Math.round(t * 1000) / 1000;
-      if (!this_._ghost && !this_.mode) { L0.snd('fanfare'); L0.vib(60); const b = chBox(i); fx.puff(X(b[0] + b[2] / 2), Y(b[1] + b[3] / 2), 10, 'rgba(255,248,230,.95)', 10 * sc); fx.burst(X(b[0] + b[2] / 2), Y(b[1] + b[3] / 2), 26, {kind: 'star', cols: [DS.gold, '#ffffff', mcol], sp: 240}); ban.show('Trouvé !', DS.gold, `${hid} était déguisé en ${CH_T[CH_SPOTS[i][0]].nm.toLowerCase()} · +${value(t)}`, 1.6); }
+      if (!this_._ghost && !this_.mode) { L0.snd('fanfare'); L0.vib(60); const [px, py] = at(i); fx.puff(px, py, 10, 'rgba(255,248,230,.95)', 10 * sc); fx.burst(px, py, 26, {kind: 'star', cols: [DS.gold, '#ffffff', mcol], sp: 240}); ban.show('Trouvé !', DS.gold, `${hid} était déguisé en ${CH_T[CH_SPOTS[i][0]].nm.toLowerCase()} · +${value(t)}`, 1.6); }
       return; }
     S.miss++; S.marks.push({i, t});
     if (S.miss >= CH_LIVES) S.out = 1;
-    if (!this_._ghost && !this_.mode) { L0.snd('buzz'); L0.vib(90); const b = chBox(i); popTxt(X(b[0] + b[2] / 2), Y(b[1]) - 8, S.out ? 'Plus d’essais !' : 'Raté !', DS.bad); if (S.out) ban.show('Plus d’essais…', DS.bad, `${hid} reste caché`, 1.4); }
+    if (!this_._ghost && !this_.mode) { L0.snd('buzz'); L0.vib(90); const [px, , pt] = at(i); popTxt(px, pt - 8, S.out ? 'Plus d’essais !' : 'Raté !', DS.bad); if (S.out) ban.show('Plus d’essais…', DS.bad, `${hid} reste caché`, 1.4); }
   }
   const value = t => role === 'hide' ? (this_ && this_.mode === 'ai' && plan && plan.hv !== undefined ? plan.hv : 2000 + S.wh * CH_WH) : S.found ? 100 + Math.round((CH_B1 - S.foundT) * CH_PTS) : 0;
   // les boutons du bas (le caché) : les six déguisements, puis le sifflet
@@ -17630,7 +17819,7 @@ function cacheScene(cfg, q) {
     init(w, h) {
       W = w; H = h; this_ = this; L = chLayout(cfg.seed); auto = chAuto(cfg.seed);
       sc = Math.min(W / CH_RW, H / CH_RH); ox = (W - CH_RW * sc) / 2; oy = (H - CH_RH * sc) / 2;
-      S = {role, k: -1, spot: -1, lock: 0, wh: 0, whT: -9, found: 0, foundT: 0, miss: 0, out: 0, marks: [], lastTap: -1, lastTapT: -9, res: null, resT: 0, b0: CH_B0, seenWh: 0, wobT: -9, lastWob: -9, said: {}, rv: {}};
+      S = {role, yaw: 0, pitch: 0, pd: null, three: false, k: -1, spot: -1, lock: 0, wh: 0, whT: -9, found: 0, foundT: 0, miss: 0, out: 0, marks: [], lastTap: -1, lastTapT: -9, res: null, resT: 0, b0: CH_B0, seenWh: 0, wobT: -9, lastWob: -9, said: {}, rv: {}};
       fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0;
       rivals = mpRivals(this, q, cacheScene, cfg, W, H, 7);
       hidBot = !cfg.hid || !hiderIsHuman();
@@ -17639,21 +17828,39 @@ function cacheScene(cfg, q) {
     down(x, y, t) {
       if (this.mode || !S) return; const p = phase(t), dx = DX(x), dy = DY(y);
       if (role === 'hide') {
-        if (p === 'look') {
-          for (let i = 0; i < CH_T.length; i++) if (chIn(trayBtn(i), dx, dy)) { if (S.k !== i) { S.k = i; S.spot = -1; L0.snd('tok'); } return; }
-          if (S.k >= 0) { let best = -1, bd = 1e9; for (const i of chFree(L, S.k)) { const b = chBox(i), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, d = Math.hypot(dx - cx, dy - cy); if ((chIn(b, dx, dy) || d < 26) && d < bd) { bd = d; best = i; } } if (best >= 0) { S.spot = best; L0.snd('pop'); this.urgent = true; } }
-        } else if (p === 'seek' && chIn(whBtn(), dx, dy) && S.wh < CH_WHMAX && t - S.whT >= CH_WHCD) { S.wh++; S.whT = Math.round(t * 1000) / 1000; this.urgent = true; L0.snd('whistle'); popTxt(x, y - 30, `+${CH_WH}`, DS.gold); }
+        if (p === 'look') for (let i = 0; i < CH_T.length; i++) if (chIn(trayBtn(i), dx, dy)) { if (S.k !== i) { S.k = i; S.spot = -1; L0.snd('tok'); if (S.three) S.aim = ch3Aim(chFree(L, i), S.yaw); } return; }   // (3D) la tête se tourne vers une place libre
+        if (p === 'seek' && chIn(whBtn(), dx, dy)) { if (S.wh < CH_WHMAX && t - S.whT >= CH_WHCD) { S.wh++; S.whT = Math.round(t * 1000) / 1000; this.urgent = true; L0.snd('whistle'); popTxt(x, y - 30, `+${CH_WH}`, DS.gold); } return; }
+      }
+      if (S.three) { if (p !== 'dark') S.pd = {x, y, yaw: S.yaw, pitch: S.pitch, mv: 0}; return; }
+      this.choose(x, y, t);
+    },
+    move(x, y) {
+      if (this.mode || !S || !S.pd) return; const pd = S.pd;
+      if (!pd.mv && Math.hypot(x - pd.x, y - pd.y) > 9) pd.mv = 1;
+      if (pd.mv) { S.aim = null; S.yaw = Math.max(-CC_YAW, Math.min(CC_YAW, pd.yaw - (x - pd.x) / W * 2.2)); S.pitch = Math.max(CC_PMIN, Math.min(CC_PMAX, pd.pitch + (y - pd.y) / H * 1.3)); }
+    },
+    up(x, y, t) { if (this.mode || !S || !S.pd) return; const pd = S.pd; S.pd = null; if (!pd.mv) this.choose(pd.x, pd.y, t === undefined ? S.now || 0 : t); },
+    choose(x, y, t) {                                             // un objet touché (ou, pour le caché, une place)
+      const p = phase(t), dx = DX(x), dy = DY(y), d3 = S.three && V3;
+      if (role === 'hide') {
+        if (p !== 'look' || S.k < 0) return; let best = -1;
+        if (d3) best = ch3Pick(V3, x, y, W, H, chFree(L, S.k), 26);
+        else { let bd = 1e9; for (const i of chFree(L, S.k)) { const b = chBox(i), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, d = Math.hypot(dx - cx, dy - cy); if ((chIn(b, dx, dy) || d < 26) && d < bd) { bd = d; best = i; } } }
+        if (best >= 0) { S.spot = best; L0.snd('pop'); this.urgent = true; }
         return;
       }
       if (p !== 'seek' || S.found || S.out) return;
       const R0 = resolve(t); if (!R0) return;
-      let best = -1, bd = 1e9; for (const i of [...L.occ, R0.spot]) { const b = chBox(i); if (!chIn(b, dx, dy)) continue; const d = Math.hypot(dx - b[0] - b[2] / 2, (dy - b[1] - b[3] / 2) * .7); if (d < bd) { bd = d; best = i; } }   // l'objet le plus proche du doigt
+      let best = -1;
+      if (d3) best = ch3Pick(V3, x, y, W, H, [...L.occ, R0.spot], 12);
+      else { let bd = 1e9; for (const i of [...L.occ, R0.spot]) { const b = chBox(i); if (!chIn(b, dx, dy)) continue; const d = Math.hypot(dx - b[0] - b[2] / 2, (dy - b[1] - b[3] / 2) * .7); if (d < bd) { bd = d; best = i; } } }   // l'objet le plus proche du doigt
       if (best === R0.spot) { tap(t, best); return; }
       if (best >= 0) { if (S.marks.some(m => m.i === best)) { popTxt(x, y - 20, 'Déjà essayé', '#fff'); return; } tap(t, best); }
     },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
       fx.step(dt); L0.quiet = !!this.mode; S.now = t;
+      if (S.aim && !this.mode) { const k = Math.min(1, dt * 7); S.yaw += (S.aim[0] - S.yaw) * k; S.pitch += (S.aim[1] - S.pitch) * k; if (Math.abs(S.aim[0] - S.yaw) < .01 && Math.abs(S.aim[1] - S.pitch) < .01) S.aim = null; }
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
       if (this.mode === 'tv') { if (role !== 'hide' && t >= CH_A1) resolve(t); return; }
       const p = phase(t);
@@ -17684,14 +17891,24 @@ function cacheScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, p = phase(t), k = dsK(g), bk = W + 'x' + H + '@' + k + (dsFonts() ? 'f' : '');
+      const R0 = S.res, showHider = role === 'hide' ? S.spot >= 0 : (p === 'seek' || p === 'end') && R0, hs = role === 'hide' ? S.spot : R0 ? R0.spot : -1, wob = showHider ? hiderWobble(t) : 0;
+      const revealed = (p === 'end' || (role !== 'hide' && S.found));
+      if (K3 === undefined) K3 = /[?&]no3d\b/.test(location.search) ? false : ch3Kit() || false;
+      let three = false;
+      if (K3) {
+        try {
+          if (!V3 || V3.dead) { V3 = ch3View(K3, L, cfg.seed); const lv = K3.chLive || (K3.chLive = []); lv.push(V3); while (lv.length > 5) { const o = lv.shift(); o.dead = true; o.dispose(); } }
+          this.draw3(t, {showHider, hs, wob, revealed, clean, p});
+          gf3Out(K3, V3, g, W, H); three = true; S.three = true;
+        } catch (e) { console.warn('cache-cache 3D', e); K3 = false; V3 = null; S.three = false; }
+      }
+      if (!three) {
       if (BGk !== bk) { BGk = bk; BG = document.createElement('canvas'); BG.width = Math.ceil(W * k); BG.height = Math.ceil(H * k); const bg = BG.getContext('2d'); bg.scale(k, k); bg.save(); bg.translate(ox, oy); bg.scale(sc, sc); chRoom(bg); bg.restore(); }
       g.drawImage(BG, 0, 0, W, H);
-      const R0 = S.res, showHider = role === 'hide' ? S.spot >= 0 : (p === 'seek' || p === 'end') && R0, hs = role === 'hide' ? S.spot : R0 ? R0.spot : -1, wob = showHider ? hiderWobble(t) : 0;
       // les objets, du fond vers l'avant (le caché parmi eux, dessiné exactement pareil)
       g.save(); g.translate(ox, oy); g.scale(sc, sc);
       const list = [...L.occ]; if (showHider && hs >= 0 && !list.includes(hs)) list.push(hs);
       list.sort((a, b) => CH_SPOTS[a][2] - CH_SPOTS[b][2] || CH_SPOTS[a][1] - CH_SPOTS[b][1]);
-      const revealed = (p === 'end' || (role !== 'hide' && S.found));
       for (const i of list) {
         const [kk, x, y] = CH_SPOTS[i], isH = i === hs && showHider;
         if (isH && revealed && role !== 'hide') continue;       // trouvé : le pote apparaît à sa place (plus bas)
@@ -17712,6 +17929,9 @@ function cacheScene(cfg, q) {
         g.save(); g.translate(cx, cy); g.scale(.4 + .6 * easeOut(Math.max(0, k2)), .4 + .6 * easeOut(Math.max(0, k2))); dsPortrait(g, hid, 0, 0, r, {col: (PERSO[hid] && PERSO[hid].c) || DS.paper}); g.restore();
         if (!clean) dsPill(g, cx, b[1] - 12, 18, `Coucou ! (${CH_T[CH_SPOTS[hs][0]].nm.toLowerCase()})`, {fill: DS.gold}); }
       g.restore();
+      } else if (showHider && hs >= 0 && revealed && role !== 'hide' && !clean) {   // (3D) l'étiquette au-dessus du pote trouvé
+        const sp = ch3Screen(V3, hs, W, H); if (sp) dsPill(g, sp.x, sp.y - Math.max(30, sp.r * 1.3) - 16, H * .03, `Coucou ! (${CH_T[CH_SPOTS[hs][0]].nm.toLowerCase()})`, {fill: DS.gold});
+      }
       // le noir : les lumières s'éteignent pendant qu'il se cache
       if (p === 'dark' || (p === 'look' && t > CH_A1 - .4) || (p === 'seek' && t - S.b0 < .5)) {
         const a = p === 'dark' ? Math.min(1, (t - CH_A1) / .35) : p === 'look' ? (t - (CH_A1 - .4)) / .4 * .3 : 1 - (t - S.b0) / .5;
@@ -17721,11 +17941,14 @@ function cacheScene(cfg, q) {
       if (clean) { fx.draw(g); return; }
       // en haut : qui se cache, la phase, mes essais
       const hy = H * .035;
-      if (p === 'look' || p === 'intro') dsPill(g, W * .04, hy, H * .042, role === 'hide' ? (S.k < 0 ? '1. Choisis ton déguisement en bas' : S.spot < 0 ? '2. Touche une place en pointillés' : 'Caché ! (tu peux encore changer)') : 'Retiens bien le décor !', {a: 'left', fill: role === 'hide' ? DS.gold : DS.paper});
+      if (p === 'look' || p === 'intro') dsPill(g, W * .04, hy, H * .042, role === 'hide' ? (S.k < 0 ? '1. Choisis ton déguisement en bas' : S.spot < 0 ? (S.three ? '2. Touche une place blanche' : '2. Touche une place en pointillés') : 'Caché ! (tu peux encore changer)') : 'Retiens bien le décor !', {a: 'left', fill: role === 'hide' ? DS.gold : DS.paper});
       else if (p === 'seek' && role !== 'hide') dsPill(g, W * .04, hy, H * .042, S.found ? 'Trouvé !' : S.out ? 'Plus d’essais' : `Trouve ${hid} !`, {a: 'left', fill: S.found ? DS.gold : S.out ? DS.bad : DS.paper, col: S.out ? '#fff' : DS.ink});
       else if (p === 'seek') dsPill(g, W * .04, hy, H * .042, 'Ne bouge plus…', {a: 'left', fill: DS.paper});
       if (role !== 'hide' && (p === 'seek' || p === 'end')) for (let i = 0; i < CH_LIVES; i++) { const on = i < CH_LIVES - S.miss; mpHeart(g, W * (.92 - i * .075), hy, W * .06, on ? '#e8453c' : 'rgba(255,255,255,.35)'); }
       if (p === 'look') { const left = Math.max(0, Math.ceil(CH_A1 - t)); dsText(g, String(left), W * .9, hy + 1, H * .05, '#fff', {out: ink, ow: 5}); }
+      if (three && !this.mode && (p === 'look' || p === 'seek') && !(role === 'hide' && p === 'look') && !(role === 'hide' && p === 'seek')) {   // (3D) tourner la tête
+        const a = Math.abs(S.yaw) < .05 && t < CH_A0 + 6 ? 1 : .55, y0 = H * .955; g.globalAlpha = a; dsPill(g, W / 2, y0, H * .036, 'Glisse pour regarder partout · touche un objet', {fill: 'rgba(28,27,58,.78)', col: '#fff'}); g.globalAlpha = 1;
+      }
       // les autres fouilleurs : leur photo, et s'ils ont trouvé
       { const others = rivals.filter(R => !R.rec && !rivalState(R)[0]); others.forEach((R, i) => { const st = rivalState(R), x = W * .06 + i * W * .085, y = H * .09; dsPortrait(g, R.nm, x, y, W * .03, {col: R.col}); if (st[1] || st[3]) { circ(g, x + W * .025, y + W * .022, W * .014 + 1.5, ink); circ(g, x + W * .025, y + W * .022, W * .014, st[1] ? DS.good : DS.bad); } }); }
       // en bas (le caché) : les déguisements, puis le sifflet
@@ -17744,17 +17967,39 @@ function cacheScene(cfg, q) {
         }
         g.restore();
       }
-      if (role === 'hide' && p === 'seek' && hs >= 0) { const b = chBox(hs), ay = Y(b[1]) - 16 - Math.sin(t * 5) * 3; mpToi(g, X(b[0] + b[2] / 2), ay, W * .1, t); }
+      if (role === 'hide' && p === 'seek' && hs >= 0) { if (three) { const sp = ch3Screen(V3, hs, W, H); if (sp && sp.x > 0 && sp.x < W) mpToi(g, sp.x, sp.y - Math.max(26, sp.r * 1.2) - 10 - Math.sin(t * 5) * 3, W * .1, t); } else { const b = chBox(hs), ay = Y(b[1]) - 16 - Math.sin(t * 5) * 3; mpToi(g, X(b[0] + b[2] / 2), ay, W * .1, t); } }
       fx.draw(g); ban.draw(g, W, H * .3, dt, W * .08); drawPops(g, dt);
+    },
+    draw3(t, o) {
+      const V = V3, clean = o.clean, yaw = clean && !S.yaw ? -.08 : S.yaw, pitch = clean && !S.yaw ? -.04 : S.pitch; ch3Cam(V, yaw, pitch, W, H);
+      if (V.hl !== undefined && V.hl !== (role === 'hide' ? o.hs : -1)) { V.props[V.hl].inner.traverse(m => { if (m.userData.ol) m.userData.ol.material = CH_SPOTS[V.hl][0] <= 1 ? V.OUTs : V.OUT; }); V.hl = undefined; }
+      V.props.forEach((pr, i) => {
+        const isH = i === o.hs && o.showHider; let vis = L.occ.has(i) || isH; if (isH && o.revealed && role !== 'hide') vis = false;
+        pr.outer.visible = vis; pr.inner.rotation.z = isH ? o.wob : 0;
+        if (isH && role === 'hide' && !clean && V.hl !== i) { pr.inner.traverse(m => { if (m.userData.ol) m.userData.ol.material = V.OUTg; }); V.hl = i; }
+      });
+      // le caché : les places libres pour son déguisement (des fantômes blancs)
+      const want = role === 'hide' && o.p === 'look' && S.k >= 0 && !clean ? new Set(chFree(L, S.k).filter(i => i !== S.spot)) : new Set();
+      for (const i of want) V.ghost(i).outer.visible = true;
+      for (const i in V.ghosts) if (!want.has(+i)) V.ghosts[i].outer.visible = false;
+      V.ghostM.opacity = .32 + .2 * Math.sin(t * 5);
+      // les croix : mes essais ratés, et ceux des autres (un instant)
+      let n = 0; const put = (i, a, sz) => { const s = V.markOf(n++), c = ch3Center(V, i), r = CH_3C[CH_SPOTS[i][0]][1]; s.position.copy(c); s.scale.set(r * sz, r * sz, 1); s.material.opacity = a; s.visible = true; };
+      if (!clean) { for (const m of S.marks) put(m.i, 1, 1.5 + Math.max(0, .25 - (t - m.t)) * 3);
+        if (o.p === 'seek' || o.p === 'end') for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st[0] || st[4] < 0 || st[1] && !o.revealed) continue; const age = t - st[5]; if (age >= 0 && age < 2.2 && st[4] !== o.hs) put(st[4], 1 - age / 2.2, 1.1); } }
+      for (let i = n; i < V.marks.length; i++) V.marks[i].visible = false;
+      // trouvé : le pote apparaît à sa place
+      for (const k in V.faceS || {}) V.faceS[k].visible = false;
+      if (o.showHider && o.hs >= 0 && o.revealed && role !== 'hide') { const f = V.face(hid), c = ch3Center(V, o.hs), k2 = easeOut(Math.max(0, Math.min(1, (t - (S.found ? S.foundT : CH_B1)) / .3))), sz = Math.max(.42, CH_3C[CH_SPOTS[o.hs][0]][1] * 2.2) * (.4 + .6 * k2); f.position.copy(c); f.scale.set(sz, sz, 1); f.visible = true; }
     },
     value,
     live: () => value(S.now || 0),
     scoreTxt: () => role === 'hide' ? `${ic('eye')} Caché · ${S.wh} coup${S.wh > 1 ? 's' : ''} de sifflet` : S.found ? `${ic('eye')} Trouvé · ${value(0)} pts` : `${ic('eye')} ${CH_LIVES - S.miss} essai${CH_LIVES - S.miss > 1 ? 's' : ''}`,
     endTxt: v => v >= 2000 ? 'Les points arrivent…' : v >= 100 ? `${v} points` : 'Pas trouvé…',
-    snap: t => role === 'hide' ? [t, 1, S.spot, S.lock, S.wh, S.whT, S.k] : [t, 0, S.found, S.foundT, S.miss, S.lastTap, S.lastTapT, S.out],
+    snap: t => { const yw = Math.round(S.yaw * 100) / 100, pt = Math.round(S.pitch * 100) / 100; return role === 'hide' ? [t, 1, S.spot, S.lock, S.wh, S.whT, S.k, yw, pt] : [t, 0, S.found, S.foundT, S.miss, S.lastTap, S.lastTapT, S.out, yw, pt]; },
     apply(a) {
-      if (a[1] === 1) { S.spot = a[2]; S.lock = a[3]; S.wh = a[4]; S.whT = a[5]; S.k = a[6]; if (S.lock && S.spot >= 0) S.res = {spot: S.spot}; return; }
-      S.found = a[2]; S.foundT = a[3]; S.miss = a[4]; S.out = a[7];
+      if (a[1] === 1) { S.spot = a[2]; S.lock = a[3]; S.wh = a[4]; S.whT = a[5]; S.k = a[6]; if (a[7] !== undefined) { S.yaw = a[7]; S.pitch = a[8]; } if (S.lock && S.spot >= 0) S.res = {spot: S.spot}; return; }
+      S.found = a[2]; S.foundT = a[3]; S.miss = a[4]; S.out = a[7]; if (a[8] !== undefined) { S.yaw = a[8]; S.pitch = a[9]; }
       if (a[6] !== S.lastTapT) { S.lastTap = a[5]; S.lastTapT = a[6]; if (a[5] >= 0 && !(S.res && a[5] === S.res.spot) && !S.marks.some(m => m.i === a[5])) S.marks.push({i: a[5], t: a[6]}); }
     },
     ai(v, salt = 1) {                                          // un bot : caché (ses coups de sifflet) ou fouilleur (ses essais, et quand il trouve)
@@ -17767,13 +18012,14 @@ function cacheScene(cfg, q) {
       } else { for (let j = 0; j < CH_LIVES; j++) ev.push({t: CH_B0 + 1.5 + (CH_B1 - CH_B0 - 3) * (j + .2 + r() * .6) / CH_LIVES, i: pick()}); plan = {tf: CH_B1, ev}; }
     },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
+    spotXY(i) { if (S.three && V3) { const sp = ch3Screen(V3, i, W, H); return sp ? [sp.x, sp.y] : null; } const b = chBox(i); return [X(b[0] + b[2] / 2), Y(b[1] + b[3] / 2)]; },   // (tests)
     state: () => S,
     endT: () => role === 'hide' ? CH_B1 + .5 : plan ? Math.min(CH_END, plan.tf + 1.6) : CH_END,
   };
 }
 PLACE_GAMES.cache = {
   ghostRec: r => r.k,
-  name: 'Cache-cache au Maury', rule: 'Un pote se déguise en objet du Café Maury (une pinte, une bouteille, un tabouret, un fût, une plante ou un cadre) et se cache dans la salle. Les autres ont 10 secondes pour retenir le décor… puis les lumières s’éteignent. Quand elles reviennent, touche l’objet qui n’était pas là ! 3 essais : plus tu le trouves vite, plus tu marques. Celui qui se cache choisit son déguisement en bas, puis sa place ; pendant la fouille, il peut siffler pour gagner des points… mais son objet bouge un peu à chaque fois. Plus ils mettent de temps à le trouver, plus il marque.',
+  name: 'Cache-cache au Maury', rule: 'Un pote se déguise en objet du Café Maury (une pinte, une bouteille, un tabouret, un fût, une plante ou un cadre) et se cache dans la salle, en 3D. Tu es au milieu du café : glisse le doigt pour regarder partout. Les autres ont 10 secondes pour retenir le décor… puis les lumières s’éteignent. Quand elles reviennent, touche l’objet qui n’était pas là ! 3 essais : plus tu le trouves vite, plus tu marques. Celui qui se cache choisit son déguisement en bas, puis sa place ; pendant la fouille, il peut siffler pour gagner des points… mais son objet bouge un peu à chaque fois. Plus ils mettent de temps à le trouver, plus il marque.',
   cfg: duo => {                                             // à plusieurs : un des joueurs se cache (tiré au sort) ; en arcade, c'est un pote (un bot)
     const c = {seed: Math.floor(R() * 2e9)};
     if (Array.isArray(duo) && duo.length >= 2) { c.ord = duo.map(q => q.n); c.hid = duo[Math.floor(R() * duo.length)].n; }
@@ -17824,7 +18070,7 @@ if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyE
 // un par un, et le gros bouton. La règle complète reste à un toucher.
 const GUIDE = {
   chrono: {how: 'L’objectif s’affiche en grand (« pile 4 secondes »), puis TOP : l’aiguille part et se cache vite. Compte dans ta tête et touche pile au temps demandé. 3 manches, de plus en plus de distractions.', ctl: [['hand-tap', 'Touche pile au bon moment'], ['eye-slash', 'L’aiguille se cache']], goal: 'Le plus petit écart sur les 3 manches'},
-  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 4 verres'},
+  tireuse: {how: 'La pinte pêche de Reda, la blonde de Quentin, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 4 verres'},
   quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 540 m (30 à 40 s)'},
   degaine: {how: 'Quatre duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide sur 4 duels'},
   commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes'},
@@ -17850,7 +18096,7 @@ const GUIDE = {
   golf: {how: 'Trois trous du golf de Montal. Pose le doigt n’importe où et tire vers le bas comme un lance-pierre : plus tu tires, plus ça part loin (le cercle montre où la balle tombe). Glisse sur le côté pour viser, lâche pour frapper. Sur le green, le même geste dose le putt : regarde la pente.', ctl: [['hand-swipe-right', 'Glisse : viser'], ['hand-pointing', 'Tire vers le bas, lâche']], goal: 'Le moins de coups possible'},
   memo: {how: 'Les photos de la bande sont retournées sur le mur du Maury. Touche deux cartes : si c’est la même photo, la paire reste. Sinon elles se retournent : retiens bien où elles sont !', ctl: [['cards', 'Touche une carte, puis une autre'], ['brain', 'Retiens les photos']], goal: 'Les 8 paires, le plus vite possible'},
   nuit: {how: 'Minuit dans le couloir du couvent, tout est noir : les nonnes fantômes n’apparaissent que dans le faisceau de ta lampe. Balaie le couloir (la lampe éclaire juste au-dessus du doigt) et garde-les dans la lumière jusqu’à ce qu’elles disparaissent. L’écran rougit quand l’une d’elles est tout près !', ctl: [['hand-swipe-right', 'Balaie avec ta lampe'], ['ghost', 'Garde-la dans la lumière']], goal: 'Le plus de points avant le jour (ou la fuite)'},
-  cache: {how: 'Un pote se déguise en objet du Café Maury et se cache dans la salle. Retiens bien le décor pendant 10 secondes : quand la lumière revient, touche l’objet qui n’était pas là ! Celui qui se cache choisit son déguisement en bas, puis sa place, et peut siffler (mais il bouge).', ctl: [['eye', 'Retiens le décor'], ['hand-pointing', 'Touche l’objet de trop']], goal: 'Le trouver le plus vite (3 essais) · caché : le rester'},
+  cache: {how: 'Un pote se déguise en objet du Café Maury et se cache dans la salle, en 3D. Glisse pour regarder partout et retiens bien le décor pendant 10 secondes : quand la lumière revient, touche l’objet qui n’était pas là ! Celui qui se cache choisit son déguisement en bas, puis sa place, et peut siffler (mais il bouge).', ctl: [['hand-swipe-right', 'Glisse : regarde partout'], ['hand-pointing', 'Touche l’objet de trop']], goal: 'Le trouver le plus vite (3 essais) · caché : le rester'},
   couvent: {how: 'Tu es l’Inquisition, dans la cour du couvent. Trace un cercle au doigt autour des hérétiques (robe de bure, livre rouge) : +1, +3 pour le doré, bonus si tu en prends plusieurs d’un coup. Un cercle autour d’une sœur, d’un curé ou de l’évêque : −2 !', ctl: [['hand-swipe-right', 'Fais un cercle autour'], ['church', 'Pas les gens d’Église']], goal: 'Le plus de points en 30 s'},
   cave: {how: 'On descend la cave marche par marche : des bouteilles pour ton panier… ou un danger. Le même danger 2 fois, et ceux restés en bas perdent leur panier. Appuie sur « Remonter » pour le mettre à l’abri !', ctl: [['stairs', 'Ça descend tout seul'], ['hand-pointing', 'Remonter : panier à l’abri']], goal: 'Le plus de bouteilles à l’abri en 3 descentes'},
   banda: {how: 'Sur la scène du Mercadial, la banda joue un air : regarde bien quels musiciens s’éclairent. Puis rejoue-le avec les quatre gros boutons, dans le même ordre : chaque bouton fait jouer son musicien. Une note de plus à chaque manche. Une fausse note ? On reprend du début, sans être éliminé.', ctl: [['music-notes', 'Écoute, puis rejoue'], ['hand-pointing', 'Appuie sur les boutons']], goal: 'Le plus de points sur tout le concert'},
@@ -18461,7 +18707,7 @@ function openArcade() {
   if (!all.some(F[ARC_F][1])) ARC_F = 'all';
   const ids = all.filter(F[ARC_F][1]);
   const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
-    <div class="arc-seg">${Object.entries(F).map(([k, [t, f]]) => `<button type="button" data-f="${k}" class="${k === ARC_F ? 'on' : ''}">${t}<i>${all.filter(f).length}</i></button>`).join('')}</div>
+    <div class="arc-seg">${Object.entries(F).map(([k, [t, f]]) => `<button type="button" data-f="${k}" class="${k === ARC_F ? 'on' : ''}">${t}<i>${k === 'all' ? Math.max(ARC_GOAL, all.length) : all.filter(f).length}</i></button>`).join('')}</div>
     <div class="arcg th"><button type="button" class="arct arc-rand"><span class="gth rnd"><span class="rnd-q">?</span>${ids.slice(0, 4).map((g, i) => `<i class="rnd-m m${i}" style="background-image:url(${mgTh(g)})"></i>`).join('')}</span><span class="gtx"><b>Au hasard</b><small>${ic('shuffle')} la roulette choisit</small></span></button>${ids.map(g => { const r = recOf(g); return `<button type="button" class="arct" data-g="${g}">${mgCardHTML(g, r ? ic('trophy') + ' ' + esc(r.txt) : `${ic('map-pin')} ${esc(mgWhere(g) || 'à découvrir')}`, MG_NEW.has(g) && !r ? '<em class="gth-new">Nouveau</em>' : '')}</button>`; }).join('')}${ARC_F === 'all' ? Array.from({length: Math.max(0, ARC_GOAL - all.length)}, (_, i) => `<button type="button" class="arct arc-dev" disabled aria-disabled="true"><span class="gth noth arc-dev-th"><span class="gth-ico">${ic('lock-key')}</span><em class="arc-dev-n">${all.length + i + 1}</em></span><span class="gtx"><b>Jeu en développement</b><small>${ic('hammer')} bientôt</small></span></button>`).join('') : ''}</div>`, 'arcade');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
   box.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { ARC_F = b.dataset.f; SND.tick(); openArcade(); }));
@@ -18818,7 +19064,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-cache-cache';
+const BUILD = 'maury3d-2026-12-26-cache3d';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
