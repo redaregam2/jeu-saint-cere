@@ -506,7 +506,7 @@ PLACE_GAMES.sac = {
   scene: sacScene,
 };
 
-// ================================================================ 3. LES FLÉCHETTES DU MAURY : une seule cible pour tout le monde
+// ================================================================ 3. LES FLÉCHETTES (au Maury) : une seule cible pour tout le monde
 // Six fléchettes. Une ligne balaie la cible de gauche à droite : touche pour la bloquer ; puis une deuxième, de haut en bas :
 // la fléchette part au croisement. Les fléchettes de tout le monde se plantent dans la MÊME cible, en direct, à leurs couleurs.
 const FL_N = 6, FL_DUR = 34, FL_AUTO = 2.8, FL_FLY = .32, FL_WAIT = .75;
@@ -533,10 +533,66 @@ function flSpot(pts, r) {                                       // un endroit de
   const d = m === 3 ? lerp(FL_RING.t0, FL_RING.t1, .25 + r() * .5) : m === 2 ? lerp(FL_RING.d0, FL_RING.d1, .25 + r() * .5) : (r() < .5 ? lerp(FL_RING.outer, FL_RING.t0, .2 + r() * .6) : lerp(FL_RING.t1, FL_RING.d0, .2 + r() * .6));
   return [Math.sin(a) * d, -Math.cos(a) * d];
 }
+// une fléchette en 2,5D : la pointe plantée en (px, py), le corps qui sort vers nous dans la direction (dx, dy) ;
+// le fût argenté moleté, la tige noire, l'empennage à la couleur du pote, contour encre
+function flDart(g, px, py, col, s, dx, dy, a = 1, shadow = true) {
+  const ink = DS.ink, L = s * 3.5, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, nx = -uy, ny = ux;
+  const P = k => [px + ux * L * k, py + uy * L * k];
+  g.save(); g.globalAlpha *= a; g.lineCap = 'round'; g.lineJoin = 'round';
+  if (shadow) { g.strokeStyle = 'rgba(15,8,4,.28)'; g.lineWidth = s * .55; g.beginPath(); g.moveTo(px, py); g.lineTo(px + ux * L * .35, py + L * .72); g.stroke(); }
+  const [b0x, b0y] = P(.06), [b1x, b1y] = P(.4), [s1x, s1y] = P(.66), [f1x, f1y] = P(1);
+  // le fût
+  g.strokeStyle = ink; g.lineWidth = s * .7; g.beginPath(); g.moveTo(px, py); g.lineTo(b1x, b1y); g.stroke();
+  g.strokeStyle = '#a9b0ba'; g.lineWidth = s * .48; g.beginPath(); g.moveTo(b0x, b0y); g.lineTo(b1x, b1y); g.stroke();
+  g.strokeStyle = '#eef1f5'; g.lineWidth = s * .16; g.beginPath(); g.moveTo(b0x + nx * s * .1, b0y + ny * s * .1); g.lineTo(b1x + nx * s * .1, b1y + ny * s * .1); g.stroke();
+  g.strokeStyle = 'rgba(40,40,60,.55)'; g.lineWidth = Math.max(.8, s * .08);
+  for (let k = .14; k < .38; k += .06) { const [qx, qy] = P(k); g.beginPath(); g.moveTo(qx - nx * s * .22, qy - ny * s * .22); g.lineTo(qx + nx * s * .22, qy + ny * s * .22); g.stroke(); }
+  g.strokeStyle = '#d9dde4'; g.lineWidth = s * .22; g.beginPath(); g.moveTo(px, py); g.lineTo(b0x, b0y); g.stroke();
+  // la tige
+  g.strokeStyle = ink; g.lineWidth = s * .42; g.beginPath(); g.moveTo(b1x, b1y); g.lineTo(s1x, s1y); g.stroke();
+  g.strokeStyle = '#34343f'; g.lineWidth = s * .24; g.beginPath(); g.moveTo(b1x, b1y); g.lineTo(s1x, s1y); g.stroke();
+  // l'empennage : deux ailes vues de biais, et la troisième par la tranche
+  const wing = (sd, w, c) => { g.beginPath(); g.moveTo(s1x, s1y); g.lineTo(s1x + ux * L * .1 + nx * s * w * sd, s1y + uy * L * .1 + ny * s * w * sd); g.lineTo(f1x + nx * s * w * 1.1 * sd, f1y + ny * s * w * 1.1 * sd); g.lineTo(f1x, f1y); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = ink; g.lineWidth = Math.max(1.1, s * .14); g.stroke(); };
+  wing(-1, .75, shade(col, -.22)); wing(1, 1.05, col);
+  g.beginPath(); g.moveTo(s1x + ux * L * .08 + nx * s * .25, s1y + uy * L * .08 + ny * s * .25); g.lineTo(f1x + nx * s * .55, f1y + ny * s * .55); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(1, s * .14); g.stroke();
+  g.strokeStyle = ink; g.lineWidth = Math.max(1.2, s * .2); g.beginPath(); g.moveTo(s1x, s1y); g.lineTo(f1x - nx * s * .1 + ux * s * .2, f1y - ny * s * .1 + uy * s * .2); g.stroke();
+  circ(g, px, py, Math.max(1, s * .2), '#120c08');
+  g.restore();
+}
+// ma main, qui tient la prochaine fléchette (vue de derrière, pointe vers la cible) ; holding = false : la main vient de lâcher
+function flHand(g, x, y, s, col, holding, tilt, dcol) {
+  const ink = DS.ink, skin = '#eab48d', lw = Math.max(1.6, s * .06);
+  g.save(); g.translate(x, y); g.rotate(tilt); g.lineJoin = 'round'; g.lineCap = 'round';
+  // la manche
+  rrect(g, -s * .5, -s * .25, s * 1, s * 1.6, s * .22); g.fillStyle = vgrad(g, -s * .25, s, [shade(col, .12), shade(col, -.15)]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  rrect(g, -s * .52, -s * .3, s * 1.04, s * .22, s * .1); g.fillStyle = shade(col, .3); g.fill(); g.stroke();
+  // le poing
+  g.beginPath(); g.ellipse(0, -s * .62, s * .5, s * .42, 0, 0, Math.PI * 2); g.fillStyle = vgrad(g, -s * 1.04, -s * .2, [shade(skin, .1), shade(skin, -.12)]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.strokeStyle = 'rgba(120,60,40,.55)'; g.lineWidth = lw * .7; for (const kx of [-.22, 0, .2]) { g.beginPath(); g.arc(s * kx, -s * .86, s * .1, Math.PI * .15, Math.PI * .85); g.stroke(); }
+  if (holding) {
+    // le fût et la pointe, au-dessus du poing, vers la cible
+    g.strokeStyle = ink; g.lineWidth = s * .2; g.beginPath(); g.moveTo(s * .04, -s * .9); g.lineTo(s * .04, -s * 1.55); g.stroke();
+    g.strokeStyle = '#b9c0c9'; g.lineWidth = s * .13; g.beginPath(); g.moveTo(s * .04, -s * .92); g.lineTo(s * .04, -s * 1.42); g.stroke();
+    g.strokeStyle = '#eef1f5'; g.lineWidth = s * .04; g.beginPath(); g.moveTo(s * .0, -s * .95); g.lineTo(s * .0, -s * 1.4); g.stroke();
+    g.strokeStyle = ink; g.lineWidth = s * .08; g.beginPath(); g.moveTo(s * .04, -s * 1.42); g.lineTo(s * .04, -s * 1.76); g.stroke();
+    g.strokeStyle = '#dfe3e8'; g.lineWidth = s * .04; g.beginPath(); g.moveTo(s * .04, -s * 1.44); g.lineTo(s * .04, -s * 1.74); g.stroke();
+    // la tige et l'empennage, qui pointent vers moi, devant le poing
+    g.strokeStyle = ink; g.lineWidth = s * .14; g.beginPath(); g.moveTo(s * .04, -s * .95); g.lineTo(s * .04, -s * .62); g.stroke();
+    g.strokeStyle = '#34343f'; g.lineWidth = s * .08; g.beginPath(); g.moveTo(s * .04, -s * .93); g.lineTo(s * .04, -s * .64); g.stroke();
+    const wing = (sd, w, c) => { g.beginPath(); g.moveTo(s * .04, -s * .74); g.lineTo(s * (.04 + w * sd), -s * .62); g.lineTo(s * (.04 + w * 1.05 * sd), -s * .3); g.lineTo(s * .04, -s * .38); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = ink; g.lineWidth = lw * .85; g.stroke(); };
+    wing(-1, .3, shade(dcol, -.22)); wing(1, .36, dcol);
+    g.beginPath(); g.moveTo(s * .04, -s * .74); g.lineTo(s * .04, -s * .3); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  }
+  // le pouce et l'index qui pincent
+  g.beginPath(); g.ellipse(-s * .2, -s * .98, s * .17, s * .26, -.5, 0, Math.PI * 2); g.fillStyle = skin; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.ellipse(s * .24, -s * 1, s * .15, s * .24, .45, 0, Math.PI * 2); g.fillStyle = shade(skin, -.04); g.fill(); g.stroke();
+  g.restore();
+}
 function flechettesScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
-  const BC = () => [W / 2, H * .43], BR = () => Math.min(W * .38, H * .23);
+  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0, pp = [], landT = [], rivT = {}; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  const BC = () => [W / 2, H * .415], BR = () => Math.min(W * .355, H * .205);
   const sw = (axis, tt) => { const p = P[S.i]; return axis === 'x' ? flSweep(p.px, p.fx, tt) : flSweep(p.py, p.fy, tt); };
+  const pop = (x, y, txt, col, big) => pp.push({x, y, txt, col, big, t: 0});
   function lock(t, val) {
     if (S.ph === 'x') { S.lx = val !== undefined ? val : sw('x', t - S.phT); S.ph = 'y'; S.phT = t; if (!this_.mode) L.snd('tick'); }
     else if (S.ph === 'y') { S.ly = val !== undefined ? val : sw('y', t - S.phT); S.ph = 'fly'; S.phT = t; if (!this_.mode) L.snd('swish'); this_.urgent = true; }
@@ -546,16 +602,85 @@ function flechettesScene(cfg, q) {
     if (!S.ghost) {
       const [cx, cy] = BC(), R0 = BR(), x = cx + S.lx * R0, y = cy + S.ly * R0;
       if (!this_.mode) { L.snd('thump'); L.vib(25); }
+      fx.puff(x, y + 2, 5, 'rgba(235,214,170,.85)', 3);
       const txt = sc.pts === 50 ? 'DANS LE MILLE !' : sc.pts === 25 ? 'Bull !' : sc.mult === 3 ? `Triple ${sc.base} !` : sc.mult === 2 ? `Double ${sc.base} !` : sc.pts === 0 ? 'À côté…' : String(sc.pts);
-      if (sc.pts >= 25 || sc.mult === 3) { ban.show(txt, MGOLD, `+${sc.pts}`, 1.1); fx.burst(x, y, 26, ['#ffd84d', '#ffffff', mcol], 220, .8, 200, 4); if (!this_.mode) L.snd(sc.pts >= 50 ? 'fanfare' : 'ding', 1.3); shake = .8; }
-      else popTxt(x, y - 18, sc.pts ? `+${sc.pts}` : 'raté', sc.pts ? '#fff' : MBAD);
+      if (sc.pts >= 25 || sc.mult === 3) {
+        ban.show(txt, sc.pts >= 50 ? DS.bad : DS.gold, `+${sc.pts}`, 1.2); fx.burst(x, y, sc.pts >= 50 ? 34 : 22, {kind: 'star', cols: [DS.gold, '#fff', mcol], sp: 230, life: .8, grav: 160, sz: 6});
+        if (sc.pts >= 50) fx.burst(W / 2, H * .2, 40, {kind: 'confetti', cols: [DS.gold, '#fff', mcol, DS.good], sp: 260, life: 1.2, grav: 300});
+        fx.ring(x, y, DS.gold, R0 * .35, .5, 4); if (!this_.mode) L.snd(sc.pts >= 50 ? 'fanfare' : 'ding', 1.3); shake = .8;
+      } else { pop(x, y - 16, sc.pts ? (sc.mult === 2 ? `Double ! +${sc.pts}` : `+${sc.pts}`) : 'À côté…', sc.pts ? (sc.mult === 2 ? DS.gold : '#fff') : DS.bad, sc.mult === 2); if (sc.mult === 2) fx.ring(x, y, DS.gold, R0 * .25, .4, 3); }
       this_.urgent = true;
     }
   }
   let this_ = null;
+  // le décor : l'arrière-salle du Maury (papier peint vert, lambris), le néon, le meuble de la cible, la cible, l'étagère, l'ardoise
+  function paintBg(g) {
+    const ink = DS.ink, [cx, cy] = BC(), R0 = BR(), ly = H * .69, sy0 = H * .728, sy1 = H * .875;
+    g.fillStyle = vgrad(g, 0, H * .7, ['#1d4a3b', '#163c31', '#10302a']); g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.06)'; g.fillRect(W * i / 9, 0, W / 9, H * .7); }
+    g.fillStyle = 'rgba(214,190,120,.12)'; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = W * (i + .5) / 9, y = H * .02 + j * H * .08 + (i % 2) * H * .04; g.beginPath(); g.moveTo(x, y - 5); g.lineTo(x + 3.5, y); g.lineTo(x, y + 5); g.lineTo(x - 3.5, y); g.closePath(); g.fill(); }
+    // le lambris du bas
+    g.fillStyle = vgrad(g, H * .7, H, ['#7d4b29', '#5c341c']); g.fillRect(0, H * .7, W, H * .3);
+    for (let i = 0; i < 4; i++) { const x = W * (.03 + i * .245), w = W * .2; rrect(g, x, H * .73, w, H * .25, 4); g.fillStyle = 'rgba(0,0,0,.12)'; g.fill(); g.strokeStyle = 'rgba(255,220,170,.15)'; g.lineWidth = 1.5; g.stroke(); }
+    // la lumière chaude sur la cible
+    const gl = g.createRadialGradient(cx, cy - R0 * .2, R0 * .4, cx, cy, R0 * 2.4); gl.addColorStop(0, 'rgba(255,205,130,.38)'); gl.addColorStop(1, 'rgba(255,205,130,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
+    // le néon
+    const ny = H * .072, nsz = Math.min(W * .095, H * .052);
+    g.font = `400 ${nsz}px ${DS.title}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const nw = g.measureText('Les fléchettes').width;
+    rrect(g, W / 2 - nw / 2 - nsz * .5, ny - nsz * .72, nw + nsz, nsz * 1.44, nsz * .3); g.fillStyle = 'rgba(10,20,18,.55)'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 2; g.stroke();
+    for (const [x0, y0] of [[W / 2 - nw / 2 - nsz * .3, ny - nsz * .55], [W / 2 + nw / 2 + nsz * .3, ny - nsz * .55]]) circ(g, x0, y0, 2.2, '#9aa0a8');
+    g.save(); g.shadowColor = '#ff4f9a'; g.shadowBlur = 18; g.lineJoin = 'round'; g.strokeStyle = '#ff5ea6'; g.lineWidth = nsz * .16; g.strokeText('Les fléchettes', W / 2, ny); g.shadowBlur = 6; g.strokeText('Les fléchettes', W / 2, ny); g.restore();
+    g.strokeStyle = '#ffe3f0'; g.lineWidth = nsz * .05; g.strokeText('Les fléchettes', W / 2, ny);
+    // le meuble de la cible : panneau de bois en relief
+    const mh = R0 * 1.34, mx0 = cx - mh, my0 = cy - mh;
+    rrect(g, mx0 + 3, my0 + 8, mh * 2, mh * 2, 18); g.fillStyle = 'rgba(8,10,8,.35)'; g.fill();
+    rrect(g, mx0, my0, mh * 2, mh * 2, 18); g.fillStyle = vgrad(g, my0, my0 + mh * 2, ['#9a6238', '#7a4826', '#653a1e']); g.fill();
+    g.save(); rrect(g, mx0, my0, mh * 2, mh * 2, 18); g.clip(); g.strokeStyle = 'rgba(60,30,12,.25)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 26; i++) { const x = mx0 + mh * 2 * i / 26 + Math.sin(i * 7.3) * 3; g.beginPath(); g.moveTo(x, my0); g.bezierCurveTo(x + 6, my0 + mh * .7, x - 6, my0 + mh * 1.3, x + 2, my0 + mh * 2); g.stroke(); }
+    g.fillStyle = 'rgba(255,230,190,.16)'; g.fillRect(mx0, my0, mh * 2, 4); g.restore();
+    rrect(g, mx0, my0, mh * 2, mh * 2, 18); g.strokeStyle = ink; g.lineWidth = 2.5; g.stroke();
+    rrect(g, mx0 + 8, my0 + 8, mh * 2 - 16, mh * 2 - 16, 12); g.fillStyle = vgrad(g, my0, my0 + mh * 2, ['#3b2516', '#4a2e18']); g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2; g.stroke();
+    // la cible : l'épaisseur, le cerclage noir, les numéros, le sisal, les secteurs, les fils
+    circ(g, cx + 2, cy + 7, R0 * 1.25, 'rgba(0,0,0,.45)');
+    circ(g, cx, cy + 4, R0 * 1.24, '#0d0d0d');
+    const rim = g.createRadialGradient(cx - R0 * .3, cy - R0 * .4, R0 * .2, cx, cy, R0 * 1.3); rim.addColorStop(0, '#363636'); rim.addColorStop(1, '#151515');
+    g.beginPath(); g.arc(cx, cy, R0 * 1.24, 0, Math.PI * 2); g.fillStyle = rim; g.fill(); g.strokeStyle = ink; g.lineWidth = 2.5; g.stroke();
+    for (let i = 0; i < 20; i++) {
+      const a0 = -Math.PI / 2 + (i - .5) * Math.PI / 10, a1 = a0 + Math.PI / 10, dark = i % 2 === 0;
+      const seg = (r0, r1, col) => { g.beginPath(); g.arc(cx, cy, R0 * r1, a0, a1); g.arc(cx, cy, R0 * r0, a1, a0, true); g.closePath(); g.fillStyle = col; g.fill(); };
+      seg(FL_RING.outer, FL_RING.t0, dark ? '#242424' : '#f1e4c6'); seg(FL_RING.t0, FL_RING.t1, dark ? '#d23a32' : '#1f9a55'); seg(FL_RING.t1, FL_RING.d0, dark ? '#242424' : '#f1e4c6'); seg(FL_RING.d0, FL_RING.d1, dark ? '#d23a32' : '#1f9a55');
+      const am = -Math.PI / 2 + i * Math.PI / 10; dsText(g, String(FL_ORD[i]), cx + Math.cos(am) * R0 * 1.12, cy + Math.sin(am) * R0 * 1.12, R0 * .13, '#f4f4f4', {sh: false, out: '#0b0b0b', ow: 2});
+    }
+    circ(g, cx, cy, R0 * FL_RING.outer, '#1f9a55'); circ(g, cx, cy, R0 * FL_RING.bull, '#d23a32');
+    g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, Math.PI * 2); g.clip(); dsGrain(g, W, H, .1);
+    const sh = g.createLinearGradient(cx - R0, cy - R0, cx + R0, cy + R0); sh.addColorStop(0, 'rgba(255,240,210,.14)'); sh.addColorStop(.5, 'rgba(255,240,210,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)'); g.fillStyle = sh; g.fillRect(cx - R0, cy - R0, R0 * 2, R0 * 2); g.restore();
+    g.strokeStyle = '#c6ccd4'; g.lineWidth = 1.1;
+    for (const r2 of [FL_RING.outer, FL_RING.t0, FL_RING.t1, FL_RING.d0, FL_RING.d1]) { g.beginPath(); g.arc(cx, cy, R0 * r2, 0, Math.PI * 2); g.stroke(); }
+    for (let i = 0; i < 20; i++) { const a = -Math.PI / 2 + (i - .5) * Math.PI / 10; line(g, cx + Math.cos(a) * R0 * FL_RING.outer, cy + Math.sin(a) * R0 * FL_RING.outer, cx + Math.cos(a) * R0, cy + Math.sin(a) * R0, 'rgba(198,204,212,.85)', 1); }
+    g.beginPath(); g.arc(cx, cy, R0 * FL_RING.bull, 0, Math.PI * 2); g.strokeStyle = '#c6ccd4'; g.stroke();
+    g.beginPath(); g.arc(cx, cy, R0 * 1.2, Math.PI * 1.1, Math.PI * 1.45); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 3; g.stroke();
+    // l'étagère : la craie, le chiffon, la pinte
+    rrect(g, W * .03, ly + H * .028, W * .94, H * .012, 2); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill();
+    rrect(g, W * .03, ly, W * .94, H * .016, 3); g.fillStyle = vgrad(g, ly, ly + H * .016, ['#c78a52', '#a66b3a']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+    rrect(g, W * .03, ly + H * .016, W * .94, H * .014, 3); g.fillStyle = vgrad(g, ly + H * .016, ly + H * .03, ['#7a4a26', '#5e3519']); g.fill(); g.stroke();
+    rrect(g, W * .7, ly - H * .008, W * .05, H * .01, 2); g.fillStyle = '#f2efe6'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke();
+    { const px = W * .905, pw = W * .062, ph = H * .056, pb = ly + H * .004; dsShadow(g, px, pb, pw * .7, 3, .3);
+      g.beginPath(); g.moveTo(px - pw / 2, pb - ph); g.lineTo(px - pw * .42, pb); g.lineTo(px + pw * .42, pb); g.lineTo(px + pw / 2, pb - ph); g.closePath(); g.fillStyle = vgrad(g, pb - ph, pb, ['#ffcf4a', '#e89a1c']); g.fill();
+      g.fillStyle = '#fffaf0'; rrect(g, px - pw * .54, pb - ph - pw * .3, pw * 1.08, pw * .42, pw * .2); g.fill();
+      g.beginPath(); g.moveTo(px - pw / 2, pb - ph - pw * .1); g.lineTo(px - pw * .42, pb); g.lineTo(px + pw * .42, pb); g.lineTo(px + pw / 2, pb - ph - pw * .1); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(px - pw * .3, pb - ph * .85, pw * .1, ph * .7); }
+    // l'ardoise des scores, dans son cadre de bois
+    rrect(g, W * .04 + 2, sy0 + 5, W * .92, sy1 - sy0, 10); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+    rrect(g, W * .04, sy0, W * .92, sy1 - sy0, 10); g.fillStyle = vgrad(g, sy0, sy1, ['#a8703f', '#83522b']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
+    rrect(g, W * .04 + 6, sy0 + 6, W * .92 - 12, sy1 - sy0 - 12, 6); g.fillStyle = vgrad(g, sy0, sy1, ['#2f3b35', '#24302a']); g.fill(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1.5; g.stroke();
+    g.save(); rrect(g, W * .04 + 6, sy0 + 6, W * .92 - 12, sy1 - sy0 - 12, 6); g.clip(); g.fillStyle = 'rgba(255,255,255,.05)';
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(W * (.15 + i * .12), sy0 + (sy1 - sy0) * (.3 + (i % 3) * .2), W * .09, H * .012, -.2, 0, Math.PI * 2); g.fill(); } g.restore();
+    dsVignette(g, W, H, .3);
+  }
   return {
-    dur: FL_DUR, hint: 'Touche pour bloquer la ligne qui balaie la cible, deux fois',
-    init(w, h) { W = w; H = h; this_ = this; P = flPlan(cfg.seed); S = {i: 0, ph: 'wait', phT: .2, lx: 0, ly: 0, darts: [], tot: 0, end: 0, ghost: !!this._ghost}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, flechettesScene, cfg, W, H); },
+    dur: FL_DUR, skin: 'ds', hint: 'Touche pour bloquer la ligne, deux fois : la fléchette part au croisement',
+    init(w, h) { W = w; H = h; this_ = this; P = flPlan(cfg.seed); S = {i: 0, ph: 'wait', phT: .2, lx: 0, ly: 0, darts: [], tot: 0, end: 0, ghost: !!this._ghost}; fx = mkFx2(); ban = dsBanner(); pp = []; landT = []; rivT = {}; if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, flechettesScene, cfg, W, H); this._bump = dsBump(); },
     down(x, y, t) { if (this.mode || S.end) return; if (S.ph === 'x' || S.ph === 'y') lock(t); },
     step(dt, t) {                                               // rejoué (bot) : s'il y a un trou dans le temps, on le rattrape pas à pas
       const lt = this._lt === undefined ? 0 : this._lt;
@@ -567,68 +692,92 @@ function flechettesScene(cfg, q) {
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
       if (this.mode === 'tv') return;
       if (S.end) { if (t - S.end > 1.6) this.over = true; return; }
-      if (S.ph === 'wait' && t - S.phT >= (S.darts.length ? FL_WAIT : .8)) { if (S.darts.length >= FL_N) { S.end = t; if (!S.ghost && !this.mode) { ban.show('Six fléchettes !', MGOLD, `${S.tot} points`, 1.4); L.snd('cheer'); } } else { if (S.darts.length) S.i = S.darts.length; S.ph = 'x'; S.phT = t; } }
+      if (S.ph === 'wait' && t - S.phT >= (S.darts.length ? FL_WAIT : .8)) { if (S.darts.length >= FL_N) { S.end = t; if (!S.ghost && !this.mode) { ban.show('Six fléchettes !', DS.gold, `${S.tot} points`, 1.6); L.snd('cheer'); } } else { if (S.darts.length) S.i = S.darts.length; S.ph = 'x'; S.phT = t; } }
       else if ((S.ph === 'x' || S.ph === 'y') && this.mode === 'ai' && plan) { const p = plan[S.i]; if (t - S.phT >= p.w[S.ph === 'x' ? 0 : 1]) lock(t, S.ph === 'x' ? p.x : p.y); }
       else if ((S.ph === 'x' || S.ph === 'y') && t - S.phT >= FL_AUTO) lock(t);   // personne ne tape : la main part toute seule
       if (S.ph === 'fly' && t - S.phT >= FL_FLY) land(t);
       if (t >= FL_DUR - .05 && !S.end) S.end = t;
     },
     draw(g, t) {
-      const dt = 1 / 60, [cx, cy] = BC(), R0 = BR();
+      const dt = 1 / 60, [cx, cy] = BC(), R0 = BR(), ink = DS.ink, clean = !!window.__thumbClean;
       g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 7 * shake, (Math.random() - .5) * 5 * shake); shake = Math.max(0, shake - .05); }
-      bgLayer(g, W, H, BG, 'dart', g => {
-        // l'arrière-salle : lambris, l'enseigne, le tableau des scores à la craie
-        g.fillStyle = vgrad(g, 0, H, ['#4a2c1a', '#2a170d']); g.fillRect(0, 0, W, H);
-        for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.03)'; g.fillRect(W * i / 16, H * .7, W / 16, H * .3); }
-        rr(g, 0, H * .69, W, H * .015, 0, '#8a5a32');
-        g.save(); g.shadowColor = '#ff9a2e'; g.shadowBlur = 18; txf(g, 'Café Maury', W / 2, H * .085, W * .075, '#ffe2b0', {w: 800}); g.restore();
-        const gl = g.createRadialGradient(cx, cy, R0 * .5, cx, cy, R0 * 2); gl.addColorStop(0, 'rgba(255,214,140,.3)'); gl.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H);
-        // la cible : le dos en liège, les secteurs noirs et crème, les anneaux rouges et verts, les numéros
-        circ(g, cx, cy + 4, R0 * 1.28, 'rgba(0,0,0,.35)'); circ(g, cx, cy, R0 * 1.26, '#1d1d1d'); circ(g, cx, cy, R0 * 1.22, '#262626');
-        for (let i = 0; i < 20; i++) {
-          const a0 = -Math.PI / 2 + (i - .5) * Math.PI / 10, a1 = a0 + Math.PI / 10, dark = i % 2 === 0;
-          const seg = (r0, r1, col) => { g.beginPath(); g.arc(cx, cy, R0 * r1, a0, a1); g.arc(cx, cy, R0 * r0, a1, a0, true); g.closePath(); g.fillStyle = col; g.fill(); };
-          seg(FL_RING.outer, FL_RING.t0, dark ? '#1f1f1f' : '#efe3c4'); seg(FL_RING.t0, FL_RING.t1, dark ? '#c8302a' : '#2a8a4a'); seg(FL_RING.t1, FL_RING.d0, dark ? '#1f1f1f' : '#efe3c4'); seg(FL_RING.d0, FL_RING.d1, dark ? '#c8302a' : '#2a8a4a');
-          const am = -Math.PI / 2 + i * Math.PI / 10; tx(g, String(FL_ORD[i]), cx + Math.cos(am) * R0 * 1.12, cy + Math.sin(am) * R0 * 1.12, R0 * .12, '#f4f4f4', {st: false});
-        }
-        g.strokeStyle = '#b8b8b8'; g.lineWidth = 1; for (const rr2 of [FL_RING.outer, FL_RING.t0, FL_RING.t1, FL_RING.d0, FL_RING.d1]) { g.beginPath(); g.arc(cx, cy, R0 * rr2, 0, Math.PI * 2); g.stroke(); }
-        for (let i = 0; i < 20; i++) { const a = -Math.PI / 2 + (i - .5) * Math.PI / 10; line(g, cx + Math.cos(a) * R0 * FL_RING.outer, cy + Math.sin(a) * R0 * FL_RING.outer, cx + Math.cos(a) * R0, cy + Math.sin(a) * R0, 'rgba(190,190,190,.7)', 1); }
-        circ(g, cx, cy, R0 * FL_RING.outer, '#2a8a4a'); circ(g, cx, cy, R0 * FL_RING.bull, '#c8302a');
-      });
-      // les fléchettes plantées : celles des autres à leurs couleurs, puis les miennes (plus grosses)
-      const dart = (x, y, col, s, alpha) => { g.globalAlpha = alpha; const px = cx + x * R0, py = cy + y * R0; line(g, px, py, px + s * 1.6, py + s * 2.2, '#cfcfcf', s * .35); g.fillStyle = col; g.beginPath(); g.moveTo(px + s * 1.4, py + s * 1.9); g.lineTo(px + s * 2.6, py + s * 2.1); g.lineTo(px + s * 1.9, py + s * 3); g.closePath(); g.fill(); circ(g, px, py, s * .35, '#333'); g.globalAlpha = 1; };
+      const bk = 'dart2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, paintBg);
+      // les fléchettes plantées : celles des autres à leurs couleurs, puis les miennes (plus grosses) ; elles vibrent en arrivant
+      const wob = t0 => { if (t0 === undefined) return 0; const k = t - t0; return k < 0 || k > .7 ? 0 : Math.sin(k * 38) * Math.exp(-k * 6) * .35; };
+      const plant = (d, col, s, a, t0) => { const w = wob(t0), c = Math.cos(w), sn = Math.sin(w), dx = .5 * c - .86 * sn, dy = .5 * sn + .86 * c; flDart(g, cx + d[0] * R0, cy + d[1] * R0, col, s, dx, dy, a); };
       const boards = rivals.map(R => {
         let darts = [], tot = 0;
         if (R.sc) { const st = R.sc.state(); darts = st.darts; tot = st.tot; }
         else if (R.a) { const a = R.a; tot = a[1]; for (let i = 0; i < a[2]; i++) darts.push([a[4 + i * 2] / 1000, a[5 + i * 2] / 1000]); }
-        return {R, darts, tot};
+        const lt = rivT[R.n] || (rivT[R.n] = []); for (let i = lt.length; i < darts.length; i++) lt[i] = t;
+        return {R, darts, tot, lt};
       });
-      boards.forEach(b => b.darts.forEach((d, i) => dart(d[0], d[1], b.R.col, W * .016, i >= b.darts.length - 2 ? .95 : .6)));
-      S.darts.forEach((d, i) => dart(d[0], d[1], mcol, W * .024, 1));
-      // la ligne qui balaie, puis la croix ; la fléchette en vol
-      if (!this.mode && !S.end && (S.ph === 'x' || S.ph === 'y')) {
-        const tt = t - S.phT, xv = S.ph === 'x' ? sw('x', tt) : S.lx, yv = S.ph === 'y' ? sw('y', tt) : null, px = cx + xv * R0;
-        g.save(); g.shadowColor = '#fff'; g.shadowBlur = 10; line(g, px, cy - R0 * 1.25, px, cy + R0 * 1.25, S.ph === 'x' ? '#ffffff' : 'rgba(255,255,255,.55)', S.ph === 'x' ? 3 : 2);
-        if (yv !== null) { const py = cy + yv * R0; line(g, cx - R0 * 1.25, py, cx + R0 * 1.25, py, '#ffffff', 3); circ(g, px, py, 6, MGOLD); } g.restore();
-        const left = FL_AUTO - tt; if (left < 1) { g.globalAlpha = .7; txf(g, `${Math.ceil(left * 10) / 10}`, cx + R0 * 1.15, cy + R0 * 1.3, W * .03, '#fff', {w: 700}); g.globalAlpha = 1; }
+      for (let i = landT.length; i < S.darts.length; i++) landT[i] = t;
+      boards.forEach(b => b.darts.forEach((d, i) => plant(d, b.R.col, W * .019, i >= b.darts.length - 2 ? .95 : .7, b.lt[i])));
+      S.darts.forEach((d, i) => plant(d, mcol, W * .028, 1, landT[i]));
+      // les lignes qui balaient : verticale, puis horizontale ; la croix au croisement ; le petit chrono de la main qui part seule
+      const live = !this.mode && !S.end && (S.ph === 'x' || S.ph === 'y');
+      if (live) {
+        const tt = t - S.phT, xv = S.ph === 'x' ? sw('x', tt) : S.lx, yv = S.ph === 'y' ? sw('y', tt) : null, px = cx + xv * R0, ext = R0 * 1.28;
+        const beam = (x0, y0, x1, y1, on) => { g.save(); g.lineCap = 'round';
+          if (on) { g.strokeStyle = hexA(mcol, .35); g.lineWidth = 12; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+          g.strokeStyle = ink; g.lineWidth = on ? 5.5 : 4.5; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+          g.strokeStyle = on ? '#ffffff' : DS.gold; g.lineWidth = on ? 3 : 2.4; if (!on) g.setLineDash([7, 6]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore(); };
+        beam(px, cy - ext, px, cy + ext, S.ph === 'x');
+        if (yv !== null) { const py = cy + yv * R0; beam(cx - ext, py, cx + ext, py, true);
+          const pul = 1 + Math.sin(t * 16) * .12; circ(g, px, py, 8.5 * pul, ink); circ(g, px, py, 6.5 * pul, DS.gold); circ(g, px, py, 2.4, ink); }
+        const k = clamp01(tt / FL_AUTO), [tx0, ty0] = S.ph === 'x' ? [px, cy - ext - 12] : [cx + ext - 4, cy + yv * R0 - 14];
+        circ(g, tx0, ty0, 9.5, ink); circ(g, tx0, ty0, 8, DS.paper);
+        g.beginPath(); g.moveTo(tx0, ty0); g.arc(tx0, ty0, 6.5, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.closePath(); g.fillStyle = k > .7 ? DS.bad : mcol; g.fill();
       }
-      if (S.ph === 'fly' && !S.ghost) { const k = clamp01((t - S.phT) / FL_FLY), x0 = W / 2, y0 = H * .95, px = cx + S.lx * R0, py = cy + S.ly * R0, x = lerp(x0, px, easeOut(k)), y = lerp(y0, py, easeOut(k)) - Math.sin(k * Math.PI) * H * .05, s = W * .024 * (2.2 - 1.2 * k); dart((x - cx) / R0, (y - cy) / R0, mcol, s, 1); }
+      // la fléchette en vol, partie de ma main
+      const hx0 = W / 2 + (S.ph === 'x' && live ? sw('x', t - S.phT) : S.lx) * W * .1;
+      if (S.ph === 'fly' && !S.ghost) {
+        const k = clamp01((t - S.phT) / FL_FLY), x0 = W / 2 + S.lx * W * .1, y0 = H * .9, ex = cx + S.lx * R0, ey = cy + S.ly * R0;
+        const x = lerp(x0, ex, easeOut(k)), y = lerp(y0, ey, easeOut(k)) - Math.sin(k * Math.PI) * H * .05, s = W * .028 * (2 - 1 * k);
+        const vx = ex - x0, vy = ey - y0, vn = Math.hypot(vx, vy) || 1; flDart(g, x, y, mcol, s, lerp(-vx / vn, .5, k * k), lerp(-vy / vn, .86, k * k), 1, false);
+      }
       g.restore();
-      // le tableau à la craie : tout le monde, classé
+      // les fléchettes qui me restent, posées sur l'étagère
+      const used = S.darts.length + (S.ph === 'fly' ? 1 : 0), ly = H * .69;
+      for (let j = used; j < FL_N; j++) flDart(g, W * (.075 + j * .085), ly - 4, mcol, W * .019, 1, -.1, 1, false);
+      // ma main
+      if (!S.end && !S.ghost) {
+        const thr = S.ph === 'fly' ? clamp01((t - S.phT) / FL_FLY) : S.ph === 'wait' && S.darts.length ? clamp01(1 - (t - S.phT) / .35) : 0;
+        const hold = S.ph === 'x' || S.ph === 'y' || (S.ph === 'wait' && t - S.phT > .3) || (S.ph === 'wait' && !S.darts.length);
+        const hs = H * .068, hx = S.ph === 'fly' || S.ph === 'wait' ? W / 2 + S.lx * W * .1 * (1 - (S.ph === 'wait' ? clamp01((t - S.phT) / .5) : 0)) : hx0;
+        flHand(g, hx, H * 1.005 - thr * H * .035 + Math.sin(t * 2.4) * 1.5, hs, mcol, hold && used < FL_N, (hx - W / 2) / W * .5 - thr * .12, mcol);
+      }
+      // l'ardoise : tout le monde, classé, à la craie
       const rows = [{n: me, col: mcol, tot: S.tot, k: S.darts.length, me: true}, ...boards.map(b => ({n: b.R.n, col: b.R.col, tot: b.tot, k: b.darts.length}))].sort((a, b) => b.tot - a.tot);
-      const bx = W * .05, by = H * .73, bw = W * .9, rh = Math.min(H * .034, H * .22 / rows.length);
-      rr(g, bx - 6, by - 8, bw + 12, rh * rows.length + 16, 8, '#22302a', '#7a5a3a', 4);
-      rows.forEach((r2, i) => { const y = by + i * rh + rh / 2; circ(g, bx + 12, y, rh * .3, r2.col); txf(g, `${i + 1}. ${r2.n}${r2.me ? ' (toi)' : ''}`, bx + 26, y, rh * .55, r2.me ? '#ffe9a8' : '#e8f0ea', {w: r2.me ? 800 : 600, a: 'left', mw: bw * .5}); for (let j = 0; j < FL_N; j++) circ(g, bx + bw * .62 + j * rh * .5, y, rh * .14, j < r2.k ? '#e8f0ea' : 'rgba(232,240,234,.2)'); txf(g, String(r2.tot), bx + bw - 6, y, rh * .62, r2.me ? '#ffe9a8' : '#e8f0ea', {w: 800, a: 'right'}); });
-      // mes fléchettes qui restent, mon total
-      for (let j = 0; j < FL_N; j++) { const used = j < S.darts.length + (S.ph === 'fly' ? 1 : 0); dart(((W * (.06 + j * .065)) - cx) / R0, ((H * .935) - cy) / R0, used ? 'rgba(255,255,255,.2)' : mcol, W * .016, used ? .35 : 1); }
-      tx(g, String(S.tot), W * .86, H * .955, W * .075, MGOLD);
-      fx.draw(g); ban.draw(g, W, H * .17, dt, W * .08); drawPops(g, dt);
+      const head = rows.length <= 2;
+      if (head) { dsText(g, 'Ce soir au Maury : tournoi de fléchettes', W / 2, H * .728 + 20, Math.min(W * .042, H * .024), 'rgba(238,242,236,.8)', {f: DS.hand, sh: false, mw: W * .8}); line(g, W * .2, H * .728 + 31, W * .8, H * .728 + 31, 'rgba(238,242,236,.3)', 1.5); }
+      const sy0 = H * .728 + 9 + (head ? 28 : 0), sh = H * .875 - H * .728 - 18 - (head ? 28 : 0), cols = rows.length > 4 ? 2 : 1, per = Math.ceil(rows.length / cols), rh = Math.min(H * .034, sh / per), cw = (W * .92 - 20) / cols;
+      rows.forEach((r2, i) => {
+        const c = Math.floor(i / per), x0 = W * .04 + 10 + c * cw, y = sy0 + (i % per) * rh + rh / 2 + (sh - per * rh) / 2, chalk = r2.me ? '#ffe9a0' : '#eef2ec', fs = rh * .62;
+        dsText(g, `${i + 1}.`, x0 + fs * .45, y + 1, fs * .9, 'rgba(238,242,236,.7)', {f: DS.hand, sh: false});
+        dsPortrait(g, r2.n, x0 + fs * 1.55, y, rh * .36, {col: r2.col});
+        dsText(g, r2.n, x0 + fs * 2.35, y + 1, fs, chalk, {f: DS.hand, a: 'left', sh: false, mw: cw * (cols > 1 ? .32 : .36)});
+        const tx = x0 + cw * (cols > 1 ? .56 : .55); g.strokeStyle = chalk; g.lineCap = 'round';
+        for (let j = 0; j < FL_N; j++) { g.globalAlpha = j < r2.k ? .95 : .18; g.lineWidth = Math.max(1.4, rh * .09); g.beginPath(); g.moveTo(tx + j * rh * (cols > 1 ? .34 : .44), y + rh * .26); g.lineTo(tx + j * rh * (cols > 1 ? .34 : .44) + rh * .12, y - rh * .26); g.stroke(); }
+        g.globalAlpha = 1;
+        dsText(g, String(r2.tot), x0 + cw - 8, y + 1, fs * 1.1, chalk, {f: DS.hand, a: 'right', sh: false});
+      });
+      if (!clean) {
+        if (!this.mode && !S.end && S.i === 0 && !S.darts.length && (S.ph === 'x' || S.ph === 'y')) dsPill(g, W / 2, H * .132, H * .038, S.ph === 'x' ? 'Touche pour bloquer la ligne' : 'Encore une fois : la fléchette part !', {fill: DS.paper});
+        dsPill(g, W * .955, H * .945, H * .044, `${S.tot} pt${S.tot > 1 ? 's' : ''}`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.tot, t) : 1});
+        dsPill(g, W * .045, H * .945, H * .036, `Fléchette ${Math.min(FL_N, used + (S.ph === 'fly' ? 0 : 1))}/${FL_N}`, {a: 'left', fill: DS.paper});
+      }
+      fx.draw(g);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9 || clean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .6 ? (.9 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 40, (p.big ? W * .06 : W * .055) * (p.t < .12 ? .6 + p.t / .12 * .4 : 1), p.col, {out: ink, ow: 4, sh: false}); g.globalAlpha = 1; }
+      ban.draw(g, W, H * .2, dt, W * .085);
     },
     value: () => S.tot,
     live: () => S.tot, scoreTxt: () => `${ic('target')} ${S.tot} pts`,
     endTxt: v => `${v} point${v > 1 ? 's' : ''}`,
     snap: t => [t, S.tot, S.darts.length, ['wait', 'x', 'y', 'fly'].indexOf(S.ph), ...S.darts.flatMap(d => [Math.round(d[0] * 1000), Math.round(d[1] * 1000)])],
-    apply(a) { const [, tot, nd, ph] = a; S.tot = tot; const was = S.darts.length; S.darts = []; for (let i = 0; i < nd; i++) S.darts.push([a[4 + i * 2] / 1000, a[5 + i * 2] / 1000, 0]); S.ph = ['wait', 'x', 'y', 'fly'][ph] || 'wait'; if (nd > was && nd) { const d = S.darts[nd - 1], sc = flScore(d[0], d[1]); if (sc.pts >= 25 || sc.mult === 3) ban.show(sc.pts >= 50 ? 'Dans le mille !' : sc.mult === 3 ? `Triple ${sc.base} !` : 'Bull !', MGOLD, null, .8); } },
+    apply(a) { const [, tot, nd, ph] = a; S.tot = tot; const was = S.darts.length; S.darts = []; for (let i = 0; i < nd; i++) S.darts.push([a[4 + i * 2] / 1000, a[5 + i * 2] / 1000, 0]); S.ph = ['wait', 'x', 'y', 'fly'][ph] || 'wait'; if (nd > was && nd) { const d = S.darts[nd - 1], sc = flScore(d[0], d[1]); if (sc.pts >= 25 || sc.mult === 3) ban.show(sc.pts >= 50 ? 'Dans le mille !' : sc.mult === 3 ? `Triple ${sc.base} !` : 'Bull !', DS.gold, null, .8); } },
     ai(v, salt = 1) {                                           // un bot : six fléchettes qui font pile v
       const r = seedR(cfg, 811 + salt), can = [new Set([0])];
       for (let n = 1; n <= FL_N; n++) { const s = new Set(); for (const a of can[n - 1]) for (const b of FL_ONE) s.add(a + b); can.push(s); }
@@ -643,7 +792,7 @@ function flechettesScene(cfg, q) {
   };
 }
 PLACE_GAMES.flechettes = {
-  name: 'Les fléchettes du Maury', rule: 'Dans l’arrière-salle du Maury, tout le monde lance sur la même cible, en même temps ! Six fléchettes chacun. Une ligne balaie la cible de gauche à droite : touche pour la bloquer. Puis une deuxième, de haut en bas : touche encore, et la fléchette part au croisement. Anneau extérieur : double ; anneau du milieu : triple ; le centre : 25, et 50 dans le mille. Le plus de points gagne.',
+  name: 'Les fléchettes', rule: 'Dans l’arrière-salle du Maury, tout le monde lance sur la même cible, en même temps ! Six fléchettes chacun. Une ligne balaie la cible de gauche à droite : touche pour la bloquer. Puis une deuxième, de haut en bas : touche encore, et la fléchette part au croisement. Anneau extérieur : double ; anneau du milieu : triple ; le centre : 25, et 50 dans le mille. Le plus de points gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 360, 0)), key: v => v,
   fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en six fléchettes',
   bot: () => { const sk = .14 + R() * .22; let tot = 0; for (let i = 0; i < FL_N; i++) { const a = R() * 6.283, e = Math.sqrt(-2 * Math.log(1 - R() * .999)) * sk; tot += flScore(Math.sin(a) * e, -.6 + Math.cos(a) * e).pts; } return tot; },
