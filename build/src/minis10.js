@@ -643,30 +643,200 @@ function drawDrink(g, id, x, by, s, t = 0, dark = false) {      // une boisson (
     for (let i = 0; i < 2; i++) { const k = (t * .8 + i * .5) % 1; g.globalAlpha = .7 * (1 - k); g.beginPath(); g.moveTo(x - s * .06 + i * s * .12, by - s * .5); g.quadraticCurveTo(x - s * .12 + i * s * .12, by - s * (.6 + k * .15), x - s * .04 + i * s * .12, by - s * (.7 + k * .2)); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.stroke(); g.globalAlpha = 1; }
   }
 }
+// ---- la refonte « Maury 2.5D » de la commande : les boissons en autocollant, le bar en couches, le pote au comptoir, le carnet du serveur
+function cmdDrink(g, id, x, by, s, t = 0) {                    // une boisson (centre x, posée en by, hauteur s), contour encre
+  const ink = DS.ink, lw = Math.max(1.6, s * .045);
+  const glass = (wt, wb, h, cols, lv, foam) => {
+    const path = () => { g.beginPath(); g.moveTo(x - wb / 2, by); g.lineTo(x - wt / 2, by - h); g.lineTo(x + wt / 2, by - h); g.lineTo(x + wb / 2, by); g.closePath(); };
+    path(); g.fillStyle = 'rgba(234,245,252,.85)'; g.fill();
+    g.save(); path(); g.clip(); const yl = by - h * lv; g.fillStyle = vgrad(g, yl, by, cols); g.fillRect(x - wt, yl, wt * 2, h * lv + 1);
+    for (let i = 0; i < 4; i++) circ(g, x + (i % 2 ? .14 : -.12) * wt + (i - 1.5) * wt * .05, by - h * lv * ((i * .23 + t * .5) % 1), Math.max(1, s * .018), 'rgba(255,255,255,.55)');
+    if (foam) { g.fillStyle = foam; g.fillRect(x - wt, yl - h * .02, wt * 2, h * .16); }
+    g.restore();
+    path(); g.strokeStyle = ink; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke();
+    line(g, x - wt * .3, by - h * .8, x - wb * .3, by - h * .14, 'rgba(255,255,255,.7)', Math.max(1.4, s * .05));
+    if (foam) {
+      const ry = by - h * lv - h * .02, B = [[-.27, .2], [0, .25], [.27, .2]];
+      for (const [dx, r] of B) circ(g, x + dx * wt, ry, wt * r + lw, ink);
+      for (const [dx, r] of B) circ(g, x + dx * wt, ry, wt * r, foam);
+      g.fillStyle = foam; g.fillRect(x - wt * .5 + lw, ry, wt - lw * 2, h * .06);
+      circ(g, x - wt * .08, ry - wt * .08, wt * .07, '#ffffff');
+    }
+  };
+  if (id === 'pinte') glass(s * .62, s * .48, s, ['#ffd65e', '#f3a71f', '#cf760c'], .82, '#fffaf0');
+  else if (id === 'peche') { glass(s * .62, s * .48, s, ['#ffd0a4', '#ff9d68', '#ff6f7c'], .82, '#fff1e6'); }
+  else if (id === 'mate') {
+    const bw = s * .36, bh = s * .62, nk = s * .13;
+    rr(g, x - bw / 2, by - bh, bw, bh, bw * .28, vgrad(g, by - bh, by, ['#e19a36', '#b8681a', '#7c430c']), ink, lw);
+    g.beginPath(); g.moveTo(x - bw / 2 + lw, by - bh + bw * .2); g.quadraticCurveTo(x - nk * .5, by - bh - s * .06, x - nk * .5, by - bh - s * .2); g.lineTo(x + nk * .5, by - bh - s * .2); g.quadraticCurveTo(x + nk * .5, by - bh - s * .06, x + bw / 2 - lw, by - bh + bw * .2); g.closePath();
+    g.fillStyle = '#c47a22'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+    rr(g, x - nk * .7, by - bh - s * .3, nk * 1.4, s * .1, s * .025, '#3f6fd0', ink, lw * .9);
+    rr(g, x - bw / 2 + lw * .5, by - bh * .7, bw - lw, bh * .34, 2, '#ffe064'); rr(g, x - bw / 2 + lw * .5, by - bh * .58, bw - lw, bh * .1, 1, '#3f6fd0');
+    line(g, x - bw * .3, by - bh * .9, x - bw * .3, by - bh * .1, 'rgba(255,255,255,.45)', Math.max(1.4, s * .04));
+  } else if (id === 'perrier') {
+    glass(s * .6, s * .52, s * .72, ['#d9f1fd', '#a6d8f0'], .8, null);
+    g.save(); g.translate(x + s * .25, by - s * .72); g.rotate(-.35);
+    g.beginPath(); g.arc(0, 0, s * .18, .1, Math.PI - .1); g.closePath(); g.fillStyle = '#f7d84a'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw * .9; g.stroke();
+    g.beginPath(); g.arc(0, 0, s * .13, .2, Math.PI - .2); g.closePath(); g.fillStyle = '#fff4b0'; g.fill();
+    for (let i = 1; i < 4; i++) { const a = .2 + i * (Math.PI - .4) / 4; line(g, 0, 0, Math.cos(a) * s * .12, Math.sin(a) * s * .12, '#f7d84a', 1); }
+    g.restore();
+  } else if (id === 'rouge') {
+    const cy = by - s * .66;
+    ell(g, x, by - s * .02, s * .2 + lw * .6, s * .05 + lw * .6, ink); ell(g, x, by - s * .02, s * .2, s * .05, '#e6f2f8');
+    line(g, x, by - s * .04, x, cy + s * .2, ink, Math.max(3, s * .07)); line(g, x, by - s * .04, x, cy + s * .2, '#e6f2f8', Math.max(1.4, s * .035));
+    const bowl = () => { g.beginPath(); g.moveTo(x - s * .27, cy - s * .22); g.quadraticCurveTo(x - s * .3, cy + s * .24, x, cy + s * .24); g.quadraticCurveTo(x + s * .3, cy + s * .24, x + s * .27, cy - s * .22); g.closePath(); };
+    bowl(); g.fillStyle = 'rgba(234,245,252,.85)'; g.fill();
+    g.save(); bowl(); g.clip(); g.fillStyle = vgrad(g, cy - s * .02, cy + s * .24, ['#c8263f', '#7a0f24']); g.fillRect(x - s * .32, cy - s * .02, s * .64, s * .3); ell(g, x, cy - s * .02, s * .26, s * .04, '#e0485e'); g.restore();
+    bowl(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+    line(g, x - s * .17, cy - s * .14, x - s * .16, cy + s * .08, 'rgba(255,255,255,.7)', Math.max(1.4, s * .045));
+  } else if (id === 'cafe') {
+    ell(g, x, by - s * .05, s * .38 + lw * .7, s * .09 + lw * .7, ink); ell(g, x, by - s * .05, s * .38, s * .09, '#f7f4ee'); ell(g, x, by - s * .07, s * .24, s * .05, '#dcd6cb');
+    g.beginPath(); g.arc(x + s * .25, by - s * .28, s * .1, -1.3, 1.3); g.strokeStyle = ink; g.lineWidth = Math.max(4, s * .1); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(2, s * .05); g.stroke();
+    rr(g, x - s * .23, by - s * .46, s * .46, s * .4, s * .1, vgrad(g, by - s * .46, by - s * .06, ['#ffffff', '#e8e2d8']), ink, lw);
+    ell(g, x, by - s * .45, s * .2, s * .05, '#5b3018'); ell(g, x - s * .05, by - s * .46, s * .07, s * .015, '#a0683e');
+    for (let i = 0; i < 2; i++) { const k = (t * .8 + i * .5) % 1; g.globalAlpha = .75 * (1 - k); g.beginPath(); g.moveTo(x - s * .06 + i * s * .12, by - s * .52); g.quadraticCurveTo(x - s * .13 + i * s * .12, by - s * (.62 + k * .15), x - s * .04 + i * s * .12, by - s * (.72 + k * .2)); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(2, s * .04); g.lineCap = 'round'; g.stroke(); g.globalAlpha = 1; }
+  }
+}
+// le bar du Café Maury, version 2.5D : boiseries, grand miroir cerclé de laiton, étagères éclairées, lampes, frigos, tireuse, comptoir verni
+function cmdPaintBar(g, W, H) {
+  const ink = DS.ink, yb = H * .44, yc = H * .62;
+  g.fillStyle = vgrad(g, 0, yb, ['#341c11', '#4d2c19', '#371e12']); g.fillRect(0, 0, W, yb);
+  for (let i = 0; i <= 8; i++) { line(g, W * i / 8, 0, W * i / 8, yb, 'rgba(0,0,0,.28)', 2); line(g, W * i / 8 + 2, 0, W * i / 8 + 2, yb, 'rgba(255,214,160,.05)', 1); }
+  const mx = W * .05, my = H * .04, mw = W * .9, mh = yb - H * .08;
+  rr(g, mx - 5, my - 5, mw + 10, mh + 10, 16, ink); rr(g, mx - 3.5, my - 3.5, mw + 7, mh + 7, 15, vgrad(g, my, my + mh, ['#f0c46a', '#b98232', '#e2ad55']));
+  rr(g, mx, my, mw, mh, 12, vgrad(g, my, my + mh, ['#6e5b4d', '#4b3b31', '#3a2d25']), ink, 1.6);
+  g.save(); rrect(g, mx, my, mw, mh, 12); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.07)'; for (const [a, b] of [[.18, .3], [.5, .55], [.78, .82]]) { g.beginPath(); g.moveTo(W * a, my); g.lineTo(W * b, my); g.lineTo(W * (b - .2), my + mh); g.lineTo(W * (a - .2), my + mh); g.closePath(); g.fill(); }
+  const cols = ['#2e8a55', '#8a2424', '#d8ad2c', '#3f63a0', '#e9e2d0', '#6a3a80', '#b8662a', '#23604a'];
+  for (let s = 0; s < 2; s++) {
+    const y = H * (.17 + s * .135);
+    const glow = g.createLinearGradient(0, y - H * .09, 0, y); glow.addColorStop(0, 'rgba(255,190,110,0)'); glow.addColorStop(1, 'rgba(255,190,110,.28)'); g.fillStyle = glow; g.fillRect(mx, y - H * .09, mw, H * .09);
+    for (let i = 0; i < 12; i++) {
+      const x = W * (.115 + i * .068) + (s ? W * .02 : 0), kind = (i * 5 + s * 3) % 4, c = cols[(i + s * 3) % cols.length], h = H * (kind === 2 ? .045 : kind === 1 ? .068 : .058 + ((i * 7) % 3) * .006), bw = W * (kind === 2 ? .04 : .03);
+      if (kind === 3 && i % 2) { rr(g, x - W * .016, y - H * .028, W * .032, H * .028, 3, 'rgba(220,235,245,.35)', ink, 1.2); continue; }   // un verre retourné
+      rr(g, x - bw / 2, y - h, bw, h, bw * .3, c, ink, 1.4); rr(g, x - W * .006, y - h - H * .022, W * .012, H * .026, 2, shade(c, -.15), ink, 1.2);
+      rr(g, x - bw * .38, y - h * .62, bw * .76, h * .28, 2, i % 3 ? '#fff4dc' : '#f2d27a'); line(g, x - bw * .24, y - h + 4, x - bw * .24, y - 4, 'rgba(255,255,255,.35)', 1.6);
+    }
+    rr(g, mx + W * .015, y, mw - W * .03, H * .013, 3, '#a86a38', ink, 1.4); g.fillStyle = 'rgba(255,230,190,.35)'; g.fillRect(mx + W * .02, y + 1, mw - W * .04, 1.5);
+  }
+  g.restore();
+  // l'ardoise « La carte » accrochée au miroir
+  const ax = W * .66, ay = H * .345, aw = W * .25, ah = H * .075;
+  line(g, ax + aw * .2, ay, ax + aw * .5, ay - H * .02, '#2a1a10', 1.4); line(g, ax + aw * .8, ay, ax + aw * .5, ay - H * .02, '#2a1a10', 1.4);
+  rr(g, ax - 2, ay - 2, aw + 4, ah + 4, 6, ink); rr(g, ax, ay, aw, ah, 5, '#9a6a3a'); rr(g, ax + 4, ay + 4, aw - 8, ah - 8, 3, '#2c3833');
+  dsText(g, 'La carte', ax + aw / 2, ay + ah * .36, ah * .3, '#f3efe2', {f: DS.hand, w: 400, sh: false});
+  dsText(g, 'pinte 4€ · maté 3€', ax + aw / 2, ay + ah * .7, ah * .2, 'rgba(243,239,226,.75)', {f: DS.hand, w: 400, sh: false, mw: aw * .85});
+  // les lampes suspendues (abat-jour laiton, halo chaud)
+  for (const x of [.22, .5, .78]) {
+    const gl = g.createRadialGradient(W * x, H * .05, 2, W * x, H * .08, W * .26); gl.addColorStop(0, 'rgba(255,214,140,.5)'); gl.addColorStop(1, 'rgba(255,214,140,0)');
+    g.fillStyle = gl; g.fillRect(W * x - W * .28, 0, W * .56, H * .32);
+    line(g, W * x, 0, W * x, H * .028, ink, 2.4);
+    g.beginPath(); g.moveTo(W * x - W * .05, H * .052); g.lineTo(W * x + W * .05, H * .052); g.lineTo(W * x + W * .022, H * .027); g.lineTo(W * x - W * .022, H * .027); g.closePath();
+    g.fillStyle = vgrad(g, H * .027, H * .052, ['#f0be5c', '#b9802a']); g.fill(); g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke();
+    ell(g, W * x, H * .053, W * .035, H * .006, '#fff1c8'); circ(g, W * x, H * .056, W * .012, '#fffbe8');
+  }
+  // le plan de travail du fond : frigos vitrés, placards, la tireuse en laiton
+  g.fillStyle = vgrad(g, yb, yc, ['#3a2215', '#29170e']); g.fillRect(0, yb, W, yc - yb);
+  rr(g, -4, yb, W + 8, H * .018, 3, '#8a5530', ink, 1.6); g.fillStyle = 'rgba(255,230,190,.3)'; g.fillRect(0, yb + 2, W, 1.5);
+  for (let i = 0; i < 4; i++) {
+    const x = W * (.03 + i * .245), w = W * .21, yy = yb + H * .04, h = yc - yy - H * .025;
+    if (i === 0 || i === 3) {
+      rr(g, x - 1.5, yy - 1.5, w + 3, h + 3, 7, ink); rr(g, x, yy, w, h, 6, vgrad(g, yy, yy + h, ['#1d4550', '#0f2830']), '#a9b2ba', 2);
+      const gl = g.createRadialGradient(x + w / 2, yy + h * .3, 2, x + w / 2, yy + h * .5, w * .8); gl.addColorStop(0, 'rgba(170,230,255,.25)'); gl.addColorStop(1, 'rgba(170,230,255,0)'); g.fillStyle = gl; g.fillRect(x, yy, w, h);
+      for (let j = 0; j < 3; j++) { const sy = yy + h * (.3 + j * .29); line(g, x + 4, sy, x + w - 4, sy, 'rgba(210,240,250,.45)', 2); for (let k = 0; k < 5; k++) rr(g, x + w * (.08 + k * .175), sy - h * .17, w * .11, h * .16, 3, ['#d8ad2c', '#2e8a55', '#8a2424', '#e9e2d0', '#3f63a0'][(k + j + i) % 5], 'rgba(28,27,58,.7)', 1); }
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(x + w * .15, yy); g.lineTo(x + w * .35, yy); g.lineTo(x + w * .1, yy + h); g.lineTo(x - w * .1, yy + h); g.closePath(); g.fill();
+    } else { rr(g, x, yy, w, h, 6, '#4f2f1a', ink, 1.6); rr(g, x + w * .12, yy + h * .14, w * .76, h * .72, 4, null, 'rgba(255,220,160,.18)', 2); circ(g, x + w * .84, yy + h * .5, 3.5, '#e0b050'); }
+  }
+  // la tireuse (trois becs) posée au milieu du plan de travail
+  const tx0 = W * .5, ty0 = yb;
+  rr(g, tx0 - W * .13, ty0 - H * .055, W * .26, H * .022, 5, vgrad(g, ty0 - H * .055, ty0 - H * .033, ['#f3cf7a', '#b9822e']), ink, 1.6);
+  for (const [k, c] of [[-1, '#e0363f'], [0, '#2a6fd0'], [1, '#f2b230']]) { const x = tx0 + k * W * .08; rr(g, x - W * .008, ty0 - H * .036, W * .016, H * .03, 3, '#d9a64a', ink, 1.2); rr(g, x - W * .011, ty0 - H * .1, W * .022, H * .048, W * .008, c, ink, 1.4); rr(g, x - W * .006, ty0 - H * .095, W * .006, H * .03, 2, 'rgba(255,255,255,.35)'); }
+  // le comptoir verni
+  g.fillStyle = vgrad(g, yc, H, ['#74421f', '#512c15', '#33190c']); g.fillRect(0, yc, W, H - yc);
+  for (let i = 0; i < 4; i++) { rr(g, W * (.04 + i * .24), yc + H * .05, W * .2, H - yc - H * .1, 6, 'rgba(0,0,0,.08)', 'rgba(255,220,160,.16)', 2); }
+  rr(g, -4, yc - H * .024, W + 8, H * .032, 6, vgrad(g, yc - H * .024, yc + H * .008, ['#d9995a', '#93582a']), ink, 2);
+  line(g, 0, yc - H * .021, W, yc - H * .021, 'rgba(255,244,220,.55)', 2);
+  g.fillStyle = vgrad(g, yc + H * .008, yc + H * .03, ['rgba(0,0,0,.35)', 'rgba(0,0,0,0)']); g.fillRect(0, yc + H * .008, W, H * .022);
+  line(g, 0, H - H * .035, W, H - H * .035, ink, 8); line(g, 0, H - H * .035, W, H - H * .035, '#e0b050', 5); line(g, 0, H - H * .035 - 1.5, W, H - H * .035 - 1.5, 'rgba(255,255,255,.45)', 1.5);
+  dsGrain(g, W, H, .045); dsVignette(g, W, H, .3);
+}
+// le pote qui commande : un buste dessiné à sa couleur, et sa vraie photo en tête (avec son prénom)
+function cmdCustomer(g, nm, x, y, s, t, mood) {
+  const c = (PERSO[nm] && PERSO[nm].c) || '#888', ink = DS.ink, lw = Math.max(1.8, s * .06);
+  const hop = mood === 'happy' ? Math.abs(Math.sin(t * 8)) * s * .22 : 0, sh = mood === 'angry' ? Math.sin(t * 40) * s * .06 : mood === 'wait' ? Math.sin(t * 6) * s * .02 : 0, br = Math.sin(t * 2.3) * .014;
+  const bw = s * 2.7, bh = s * 1.35, X = x + sh, Y = y - hop;
+  g.save(); g.translate(X, Y); g.scale(1 + br * .5, 1 - br);
+  g.beginPath(); g.moveTo(-bw / 2, 0); g.bezierCurveTo(-bw / 2, -bh * .75, -bw * .36, -bh, -s * .55, -bh); g.lineTo(s * .55, -bh); g.bezierCurveTo(bw * .36, -bh, bw / 2, -bh * .75, bw / 2, 0); g.closePath();
+  g.fillStyle = vgrad(g, -bh, 0, [shade(c, .2), c, shade(c, -.25)]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(-bw * .22, -bh * .65, bw * .15, bh * .5, -.4, 0, Math.PI * 2); g.fill(); g.restore();
+  g.beginPath(); g.moveTo(-s * .5, -bh); g.quadraticCurveTo(0, -bh * .62, s * .5, -bh); g.strokeStyle = shade(c, -.4); g.lineWidth = lw; g.stroke();
+  if (mood === 'happy') for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * bw * .38, -bh * .55); g.quadraticCurveTo(sd * bw * .62, -bh * 1.1, sd * bw * .55, -bh * 1.55); g.strokeStyle = ink; g.lineWidth = s * .34; g.lineCap = 'round'; g.stroke(); g.strokeStyle = c; g.lineWidth = s * .24; g.stroke(); circ(g, sd * bw * .55, -bh * 1.6, s * .2 + lw * .5, ink); circ(g, sd * bw * .55, -bh * 1.6, s * .2, '#f0c49e'); }
+  g.restore();
+  const hy = Y - bh - s * .88;
+  dsPortrait(g, nm, X, hy, s, {col: c});
+  if (mood === 'angry') for (let i = 0; i < 2; i++) { const k = (t * 1.6 + i * .5) % 1, sd = i ? 1 : -1; g.globalAlpha = 1 - k; circ(g, X + sd * s * 1.15, hy - s * .7 - k * s * 1.1, s * (.16 + k * .22), 'rgba(255,255,255,.9)'); g.globalAlpha = 1; }
+  if (mood === 'happy') { const k = (t * 1.4) % 1; g.globalAlpha = 1 - k; g.fillStyle = '#ff5a7a'; g.save(); g.translate(X + s * 1.2, hy - s * .6 - k * s); const r = s * .2; g.beginPath(); g.moveTo(0, r * .9); g.bezierCurveTo(-r * 1.4, -r * .1, -r * .6, -r * 1.1, 0, -r * .35); g.bezierCurveTo(r * .6, -r * 1.1, r * 1.4, -r * .1, 0, r * .9); g.fill(); g.restore(); g.globalAlpha = 1; }
+  g.font = `400 ${s * .5}px ${DS.title}`; const tw = g.measureText(nm).width + s * .6, th = s * .62;
+  dsPanel(g, X - tw / 2, Y - bh * .62, tw, th, {fill: DS.gold, r: th / 2, lip: 2, gloss: false, ew: 1.8}); dsText(g, nm, X, Y - bh * .62 + th * .52, s * .46, DS.ink, {sh: false, mw: tw * .9});
+}
+// le carnet du serveur : spirale, bandeau rouge MAURY, lignes bleues, la commande au stylo
+function cmdNotepad(g, x0, y0, w, h, nm, ord, t) {
+  const ink = DS.ink;
+  dsShadow(g, x0 + w * .55, y0 + h + 6, w * .55, 10, .4);
+  rr(g, x0 + 7, y0 + 7, w, h, 10, '#8a6a44', ink, 1.6);
+  rr(g, x0 + 3.5, y0 + 3.5, w, h, 10, '#f1ead6', ink, 1.4);
+  rr(g, x0, y0, w, h, 10, '#fffdf3', ink, 2);
+  g.save(); rrect(g, x0, y0, w, h, 10); g.clip();
+  g.fillStyle = '#c8323e'; g.fillRect(x0, y0, w, cmdH0(h)); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0, y0, w, cmdH0(h) * .35);
+  line(g, x0 + w * .12, y0 + cmdH0(h), x0 + w * .12, y0 + h, 'rgba(220,60,70,.45)', 1.6);
+  g.restore();
+  line(g, x0, y0 + cmdH0(h), x0 + w, y0 + cmdH0(h), ink, 1.6);
+  for (let i = 0; i < 9; i++) { const rx = x0 + w * (.1 + i * .1); rr(g, rx - 3, y0 - 9, 6, 16, 3, '#b8bec6', ink, 1.3); }
+  dsText(g, 'MAURY', x0 + w * .2, y0 + cmdH0(h) * .56, cmdH0(h) * .5, '#fff', {sh: 'rgba(80,0,10,.4)'});
+  dsText(g, `Table de ${nm}`, x0 + w * .67, y0 + cmdH0(h) * .56, cmdH0(h) * .42, '#fff3c0', {f: DS.hand, w: 400, sh: false, mw: w * .5});
+  const lh = (h - cmdH0(h) - h * .04) / Math.max(1, ord.length);
+  ord.forEach((d, i) => {
+    const yy = y0 + cmdH0(h) + lh * (i + .5) + h * .02;
+    line(g, x0 + w * .03, yy + lh * .42, x0 + w * .97, yy + lh * .42, 'rgba(80,130,200,.35)', 1.2);
+    cmdDrink(g, CMD_D[d].id, x0 + w * .22, yy + lh * .36, lh * .72, t);
+    dsText(g, CMD_D[d].nm, x0 + w * .34, yy + lh * .02, lh * .4, '#2a3a8e', {f: DS.hand, w: 400, a: 'left', sh: false, mw: w * .6});
+  });
+}
+const cmdH0 = h => Math.min(h * .2, 46);                        // la hauteur du bandeau rouge du carnet
+function cmdRing(g, x, y, r, fr, txt, hot, t) {                // un petit chrono en anneau
+  circ(g, x, y + 3, r + 3, 'rgba(20,14,50,.28)'); circ(g, x, y, r + 2.4, DS.ink); circ(g, x, y, r, DS.paper);
+  g.beginPath(); g.arc(x, y, r * .76, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp01(fr)); g.strokeStyle = hot ? DS.bad : DS.good; g.lineWidth = r * .26; g.lineCap = 'round'; g.stroke();
+  dsText(g, txt, x, y + 1, r * (hot ? .82 + Math.sin(t * 14) * .05 : .78), hot ? '#d8323e' : DS.ink, {sh: false});
+}
 function commandeScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
+  let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {}, FLY = [], DROP = {}; let seen = 0, seenR = -1, lastD = -9;
   const who = r => { const w = P.who.filter(n => n !== (q && q.n)); return w[r % w.length]; };
   const slot = (i, r, k) => {                                   // la place du bouton i (manche 3 : l'étagère est rangée autrement)
-    const pos = j => [W * (.18 + (j % 3) * .32), H * (.735 + Math.floor(j / 3) * .14)];
+    const pos = j => [W * (.18 + (j % 3) * .32), H * (.745 + Math.floor(j / 3) * .135)];
     if (r < 2) return pos(i); const a = pos(i), b = pos(P.shelf.indexOf(i)); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
   };
+  const TY = () => H * .598, slotX = (i, m) => W / 2 + (i - (m - 1) / 2) * W * .135;
   const left = () => { const l = P.rounds[S.r].fin.slice(); S.served.forEach(d => { const j = l.indexOf(d); if (j >= 0) l.splice(j, 1); }); return l; };
+  function verdict(how, rem) {
+    if (how === 'ok') ban.show('Commande parfaite !', DS.gold, rem != null ? `+${nf(rem / 10, 1)} s de bonus` : null, 1.4);
+    else ban.show(how === 'bad' ? 'Pas commandé !' : 'Trop lent…', DS.bad, how === 'bad' ? 'la manche s’arrête là' : null, 1.4);
+  }
   function endRound(t, how) {
     S.ph = 'res'; S.phT = t; S.how = how;
-    if (how === 'ok') { const rem = Math.max(0, Math.min(CMD_CAP[S.r], Math.floor((CMD_SERVE - (t - S.serveT)) * 10 + 1e-6))); S.bonus += rem; S.res[S.r] = 1; ban.show('Commande parfaite !', MGOLD, `+${nf(rem / 10, 1)} s de bonus`, 1.3); L.snd('fanfare'); fx.burst(W / 2, H * .6, 22, ['#ffd84d', '#ffffff', '#7cf08a'], 220, .8, 260, 4); }
-    else { S.res[S.r] = 0; ban.show(how === 'bad' ? 'Pas commandé !' : 'Trop lent…', MBAD, how === 'bad' ? 'la manche s’arrête là' : null, 1.3); L.snd(how === 'bad' ? 'buzz' : 'quizKo'); L.vib(90); }
+    if (how === 'ok') { const rem = Math.max(0, Math.min(CMD_CAP[S.r], Math.floor((CMD_SERVE - (t - S.serveT)) * 10 + 1e-6))); S.bonus += rem; S.res[S.r] = 1; verdict(how, rem); L.snd('fanfare'); fx.burst(W / 2, H * .55, 26, {kind: 'confetti', cols: [DS.gold, '#fff', DS.good, '#ff7aa8'], sp: 260, up: 150, life: 1.1}); }
+    else { S.res[S.r] = 0; verdict(how); L.snd(how === 'bad' ? 'buzz' : 'quizKo'); L.vib(90); }
   }
   function serve(t, d) {
     if (S.ph !== 'serve' || S.served.length >= 6) return;
     const l = left(); S.served.push(d);
     if (!l.includes(d)) { S.bad = d; endRound(t, 'bad'); return; }
-    S.nOk++; S.lastT = t; L.snd('pop'); L.vib(10); const [x, y] = slot(d, S.r, 1); pops.push({x, y: y - H * .05, txt: '+1', col: MGOOD, t: 0});
+    S.nOk++; S.lastT = t; L.snd('pop'); L.vib(10); pops.push({x: slotX(S.served.length - 1, CMD_N[S.r]), y: TY() - H * .1, txt: '+1', col: DS.good, t: 0});
     if (S.served.length === P.rounds[S.r].fin.length) endRound(t, 'ok');
   }
   return {
-    dur: CMD_N.reduce((a, m, i) => a + cmdPhases(i).reduce((x, y) => x + y, 0) + CMD_SERVE + CMD_RES, 0) + .5, hint: 'Retiens la commande, puis sers les bonnes boissons',
+    dur: CMD_N.reduce((a, m, i) => a + cmdPhases(i).reduce((x, y) => x + y, 0) + CMD_SERVE + CMD_RES, 0) + .5, hint: 'Retiens la commande, puis sers les bonnes boissons', skin: 'ds',
     bar: t => S.ph === 'serve' ? 1 - (t - S.serveT) / CMD_SERVE : S.ph === 'mem' ? 1 - (t - S.phT) / cmdMem(CMD_N[S.r]) : 0,
-    init(w, h) { W = w; H = h; P = cmdPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, serveT: 0, served: [], nOk: 0, bonus: 0, res: [], bad: -1, how: '', press: -1, pressT: -9, ti: 0}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; P = cmdPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, serveT: 0, served: [], nOk: 0, bonus: 0, res: [], bad: -1, how: '', press: -1, pressT: -9, ti: 0}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode || S.ph !== 'serve') return;
       for (let i = 0; i < 6; i++) { const [bx, by] = slot(i, S.r, 1); if (Math.abs(x - bx) < W * .15 && Math.abs(y - by) < H * .065) { S.press = i; S.pressT = t; serve(t, i); return; } }
@@ -676,7 +846,7 @@ function commandeScene(cfg, q) {
       if (this.mode === 'tv' || S.r >= 3) return;
       const u = t - S.phT, ph = cmdPhases(S.r);
       if (S.ph === 'arr' && u >= ph[0]) { S.ph = 'mem'; S.phT = t; L.snd('swish'); }
-      else if (S.ph === 'mem' && u >= ph[1]) { if (ph[2]) { S.ph = 'chg'; S.phT = t; L.snd('ooh'); } else { S.ph = 'serve'; S.phT = t; S.serveT = t; S.ti = 0; if (S.r === 2) { ban.show('Coup de feu !', '#ff9a3d', 'l’étagère a été rangée autrement', 1.4); L.snd('whoosh'); } } }
+      else if (S.ph === 'mem' && u >= ph[1]) { if (ph[2]) { S.ph = 'chg'; S.phT = t; L.snd('ooh'); } else { S.ph = 'serve'; S.phT = t; S.serveT = t; S.ti = 0; if (S.r === 2) { ban.show('Coup de feu !', '#ff9a3d', 'l’étagère a été rangée autrement', 1.4); L.snd('whoosh'); fx.burst(W / 2, H * .8, 18, {kind: 'star', cols: ['#ff9a3d', DS.gold, '#fff3b0'], sp: 240, life: .8, grav: 120, sz: 6}); } } }
       else if (S.ph === 'chg' && u >= ph[2]) { S.ph = 'serve'; S.phT = t; S.serveT = t; S.ti = 0; }
       else if (S.ph === 'serve') {
         if (this.mode === 'ai' && plan) { const tp = plan[S.r].taps; while (S.ti < tp.length && u >= tp[S.ti][0]) { const [at, d] = tp[S.ti++]; S.press = d; S.pressT = t; serve(S.serveT + at, d); if (S.ph !== 'serve') break; } }
@@ -684,49 +854,77 @@ function commandeScene(cfg, q) {
       } else if (S.ph === 'res' && u >= CMD_RES) { S.r++; S.served = []; S.bad = -1; if (S.r >= 3) { S.ph = 'end'; this.over = true; } else { S.ph = 'arr'; S.phT = t; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, r = Math.min(2, S.r), R0 = P.rounds[r], u = t - S.phT, m = CMD_N[r];
-      bgLayer(g, W, H, BG, 'cmd', g => { drawMauryBack(g, W, H, .44); drawMauryCabinet(g, W, H, H * .44, H * .62); drawMauryCounter(g, W, H, H * .62); });
-      // le client et ce qu'il dit
+      const dt = 1 / 60, r = Math.min(2, S.r), R0 = P.rounds[r], u = t - S.phT, m = CMD_N[r], ink = DS.ink, clean = !!window.__thumbClean;
+      const bk = 'cmd2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, x => cmdPaintBar(x, W, H));
+      const mv = r === 2 ? (S.ph === 'serve' ? easeOut(Math.min(1, (t - S.serveT) / .6)) : S.ph === 'res' ? 1 : 0) : 0;
+      // les boissons qui volent de l'étagère au plateau (repérées ici : marche aussi chez les spectateurs)
+      if (seenR !== S.r || S.served.length < seen) { seen = 0; seenR = S.r; FLY.length = 0; for (const k in DROP) delete DROP[k]; }
+      const live = t - lastD < .25; lastD = t;                  // après un trou (onglet en veille, rendu ponctuel) : pas d'envol, la boisson est déjà posée
+      while (seen < S.served.length) { const d = S.served[seen], [fx0, fy0] = slot(d, r, mv); if (live) { FLY.push({d, i: seen, x0: fx0, y0: fy0 - H * .02, t0: t}); DROP[seen] = t + .24; } seen++; }
+      // le pote qui commande, et sa bulle
       const nm = who(r);
       if (S.ph !== 'end') {
-        const inK = S.ph === 'arr' ? easeOut(u / CMD_ARR) : 1, fxp = W * (.12 - (1 - inK) * .3), fyp = H * .085;
-        face(g, nm, fxp, fyp, W * .07, 3); txf(g, nm, fxp, fyp + W * .095, W * .026, '#fff', {w: 700});
+        const inK = S.ph === 'arr' ? easeOut(u / CMD_ARR) : 1, cx = W * (.15 - (1 - inK) * .35), cs = W * .084;
+        const mood = S.ph === 'res' ? (S.how === 'ok' ? 'happy' : 'angry') : S.ph === 'serve' ? (CMD_SERVE - (t - S.serveT) < 3 ? 'wait' : 'idle') : 'talk';
+        cmdCustomer(g, nm, cx, H * .262, cs, t, mood);
         const say = S.ph === 'arr' ? 'Je peux commander ?' : S.ph === 'mem' ? (r === 2 ? 'Vite, on a soif à la table !' : 'Note bien, hein !') : S.ph === 'chg' ? `Ah non ! Pas ${CMD_D[R0.chg[0]].un.replace(/^une? /, 'de ')}… plutôt ${CMD_D[R0.chg[1]].un} !` : S.ph === 'serve' ? `${m} boissons, s’il te plaît !` : S.how === 'ok' ? 'Parfait, merci !' : S.how === 'bad' ? 'J’ai pas commandé ça !' : 'Bon, on attend encore…';
-        rr(g, W * .22, H * .04, W * .74, H * .085, 14, S.ph === 'chg' ? '#fff1c9' : 'rgba(255,253,245,.96)', PERSO[nm] ? PERSO[nm].c : '#888', 2.5);
-        txf(g, say, W * .59, H * .0825, W * .036, '#2a1c14', {w: 700, mw: W * .7});
-        if (S.ph === 'chg') { const k = (t * 3) % 1; g.globalAlpha = 1 - k; rr(g, W * .22 - k * 6, H * .04 - k * 6, W * .74 + k * 12, H * .085 + k * 12, 16, null, '#ff9a3d', 3); g.globalAlpha = 1; }
+        if (inK > .6) { dsBubble(g, W * .32, H * .028, W * .64, H * .076, [cx + cs * 1.1, H * .085], {fill: S.ph === 'res' && S.how !== 'ok' ? '#ffe3df' : DS.paper}); dsText(g, say, W * .64, H * .066, W * .044, ink, {f: DS.body, w: 900, sh: false, mw: W * .58}); }
       }
-      // le carnet : ouvert pendant que le client commande, fermé ensuite
+      // le carnet : il s'ouvre pendant que le pote commande, se referme ensuite
       if (S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) {
-        const k = S.ph === 'mem' ? Math.min(1, u / .25) : 0, x0 = W * .2, y0 = H * .155, w = W * .6, h = H * (.07 + m * .052);
-        g.save(); g.translate(W / 2, y0); g.scale(1, Math.max(.05, k)); g.translate(-W / 2, -y0);
-        rr(g, x0 + 4, y0 + 6, w, h, 8, 'rgba(0,0,0,.35)'); rr(g, x0, y0, w, h, 8, '#fbf7ea', '#cfc4a8', 2);
-        for (let i = 0; i < 9; i++) circ(g, x0 + w * (.1 + i * .1), y0 + 4, 4, '#8a8f96');
-        txf(g, `Table de ${nm}`, W / 2, y0 + H * .032, W * .032, '#a02c2c', {w: 700});
-        R0.ord.forEach((d, i) => { const yy = y0 + H * (.075 + i * .052); line(g, x0 + 10, yy + H * .02, x0 + w - 10, yy + H * .02, 'rgba(90,140,200,.3)', 1); drawDrink(g, CMD_D[d].id, x0 + w * .16, yy + H * .021, H * .045, t, true); txf(g, CMD_D[d].nm, x0 + w * .3, yy, W * .036, '#2a2a40', {a: 'left', w: 700}); });
-        g.restore();
-        if (S.ph === 'mem') { const left2 = cmdMem(m) - u; tx(g, `${Math.ceil(left2)}`, x0 + w - W * .02, y0 + h - H * .02, W * .05, left2 < 1 ? MBAD : '#7a6a4a', {sw: 0}); }
-      } else if (S.ph === 'chg' || S.ph === 'serve') {
-        rr(g, W * .8, H * .155, W * .14, H * .1, 6, '#a02c2c', '#5a1414', 2); txf(g, 'MAURY', W * .87, H * .205, W * .026, '#ffe9b0', {w: 700}); rr(g, W * .8, H * .155, W * .14, H * .012, 2, '#8a8f96');
+        const k = S.ph === 'mem' ? easeOut(Math.min(1, u / .28)) : 0, x0 = W * .32, y0 = H * .135, w = W * .62, h = H * (.07 + m * .056);
+        if (k > .02) { g.save(); g.translate(x0 + w / 2, y0); g.scale(1, k); g.rotate((1 - k) * -.08); g.translate(-x0 - w / 2, -y0); cmdNotepad(g, x0, y0, w, h, nm, R0.ord, t); g.restore(); }
+        if (S.ph === 'mem' && !clean) { const lt = cmdMem(m) - u; cmdRing(g, x0 + w - W * .02, y0 + h - W * .01, W * .055, lt / cmdMem(m), String(Math.ceil(lt)), lt < 1, t); }
+      } else if (S.ph === 'chg' || S.ph === 'serve' || S.ph === 'res') {      // le carnet refermé, posé dans un coin
+        const x0 = W * .8, y0 = H * .15, w = W * .15, h = H * .09;
+        rr(g, x0 + 3, y0 + 4, w, h, 7, 'rgba(20,14,50,.3)'); rr(g, x0, y0, w, h, 7, '#c8323e', ink, 2); rr(g, x0 + 3, y0 + 3, w - 6, h * .25, 5, 'rgba(255,255,255,.18)');
+        dsText(g, 'MAURY', x0 + w * .44, y0 + h * .55, w * .17, '#ffe9b0', {sh: false, mw: w * .7}); rr(g, x0 + w * .86, y0 - 2, w * .06, h + 4, 2, '#2a2946');
+        for (let i = 0; i < 5; i++) rr(g, x0 + w * (.12 + i * .16) - 2, y0 - 6, 4, 10, 2, '#b8bec6', ink, 1);
+      }
+      // les trois manches (3, 4, 5 boissons)
+      if (!(S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) && S.ph !== 'end') for (let i = 0; i < 3; i++) {
+        const x = W * (.44 + i * .105), y = H * .155, v = S.res[i], rr0 = W * .033 * (i === r && v === undefined ? 1 + Math.sin(t * 7) * .07 : 1);
+        circ(g, x, y + 3, rr0 + 2, 'rgba(20,14,50,.3)'); circ(g, x, y, rr0 + 2.2, ink); circ(g, x, y, rr0, v === undefined ? (i === r ? '#fff3c0' : '#e6dfd0') : v ? DS.good : DS.bad);
+        if (v === undefined) dsText(g, String(CMD_N[i]), x, y + 1, rr0 * 1.05, ink, {sh: false});
+        else if (v) DS_ICO.check(g, x, y, rr0 * 1.2, '#fff'); else { line(g, x - rr0 * .38, y - rr0 * .38, x + rr0 * .38, y + rr0 * .38, '#fff', rr0 * .24); line(g, x + rr0 * .38, y - rr0 * .38, x - rr0 * .38, y + rr0 * .38, '#fff', rr0 * .24); }
       }
       // le plateau sur le comptoir : une place par boisson commandée
       if (S.ph === 'serve' || S.ph === 'res') {
-        const ty = H * .6; ell(g, W / 2, ty + 4, W * .4, H * .028, 'rgba(0,0,0,.35)'); ell(g, W / 2, ty, W * .4, H * .028, '#b8bec5'); ell(g, W / 2, ty - 2, W * .37, H * .022, '#d5dae0');
-        for (let i = 0; i < m; i++) { const x = W / 2 + (i - (m - 1) / 2) * W * .14, d = S.served[i];
-          if (d === undefined) { g.setLineDash([4, 4]); g.strokeStyle = 'rgba(80,80,90,.5)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, ty - 2, W * .05, H * .012, 0, 0, 7); g.stroke(); g.setLineDash([]); }
-          else { drawDrink(g, CMD_D[d].id, x, ty - 2, H * .075, t); if (d === S.bad && i === S.served.length - 1) tx(g, '✕', x, ty - H * .05, W * .09, MBAD, {sw: 4}); } }
-        if (S.served.length > m) { const d = S.served[S.served.length - 1], x = W / 2 + (m - (m - 1) / 2) * W * .14; drawDrink(g, CMD_D[d].id, x, ty - 2, H * .075, t); tx(g, '✕', x, ty - H * .05, W * .09, MBAD, {sw: 4}); }
+        const ty = TY(), tw = W * .43;
+        dsShadow(g, W / 2, ty + H * .012, tw * 1.02, H * .022, .45);
+        ell(g, W / 2, ty + 2, tw + 2.4, H * .03 + 2.4, ink); ell(g, W / 2, ty + 2, tw, H * .03, '#8d97a2');
+        const tg = g.createLinearGradient(0, ty - H * .025, 0, ty + H * .02); tg.addColorStop(0, '#f2f5f8'); tg.addColorStop(1, '#b4bdc7'); g.beginPath(); g.ellipse(W / 2, ty - 1, tw * .94, H * .024, 0, 0, Math.PI * 2); g.fillStyle = tg; g.fill(); g.strokeStyle = 'rgba(28,27,58,.45)'; g.lineWidth = 1.2; g.stroke();
+        g.beginPath(); g.ellipse(W / 2, ty - 1, tw * .86, H * .019, 0, Math.PI * 1.1, Math.PI * 1.55); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.stroke();
+        const n = Math.max(m, S.served.length);
+        for (let i = 0; i < n; i++) {
+          const x = slotX(i, m), d = S.served[i];
+          if (d === undefined) { g.setLineDash([5, 4]); g.strokeStyle = 'rgba(28,27,58,.45)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, ty - 2, W * .05, H * .011, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); continue; }
+          const dk = DROP[i] === undefined ? 1 : clamp01((t - DROP[i]) / .22); if (DROP[i] !== undefined && t < DROP[i]) continue;
+          const sq = dk < 1 ? 1 + Math.sin(dk * Math.PI) * .14 : 1;
+          g.save(); g.translate(x, ty - 2); g.scale(sq, 2 - sq); dsShadow(g, 0, 0, W * .05, H * .008, .3); cmdDrink(g, CMD_D[d].id, 0, 0, H * .075, t); g.restore();
+          if (d === S.bad && i === S.served.length - 1) { const bx = x, by = ty - H * .065, br = W * .042; circ(g, bx, by + 2, br + 2.4, 'rgba(20,14,50,.3)'); circ(g, bx, by, br + 2.4, ink); circ(g, bx, by, br, DS.bad); line(g, bx - br * .4, by - br * .4, bx + br * .4, by + br * .4, '#fff', br * .26); line(g, bx + br * .4, by - br * .4, bx - br * .4, by + br * .4, '#fff', br * .26); }
+        }
+        if (S.ph === 'serve' && !clean) { const lt = CMD_SERVE - (t - S.serveT); cmdRing(g, W * .9, H * .53, W * .055, lt / CMD_SERVE, String(Math.max(0, Math.ceil(lt))), lt < 3, t); }
       }
-      // l'étagère des boissons : six boutons (manche 3 : ils changent de place)
-      const mv = r === 2 ? (S.ph === 'serve' ? easeOut(Math.min(1, (t - S.serveT) / .6)) : S.ph === 'res' ? 1 : 0) : 0;
+      // l'étagère des boissons : six touches façon accueil (manche 3 : elles changent de place)
       for (let i = 0; i < 6; i++) {
-        const [x, y] = slot(i, r, mv), on = S.press === i && t - S.pressT < .15, act = S.ph === 'serve';
-        g.globalAlpha = act ? 1 : .5; rr(g, x - W * .145, y - H * .062 + (on ? 3 : 0), W * .29, H * .124, 14, on ? '#7a4a22' : vgrad(g, y - H * .062, y + H * .062, ['#4a3020', '#2e1d12']), on ? MGOLD : '#c98a4a', 2.5);
-        drawDrink(g, CMD_D[i].id, x, y + H * .022 + (on ? 3 : 0), H * .07, t); txf(g, CMD_D[i].nm, x, y + H * .045 + (on ? 3 : 0), W * .03, '#fbe9c8', {w: 700, mw: W * .27}); g.globalAlpha = 1;
+        const [x, y] = slot(i, r, mv), on = S.press === i && t - S.pressT < .15, act = S.ph === 'serve', bw = W * .29, bh = H * .118, rot = mv > 0 && mv < 1 ? Math.sin(mv * Math.PI) * (i % 2 ? .12 : -.12) : 0;
+        g.save(); g.translate(x, y); if (rot) g.rotate(rot);
+        dsButton(g, {x: 0, y: 0, w: bw, h: bh}, '', {kind: 'sec', on: act || S.ph === 'res', down: on});
+        const dy = on ? Math.max(3, Math.round(bh * .09)) - 1 : 0;
+        g.save(); if (!act && S.ph !== 'res') g.globalAlpha *= .6;
+        cmdDrink(g, CMD_D[i].id, 0, dy + bh * .14, bh * .52, t);
+        dsText(g, CMD_D[i].nm, 0, dy + bh * .32, bh * .17, ink, {f: DS.body, w: 900, sh: false, mw: bw * .86});
+        g.restore(); g.restore();
       }
-      // les trois manches
-      for (let i = 0; i < 3; i++) { const x = W * (.39 + i * .11), y = H * .145, v = S.res[i]; if (S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) continue; circ(g, x, y, W * .028, v === undefined ? 'rgba(0,0,0,.3)' : v ? '#2fb36a' : '#c0392b'); txf(g, v === undefined ? String(CMD_N[i]) : v ? '✓' : '✕', x, y, W * .03, '#fff', {w: 700}); }
-      fx.draw(g); ban.draw(g, W, H * .4, dt, W * .08); drawPops(g, dt);
+      // les boissons en vol
+      for (let i = FLY.length - 1; i >= 0; i--) {
+        const f = FLY[i], k = (t - f.t0) / .24; if (k >= 1 || k < 0) { if (k >= 1) FLY.splice(i, 1); continue; }
+        const x1 = slotX(f.i, m), y1 = TY() - 2, e = easeIO(k), x = lerp(f.x0, x1, e), y = lerp(f.y0, y1, e) - Math.sin(k * Math.PI) * H * .08;
+        g.save(); g.translate(x, y); g.rotate(Math.sin(k * Math.PI) * .3); cmdDrink(g, CMD_D[f.d].id, 0, 0, H * (.065 + .01 * e), t); g.restore();
+      }
+      fx.draw(g); ban.draw(g, W, H * .42, dt, W * .08); drawPops(g, dt);
     },
     value: () => S.nOk * 1000 + S.bonus,
     live: () => S.nOk, scoreTxt: () => `${ic('beer-stein')} ${S.nOk}/12`,
@@ -737,7 +935,7 @@ function commandeScene(cfg, q) {
       S.r = r; S.ph = ['arr', 'mem', 'chg', 'serve', 'res', 'end'][ph] || 'arr'; S.phT = phT; S.serveT = serveT; S.nOk = nOk; S.bonus = bonus; S.bad = bad; S.how = ['', 'ok', 'bad', 'late'][how] || ''; S.press = press; S.pressT = pressT;
       const sv = []; let c = code; while (c > 0) { sv.unshift(c % 7 - 1); c = Math.floor(c / 7); } S.served = sv;
       [r0, r1, r2].forEach((v, i) => { if (v >= 0) S.res[i] = v; else delete S.res[i]; });
-      if (S.ph === 'res' && was !== S.ph + S.r) ban.show(S.how === 'ok' ? 'Commande parfaite !' : S.how === 'bad' ? 'Pas commandé !' : 'Trop lent…', S.how === 'ok' ? MGOLD : MBAD, null, 1.2);
+      if (S.ph === 'res' && was !== S.ph + S.r) verdict(S.how);
     },
     ai(v) { plan = cmdBot(cfg, v); },
     endT: () => plan ? plan.reduce((a, p, i) => a + cmdPhases(i).reduce((x, y) => x + y, 0) + p.end + CMD_RES, 0) : 0,
