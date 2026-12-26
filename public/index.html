@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-corde">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-controle">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>
 <meta property="og:type" content="website">
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -9849,19 +9849,72 @@ function controlePlan(seed) {
   return out;
 }
 const ctNote = pts => Math.max(0, Math.min(20, Math.round(pts * 1.5)));
+// ---- la refonte « Maury 2.5D » du contrôle : la salle de classe (tableau, horloge, le prof qui surveille), la copie sur la table
+const CT_PROF = {skin: '#f1c9a5', hair: '#8a7a6a', style: 'short', top: '#7a5a8a', collar: '#ffffff', glasses: true, mus: '#8a7a6a', ph: .6};
+function ctPaintClass(g, W, H, me) {
+  const ink = DS.ink, DY = H * .245;
+  // le mur de la classe, le tableau vert, la frise de l'alphabet
+  g.fillStyle = vgrad(g, 0, DY, ['#f3e6c8', '#e6d4ae']); g.fillRect(0, 0, W, DY);
+  for (let i = 0; i < 14; i++) { const x = W * (.03 + i * .07); rr(g, x, H * .006, W * .055, H * .016, 2, ['#ff7a6e', '#ffd23f', '#6ec5ff', '#7cd18a'][i % 4], ink, 1); dsText(g, 'ABCDEFGHIJKLMN'[i], x + W * .0275, H * .0145, H * .011, ink, {sh: false}); }
+  const bx = W * .24, by = H * .035, bw = W * .73, bh = H * .155;
+  rr(g, bx - 5, by - 5, bw + 10, bh + 10, 6, ink); rr(g, bx - 3.5, by - 3.5, bw + 7, bh + 7, 5, '#b77a42'); rr(g, bx, by, bw, bh, 3, vgrad(g, by, by + bh, ['#3a6b55', '#2b5443']));
+  g.save(); rrect(g, bx, by, bw, bh, 3); g.clip(); for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(255,255,255,.035)'; g.beginPath(); g.ellipse(bx + bw * (.1 + i * .14), by + bh * (.3 + (i % 3) * .2), bw * .12, bh * .12, .3, 0, Math.PI * 2); g.fill(); } g.restore();
+  dsText(g, 'Contrôle surprise !', bx + bw * .34, by + bh * .32, bh * .2, '#f6f3ea', {f: DS.hand, w: 400, sh: false, mw: bw * .6});
+  line(g, bx + bw * .06, by + bh * .48, bx + bw * .6, by + bh * .47, 'rgba(246,243,234,.7)', 2);
+  dsText(g, 'calcul mental · 20 s', bx + bw * .33, by + bh * .66, bh * .13, 'rgba(246,243,234,.75)', {f: DS.hand, w: 400, sh: false, mw: bw * .58});
+  dsText(g, '7 × 8 = 56', bx + bw * .2, by + bh * .87, bh * .1, 'rgba(246,243,234,.35)', {f: DS.hand, w: 400, sh: false});
+  rr(g, bx, by + bh + 2, bw, H * .009, 2, '#a86a38', ink, 1.2); rr(g, bx + bw * .1, by + bh - H * .002, W * .04, H * .006, 2, '#ffffff'); rr(g, bx + bw * .16, by + bh - H * .003, W * .025, H * .007, 2, '#ffd2dc'); rr(g, bx + bw * .25, by + bh - H * .006, W * .07, H * .01, 2, '#3a3a48', ink, 1);
+  // la table : bois clair verni, son bord, quelques gravures
+  g.fillStyle = vgrad(g, DY, H, ['#d39a5e', '#c08548', '#a96f3a']); g.fillRect(0, DY, W, H - DY);
+  for (let i = 0; i < 18; i++) { const y = DY + H * .02 + i * H * .042; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(W * .3, y + H * .006 * Math.sin(i), W * .7, y - H * .006 * Math.cos(i), W, y + H * .004); g.strokeStyle = 'rgba(90,45,15,.14)'; g.lineWidth = 1.4; g.stroke(); }
+  rr(g, -4, DY - H * .012, W + 8, H * .018, 3, '#e0aa6c', ink, 1.8); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, DY - H * .01, W, 1.5);
+  g.fillStyle = vgrad(g, DY + H * .006, DY + H * .03, ['rgba(60,30,10,.3)', 'rgba(60,30,10,0)']); g.fillRect(0, DY + H * .006, W, H * .024);
+  // la trousse et la règle, au bord de la table
+  // la copie : feuille Seyès, marge rouge, un peu de travers
+  const px = W * .05, py = H * .265, pw = W * .9, ph = H * .7;
+  dsShadow(g, px + pw / 2, py + ph + 4, pw * .55, H * .015, .45);
+  g.save(); g.translate(px + pw / 2, py + ph / 2); g.rotate(-.012); g.translate(-pw / 2, -ph / 2);
+  rr(g, 4, 6, pw, ph, 4, 'rgba(60,30,10,.25)'); rr(g, 0, 0, pw, ph, 4, '#fdfdfa', ink, 1.6);
+  g.save(); rrect(g, 0, 0, pw, ph, 4); g.clip();
+  for (let y = H * .03; y < ph; y += H * .0068) { const big = Math.round((y - H * .03) / (H * .0068)) % 4 === 0; line(g, 0, y, pw, y, big ? '#9cb8e2' : '#d4e2f4', big ? 1.2 : .8); }
+  for (let x = pw * .12; x < pw; x += H * .0272) line(g, x, 0, x, ph, '#eaf0f9', .8);
+  line(g, pw * .1, 0, pw * .1, ph, '#e8737a', 2);
+  for (let i = 0; i < 4; i++) { circ(g, pw * .045, ph * (.15 + i * .23), W * .012, '#e9e2d0'); circ(g, pw * .045, ph * (.15 + i * .23), W * .012 - 1.5, '#c8b99a'); }
+  g.restore();
+  dsText(g, 'Nom : ' + me, pw * .14, H * .035, H * .024, '#2a3a8e', {f: DS.hand, w: 400, a: 'left', sh: false, mw: pw * .5});
+  dsText(g, 'Classe : 4e B', pw * .14, H * .07, H * .018, '#2a3a8e', {f: DS.hand, w: 400, a: 'left', sh: false});
+  g.restore();
+  // le crayon posé sur la copie
+  g.save(); g.translate(W * .14, H * .975); g.rotate(-.35);
+  rr(g, -W * .2, -H * .009, W * .3, H * .018, 3, '#ffc93a', ink, 1.6); g.fillStyle = '#e8a31a'; g.fillRect(-W * .19, -H * .002, W * .28, H * .006);
+  rr(g, W * .1, -H * .009, W * .03, H * .018, 2, '#c9ced6', ink, 1.4); rr(g, W * .13, -H * .009, W * .035, H * .018, 4, '#ff8fa0', ink, 1.4);
+  g.beginPath(); g.moveTo(-W * .2, -H * .009); g.lineTo(-W * .25, 0); g.lineTo(-W * .2, H * .009); g.closePath(); g.fillStyle = '#f2d2a8'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); circ(g, -W * .243, 0, H * .003, '#333');
+  g.restore();
+  dsGrain(g, W, H, .04); dsVignette(g, W, H, .22);
+}
+function ctClock(g, x, y, r, fr, t) {                           // l'horloge de la classe : le temps qui reste en rouge, la trotteuse qui tourne
+  const ink = DS.ink;
+  dsShadow(g, x, y + r * 1.05, r * .8, r * .16, .3);
+  circ(g, x, y, r + 3, ink); circ(g, x, y, r, '#ffffff');
+  if (fr > 0) { g.beginPath(); g.moveTo(x, y); g.arc(x, y, r * .86, -Math.PI / 2 + Math.PI * 2 * (1 - fr), -Math.PI / 2 + Math.PI * 2 * 1); g.closePath(); g.fillStyle = fr < .25 ? 'rgba(255,90,78,.55)' : 'rgba(255,90,78,.25)'; g.fill(); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; line(g, x + Math.cos(a) * r * .78, y + Math.sin(a) * r * .78, x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9, ink, i % 3 ? 1.4 : 2.6); }
+  const a = -Math.PI / 2 + Math.PI * 2 * (1 - fr); line(g, x, y, x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8, '#d8323e', 2.2);
+  line(g, x, y, x + Math.cos(-Math.PI / 3) * r * .45, y + Math.sin(-Math.PI / 3) * r * .45, ink, 3);
+  circ(g, x, y, r * .09, ink);
+}
 function controleScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null; const L = mkLoud();
-  const btn = k => ({x: W * (k % 2 ? .73 : .27), y: H * (.66 + Math.floor(k / 2) * .15), w: W * .4, h: H * .12});
+  let W, H, P, S, fx, ban, plan = null; const L = mkLoud(), BG = {}, me = (q && q.n) || 'Reda', bump = dsBump();
+  const btn = k => ({x: W * (k % 2 ? .73 : .27), y: H * (.665 + Math.floor(k / 2) * .148), w: W * .4, h: H * .118});
   function answer(k, t) {
     if (S.lock > t) return;
     const pb = P[S.i], ok = pb.o[k] === pb.c; S.last = {k, t, ok, i: S.i};
-    if (ok) { S.good++; S.streak++; popTxt(btn(k).x, btn(k).y - 40, S.streak >= 3 ? `+1 · série ${S.streak}` : '+1', MGOOD); L.snd('ding', Math.min(6, S.streak)); L.vib(10); S.lock = t + .3; }
-    else { S.bad++; S.streak = 0; popTxt(btn(k).x, btn(k).y - 40, '−1', MBAD); L.snd('buzz'); L.vib(70); S.lock = t + .75; }
+    if (ok) { S.good++; S.streak++; popTxt(btn(k).x, btn(k).y - H * .07, S.streak >= 3 ? `+1 · série ${S.streak}` : '+1', DS.good); L.snd('ding', Math.min(6, S.streak)); L.vib(10); S.lock = t + .3; if (S.streak % 5 === 0) fx.burst(W / 2, H * .44, 18, {kind: 'star', cols: [DS.gold, '#fff6b0', '#ff9a3d'], sp: 220, life: .9, grav: 200, sz: 6}); }
+    else { S.bad++; S.streak = 0; popTxt(btn(k).x, btn(k).y - H * .07, '−1', DS.bad); L.snd('buzz'); L.vib(70); S.lock = t + .75; }
     S.next = S.lock;
   }
   return {
-    dur: CT_DUR, hint: 'Touche la bonne réponse, le plus vite possible',
-    init(w, h) { W = w; H = h; P = controlePlan(cfg.seed); S = {i: 0, good: 0, bad: 0, streak: 0, last: null, lock: 0, next: 0}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    dur: CT_DUR, hint: 'Touche la bonne réponse, le plus vite possible', skin: 'ds',
+    init(w, h) { W = w; H = h; P = controlePlan(cfg.seed); S = {i: 0, good: 0, bad: 0, streak: 0, last: null, lock: 0, next: 0}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode) return;
       for (let k = 0; k < 4; k++) { const b = btn(k); if (Math.abs(x - b.x) < b.w / 2 && Math.abs(y - b.y) < b.h / 2) { answer(k, t); return; } }
@@ -9872,32 +9925,39 @@ function controleScene(cfg, q) {
       if (this.mode === 'ai' && plan) { const a = plan[S.i]; if (a && S.lock <= t && t >= a.t) { const pb = P[S.i]; answer(a.ok ? pb.o.indexOf(pb.c) : pb.o.findIndex(x => x !== pb.c), t); } }
     },
     draw(g, t, done) {
-      const dt = 1 / 60;
-      // la copie : papier Seyès, marge rouge
-      g.fillStyle = '#fbfbf8'; g.fillRect(0, 0, W, H);
-      g.strokeStyle = '#c6d8f0'; g.lineWidth = 1; for (let y = H * .05; y < H; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-      g.strokeStyle = '#8fb0e0'; for (let y = H * .05; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-      for (let x = W * .12; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.strokeStyle = '#e3ecf8'; g.stroke(); }
-      line(g, W * .1, 0, W * .1, H, '#e8737a', 2);
-      txf(g, 'Contrôle surprise', W * .14, H * .055, W * .06, '#1d3a8a', {a: 'left', w: 700});
-      txf(g, 'Collège Jean Lurçat · calcul mental', W * .14, H * .1, W * .036, '#6b7a99', {a: 'left', w: 500});
-      txf(g, `Question ${S.i + 1}`, W * .94, H * .055, W * .036, '#6b7a99', {a: 'right', w: 600});
-      // la question
-      const pb = P[S.i], sh = S.last && S.last.i === S.i && !S.last.ok ? Math.sin((t - S.last.t) * 50) * 5 * clamp01(1 - (t - S.last.t) / .4) : 0;
-      tx(g, pb.s + ' = ?', W / 2 + sh, H * .33, Math.min(W * .13, 52), '#1d2556', {st: false});
-      if (S.streak >= 3) { rr(g, W / 2 - W * .18, H * .43, W * .36, H * .055, 14, '#ffd23f'); txf(g, `Série de ${S.streak} !`, W / 2, H * .458, W * .045, '#7a4a00', {w: 700}); }
-      // les 4 réponses
-      for (let k = 0; k < 4; k++) {
-        const b = btn(k), L0 = S.last && S.last.i === S.i ? S.last : null, mine = L0 && L0.k === k, good = L0 && pb.o[k] === pb.c && !L0.ok;
-        const fill = mine ? (L0.ok ? '#36c46a' : '#e94f4f') : good ? '#bdf0cc' : '#ffffff';
-        rr(g, b.x - b.w / 2, b.y - b.h / 2 + 5, b.w, b.h, 18, '#1d255633'); rr(g, b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 18, fill, '#1d2556', 3);
-        tx(g, String(pb.o[k]), b.x, b.y + 1, Math.min(W * .1, 40), mine ? '#fff' : '#1d2556', {st: false});
+      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean;
+      const bk = 'cl' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, x => ctPaintClass(x, W, H, me));
+      // l'horloge, et le prof qui surveille devant le tableau
+      ctClock(g, W * .115, H * .115, W * .085, clamp01(1 - t / CT_DUR), t);
+      const L0 = S.last && t - S.last.t < .9 ? S.last : null, mood = L0 ? (L0.ok ? (S.streak >= 3 ? 'happy' : 'ok') : 'angry') : t < 1.6 ? 'talk' : 'idle';
+      dsBust(g, W * .85, H * .25, W * .078, CT_PROF, t, mood);
+      const say = t < 1.6 ? 'Sortez une feuille !' : L0 && !L0.ok ? 'Faux !' : L0 && S.streak >= 5 && S.streak % 5 === 0 ? 'Bravo !' : null;
+      if (say && !clean) { dsBubble(g, W * .3, H * .05, W * .44, H * .068, [W * .77, H * .1]); dsText(g, say, W * .52, H * .084, H * .026, ink, {f: DS.body, w: 900, sh: false, mw: W * .4}); }
+      // la question, au stylo (elle tremble quand on se trompe)
+      const pb = P[S.i], sh = S.last && S.last.i === S.i && !S.last.ok ? Math.sin((t - S.last.t) * 50) * 6 * clamp01(1 - (t - S.last.t) / .4) : 0;
+      dsText(g, `Question ${S.i + 1}`, W * .17, H * .385, H * .02, '#6b7a99', {f: DS.hand, w: 400, a: 'left', sh: false});
+      dsText(g, pb.s + ' = ?', W / 2 + sh, H * .455, Math.min(W * .12, H * .068), '#1d2a7a', {f: DS.hand, w: 400, sh: 'rgba(29,42,122,.15)', mw: W * .8});
+      if (S.last && S.last.i === S.i && t - S.last.t < .6) {           // la correction au stylo rouge, à côté de la question
+        const k = clamp01((t - S.last.t) / .25), x = W * .86, y = H * .385;
+        g.save(); g.strokeStyle = '#d62828'; g.lineWidth = 5; g.lineCap = 'round'; g.globalAlpha = 1 - clamp01((t - S.last.t - .4) / .2);
+        g.beginPath(); if (S.last.ok) { g.moveTo(x - 18, y); g.lineTo(x - 18 + 12 * Math.min(1, k * 2), y + 12 * Math.min(1, k * 2)); if (k > .5) g.lineTo(x - 6 + 26 * (k - .5) * 2, y + 12 - 34 * (k - .5) * 2); }
+        else { g.moveTo(x - 14, y - 14); g.lineTo(x - 14 + 28 * Math.min(1, k * 2), y - 14 + 28 * Math.min(1, k * 2)); if (k > .5) { g.moveTo(x + 14, y - 14); g.lineTo(x + 14 - 28 * (k - .5) * 2, y - 14 + 28 * (k - .5) * 2); } }
+        g.stroke(); g.restore();
       }
-      if (S.last && t - S.last.t < .45) { const k = (t - S.last.t) / .45, b = btn(S.last.k); g.globalAlpha = 1 - k; if (S.last.ok) { g.strokeStyle = '#1f8a45'; g.lineWidth = 7; g.beginPath(); g.moveTo(b.x - 20, b.y - 60); g.lineTo(b.x - 6, b.y - 46); g.lineTo(b.x + 22, b.y - 78); g.stroke(); } g.globalAlpha = 1; }
-      // la note, au stylo rouge
-      const pts = Math.max(0, S.good - S.bad);
-      g.save(); g.translate(W * .8, H * .2); g.rotate(-.12); g.beginPath(); g.ellipse(0, 0, W * .14, H * .045, 0, 0, Math.PI * 2); g.strokeStyle = '#d62828'; g.lineWidth = 2.5; g.stroke();
-      tx(g, `${ctNote(pts)}/20`, 0, 1, W * .07, '#d62828', {st: false}); g.restore();
+      if (S.streak >= 3 && !clean) dsPill(g, W / 2, H * .54, H * .038, `Série de ${S.streak} !`, {fill: DS.gold, s: bump(S.streak, t)});
+      // les 4 réponses : des touches façon accueil (verte si juste, rouge si faux, la bonne montrée en clair)
+      for (let k = 0; k < 4; k++) {
+        const b = btn(k), Lk = S.last && S.last.i === S.i ? S.last : null, mine = Lk && Lk.k === k, good = Lk && pb.o[k] === pb.c && !Lk.ok;
+        const col = mine ? (Lk.ok ? '#22a447' : '#e8453c') : good ? '#bdf0cc' : null, down = mine && t - Lk.t < .15;
+        dsButton(g, b, '', {kind: mine ? 'main' : 'sec', col: col || undefined, down});
+        dsText(g, String(pb.o[k]), b.x, b.y + 1 + (down ? 3 : 0), Math.min(W * .1, b.h * .46), mine ? '#fff' : ink, mine ? {out: ink, ow: 4, sh: false} : {sh: false});
+      }
+      // la note, entourée au stylo rouge
+      const pts = Math.max(0, S.good - S.bad), ns = bump(ctNote(pts), t);
+      g.save(); g.translate(W * .79, H * .32); g.rotate(-.12); g.scale(ns, ns);
+      g.beginPath(); g.ellipse(0, 0, W * .13, H * .036, 0, 0, Math.PI * 2); g.strokeStyle = '#d62828'; g.lineWidth = 2.8; g.stroke(); g.beginPath(); g.ellipse(2, -2, W * .128, H * .034, .05, Math.PI * .1, Math.PI * 1.6); g.lineWidth = 1.4; g.stroke();
+      dsText(g, `${ctNote(pts)}/20`, 0, 1, H * .03, '#d62828', {f: DS.hand, w: 400, sh: false}); g.restore();
       fx.draw(g); ban.draw(g, W, H * .45, dt, W * .1); drawPops(g, dt);
     },
     value: () => Math.max(0, S.good - S.bad) * 100 + Math.min(99, S.good), live: () => Math.max(0, S.good - S.bad),
@@ -16789,7 +16849,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-corde';
+const BUILD = 'maury3d-2026-12-26-controle';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
