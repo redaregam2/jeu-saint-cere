@@ -13,8 +13,8 @@ const ptPts = h => Math.round(h * h * 4 + h * 6);
 const ptInv = p => { if (p <= 0) return 0; let h = (-6 + Math.sqrt(36 + 16 * p)) / 8; for (let i = 0; i < 4 && ptPts(h) !== p; i++) h += (ptPts(h) < p ? 1 : -1) * 1e-4; return h; };
 function petardPlan(seed) {
   const r = mulberry((seed ^ 0x70657461) >>> 0), K = []; let t = PT_GO;
-  for (let k = 0; k < PT_N; k++) {
-    const fuse = 3.4 + r() * 5.2, t0 = t + PT_PREP, E = t0 + fuse, n = Math.ceil(fuse * 30);
+  for (let k = 0; k < PT_N; k++) {                              // 3 mèches de 6 à 11 s : la partie dure au moins 30 s
+    const fuse = 6.3 + r() * 4.4, t0 = t + PT_PREP, E = t0 + fuse, n = Math.ceil(fuse * 30);
     const sp = []; let burst = 0, slow = 0;                     // la mèche brûle par à-coups : des accélérations (fffft !) et des ralentis
     for (let i = 0; i < n; i++) { if (burst <= 0 && slow <= 0) { const u = r(); if (u < .045) burst = 6 + Math.floor(r() * 10); else if (u < .08) slow = 8 + Math.floor(r() * 14); } sp.push(burst > 0 ? 3.2 : slow > 0 ? .35 : .8 + r() * .4); burst--; slow--; }
     const cum = [0]; for (const v of sp) cum.push(cum[cum.length - 1] + v);
@@ -175,9 +175,30 @@ PLACE_GAMES.petard = {
 // ================================================================ 8. LE RALLYE DES 3 CHÂTEAUX (des Tours de Saint-Laurent à Castelnau, par Montal)
 // Une voiture de rallye à sa couleur, tout le monde côte à côte. Glisse le doigt de bas en haut, encore et encore, le plus vite
 // possible : chaque coup vers le haut donne un coup d'accélérateur ; si tu t'arrêtes, la voiture ralentit. On passe devant les trois
-// châteaux (Saint-Laurent au départ, Montal, puis Castelnau). Le plus loin en 30 secondes gagne.
+// châteaux (Saint-Laurent au départ, Montal, puis Castelnau). Trois virages en épingle : passe-les à 90 km/h maximum (lâche,
+// ou appuie sur la pédale de frein) ; trop vite, c'est le tête-à-queue. Un virage parfait relance la voiture. Le plus loin en 30 s.
 const RL_GO = 2.2, RL_DUR = 32.2, RL_BOOST = 2.6, RL_VMAX = 50, RL_CAST = [{d: 0, n: 'Tours de Saint-Laurent'}, {d: 380, n: 'Château de Montal'}, {d: 760, n: 'Château de Castelnau'}], RL_MAP = 1100;
 const rlDrag = v => .8 + .011 * v * v;
+const RL_BENDS = [240, 560, 880], RL_BLEN = 32, RL_VLIM = 25, RL_TOL = 1.08, RL_SPIN = 1.3, RL_BRK = 24, RL_PERF = 7, RL_WARN = 170;   // virages : début (m), longueur, 90 km/h max
+const rlHair = d => RL_BENDS.reduce((s, b, i) => s + (i % 2 ? -1 : 1) * Math.exp(-Math.pow((d - b - RL_BLEN / 2) / 30, 2)), 0);
+const rlNeed = v => v > RL_VLIM ? (v * v - RL_VLIM * RL_VLIM) / (2 * RL_BRK) : 0;   // la distance de freinage jusqu'à 90 km/h
+// le parcours d'un bot qui fait pile D mètres : il accélère à son rythme, freine juste ce qu'il faut avant chaque virage, relance
+// à la sortie. On cherche son rythme (dichotomie), puis on recale le tout pour finir au centimètre près.
+function rlPath(D) {
+  const N = Math.round((RL_DUR - RL_GO) * 60), dt = 1 / 60, xs = new Float64Array(N + 1);
+  const run = (k, out) => { let x = 0, v = 0, bi = 0;
+    for (let i = 1; i <= N; i++) {
+      while (bi < RL_BENDS.length && x > RL_BENDS[bi] + RL_BLEN) { v = Math.min(RL_VMAX, v + RL_PERF); bi++; }
+      let boost = k > 0, brake = false;
+      if (bi < RL_BENDS.length) { if (x >= RL_BENDS[bi]) boost = false; else if (RL_BENDS[bi] - x < rlNeed(v * 1.03) + v * .12 + 1) { boost = false; brake = v > RL_VLIM * .97; } }
+      if (boost) v = Math.min(RL_VMAX, v + RL_BOOST * k * dt); if (brake) v = Math.max(0, v - RL_BRK * dt);
+      v = Math.max(0, v - rlDrag(v) * dt); x += v * dt; if (out) out[i] = x;
+    } return x; };
+  if (!(D > 0)) return xs;
+  let lo = 0, hi = 14; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (run(m) < D) lo = m; else hi = m; }
+  const end = run(hi, xs) || 1; for (let i = 0; i <= N; i++) xs[i] *= D / end; xs[N] = D;
+  return xs;
+}
 const rlBend = d => Math.sin(d * .0062) * .62 + Math.sin(d * .0141 + 1) * .38;
 // la voiture de rallye vue de dessus (vers le haut de l'écran) : sa couleur, bandes blanches, sa photo sur le toit, son numéro
 function rlCar(g, x, y, w, col, nm, num, t, o = {}) {
@@ -193,29 +214,33 @@ function rlCar(g, x, y, w, col, nm, num, t, o = {}) {
   rr(g, -w * .5, h * .42, w, h * .07, w * .03, '#2a2a33', ink, lw * .7);
   dsPortrait(g, nm, 0, h * .04, w * .25, {col});
   for (const sx of [-1, 1]) { circ(g, sx * w * .47, h * .02, w * .1, '#fffaf0'); dsText(g, String(num), sx * w * .47, h * .02 + 1, w * .12, ink, {sh: false}); }
+  if (o.brake) for (const sx of [-1, 1]) { const gl = g.createRadialGradient(sx * w * .3, h * .47, 1, sx * w * .3, h * .47, w * .34); gl.addColorStop(0, 'rgba(255,60,50,.85)'); gl.addColorStop(1, 'rgba(255,60,50,0)'); g.fillStyle = gl; g.fillRect(sx * w * .3 - w * .34, h * .47 - w * .34, w * .68, w * .68); circ(g, sx * w * .3, h * .455, w * .07, '#ff3b30'); }
   if (o.boost) for (const sx of [-1, 1]) { g.fillStyle = `rgba(255,${150 + Math.random() * 80 | 0},60,.9)`; g.beginPath(); g.moveTo(sx * w * .22 - w * .06, h * .5); g.lineTo(sx * w * .22, h * (.5 + .12 + Math.random() * .1)); g.lineTo(sx * w * .22 + w * .06, h * .5); g.closePath(); g.fill(); }
   g.restore();
 }
 function descenteScene(cfg, q) {
   let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null; const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
-  // le parcours d'un bot : il prend de la vitesse puis garde son allure, et finit pile à sa distance
-  const xAt = t => { if (!plan || t < RL_GO) return 0; const u = clamp01((t - RL_GO) / (RL_DUR - RL_GO)), tau = .07, f = v => v - tau * (1 - Math.exp(-v / tau)); return plan.D * (f(u) / f(1) + plan.a * Math.sin(6 * Math.PI * u + plan.ph) * u * u * (1 - u) * 4); };
+  // le parcours d'un bot : il accélère, freine avant chaque épingle, relance, et finit pile à sa distance
+  const xAt = t => { if (!plan || t < RL_GO) return 0; if (t >= RL_DUR) return plan.D; const f = (t - RL_GO) * 60, i = Math.floor(f), xs = plan.xs; return i >= xs.length - 1 ? plan.D : xs[i] + (xs[i + 1] - xs[i]) * (f - i); };
+  const spinning = t => S.spin >= 0 && t - S.spin < RL_SPIN;
+  const PED = () => [W * .5, H * .94, W * .11, H * .033];             // la pédale de frein (centre, demi-largeur, demi-hauteur)
   const TH = () => H * .085;
   function stroke(t) {
+    if (spinning(t)) return;
     S.v = Math.min(RL_VMAX, S.v + RL_BOOST); S.n++; S.sT = t; this_.urgent = true;
     if (!this_._ghost && !this_.mode) { L.snd('tok', 1 + Math.min(.6, S.v / 80)); L.vib(6); fx.puff(W * .5, H * .79, 2, 'rgba(230,225,215,.8)', H * .009); }
   }
   return {
     dur: RL_DUR + .8, hint: 'Glisse le doigt de bas en haut, encore et encore, le plus vite possible !', skin: 'ds',
-    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, n: 0, sT: -9, arm: false, fy: 0, ty: 0, cast: 0}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, descenteScene, cfg, W, H, 7); myOrd = mpMyOrd(q); dsFonts(); },
-    down(x, y, t) { if (this.mode) return; S.arm = true; S.fy = y; S.ty = y; },
+    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, n: 0, sT: -9, arm: false, fy: 0, ty: 0, cast: 0, spin: -9, brake: false, bi: 0, bad: [], ok: 0}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, descenteScene, cfg, W, H, 7); myOrd = mpMyOrd(q); dsFonts(); },
+    down(x, y, t) { if (this.mode) return; const [px, py, pw, ph] = PED(); if (Math.abs(x - px) < pw * 1.2 && Math.abs(y - py) < ph * 1.4) { S.brake = true; S.arm = false; return; } S.arm = true; S.fy = y; S.ty = y; },
     move(x, y, t) {
       if (t === undefined) t = S.now || 0;                    // (le moteur ne donne pas l'heure au glissé : celle de la dernière image)
-      if (this.mode || t < RL_GO || t >= RL_DUR) return;
+      if (this.mode || t < RL_GO || t >= RL_DUR || S.brake) return;
       if (S.arm) { if (y > S.fy) S.fy = y; else if (S.fy - y >= TH()) { stroke(t); S.arm = false; S.ty = y; } }   // un coup vers le haut compté
       else { if (y < S.ty) S.ty = y; else if (y - S.ty >= TH() * .3) { S.arm = true; S.fy = y; } }                  // il faut redescendre pour le suivant
     },
-    up() { if (!this.mode) S.arm = false; },
+    up() { if (!this.mode) { S.arm = false; S.brake = false; } },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode; S.now = t;
@@ -224,12 +249,23 @@ function descenteScene(cfg, q) {
       if (this.mode === 'ai') { const nx = xAt(Math.min(t, RL_DUR)); S.v = t > RL_GO && t < RL_DUR ? Math.max(0, (nx - S.x) / Math.max(dt, 1e-3)) : 0; S.x = nx; if (t >= RL_DUR + .6) this.over = true; return; }
       if (t >= RL_DUR) { if (!S.end) { S.end = 1; S.v = 0; if (!this._ghost) { ban.show('Arrivée !', DS.gold, `${nf(S.x, 0)} m en 30 s`, 1.4); L.snd('whistle'); } } if (t >= RL_DUR + .6) this.over = true; return; }
       if (t < RL_GO) return;
+      if (S.brake && !spinning(t)) S.v = Math.max(0, S.v - RL_BRK * dt);
       S.v = Math.max(0, S.v - rlDrag(S.v) * dt); S.x += S.v * dt;
+      // les épingles : trop vite dedans, tête-à-queue ; propre jusqu'à la sortie, elle te relance
+      while (S.bi < RL_BENDS.length && S.x > RL_BENDS[S.bi] + RL_BLEN) {
+        if (!S.bad[S.bi]) { S.v = Math.min(RL_VMAX, S.v + RL_PERF); S.ok++; S.sT = t; if (!this._ghost) { ban.show('Virage parfait !', DS.good, 'ça relance !', 1); L.snd('ding', 1.3); fx.burst(W / 2, H * .7, 14, {kind: 'star', cols: [DS.gold, '#ffffff'], sp: 200, life: .6}); } }
+        S.bi++;
+      }
+      if (S.bi < RL_BENDS.length && S.x >= RL_BENDS[S.bi] && !S.bad[S.bi] && S.v > RL_VLIM * RL_TOL) {
+        S.bad[S.bi] = 1; S.v = 0; S.spin = t; S.arm = false;
+        if (!this._ghost) { ban.show('Tête-à-queue !', DS.bad, 'trop vite dans le virage', 1.3); L.snd('buzz'); L.vib(140); fx.puff(W / 2, H * .74, 10, 'rgba(220,215,205,.9)', H * .02); }
+      }
       while (S.cast < RL_CAST.length - 1 && S.x >= RL_CAST[S.cast + 1].d) { S.cast++; if (!this._ghost) { const c = RL_CAST[S.cast]; ban.show(c.n + ' !', DS.gold, S.cast < RL_CAST.length - 1 ? `cap sur ${RL_CAST[S.cast + 1].n.replace('Château de ', '')}` : 'le 3e château !', 1.3); L.snd('ding'); fx.burst(W / 2, H * .45, 22, {kind: 'confetti', cols: [DS.gold, '#fff', DS.good, '#ff7aa8'], sp: 240, up: 120, life: 1}); } }
     },
     draw(g, t) {
       const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, ppm = H / 70, myY = H * .72, Y = d => myY - (d - S.x) * ppm, D = y => S.x + (myY - y) / ppm;
-      const line_ = mpLine(rivals, myOrd), n = line_.length, nL = Math.max(3, n), laneW = W * Math.min(.115, .46 / nL), roadW = laneW * nL + W * .05, cx = d => W / 2 + rlBend(d) * W * .12;
+      const line_ = mpLine(rivals, myOrd), n = line_.length, nL = Math.max(3, n), laneW = W * Math.min(.115, .46 / nL), roadW = laneW * nL + W * .05, cx = d => W / 2 + rlBend(d) * W * .1 + rlHair(d) * W * .17;
+      const head = d => Math.atan((cx(d + 1) - cx(d - 1)) / (2 * ppm)) * .8;   // la voiture suit la route
       // la campagne : herbe en bandes (elles défilent), puis la route, puis ce qu'il y a au bord
       g.fillStyle = '#6aa84e'; g.fillRect(0, 0, W, H);
       { const sp = 14; for (let i = Math.floor(D(H) / sp) - 1; i <= Math.ceil(D(0) / sp) + 1; i++) if (i % 2) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, Y((i + 1) * sp), W, sp * ppm); } }
@@ -266,18 +302,28 @@ function descenteScene(cfg, q) {
         if (!clean) dsPill(g, x, y + s * .5, H * .026, c.n, {fill: DS.paper});
       };
       RL_CAST.forEach(castle);
+      // les épingles : le panneau 90 avant, puis les chevrons rouge et blanc à l'extérieur du virage
+      RL_BENDS.forEach((b, i) => {
+        const out = i % 2 ? -1 : 1, ys = Y(b - 70);
+        if (ys > -40 && ys < H + 40) { const x = cx(b - 70) - out * (roadW / 2 + W * .07), r0 = W * .045; line(g, x, ys, x, ys + r0 * 1.9, ink, 3); circ(g, x, ys, r0 + 2, ink); circ(g, x, ys, r0, '#e8453c'); circ(g, x, ys, r0 * .74, '#ffffff'); dsText(g, '90', x, ys + 1, r0 * .8, ink, {sh: false}); }
+        for (let d = b - 6; d <= b + RL_BLEN + 6; d += 6.5) { const y = Y(d); if (y < -20 || y > H + 20) continue; const x = cx(d) + out * (roadW / 2 + W * .04), bw = W * .05, bh = H * .024;
+          rr(g, x - bw / 2, y - bh / 2, bw, bh, 2, '#e8453c', ink, 1.6); g.beginPath(); g.moveTo(x + out * bw * .18, y - bh * .32); g.lineTo(x - out * bw * .14, y); g.lineTo(x + out * bw * .18, y + bh * .32); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); }
+      });
       if (S.x < 40) { const y = Y(0); rr(g, cx(0) - roadW / 2, y - 4, roadW, 8, 2, '#ffffff', ink, 1.6); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#222' : '#fff'; g.fillRect(cx(0) - roadW / 2 + i * roadW / 12, y - 4, roadW / 12, 8); } }
       // les voitures : moi au milieu de l'écran, les autres devant ou derrière (une bulle au bord s'ils sont trop loin)
       const carW = laneW * .72, lo = Math.floor((nL - n) / 2), laneX = (d, lane) => cx(d) - roadW / 2 + W * .025 + (lane + lo + .5) * laneW;
       line_.forEach((e, lane) => {
         if (e.me) return; const R = e.R; let d = 0, v = 0;
-        if (R.sc) { const st = R.sc.state(); d = st.x; v = st.v; } else if (R.a) { const [, x, vv] = R.a; d = x + vv * Math.min(.5, t - (R.got || t)); v = vv; }
-        const y = Y(d), nm = R.n === 'Ton record' ? me : R.nm;
-        if (y > -carW * 2 && y < H + carW * 2) { g.save(); g.globalAlpha = R.rec ? .5 : 1; rlCar(g, laneX(d, lane), y, carW, R.col, nm, lane + 1, t, {v}); g.restore(); if (!clean) dsPill(g, laneX(d, lane), y + carW * 1.15, H * .022, R.rec ? 'Ton record' : nm.split(' ')[0], {fill: R.rec ? 'rgba(255,255,255,.7)' : R.col, col: R.rec ? ink : '#fff'}); }
-        else if (!clean) { const up = y < 0, bx = laneX(S.x, lane), by = up ? H * .14 : H * .86, br = W * .04; dsPortrait(g, nm, bx, by, br, {col: R.col}); dsPill(g, bx, by + (up ? 1 : -1) * br * 1.7, H * .024, `${up ? '+' : '−'}${Math.round(Math.abs(d - S.x))} m`, {fill: DS.paper}); }
+        let sp = -9, bk = false;
+        if (R.sc) { const st = R.sc.state(); d = st.x; v = st.v; sp = st.spin; bk = st.brake; } else if (R.a) { const [, x, vv, , s4, b5] = R.a; d = x + vv * Math.min(.5, t - (R.got || t)); v = vv; sp = s4 === undefined ? -9 : s4; bk = !!b5; }
+        const y = Y(d), nm = R.n === 'Ton record' ? me : R.nm, spk = sp >= 0 && t - sp < RL_SPIN ? easeOut((t - sp) / RL_SPIN) * Math.PI * 4 : 0;
+        if (y > -carW * 2 && y < H + carW * 2) { g.save(); g.globalAlpha = R.rec ? .5 : 1; rlCar(g, laneX(d, lane), y, carW, R.col, nm, lane + 1, t, {v, rot: head(d) + spk, brake: bk}); g.restore(); if (!clean) dsPill(g, laneX(d, lane), y + carW * 1.15, H * .022, R.rec ? 'Ton record' : nm.split(' ')[0], {fill: R.rec ? 'rgba(255,255,255,.7)' : R.col, col: R.rec ? ink : '#fff'}); }
+        else if (!clean) { const up = y < 0, bx = laneX(S.x, lane), by = up ? H * .14 : H * .82, br = W * .04; dsPortrait(g, nm, bx, by, br, {col: R.col}); dsPill(g, bx, by + (up ? 1 : -1) * br * 1.7, H * .024, `${up ? '+' : '−'}${Math.round(Math.abs(d - S.x))} m`, {fill: DS.paper}); }
       });
       const myLane = line_.findIndex(e => e.me), mx = laneX(S.x, myLane);
-      rlCar(g, mx, myY, carW, mcol, me, myLane + 1, t, {v: S.v, boost: t - S.sT < .12});
+      const spk = spinning(t) ? easeOut((t - S.spin) / RL_SPIN) * Math.PI * 4 : 0;
+      if (spk && !clean && Math.random() < .5) fx.puff(mx + (Math.random() - .5) * carW, myY + carW * .6, 1, 'rgba(225,220,210,.8)', H * .012);
+      rlCar(g, mx, myY, carW, mcol, me, myLane + 1, t, {v: S.v, boost: t - S.sT < .12 && !spk, brake: S.brake && t >= RL_GO, rot: head(S.x) + spk});
       if (n > 1 && !clean) { const ay = myY - carW * 1.3 - Math.sin(t * 5) * 4; g.beginPath(); g.moveTo(mx, ay + H * .014); g.lineTo(mx - W * .025, ay); g.lineTo(mx + W * .025, ay); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); dsPill(g, mx, ay - H * .014, H * .026, 'TOI', {fill: DS.gold}); }
       if (clean) { fx.draw(g); return; }
       // en haut : place, distance, la route des 3 châteaux
@@ -287,15 +333,29 @@ function descenteScene(cfg, q) {
       const mx0 = W * .2, mw = W * .6, my = H * .085, MX = d => mx0 + mw * Math.min(1, d / RL_MAP);
       rr(g, mx0 - 2, my - H * .008 - 2, mw + 4, H * .016 + 4, H * .01, ink); rr(g, mx0, my - H * .008, mw, H * .016, H * .008, '#8d8a86');
       RL_CAST.forEach((c, i) => { const x = MX(c.d); rr(g, x - W * .014, my - H * .03, W * .028, H * .022, 2, S.x >= c.d ? DS.gold : '#efe4c8', ink, 1.4); g.beginPath(); g.moveTo(x - W * .014, my - H * .03); g.lineTo(x, my - H * .042); g.lineTo(x + W * .014, my - H * .03); g.closePath(); g.fillStyle = '#5a5e6c'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke(); });
+      RL_BENDS.forEach((b, i) => { const x = MX(b + RL_BLEN / 2), done = S.bi > i; g.beginPath(); g.moveTo(x - W * .012, my + H * .02); g.lineTo(x, my + H * .006); g.lineTo(x + W * .012, my + H * .02); g.closePath(); g.fillStyle = done ? (S.bad[i] ? DS.bad : DS.good) : '#e8453c'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); });
       for (const R of rivals) { const d = R.sc ? R.sc.state().x : R.a ? R.a[1] : 0; circ(g, MX(d), my, W * .013 + 1.6, ink); circ(g, MX(d), my, W * .013, R.rec ? 'rgba(255,255,255,.7)' : R.col); }
       circ(g, MX(S.x), my, W * .018 + 2, ink); circ(g, MX(S.x), my, W * .018, mcol);
-      // en bas : le compteur, et la zone où glisser
+      { const b = RL_BENDS[S.bi]; if (b !== undefined && t >= RL_GO && t < RL_DUR && b - S.x < RL_WARN) {   // le virage qui arrive : à quelle vitesse tu y vas
+        const inB = S.x >= b, fast = S.v > RL_VLIM * RL_TOL, late = !inB && fast && b - S.x < rlNeed(S.v) + S.v * .25, pulse = late ? 1 + Math.sin(t * 18) * .06 : 1;
+        dsPill(g, W / 2, H * .145, H * .042, inB ? (S.bad[S.bi] ? 'Tête-à-queue…' : 'Dans le virage : 90 max !') : `Virage dans ${Math.max(0, Math.round(b - S.x))} m · 90 km/h max`, {fill: fast ? DS.bad : DS.good, col: '#fff', s: pulse});
+        if (late && !this.mode) dsText(g, 'FREINE !', W / 2, H * .205, W * .08, '#fff', {out: DS.bad, ow: 6});
+      } }
+      // en bas : le compteur, la pédale de frein, et la zone où glisser
       const kmh = Math.round(S.v * 3.6), sx0 = W * .2, sy0 = H * .955, sr = W * .14;
       g.beginPath(); g.arc(sx0, sy0, sr + 3, Math.PI, 0); g.closePath(); g.fillStyle = ink; g.fill(); g.beginPath(); g.arc(sx0, sy0, sr, Math.PI, 0); g.closePath(); g.fillStyle = DS.paper; g.fill();
       g.beginPath(); g.arc(sx0, sy0, sr * .78, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 160)); g.strokeStyle = kmh > 120 ? '#ff7a1a' : DS.good; g.lineWidth = sr * .2; g.stroke();
       for (let i = 0; i <= 8; i++) { const a = Math.PI + Math.PI * i / 8; line(g, sx0 + Math.cos(a) * sr * .9, sy0 + Math.sin(a) * sr * .9, sx0 + Math.cos(a) * sr * .98, sy0 + Math.sin(a) * sr * .98, ink, 1.6); }
       { const a = Math.PI + Math.PI * Math.min(1, kmh / 160); line(g, sx0, sy0, sx0 + Math.cos(a) * sr * .72, sy0 + Math.sin(a) * sr * .72, '#d8323e', 3); circ(g, sx0, sy0, sr * .1, ink); }
+      { const a = Math.PI + Math.PI * 90 / 160; line(g, sx0 + Math.cos(a) * sr * .62, sy0 + Math.sin(a) * sr * .62, sx0 + Math.cos(a) * sr * 1.0, sy0 + Math.sin(a) * sr * 1.0, '#e8453c', 4); }   // la limite des virages
       dsText(g, String(kmh), sx0, sy0 - sr * .4, sr * .34, ink, {sh: false}); dsText(g, 'km/h', sx0, sy0 - sr * .14, sr * .15, ink, {f: DS.body, w: 900, sh: false});
+      if (!this.mode && t < RL_DUR) {                            // la pédale de frein
+        const [px, py, pw, ph] = PED(), on = S.brake, b = RL_BENDS[S.bi], warn = b !== undefined && S.x < b && S.v > RL_VLIM * RL_TOL && b - S.x < rlNeed(S.v) + S.v * .6, k = on ? .94 : 1;
+        g.save(); g.translate(px, py); g.scale(k, k);
+        rr(g, -pw - 2, -ph - 2 + (on ? 2 : 0), pw * 2 + 4, ph * 2 + 4, ph * .5, ink); rr(g, -pw, -ph + (on ? 2 : 0), pw * 2, ph * 2, ph * .45, on ? '#7a7f89' : warn && Math.sin(t * 16) > 0 ? '#e8453c' : '#a9aeb8');
+        for (let i = 0; i < 2; i++) for (const sx of [-1, 1]) line(g, sx * pw * .92, -ph * .45 + i * ph * .9 + (on ? 2 : 0), sx * pw * .68, -ph * .45 + i * ph * .9 + (on ? 2 : 0), 'rgba(28,27,58,.35)', 2.4);
+        dsText(g, 'FREIN', 0, (on ? 2 : 0) + 1, ph * .95, '#fff', {out: ink, ow: 3.5}); g.restore();
+      }
       if (!this.mode && t < RL_DUR) {                            // la flèche « glisse vers le haut » (elle s'allume à chaque coup)
         const zx = W * .925, zy0 = H * .64, zy1 = H * .93, fl = Math.max(0, 1 - (t - S.sT) / .25);
         rr(g, zx - W * .05 - 2, zy0 - 2, W * .1 + 4, zy1 - zy0 + 4, W * .05, ink); rr(g, zx - W * .05, zy0, W * .1, zy1 - zy0, W * .05, fl > 0 ? hexA('#ffd23f', .55 + fl * .45) : 'rgba(255,250,240,.3)');
@@ -309,9 +369,9 @@ function descenteScene(cfg, q) {
     value: () => Math.round(S.x * 10),
     live: () => Math.round(S.x * 10), scoreTxt: () => `${ic('car-simple')} ${Math.floor(S.x)} m`,
     endTxt: v => `${nf(v / 10, 0)} m`,
-    snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, Math.round(S.sT * 1000) / 1000],
-    apply(a) { const [, x, v, sT] = a; S.x = x; S.v = v; S.sT = sT; },
-    ai(v, salt = 1) { const r = seedR(cfg, 77 + salt); plan = {D: Math.max(0, v) / 10, a: .004 + r() * .004, ph: r() * 6.28}; },
+    snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, Math.round(S.sT * 1000) / 1000, Math.round(S.spin * 1000) / 1000, S.brake ? 1 : 0],
+    apply(a) { const [, x, v, sT, sp, bk] = a; S.x = x; S.v = v; S.sT = sT; if (sp !== undefined) S.spin = sp; S.brake = !!bk; while (S.bi < RL_BENDS.length && S.x > RL_BENDS[S.bi] + RL_BLEN) S.bi++; },
+    ai(v) { const D = Math.max(0, v) / 10; plan = {D, xs: rlPath(D)}; },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     state: () => S,
     endT: () => RL_DUR + .7,
@@ -319,10 +379,21 @@ function descenteScene(cfg, q) {
 }
 PLACE_GAMES.descente = {
   ghostRec: r => r.k,
-  name: 'Le rallye des 3 châteaux', rule: 'Le rallye part des Tours de Saint-Laurent, passe devant le château de Montal et file vers Castelnau, tout le monde côte à côte. Glisse le doigt de bas en haut, encore et encore, le plus vite possible : chaque coup vers le haut, c’est un coup d’accélérateur. Si tu t’arrêtes, la voiture ralentit. Le plus loin en 30 secondes gagne.',
+  name: 'Le rallye des 3 châteaux', rule: 'Le rallye part des Tours de Saint-Laurent, passe devant le château de Montal et file vers Castelnau, tout le monde côte à côte. Attention aux trois virages en épingle : passe-les à 90 km/h maximum (lâche, ou appuie sur la pédale de frein), sinon c’est le tête-à-queue ; un virage parfait te relance. Glisse le doigt de bas en haut, encore et encore, le plus vite possible : chaque coup vers le haut, c’est un coup d’accélérateur. Si tu t’arrêtes, la voiture ralentit. Le plus loin en 30 secondes gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
   fmt: v => `${nf(v / 10, 0)} m`, sub: () => 'en 30 secondes',
-  bot: () => { const rate = 2.6 + R() * 2.9; let x = 0, v = 0; for (let t = 0; t < RL_DUR - RL_GO; t += 1 / 30) { v = Math.min(RL_VMAX, v + RL_BOOST * rate / 30); v = Math.max(0, v - rlDrag(v) / 30); x += v / 30; } return Math.round(x * 10); },
+  bot: () => {                                            // un bot : son rythme, et parfois il freine trop tard (tête-à-queue)
+    const rate = 2.6 + R() * 2.9, late = RL_BENDS.map(() => R() < .22 ? .35 + R() * .5 : 0), dt = 1 / 30; let x = 0, v = 0, bi = 0, spin = -9; const bad = [];
+    for (let t = 0; t < RL_DUR - RL_GO; t += dt) {
+      while (bi < RL_BENDS.length && x > RL_BENDS[bi] + RL_BLEN) { if (!bad[bi]) v = Math.min(RL_VMAX, v + RL_PERF); bi++; }
+      let boost = t - spin > RL_SPIN, brake = false;
+      if (boost && bi < RL_BENDS.length) { if (x >= RL_BENDS[bi]) boost = false; else if (RL_BENDS[bi] - x < rlNeed(v) * (1 - late[bi]) + v * .12) { boost = false; brake = v > RL_VLIM * .97; } }
+      if (boost) v = Math.min(RL_VMAX, v + RL_BOOST * rate * dt); if (brake) v = Math.max(0, v - RL_BRK * dt);
+      v = Math.max(0, v - rlDrag(v) * dt); x += v * dt;
+      if (bi < RL_BENDS.length && x >= RL_BENDS[bi] && !bad[bi] && v > RL_VLIM * RL_TOL) { bad[bi] = 1; v = 0; spin = t; }
+    }
+    return Math.round(x * 10);
+  },
   sim: progSim(v => v, RL_DUR * 1000), dur: () => RL_DUR * 1000,
   viz: s => `<span class="mv-txt">${ic('car-simple')} ${s.wait ? '…' : nf((s.fin !== undefined ? s.fin : s.v || 0) / 10, 0) + ' m'}</span>`,
   scene: descenteScene,
@@ -331,7 +402,7 @@ PLACE_GAMES.descente = {
 // ================================================================ 9. LE COMPTOIR DU MAURY (la pinte glissée)
 // Au Maury, on fait glisser sa pinte le long du comptoir : le plus près du bout gagne… mais si elle dépasse, elle tombe !
 // Pose le doigt : la jauge de force monte et redescend. Lâche au bon moment. Trois pintes, tout le monde en même temps.
-const GL_N = 3, GL_GO = 2, GL_WIN = 4.2, GL_SLIDE = 1.5, GL_GAP = 2.3, GL_PER = 1.5, GL_K = 1.12;
+const GL_N = 4, GL_GO = 2, GL_WIN = 4.2, GL_SLIDE = 1.5, GL_GAP = 3, GL_PER = 1.5, GL_K = 1.12;
 const glPts = f => f > 1 ? 0 : Math.round(100 * f * f * f);
 const glInv = p => { let f = Math.cbrt(p / 100); for (let i = 0; i < 4 && glPts(f) !== p; i++) f += (glPts(f) < p ? 1 : -1) * 1e-4; return Math.min(1, f); };
 const glPow = u => (1 - Math.cos(2 * Math.PI * u / GL_PER)) / 2;
@@ -520,11 +591,11 @@ function glissadeScene(cfg, q) {
     endTxt: v => `${v} points`,
     snap: t => { const k = Math.max(0, kAt(t)), f = S.thrown[k]; return [t, S.total, k, Math.round((S.relK === k ? S.relT : -9) * 1000) / 1000, f !== undefined ? Math.round(f * 1000) : -1, Math.round(S.pressT * 1000) / 1000]; },
     apply(a) { const [, tot, k, rT, f, pT] = a; S.total = tot; S.relK = k; S.relT = rT; S.pressT = pT; if (f >= 0) S.thrown[k] = f / 1000; },
-    ai(v, salt = 1) {                                          // répartir v entre les trois pintes (parfois une qui tombe), puis lâcher la jauge au bon moment
-      const r = seedR(cfg, 831 + salt); v = Math.max(0, Math.min(300, Math.round(v)));
-      let fall = [0, 1, 2].map(() => r() < .2); const cap = () => fall.reduce((a, b) => a + (b ? 0 : 100), 0);
+    ai(v, salt = 1) {                                          // répartir v entre les quatre pintes (parfois une qui tombe), puis lâcher la jauge au bon moment
+      const r = seedR(cfg, 831 + salt), K = [...Array(GL_N).keys()]; v = Math.max(0, Math.min(GL_N * 100, Math.round(v)));
+      let fall = K.map(() => r() < .2); const cap = () => fall.reduce((a, b) => a + (b ? 0 : 100), 0);
       while (cap() < v && fall.some(b => b)) fall[fall.indexOf(true)] = false;
-      const idx = [0, 1, 2].filter(i => !fall[i]), wts = idx.map(() => .5 + r()), ws = wts.reduce((a, b) => a + b, 0), p = [0, 0, 0];
+      const idx = K.filter(i => !fall[i]), wts = idx.map(() => .5 + r()), ws = wts.reduce((a, b) => a + b, 0), p = K.map(() => 0);
       idx.forEach((i, j) => { p[i] = Math.min(100, Math.floor(v * wts[j] / ws)); });
       let rest = v - p.reduce((a, b) => a + b, 0); for (const i of idx) { const add = Math.min(rest, 100 - p[i]); p[i] += add; rest -= add; }
       const f = p.map((pp, i) => fall[i] || pp === 0 ? (fall[i] ? 1.04 + r() * .05 : .05) : glInv(pp));
@@ -539,11 +610,11 @@ function glissadeScene(cfg, q) {
 }
 PLACE_GAMES.glissade = {
   ghostRec: r => r.k,
-  name: 'Le comptoir du Maury', rule: 'Au Café Maury, on fait glisser sa pinte le long du comptoir : le plus près du bout, le mieux… mais si elle dépasse, elle tombe et c’est zéro ! Pose le doigt : la jauge de force monte puis redescend. Lâche au bon moment (le trait « bord » sur la jauge, c’est la limite). Trois pintes, tout le monde glisse en même temps sur le même comptoir. Le plus de points gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
-  fmt: v => `${v} pts`, sub: () => 'en trois pintes',
+  name: 'Le comptoir du Maury', rule: 'Au Café Maury, on fait glisser sa pinte le long du comptoir : le plus près du bout, le mieux… mais si elle dépasse, elle tombe et c’est zéro ! Pose le doigt : la jauge de force monte puis redescend. Lâche au bon moment (le trait « bord » sur la jauge, c’est la limite). Quatre pintes, tout le monde glisse en même temps sur le même comptoir. Le plus de points gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, GL_N * 100, 0)), key: v => v,
+  fmt: v => `${v} pts`, sub: () => 'en quatre pintes',
   bot: c => { let v = 0; const sk = .82 + R() * .14; for (let k = 0; k < GL_N; k++) { const f = Math.min(1.1, sk * (.92 + R() * .16)); v += glPts(f); } return v; },
-  sim: progSim(v => v, 22000), dur: () => (glOpen(GL_N - 1) + GL_WIN + GL_SLIDE + .8) * 1000,
+  sim: progSim(v => v, (glOpen(GL_N - 1) + GL_WIN + GL_SLIDE) * 1000), dur: () => (glOpen(GL_N - 1) + GL_WIN + GL_SLIDE + .8) * 1000,
   viz: s => `<span class="mv-txt">${ic('beer-stein')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0) + ' pts'}</span>`,
   scene: glissadeScene,
 };

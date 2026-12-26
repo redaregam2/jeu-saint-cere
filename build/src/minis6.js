@@ -445,7 +445,7 @@ const BL_PROD = {                                       // clé : [nom, poids mi
   rocamadour: ['Rocamadour', 30, 42, 3], truffe: ['Truffe noire', 25, 70, 3], prune: ['Prune', 32, 55, 3], figue: ['Figue', 40, 65, 3],
   noix: ['Noix', 9, 16, 4], chataigne: ['Châtaigne', 8, 18, 4], fraise: ['Fraise', 12, 22, 4], pruneau: ['Pruneau', 8, 14, 4],
 };
-const BL_TGT = [750, 900, 1000, 1100, 1250, 1400, 1500, 1750, 2000], BL_DUR = 18;
+const BL_TGT = [750, 900, 1000, 1100, 1250, 1400, 1500, 1750, 2000], BL_DUR = 30, BL_TS = 3;   // 30 s pour peser ; le temps est noté au tiers de seconde
 const BL_CAT = [0, 1, 2, 3, 4].map(c => Object.keys(BL_PROD).filter(k => BL_PROD[k][3] === c));
 // la partie : le poids demandé, les 4 cagettes (une lourde, une moyenne, une petite, une toute petite), leurs places, les poids
 function balancePlan(seed) {
@@ -815,7 +815,7 @@ function balanceScene(cfg, q) {
       }
       fx.draw(g); ban.draw(g, W, H * .175, dt, W * .078); drawPops(g, dt);
     },
-    value: t => { const d = Math.min(9999, Math.abs(S.tot - P.T)); return d * 100 + Math.min(99, Math.round(((S.done || t) || 0) * 5)); }, live: () => S.n,
+    value: t => { const d = Math.min(9999, Math.abs(S.tot - P.T)); return d * 100 + Math.min(99, Math.round(((S.done || t) || 0) * BL_TS)); }, live: () => S.n,
     scoreTxt: () => S.done ? `${ic('scales')} ${S.tot} g` : `${ic('scales')} ? g`, endTxt: v => Math.floor(v / 100) === 0 ? 'Pile le poids demandé !' : `à ${Math.floor(v / 100)} g de la commande`,
     snap: t => [t, S.tot, S.n, S.done, ...S.cnt, ...S.pile.slice(-8).map(f => P.ks.indexOf(f.k))],
     apply(a) {
@@ -836,7 +836,7 @@ function balanceScene(cfg, q) {
         if (n <= 30 && (!best || gap < best.gap || (gap === best.gap && n < best.n))) best = {c: [a, b, c, d], n, gap};
       }
       const seq = []; if (best) best.c.forEach((n, j) => { for (let k = 0; k < n; k++) seq.push(ord[j]); });
-      const tEnd = Math.min(BL_DUR - .3, (v % 100) / 5 || 9), gap = seq.length ? Math.min(.9, (tEnd - 1.2) / seq.length) : 1;
+      const tEnd = Math.min(BL_DUR - .3, (v % 100) / BL_TS || 9), gap = seq.length ? Math.min(.9, (tEnd - 1.2) / seq.length) : 1;
       plan = seq.map((i, k) => ({i, t: 1.2 + k * gap + r() * gap * .3})); plan.end = tEnd;
     },
   };
@@ -844,7 +844,7 @@ function balanceScene(cfg, q) {
 PLACE_GAMES.balance = {
   name: 'La balance', rule: 'Une cliente de la halle passe commande : « 1,25 kg, s’il vous plaît ! ». Touche les cagettes de produits du Lot pour remplir le plateau, en surveillant l’aiguille (elle bouge encore un peu après chaque produit). Trop lourd ? « Retirer » enlève le dernier produit, « Vider » remet tout dans les cagettes. Quand tu penses avoir pile le poids : « C’est pesé ! ». Le poids demandé et les produits changent à chaque partie.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 999999, 999999)), key: v => -v,
-  fmt: v => (Math.floor(v / 100) === 0 ? 'Pile !' : 'à ' + Math.floor(v / 100) + ' g'), sub: v => 'en ' + nf((v % 100) / 5, 1) + ' s',
+  fmt: v => (Math.floor(v / 100) === 0 ? 'Pile !' : 'à ' + Math.floor(v / 100) + ' g'), sub: v => 'en ' + nf((v % 100) / BL_TS, 1) + ' s',
   bot: c => {                                          // le bot pèse vraiment, mais lit l'aiguille avec un peu d'erreur
     const P = balancePlan(c.seed), cnt = [0, 0, 0, 0], ord = [0, 1, 2, 3].sort((a, b) => P.mean[b] - P.mean[a]); let tot = 0, n = 0, t = 1.4;
     const eye = () => (R() - .5) * Math.max(80, P.T * .09);
@@ -853,9 +853,9 @@ PLACE_GAMES.balance = {
       while (n < 30 && cnt[i] < 40 && tot + eye() + P.mean[i] * fill < P.T) { tot += P.wts[i][cnt[i]++]; n++; t += .45 + R() * .25; }
       t += .3;
     });
-    return Math.min(9999, Math.abs(tot - P.T)) * 100 + Math.min(99, Math.round(Math.min(BL_DUR, t + .8) * 5));
+    return Math.min(9999, Math.abs(tot - P.T)) * 100 + Math.min(99, Math.round(Math.min(BL_DUR, t + .8) * BL_TS));
   },
-  sim: (v, c, t) => { const end = ((v % 100) / 5) * 1000; return t >= end ? {fin: v} : {v: 0}; }, dur: v => ((v % 100) / 5) * 1000 + 300,
+  sim: (v, c, t) => { const end = ((v % 100) / BL_TS) * 1000; return t >= end ? {fin: v} : {v: 0}; }, dur: v => ((v % 100) / BL_TS) * 1000 + 300,
   viz: (s, c) => s.fin !== undefined ? `<span class="mv-tag">${ic('scales')} ${Math.floor(s.fin / 100)} g</span>` : s.wait ? '<span class="mv-txt dim">…</span>' : `<span class="mv-txt">${ic('scales')} pèse…</span>`,
   scene: balanceScene,
 };

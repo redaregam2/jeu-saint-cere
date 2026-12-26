@@ -1,7 +1,7 @@
 // ================================================================ 2. LA PISCINE : « 1, 2, 3… Moussette ! »
 // La nuit, on se baigne en douce chez Moussette. Garde le doigt appuyé pour nager. Moussette, au bout du bassin, compte dos tourné…
-// et se retourne d'un coup avec sa lampe torche : si tu bouges encore, t'es grillé, retour au mur. Le plus de mètres possible en 24 s.
-const MS_DUR = 24, MS_LEN = 25, MS_VMAX = 7, MS_GRACE = .16;
+// et se retourne d'un coup avec sa lampe torche : si tu bouges encore, t'es grillé, retour au mur. Le plus de mètres possible en 30 s.
+const MS_DUR = 30, MS_LEN = 25, MS_VMAX = 7, MS_GRACE = .16;
 function moussettePlan(seed) {
   const r = mulberry(seed), cyc = [];
   let t = .7;                                       // au début elle regarde (le temps de comprendre)
@@ -386,7 +386,7 @@ function moussetteScene(cfg, q) {
 }
 PLACE_GAMES.moussette = {
   ghostRec: r => r.k,                                       // en arcade : ton record nage en fantôme dans le couloir d'à côté
-  name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 24 secondes.',
+  name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 30 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
   fmt: v => nf(v / 100) + ' m', sub: v => Math.floor(v / 2500) ? Math.floor(v / 2500) + ' longueur' + (Math.floor(v / 2500) > 1 ? 's' : '') + ' + ' + nf(v % 2500 / 100) + ' m' : 'dans la 1re longueur',
   bot: c => {                                             // le bot nage vraiment contre la vraie Moussette (même partie), avec ses réflexes
@@ -405,14 +405,14 @@ PLACE_GAMES.moussette = {
     return Math.round((L * MS_LEN + p) * 100);
   },
   sim: progSim(v => Math.round(v / 100), MS_DUR * 1000), dur: () => MS_DUR * 1000,
-  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 90 * 88).toFixed(1)}%">${ic('person-simple-swim')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
+  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 110 * 88).toFixed(1)}%">${ic('person-simple-swim')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
   scene: moussetteScene,
 };
 
 // ================================================================ 3. LE TENNIS : « L'échange »
 // La balle arrive à gauche ou à droite : touche ce côté de l'écran au moment où elle entre dans le rond.
 // Pile dans le temps : 2 points, sinon 1. Ça accélère à chaque échange ; une faute et on reprend au service.
-const TN_DUR = 25, TN_WIN = .17, TN_PERF = .06;
+const TN_DUR = 30, TN_WIN = .17, TN_PERF = .06;
 const tnFly = k => Math.max(.5, 1.15 * Math.pow(.94, k));      // durée du trajet vers moi, au k-ième échange
 function tennisSides(seed) { const r = mulberry(seed), out = []; let last = 0; for (let i = 0; i < 200; i++) { let s = r() < .5 ? -1 : 1; if (i > 1 && s === last && r() < .35) s = -s; out.push(s); last = s; } return out; }
 // ---- les dessins du tennis : un membre arrondi (bras, jambe), la raquette, un joueur de dos ou de face, ses gestes
@@ -999,7 +999,7 @@ function tennisScene(cfg, q, send) {
   };
 }
 PLACE_GAMES.tennis = {
-  name: 'L’échange', rule: 'Contre la machine lance-balles du club, sous les Tours de Saint-Laurent : la balle arrive en coup droit ou en revers, le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert. Pile dans le temps (rond doré) : +2. Parfois la machine envoie une chandelle : glisse le doigt vers le haut pour SMASHER (+3) ! Elle accélère à chaque échange ; le plus de points en 25 secondes. Contre un vrai pote en ligne, c’est un vrai set : premier à 5 points, et une balle mal frappée part en chandelle… que l’autre peut smasher !',
+  name: 'L’échange', rule: 'Contre la machine lance-balles du club, sous les Tours de Saint-Laurent : la balle arrive en coup droit ou en revers, le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert. Pile dans le temps (rond doré) : +2. Parfois la machine envoie une chandelle : glisse le doigt vers le haut pour SMASHER (+3) ! Elle accélère à chaque échange ; le plus de points en 30 secondes. Contre un vrai pote en ligne, c’est un vrai set : premier à 5 points, et une balle mal frappée part en chandelle… que l’autre peut smasher !',
   cfg: duo => {                                              // en duel (duo) : le vrai match, à deux humains en ligne ou contre un bot
     const c = {seed: Math.floor(R() * 2e9)}, net = typeof NET !== 'undefined' && !!NET;
     if (Array.isArray(duo) && duo.length === 2) {

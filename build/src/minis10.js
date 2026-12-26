@@ -61,21 +61,22 @@ const TIR = {
   mate: {sp: 1.12, w: .21, h: .33, os: .15, lo: 54, who: 'Nathan', ask: 'Un maté, s’il te plaît !', nm: 'Maté', pr: '4,50 €'},
   perrier: {sp: 1.38, w: .27, h: .22, os: .04, lo: 50, who: 'Lucas V.', ask: 'Un Perrier tranche !', nm: 'Perrier tranche', pr: '3 €'},
 };
-const TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;
+const TIR_N = 4, TIR_K = [...Array(TIR_N).keys()], TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;   // 4 verres : les trois potes, puis l'un d'eux en reprend un
 const tirLv = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 * u + 14 * u * u);            // le niveau (en %) après u secondes de versage
 const tirOs = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 + 28 * u) * TIR[k].os;         // ce que la mousse monte encore après
 const tirFin = (k, u) => tirLv(k, u) + tirOs(k, u);
 function tirPlan(seed) {
   const r = mulberry((seed ^ 0x51ed27) >>> 0), ks = ['peche', 'mate', 'perrier'].sort(() => r() - .5);
+  ks.push(ks[Math.floor(r() * 2)]);                              // le 4e verre : « remets-moi la même ! » (jamais celui qui vient d'être servi)
   return {ks, line: ks.map(k => Math.round(TIR[k].lo + r() * 26)), who: ks.map(k => TIR[k].who)};
 }
 const tirPen = (fin, line) => fin > 100 ? TIR_OVER : Math.min(TIR_OVER, Math.round(Math.abs(fin - line) * 10));
 // les versages d'un bot qui fait pile « v » (même résultat partout : tiré de la graine, pas du joueur)
 function tirBot(cfg, v) {
-  const P = tirPlan(cfg.seed), r = seedR(cfg, 31), nO = Math.min(3, Math.floor(v / TIR_OVER)), over = [0, 1, 2].sort(() => r() - .5).slice(0, nO);
-  let rest = v - nO * TIR_OVER; const free = [0, 1, 2].filter(i => !over.includes(i)), parts = [0, 0, 0];
+  const P = tirPlan(cfg.seed), r = seedR(cfg, 31), nO = Math.min(TIR_N, Math.floor(v / TIR_OVER)), over = TIR_K.slice().sort(() => r() - .5).slice(0, nO);
+  let rest = v - nO * TIR_OVER; const free = TIR_K.filter(i => !over.includes(i)), parts = TIR_K.map(() => 0);
   free.forEach((i, j) => { const p = j === free.length - 1 ? rest : Math.min(rest, Math.round(rest * (.2 + r() * .5))); parts[i] = p; rest -= p; });
-  return [0, 1, 2].map(i => {
+  return TIR_K.map(i => {
     const k = P.ks[i], ln = P.line[i], start = .3 + r() * .45;
     let fin = over.includes(i) ? 103 + r() * 5 : ln + (ln + parts[i] / 10 > 99.5 || r() < .5 ? -1 : 1) * parts[i] / 10;
     let a = 0, b = TIR_MAX - start; for (let j = 0; j < 40; j++) { const m = (a + b) / 2; if (tirFin(k, m) < fin) a = m; else b = m; }
@@ -157,14 +158,14 @@ function tireuseScene(cfg, q) {
     L.vib(fin > 100 ? 80 : 25);
   }
   return {
-    skin: 'ds', dur: 3 * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
-    bar: t => S.ph === 'pour' && S.pourT < 0 ? 1 - (t - S.phT) / TIR_MAX : S.r >= 3 ? 0 : 1 - S.r / 3,
+    skin: 'ds', dur: TIR_N * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
+    bar: t => S.ph === 'pour' && S.pourT < 0 ? 1 - (t - S.phT) / TIR_MAX : S.r >= TIR_N ? 0 : 1 - S.r / TIR_N,
     init(w, h) { W = w; H = h; P = tirPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, pourT: -1, u: -1, lv: 0, os: 0, fin: 0, pens: [], say: ''}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT >= 0) return; S.pourT = t; L.snd('click'); L.vib(10); },
     up(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT < 0 || S.u >= 0) return; release(t, t - S.pourT); },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'tv' || S.r >= 3) return;
+      if (this.mode === 'tv' || S.r >= TIR_N) return;
       if (S.ph === 'arr' && t - S.phT >= TIR_ARR) start(t);
       if (S.ph === 'pour') {
         const k = P.ks[S.r];
@@ -175,10 +176,10 @@ function tireuseScene(cfg, q) {
           else if (tirLv(k, u) >= 106) release(t, u);
         } else if (S.pourT < 0 && t - S.phT >= TIR_MAX) release(t, 0);
       }
-      if (S.ph === 'set' && t - S.phT >= TIR_SET) { S.r++; S.say = ''; if (S.r >= 3) { this.over = true; S.ph = 'end'; } else { S.ph = 'arr'; S.phT = t; S.lv = 0; S.os = 0; S.u = -1; S.pourT = -1; } }
+      if (S.ph === 'set' && t - S.phT >= TIR_SET) { S.r++; S.say = ''; if (S.r >= TIR_N) { this.over = true; S.ph = 'end'; } else { S.ph = 'arr'; S.phT = t; S.lv = 0; S.os = 0; S.u = -1; S.pourT = -1; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, gy = GY(), r = Math.min(2, S.r), k = P.ks[r], who = P.who[r];
+      const dt = 1 / 60, gy = GY(), r = Math.min(TIR_N - 1, S.r), k = P.ks[r], who = P.who[r];
       bgLayer(g, W, H, BG, 'tir', g => { drawMauryBack(g, W, H, .46); drawMauryCabinet(g, W, H, H * .46, H * .79); drawMauryCounter(g, W, H, H * .79);
         // l'ardoise des prix
         rr(g, W * .03, H * .335, W * .29, H * .12, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .357, W * .032, '#f4f1e6', {w: 700});
@@ -216,29 +217,29 @@ function tireuseScene(cfg, q) {
       // le client et sa commande
       if (who && S.ph !== 'end') {
         const fxp = W * .13, fyp = H * .09; face(g, who, fxp, fyp, W * .075, 3);
-        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? TIR[k].ask : '');
+        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? (r === TIR_N - 1 ? 'Remets-moi la même !' : TIR[k].ask) : '');
         if (say) { rr(g, W * .25, H * .045, W * .5, H * .07, 14, 'rgba(255,253,245,.96)', PERSO[who] ? PERSO[who].c : '#888', 2.5); txf(g, say, W * .5, H * .08, W * .036, '#2a1c14', {w: 700, mw: W * .46}); }
         txf(g, who, fxp, fyp + W * .1, W * .028, '#fff', {w: 700});
       }
       // les trois verres de la partie, en haut à droite
-      for (let i = 0; i < 3; i++) {                                   // les trois verres de la partie : un sous-bock chacun sur le comptoir
-        const bx = W * (.75 + i * .09), byy = H * .79, p = S.pens[i];
+      for (let i = 0; i < TIR_N; i++) {                               // les quatre verres de la partie : un sous-bock chacun sur le comptoir
+        const bx = W * (.66 + i * .09), byy = H * .79, p = S.pens[i];
         ell(g, bx, byy + 3, W * .042, H * .012, 'rgba(0,0,0,.35)'); ell(g, bx, byy, W * .042, H * .012, p === undefined ? '#e9dcc0' : p >= TIR_OVER ? '#c0392b' : p <= 15 ? '#e6b422' : p <= 50 ? '#2fb36a' : '#b08a5a');
         tx(g, p === undefined ? String(i + 1) : p >= TIR_OVER ? '✕' : p <= 15 ? '★' : nf(p / 10, 1), bx, byy - H * .028, W * (p === undefined || p >= TIR_OVER || p <= 15 ? .036 : .03), p === undefined ? 'rgba(255,255,255,.55)' : '#fff', {sw: 3});
       }
       if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .89, dt, W * .08); drawPops(g, dt);
     },
-    value: () => { let s = 0; for (let i = 0; i < 3; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
+    value: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
     live: () => S.pens.length, endT: () => plan ? plan.end : 0,
-    scoreTxt: () => `${ic('beer-stein')} ${Math.min(3, S.pens.length)}/3`, endTxt: v => v === 0 ? 'Trois verres parfaits !' : `${nf(v / 10, 1)} % d’écart au total`,
-    snap: t => [t, S.r, ['arr', 'pour', 'set', 'end'].indexOf(S.ph), S.phT, S.pourT, S.u, ...[0, 1, 2].map(i => S.pens[i] === undefined ? -1 : S.pens[i])],
+    scoreTxt: () => `${ic('beer-stein')} ${Math.min(TIR_N, S.pens.length)}/${TIR_N}`, endTxt: v => v === 0 ? 'Quatre verres parfaits !' : `${nf(v / 10, 1)} % d’écart au total`,
+    snap: t => [t, S.r, ['arr', 'pour', 'set', 'end'].indexOf(S.ph), S.phT, S.pourT, S.u, ...TIR_K.map(i => S.pens[i] === undefined ? -1 : S.pens[i])],
     apply(a) {
-      const [t, r, ph, phT, pourT, u, p0, p1, p2] = a, was = S.ph, wasR = S.r;
-      S.r = Math.min(3, r); S.ph = ['arr', 'pour', 'set', 'end'][ph] || 'arr'; S.phT = phT; S.pourT = pourT; S.u = u;
-      const k = P.ks[Math.min(2, S.r)];
+      const [t, r, ph, phT, pourT, u] = a, ps = a.slice(6, 6 + TIR_N), was = S.ph, wasR = S.r;
+      S.r = Math.min(TIR_N, r); S.ph = ['arr', 'pour', 'set', 'end'][ph] || 'arr'; S.phT = phT; S.pourT = pourT; S.u = u;
+      const k = P.ks[Math.min(TIR_N - 1, S.r)];
       if (S.ph === 'pour' && pourT >= 0) S.lv = tirLv(k, t - pourT); else if (S.ph === 'set') { S.lv = tirLv(k, u); S.os = tirOs(k, u); S.fin = S.lv + S.os; } else { S.lv = 0; S.os = 0; }
-      [p0, p1, p2].forEach((p, i) => { if (p >= 0) S.pens[i] = p; });
+      ps.forEach((p, i) => { if (p >= 0) S.pens[i] = p; });
       if (S.ph === 'set' && (was !== 'set' || wasR !== S.r)) { const d = Math.abs(S.fin - P.line[S.r]); ban.show(S.fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : `${nf(d, 1)} %`, S.fin > 100 ? MBAD : d <= 1.5 ? MGOLD : '#fff', null, 1.1); }
     },
     ai(v) {
@@ -247,13 +248,13 @@ function tireuseScene(cfg, q) {
   };
 }
 PLACE_GAMES.tireuse = {
-  name: 'La tireuse', rule: 'Trois commandes au comptoir du Café Maury : la pinte pêche de Reda (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille). Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 3 * TIR_OVER, 3 * TIR_OVER)), key: v => -v,
-  fmt: v => v === 0 ? 'Parfait !' : nf(v / 10, 1) + ' % d’écart', sub: v => { const o = Math.floor(v / TIR_OVER); return o ? `${o} verre${o > 1 ? 's' : ''} débordé${o > 1 ? 's' : ''}` : 'sur les 3 verres'; },
-  bot: () => { let s = 0; for (let i = 0; i < 3; i++) s += R() < .05 ? TIR_OVER : Math.min(150, Math.round(Math.abs(mgGauss()) * 32)); return s; },
-  sim: (v, c, t) => { let e = 0; const end = tirBot(c, v).map(p => (e += TIR_ARR + p.start + p.u + TIR_SET)); const n = end.filter(x => x * 1000 <= t).length; return n >= 3 ? {fin: v} : {v: n}; },
+  name: 'La tireuse', rule: 'Quatre commandes au comptoir du Café Maury : la pinte pêche de Reda (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille), puis l’un d’eux en redemande une. Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, TIR_N * TIR_OVER, TIR_N * TIR_OVER)), key: v => -v,
+  fmt: v => v === 0 ? 'Parfait !' : nf(v / 10, 1) + ' % d’écart', sub: v => { const o = Math.floor(v / TIR_OVER); return o ? `${o} verre${o > 1 ? 's' : ''} débordé${o > 1 ? 's' : ''}` : `sur les ${TIR_N} verres`; },
+  bot: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += R() < .05 ? TIR_OVER : Math.min(150, Math.round(Math.abs(mgGauss()) * 32)); return s; },
+  sim: (v, c, t) => { let e = 0; const end = tirBot(c, v).map(p => (e += TIR_ARR + p.start + p.u + TIR_SET)); const n = end.filter(x => x * 1000 <= t).length; return n >= TIR_N ? {fin: v} : {v: n}; },
   dur: (v, c) => { let e = 0; tirBot(c, v).forEach(p => { e += TIR_ARR + p.start + p.u + TIR_SET; }); return e * 1000 + 300; },
-  viz: s => { const n = s.fin !== undefined ? 3 : s.v || 0; return `<span class="mv-txt">${ic('beer-stein')} ${n}/3</span>`; },
+  viz: s => { const n = s.fin !== undefined ? TIR_N : s.v || 0; return `<span class="mv-txt">${ic('beer-stein')} ${n}/${TIR_N}</span>`; },
   scene: tireuseScene,
 };
 
@@ -485,22 +486,22 @@ PLACE_GAMES.quad = {
   ghostRec: r => -r.k,                                      // en arcade : ton record roule à côté de toi (la clé, c'est -temps)
 };
 
-// ================================================================ 3. DÉGAINE ! : trois duels au soleil de midi, place du Mercadial
+// ================================================================ 3. DÉGAINE ! : quatre duels au soleil de midi, place du Mercadial
 // Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », dégaine le premier. Mais le crieur s'amuse :
-// « SAUCISSE ! », « SAMEDI ! »… touche sur un faux signal et c'est le faux départ. Le temps total sur les trois duels compte.
-const DG_IN = 1.5, DG_RES = 1.8, DG_SLOW = 1500, DG_FALSE = 900, DG_FAKE = ['SAUCISSE !', 'SAMEDI !', 'SALADE !', 'SANGRIA !', 'SALUT !', 'SAINT-CÉRÉ !', 'SARDINE !'];
+// « SAUCISSE ! », « SAMEDI ! »… touche sur un faux signal et c'est le faux départ. Le temps total sur les quatre duels compte.
+const DG_N = 4, DG_K = [...Array(DG_N).keys()], DG_IN = 1.5, DG_RES = 1.8, DG_SLOW = 1500, DG_FALSE = 900, DG_FAKE = ['SAUCISSE !', 'SAMEDI !', 'SALADE !', 'SANGRIA !', 'SALUT !', 'SAINT-CÉRÉ !', 'SARDINE !'];
 function dgPlan(seed) {
   const r = mulberry((seed ^ 0x2d9a5c) >>> 0), r2 = mulberry((seed ^ 0x7e11d) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5);
-  return [0, 1, 2].map(i => {
+  return DG_K.map(i => {
     const delay = 1.7 + r() * 2.4, fakes = [];
     for (let f = 0; f < i; f++) fakes.push({t: .5 + (delay - 1.1) * (f + .5 + r() * .3) / i, w: DG_FAKE[Math.floor(r() * DG_FAKE.length)]});
     return {delay, fakes, riv: who[i], rivMs: Math.round(250 + r() * 170)};
   });
 }
-function dgSplit(cfg, v) {                                // les trois temps d'un bot qui fait pile « v » au total
+function dgSplit(cfg, v) {                                // les quatre temps d'un bot qui fait pile « v » au total
   const r = seedR(cfg, 41); let nF = 0;
-  for (let k = 0; k <= 3; k++) { const n = 3 - k, rest = v - k * DG_FALSE; if (n === 0 ? rest === 0 : rest >= n * 240 && rest <= n * 900) { nF = k; break; } }
-  const fr = [0, 1, 2].sort(() => r() - .5).slice(0, nF); let rest = v - nF * DG_FALSE; const free = [0, 1, 2].filter(i => !fr.includes(i)), out = [0, 0, 0];
+  for (let k = 0; k <= DG_N; k++) { const n = DG_N - k, rest = v - k * DG_FALSE; if (n === 0 ? rest === 0 : rest >= n * 240 && rest <= n * 900) { nF = k; break; } }
+  const fr = DG_K.slice().sort(() => r() - .5).slice(0, nF); let rest = v - nF * DG_FALSE; const free = DG_K.filter(i => !fr.includes(i)), out = DG_K.map(() => 0);
   fr.forEach(i => { out[i] = -1; });
   free.forEach((i, j) => { const n = free.length - j, p = j === free.length - 1 ? rest : Math.max(240, Math.min(rest - 240 * (n - 1), Math.round(rest / n * (.85 + r() * .3)))); out[i] = p; rest -= p; });
   return out;                                              // -1 : faux départ
@@ -578,7 +579,7 @@ function dgPaint(g, W, H) {                                     // midi sur la p
 }
 function degaineScene(cfg, q) {
   let W, H, P, S, fx, ban, plan = null, foes = null; const L = mkLoud(), BG = {};
-  const me = () => (q && PERSO[q.n] ? q.n : 'Reda'), fake = r => { const n = P[r].riv; return n === me() ? P[(r + 1) % 3].riv === me() ? 'Lucas V.' : P[(r + 1) % 3].riv : n; };
+  const me = () => (q && PERSO[q.n] ? q.n : 'Reda'), fake = r => { const n = P[r].riv; return n === me() ? P[(r + 1) % DG_N].riv === me() ? 'Lucas V.' : P[(r + 1) % DG_N].riv : n; };
   // en face : ton vrai adversaire (en duel, l'autre joueur ; à plusieurs, un autre à chaque duel). Sans adversaire (arcade), un
   // cow-boy du coin avec son temps à lui, comme avant. Le temps d'un bot sort de son vrai plan ; celui d'un pote, de son téléphone.
   function setupFoes() {
@@ -611,17 +612,17 @@ function degaineScene(cfg, q) {
     S.phT = t;                                              // le verdict reste affiché le temps habituel
   }
   return {
-    dur: 3 * (DG_IN + 4.3 + DG_SLOW / 1000 + DG_RES) + .5, hint: 'Touche l’écran au signal « SANTÉ ! », pas avant', skin: 'ds',
-    bar: t => 1 - Math.min(3, S.r) / 3,
+    dur: DG_N * (DG_IN + 4.3 + DG_SLOW / 1000 + DG_RES) + .5, hint: 'Touche l’écran au signal « SANTÉ ! », pas avant', skin: 'ds',
+    bar: t => 1 - Math.min(DG_N, S.r) / DG_N,
     init(w, h) { W = w; H = h; P = dgPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, sigT: -1, res: [], win: false, shotT: -9, pend: false, won: [], oMs: []}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
-      if (this.mode || S.r >= 3) return;
+      if (this.mode || S.r >= DG_N) return;
       if (S.ph === 'wait') shoot(t, 0, true);
       else if (S.ph === 'sig') shoot(t, Math.round((t - S.sigT) * 1000), false);
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'tv' || S.r >= 3) return;
+      if (this.mode === 'tv' || S.r >= DG_N) return;
       const R0 = P[S.r], u = t - S.phT;
       if (S.ph === 'in' && u >= DG_IN) { S.ph = 'wait'; S.phT = t; }
       else if (S.ph === 'wait') {
@@ -631,10 +632,10 @@ function degaineScene(cfg, q) {
         if (this.mode === 'ai' && plan && plan[S.r] >= 0 && u * 1000 >= plan[S.r]) shoot(t, plan[S.r], false);
         else if (u * 1000 >= DG_SLOW) shoot(t, DG_SLOW, false);
       } else if (S.ph === 'res' && S.pend) { if (rivMs(S.r) !== undefined || t - S.shotT > 3) verdict(t); }
-      else if (S.ph === 'res' && u >= DG_RES) { S.r++; S.win = false; if (S.r >= 3) { S.ph = 'end'; this.over = true; } else { S.ph = 'in'; S.phT = t; S.sigT = -1; } }
+      else if (S.ph === 'res' && u >= DG_RES) { S.r++; S.win = false; if (S.r >= DG_N) { S.ph = 'end'; this.over = true; } else { S.ph = 'in'; S.phT = t; S.sigT = -1; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, r = Math.min(2, S.r), R0 = P[r], u = t - S.phT, ink = DS.ink, clean = !!window.__thumbClean;
+      const dt = 1 / 60, r = Math.min(DG_N - 1, S.r), R0 = P[r], u = t - S.phT, ink = DS.ink, clean = !!window.__thumbClean;
       const bk = 'dg2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
       bgLayer(g, W, H, BG, bk, x => dgPaint(x, W, H));
       // la pancarte du crieur, accrochée par deux chaînes : le vrai signal (rouge), ou un faux (bois)
@@ -650,11 +651,11 @@ function degaineScene(cfg, q) {
       if (!real) for (let i = 1; i < 3; i++) line(g, sx + 6, sy + sh * i / 3, sx + sw - 6, sy + sh * i / 3, 'rgba(40,20,8,.35)', 1.6);
       rr(g, sx + 4, sy + 3, sw - 8, sh * .22, 8, 'rgba(255,255,255,.15)'); for (const [a, b] of [[.04, .2], [.96, .2], [.04, .8], [.96, .8]]) circ(g, sx + sw * a, sy + sh * b, 3, '#c9b45a');
       if (word) { const k = real ? 1 + Math.max(0, .3 - (t - S.sigT)) * 1.4 : 1; g.save(); g.translate(W / 2, sy + sh * .52); g.scale(k, k); dsText(g, word, 0, 0, W * .085, real ? '#fff' : '#ffe066', {out: ink, ow: W * .014, sh: 'rgba(20,14,50,.4)', mw: sw * .88}); g.restore(); }
-      else dsText(g, S.ph === 'in' ? `Duel ${r + 1} / 3` : S.ph === 'wait' ? 'Attends…' : '', W / 2, sy + sh * .52, W * .06, '#f6e8c8', {sh: 'rgba(20,14,50,.4)'});
+      else dsText(g, S.ph === 'in' ? `Duel ${r + 1} / ${DG_N}` : S.ph === 'wait' ? 'Attends…' : '', W / 2, sy + sh * .52, W * .06, '#f6e8c8', {sh: 'rgba(20,14,50,.4)'});
       g.restore();
-      // les trois duels
-      if (!clean) for (let i = 0; i < 3; i++) { const v = S.res[i], won = S.won[i] !== undefined ? S.won[i] : v !== undefined && v >= 0 && v < P[i].rivMs, txt = v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux départ' : v >= DG_SLOW ? 'trop lent' : `${v} ms`;
-        dsPill(g, W * (.27 + i * .23), H * .225, H * .034, txt, {fill: v === undefined ? (i === r ? '#fff3c0' : DS.paper) : v === -1 || v >= DG_SLOW ? DS.bad : won ? DS.good : '#e8b07a', col: v !== undefined && (v === -1 || v >= DG_SLOW || won) ? '#fff' : ink}); }
+      // les quatre duels
+      if (!clean) for (let i = 0; i < DG_N; i++) { const v = S.res[i], won = S.won[i] !== undefined ? S.won[i] : v !== undefined && v >= 0 && v < P[i].rivMs, txt = v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux dép.' : v >= DG_SLOW ? 'trop lent' : `${v} ms`;
+        dsPill(g, W * (.19 + i * .207), H * .225, H * .034, txt, {fill: v === undefined ? (i === r ? '#fff3c0' : DS.paper) : v === -1 || v >= DG_SLOW ? DS.bad : won ? DS.good : '#e8b07a', col: v !== undefined && (v === -1 || v >= DG_SLOW || won) ? '#fff' : ink}); }
       // les deux cow-boys face à face
       const s = H * .36, py = H * .82, inK = S.ph === 'in' ? easeOut(u / DG_IN) : 1;
       const shotHit = S.ph === 'res' && S.res[r] !== undefined && !S.pend, mineWin = shotHit && S.win, fs = shotHit && S.res[r] === -1, hk = t - S.shotT;
@@ -674,13 +675,13 @@ function degaineScene(cfg, q) {
       if (fs && hk < .3) { g.fillStyle = `rgba(232,69,60,${.35 * (1 - hk / .3)})`; g.fillRect(0, 0, W, H); }
       fx.draw(g); ban.draw(g, W, H * .38, dt, W * .085); drawPops(g, dt);
     },
-    value: () => { let s = 0; for (let i = 0; i < 3; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },
-    live: () => S.res.length, scoreTxt: () => `${ic('crosshair')} duel ${Math.min(3, S.r + 1)}/3`,
+    value: () => { let s = 0; for (let i = 0; i < DG_N; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },
+    live: () => S.res.length, scoreTxt: () => `${ic('crosshair')} duel ${Math.min(DG_N, S.r + 1)}/${DG_N}`,
     endTxt: v => `${v} ms au total`,
-    snap: t => [t, S.r, ['in', 'wait', 'sig', 'res', 'end'].indexOf(S.ph), S.phT, S.sigT, S.win ? 1 : 0, ...[0, 1, 2].map(i => S.res[i] === undefined ? -2 : S.res[i]), ...[0, 1, 2].map(i => S.won[i] === undefined ? -1 : S.won[i] ? 1 : 0)],
+    snap: t => [t, S.r, ['in', 'wait', 'sig', 'res', 'end'].indexOf(S.ph), S.phT, S.sigT, S.win ? 1 : 0, ...DG_K.map(i => S.res[i] === undefined ? -2 : S.res[i]), ...DG_K.map(i => S.won[i] === undefined ? -1 : S.won[i] ? 1 : 0)],
     apply(a) {
-      const [, r, ph, phT, sigT, win, a0, a1, a2, w0, w1, w2] = a, was = S.ph + S.r;
-      S.r = r; S.ph = ['in', 'wait', 'sig', 'res', 'end'][ph] || 'in'; S.phT = phT; S.sigT = sigT; S.win = !!win; S.pend = false; [a0, a1, a2].forEach((v, i) => { if (v !== -2) S.res[i] = v; }); [w0, w1, w2].forEach((v, i) => { if (v === 0 || v === 1) S.won[i] = v === 1; });
+      const [, r, ph, phT, sigT, win] = a, rs = a.slice(6, 6 + DG_N), ws = a.slice(6 + DG_N, 6 + 2 * DG_N), was = S.ph + S.r;
+      S.r = r; S.ph = ['in', 'wait', 'sig', 'res', 'end'][ph] || 'in'; S.phT = phT; S.sigT = sigT; S.win = !!win; S.pend = false; rs.forEach((v, i) => { if (v !== -2) S.res[i] = v; }); ws.forEach((v, i) => { if (v === 0 || v === 1) S.won[i] = v === 1; });
       if (S.ph === 'res' && was !== S.ph + S.r) { const v = S.res[S.r]; ban.show(v === -1 ? 'Faux départ !' : `${v} ms`, v === -1 ? MBAD : S.win ? MGOLD : '#fff', null, 1.2); }
     },
     ai(v) { plan = dgSplit(cfg, v); },
@@ -688,7 +689,7 @@ function degaineScene(cfg, q) {
   };
 }
 PLACE_GAMES.degaine = {
-  name: 'Dégaine !', rule: 'Trois duels au soleil de midi, place du Mercadial, contre ton vrai adversaire. Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », touche l’écran le plus vite possible pour dégainer. Mais le crieur s’amuse : « SAUCISSE ! », « SAMEDI ! »… Touche sur un faux signal ou trop tôt, c’est le faux départ (+0,9 s). Le plus petit temps total sur les trois duels gagne.',
+  name: 'Dégaine !', rule: 'Quatre duels au soleil de midi, place du Mercadial, contre ton vrai adversaire. Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », touche l’écran le plus vite possible pour dégainer. Mais le crieur s’amuse : « SAUCISSE ! », « SAMEDI ! »… Touche sur un faux signal ou trop tôt, c’est le faux départ (+0,9 s). Le plus petit temps total sur les trois duels gagne.',
   cfg: duo => {                                             // tout le monde joue, en nombre pair : par deux, toujours contre le même (les humains entre eux d'abord)
     const c = {seed: Math.floor(R() * 2e9)};
     if (Array.isArray(duo) && duo.length >= 2 && duo.length % 2 === 0) {
@@ -697,12 +698,12 @@ PLACE_GAMES.degaine = {
       c.pairs = []; for (let i = 0; i < ord.length; i += 2) c.pairs.push([ord[i], ord[i + 1]]);
     }
     return c;
-  }, ok: v => Math.round(mgNum(v, 0, 3 * DG_SLOW, 3 * DG_SLOW)), key: v => -v,
-  fmt: v => v + ' ms', sub: (v, c) => { const f = dgSplit(c, v).filter(x => x < 0).length; return f ? `dont ${f} faux départ${f > 1 ? 's' : ''}` : 'sur les 3 duels'; },
-  bot: () => { let s = 0; for (let i = 0; i < 3; i++) s += R() < .05 ? DG_FALSE : Math.round(Math.min(800, 290 + Math.abs(mgGauss()) * 90)); return s; },
-  sim: (v, c, t) => { const P = dgPlan(c.seed), sp = dgSplit(c, v); let e = 0, n = 0; sp.forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; if (e * 1000 <= t) n++; }); return n >= 3 ? {fin: v} : {v: n}; },
+  }, ok: v => Math.round(mgNum(v, 0, DG_N * DG_SLOW, DG_N * DG_SLOW)), key: v => -v,
+  fmt: v => v + ' ms', sub: (v, c) => { const f = dgSplit(c, v).filter(x => x < 0).length; return f ? `dont ${f} faux départ${f > 1 ? 's' : ''}` : `sur les ${DG_N} duels`; },
+  bot: () => { let s = 0; for (let i = 0; i < DG_N; i++) s += R() < .05 ? DG_FALSE : Math.round(Math.min(800, 290 + Math.abs(mgGauss()) * 90)); return s; },
+  sim: (v, c, t) => { const P = dgPlan(c.seed), sp = dgSplit(c, v); let e = 0, n = 0; sp.forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; if (e * 1000 <= t) n++; }); return n >= DG_N ? {fin: v} : {v: n}; },
   dur: (v, c) => { const P = dgPlan(c.seed); let e = 0; dgSplit(c, v).forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; }); return e * 1000 + 300; },
-  viz: s => { const n = s.fin !== undefined ? 3 : s.v || 0; return `<span class="mv-txt">${ic('crosshair')} ${n}/3</span>`; },
+  viz: s => { const n = s.fin !== undefined ? DG_N : s.v || 0; return `<span class="mv-txt">${ic('crosshair')} ${n}/${DG_N}</span>`; },
   scene: degaineScene,
 };
 
@@ -1083,16 +1084,16 @@ PLACE_GAMES.commande = {
 // Il pleut des pintes sur le jardin public ! Glisse le doigt pour déplacer le serveur et son plateau. Pinte : +1, pinte dorée : +3,
 // la tournée (un plateau entier) : +5. Le lait : −2. Les pigeons lâchent des fientes : −1. Le plateau XXL double la largeur 4 s.
 const atCl = (v, a, b) => Math.max(a, Math.min(b, v));
-const AT_DUR = 20, AT_Y = .79, AT_PTS = {pinte: 1, gold: 3, tour: 5, lait: -2, fiente: -1, xxl: 0};
+const AT_DUR = 30, AT_Y = .79, AT_PTS = {pinte: 1, gold: 3, tour: 5, lait: -2, fiente: -1, xxl: 0};
 function atPlan(seed) {
   const r = mulberry((seed ^ 0x3a7f11) >>> 0), it = []; let t = .6, nx = 0;
   while (t < AT_DUR - 1.2) {
-    const u = r(), k = t > 5 && u < .045 ? 'tour' : u < .12 ? 'gold' : u < .29 ? 'lait' : t > 3.5 && t < 16 && nx < 2 && u < .32 ? 'xxl' : 'pinte';
+    const u = r(), k = t > 5 && u < .045 ? 'tour' : u < .12 ? 'gold' : u < .29 ? 'lait' : t > 3.5 && t < 25 && nx < 3 && u < .32 ? 'xxl' : 'pinte';
     if (k === 'xxl') nx++;
     it.push({t, x: .08 + r() * .84, k, vy: (k === 'gold' ? .62 : k === 'tour' ? .4 : .45) + t * .012 + r() * .08});
     t += .32 + r() * .3 - Math.min(.12, t * .007);
   }
-  const birds = [3, 7.5, 11.5, 15.5].map(t0 => ({t0, dir: r() < .5 ? 1 : -1, y: .1 + r() * .06, drops: [.25 + r() * .2, .6 + r() * .25]}));
+  const birds = [3, 7.5, 11.5, 15.5, 19.5, 23.5].map(t0 => ({t0, dir: r() < .5 ? 1 : -1, y: .1 + r() * .06, drops: [.25 + r() * .2, .6 + r() * .25]}));
   birds.forEach(b => b.drops.forEach(f => { const t2 = b.t0 + f * 3.2; it.push({t: t2, x: b.dir > 0 ? f : 1 - f, k: 'fiente', vy: .5, y0: b.y}); }));
   it.sort((a, b) => a.t - b.t); it.forEach((o, i) => { o.i = i; o.y0 = o.y0 || -.06; o.land = o.t + (AT_Y - o.y0) / o.vy; });
   return {it, birds};
@@ -1310,9 +1311,9 @@ function attrapeScene(cfg, q) {
   };
 }
 PLACE_GAMES.attrape = {
-  name: 'Attrape-pintes', rule: 'Il pleut des pintes sur le jardin public ! Glisse le doigt pour déplacer le serveur et son plateau. Pinte : +1, pinte dorée : +3, la tournée (un plateau entier) : +5. Attention au lait (−2) et aux fientes des pigeons (−1). Le plateau XXL double la largeur pendant 4 secondes. 20 secondes, le plus de points gagne.',
+  name: 'Attrape-pintes', rule: 'Il pleut des pintes sur le jardin public ! Glisse le doigt pour déplacer le serveur et son plateau. Pinte : +1, pinte dorée : +3, la tournée (un plateau entier) : +5. Attention au lait (−2) et aux fientes des pigeons (−1). Le plateau XXL double la largeur pendant 4 secondes. 30 secondes, le plus de points gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
-  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 20 secondes',
+  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
   bot: c => { const P = atPlan(c.seed); let s = 0; for (const o of P.it) { if (o.land >= AT_DUR - .1) continue; const p = AT_PTS[o.k]; if (p > 0 && R() < (p === 1 ? .66 : .55)) s += p; else if (p < 0 && R() < .14) s += p; } return Math.max(0, s); },
   sim: (v, c, t) => t >= AT_DUR * 1000 ? {fin: v} : {v: Math.round(v * Math.min(1, t / (AT_DUR * 1000)))},
   dur: () => AT_DUR * 1000 + 1300,
@@ -1700,7 +1701,7 @@ PLACE_GAMES.pong = {
 // ================================================================ 7. TAPE-PINTE : la façade du Café Maury, la nuit
 // Les volets s'ouvrent : un pote lève sa pinte, tape-le vite (+1) ; une pinte dorée vaut +3. Mais si c'est un gendarme : −2 !
 // Vers le milieu de la partie, « Tournée générale ! » : toutes les fenêtres s'ouvrent en même temps.
-const TP_DUR = 25, TP_FRZ = 13.5, TP_FRZD = 2.4, TP_PTS = {pote: 1, gold: 3, flic: -2};
+const TP_DUR = 30, TP_FRZ = 16, TP_FRZD = 2.4, TP_PTS = {pote: 1, gold: 3, flic: -2};
 const TP_SPOTS = [[.2, .27], [.5, .27], [.8, .27], [.2, .5], [.5, .5], [.8, .5], [.2, .74], [.5, .76], [.8, .74]];
 function tpPlan(seed) {
   const r = mulberry((seed ^ 0x2b8e5f) >>> 0), r2 = mulberry((seed ^ 0x3c09b) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5), ev = [], busy = TP_SPOTS.map(() => 0); let t = .8, wi = 0;
@@ -1804,9 +1805,9 @@ function tapeScene(cfg, q) {
   };
 }
 PLACE_GAMES.tape = {
-  name: 'Tape-pinte', rule: 'La nuit, sur la façade du Café Maury, les volets s’ouvrent. Un pote lève sa pinte : tape-le vite (+1) ; la pinte dorée vaut +3. Mais si c’est un gendarme, n’y touche pas (−2) ! Au milieu de la partie, « Tournée générale ! » : toutes les fenêtres s’ouvrent en même temps. 25 secondes, le plus de points gagne.',
+  name: 'Tape-pinte', rule: 'La nuit, sur la façade du Café Maury, les volets s’ouvrent. Un pote lève sa pinte : tape-le vite (+1) ; la pinte dorée vaut +3. Mais si c’est un gendarme, n’y touche pas (−2) ! Au milieu de la partie, « Tournée générale ! » : toutes les fenêtres s’ouvrent en même temps. 30 secondes, le plus de points gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
-  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 25 secondes',
+  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
   bot: c => { let s = 0; for (const e of tpPlan(c.seed)) { const p = TP_PTS[e.k]; if (p > 0 && R() < (e.frz ? .55 : p > 1 ? .62 : .68)) s += p; else if (p < 0 && R() < .08) s += p; } return Math.max(0, s); },
   sim: (v, c, t) => t >= TP_DUR * 1000 ? {fin: v} : {v: Math.round(v * Math.min(1, t / (TP_DUR * 1000)))},
   dur: () => TP_DUR * 1000 + 1300,

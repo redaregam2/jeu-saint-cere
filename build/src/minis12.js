@@ -439,7 +439,7 @@ PLACE_GAMES.radeaux = {
 // ================================================================ 6. LA PLUIE DE CAPSULES : sous la Halle
 // Jour de marché : des capsules pleuvent du toit de la Halle ! Glisse le doigt pour te placer : elles tombent dans ta pinte.
 // Capsule : 1 point. Capsule dorée : 5 points. Guêpe : tu es sonné une seconde. Tout le monde sur la même place, en même temps.
-const CP_DUR = 25, CP_GO = 1.6, CP_Y0 = .15, CP_Y1 = .78, CP_R = .075, CP_SPD = 1.55, CP_BOT = 1.25, CP_STUN = 1.1;
+const CP_DUR = 30, CP_GO = 1.6, CP_Y0 = .15, CP_Y1 = .78, CP_R = .075, CP_SPD = 1.55, CP_BOT = 1.25, CP_STUN = 1.1;
 function capsPlan(seed) {
   const r = mulberry((seed ^ 0x63617073) >>> 0), I = []; let t = CP_GO;
   while (t < CP_DUR - 1.9) {
@@ -611,9 +611,9 @@ function capsulesScene(cfg, q) {
 }
 PLACE_GAMES.capsules = {
   ghostRec: r => r.k,
-  name: 'La pluie de capsules', rule: 'Jour de marché sous la Halle : il pleut des capsules du toit ! Tout le monde tient sa pinte au-dessus de la tête, sur la même place. Glisse le doigt pour te placer sous ce qui tombe (l’ombre au sol te montre où) : une capsule vaut 1 point, une capsule dorée 5 points. Attention aux guêpes : elles te sonnent une seconde. Et à la fin, c’est la pluie dorée ! Le plus de points en 25 secondes gagne.',
+  name: 'La pluie de capsules', rule: 'Jour de marché sous la Halle : il pleut des capsules du toit ! Tout le monde tient sa pinte au-dessus de la tête, sur la même place. Glisse le doigt pour te placer sous ce qui tombe (l’ombre au sol te montre où) : une capsule vaut 1 point, une capsule dorée 5 points. Attention aux guêpes : elles te sonnent une seconde. Et à la fin, c’est la pluie dorée ! Le plus de points en 30 secondes gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 400, 0)), key: v => v,
-  fmt: v => `${v} capsule${v > 1 ? 's' : ''}`, sub: () => 'en 25 secondes',
+  fmt: v => `${v} capsule${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
   bot: c => { const D = capsDP(c.seed); return capsBest(c.seed, Math.round(D.max * (.36 + R() * .36))); },
   sim: progSim(v => v, CP_DUR * 1000), dur: () => CP_DUR * 1000,
   viz: s => `<span class="mv-txt">${ic('coin')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0)}</span>`,

@@ -217,8 +217,8 @@ PLACE_GAMES.courses = {
 // Une pichenette vers le haut pour lancer le ballon : la longueur du geste règle la force, le côté règle la direction.
 // Le ballon change de place à chaque tir (plus près, plus loin, sur les côtés), un ballon doré tous les 5 tirs compte double,
 // et 3 paniers de suite : tu es EN FEU, chaque panier rapporte 1 point de plus jusqu'au prochain raté. Le panier se met à bouger.
-const BK_DUR = 24, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15], BK_RIM = .1, BK_PULL = .22;   // cercle large, et le ballon est un peu « aimanté » vers le panier
-const bkHoop = (t, W) => W / 2 + (t < 10 ? 0 : t < 18 ? Math.sin((t - 10) * 1.15) * W * .12 : Math.sin((t - 18) * 1.6 + 1) * W * .17);
+const BK_DUR = 30, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15], BK_RIM = .1, BK_PULL = .22;   // cercle large, et le ballon est un peu « aimanté » vers le panier
+const bkHoop = (t, W) => W / 2 + (t < 10 ? 0 : t < 20 ? Math.sin((t - 10) * 1.15) * W * .12 : Math.sin((t - 20) * 1.6 + 1) * W * .17);
 function basketSpots(seed) { const r = mulberry(seed); return [...Array(40)].map((_, i) => ({x: i === 0 ? 0 : [-.26, -.13, 0, .13, .26][Math.floor(r() * 5)], d: i === 0 ? 1 : Math.floor(r() * 3), gold: i % 5 === 4})); }
 // les points d'un tir réussi : 1 (2 en ficelle), +1 si en feu, ×2 si ballon doré
 const bkPts = (res, fire, gold) => (res === 'swish' ? 2 : res === 'in' ? 1 : 0) ? ((res === 'swish' ? 2 : 1) + (fire ? 1 : 0)) * (gold ? 2 : 1) : 0;
@@ -381,7 +381,7 @@ PLACE_GAMES.basket = {
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 99999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => (99 - v % 100) + ' tirs',
   bot: c => {
-    const sp = basketSpots(c.seed); let p = 0, streak = 0; const n = 12 + Math.floor(R() * 7);
+    const sp = basketSpots(c.seed); let p = 0, streak = 0; const n = 15 + Math.floor(R() * 8);
     for (let i = 0; i < n; i++) { const x = R(), hard = i > n * .45, rs = x < (hard ? .17 : .24) ? 'swish' : x < (hard ? .6 : .72) ? 'in' : 'off'; const pts = bkPts(rs, streak >= 3, sp[i].gold); if (pts) { p += pts; streak++; } else streak = 0; }
     return p * 100 + Math.max(0, 99 - n);
   },
@@ -392,8 +392,8 @@ PLACE_GAMES.basket = {
 // Trois sauts, du petit rocher au grand rocher. Appuie : tu sautes et tu te mets en boule (tu tournes) ; lâche : tu t'ouvres.
 // Rentre dans l'eau bien droit : l'aiguille autour du sauteur doit être dans le vert. Sinon c'est un plat : la foulure de Micheau !
 // Après une entrée propre, on file sous l'eau : appuie pour descendre, lâche pour remonter, et attrape les truites.
-const SA_N = 3, SA_W1 = Math.PI * 2 * 1.55, SA_W0 = .35, SA_FALLS = [1.05, 1.3, 1.55], SA_UW = 2.3, SA_OK = .5, SA_PERF = .17;
-const SA_LEDGE = [['Petit rocher', .57, .3], ['Moyen rocher', .44, .27], ['Grand rocher', .31, .24]];   // [nom, hauteur (H), bord (W)]
+const SA_N = 4, SA_W1 = Math.PI * 2 * 1.55, SA_W0 = .35, SA_FALLS = [1.05, 1.3, 1.55, 1.8], SA_UW = 2.3, SA_OK = .5, SA_PERF = .17;
+const SA_LEDGE = [['Petit rocher', .57, .3], ['Moyen rocher', .44, .27], ['Grand rocher', .31, .24], ['Le sommet', .195, .215]];   // [nom, hauteur (H), bord (W)]
 const saltoName = n => ['Chandelle', 'Plongeon', 'Salto !', 'Salto et demi !', 'Double salto !', 'Double et demi !', 'Triple salto !', 'Triple et demi !!'][Math.min(7, n)] || 'Incroyable !';
 function saltoScore(a) { const n = Math.max(0, Math.round(a / Math.PI)), e = Math.abs(a - n * Math.PI); return e < SA_OK ? {n, e, ok: 1, pts: n + (e < SA_PERF && n > 0 ? 1 : 0)} : {n, e, ok: 0, pts: 0}; }
 // les truites de chaque saut (les mêmes pour tout le monde) : 6 par saut, dont une dorée (3 points)
@@ -465,7 +465,7 @@ function saltoScene(cfg, q) {
     fx.burst(fx0, fy0 - CAM(), f.gold ? 16 : 8, f.gold ? ['#ffd84d', '#fff'] : ['#ffffff', '#bfe9ff'], 120, .5, 100, 3); L.snd(f.gold ? 'fanfare' : 'pop'); L.vib(15);
   }
   return {
-    dur: 22, skin: 'ds', hint: 'Appuie : saut et salto · lâche quand l’aiguille est dans le vert',
+    dur: 36, skin: 'ds', hint: 'Appuie : saut et salto · lâche quand l’aiguille est dans le vert',
     init(w, h) { W = w; H = h; FISH = saltoFish(cfg.seed); S = {j: 0, st: 0, stT: 0, t0: 0, a: 0, w: 0, tuck: false, tk: 0, pts: 0, lastN: 0, lastP: 0, lastE: 0, sumE: 0, uy: 0, vy: 0, got: 0, fish: 0, cam: 0, hold: false}; fx = mkFx2(); ban = dsBanner(); pp = []; pops.length = 0; this._bump = dsBump(); },
     down(x, y, t) { if (this.mode) return; S.tuck = true; S.hold = true; if (S.st === 0 && t - S.stT > .25) takeoff(t); },
     up() { if (this.mode) return; S.tuck = false; S.hold = false; },
@@ -516,9 +516,9 @@ function saltoScene(cfg, q) {
         for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(120,105,80,.35)' : 'rgba(255,250,235,.25)'; g.fillRect(W * .55, H * (.3 + i * .055), W * .45, H * .02); }
         for (let i = 0; i < 8; i++) circ(g, W * (.58 + (i * 37 % 40) / 100), H * (.3 + (i * 23 % 45) / 100), W * .03, 'rgba(70,110,50,.8)');
         g.fillStyle = vgrad(g, H * .22, YW(), ['#f2fbff', '#c6ecfb', '#ffffff']); g.beginPath(); g.moveTo(fx0, H * .22); g.lineTo(fx0 + fw, H * .21); g.lineTo(fx0 + fw * 1.15, YW()); g.lineTo(fx0 - fw * .15, YW()); g.closePath(); g.fill(); g.strokeStyle = hexA(DS.ink, .6); g.lineWidth = 2; g.stroke();
-        // la falaise et ses trois rochers
-        g.fillStyle = '#9d907a'; g.beginPath(); g.moveTo(0, H * .27); g.lineTo(W * .25, H * .3); g.lineTo(W * .23, H * .32); g.lineTo(W * .28, H * .44); g.lineTo(W * .25, H * .46); g.lineTo(W * .31, H * .57); g.lineTo(W * .27, H * .6); g.lineTo(W * .22, YW()); g.lineTo(0, YW()); g.closePath(); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2.4; g.stroke();
-        for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,55,.25)' : 'rgba(255,248,230,.18)'; g.beginPath(); g.moveTo(0, H * (.3 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.31 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.325 + i * .042)); g.lineTo(0, H * (.32 + i * .042)); g.fill(); }
+        // la falaise, ses trois rochers et le sommet
+        g.fillStyle = '#9d907a'; g.beginPath(); g.moveTo(0, H * .18); g.lineTo(W * .215, H * .195); g.lineTo(W * .2, H * .215); g.lineTo(W * .25, H * .3); g.lineTo(W * .23, H * .32); g.lineTo(W * .28, H * .44); g.lineTo(W * .25, H * .46); g.lineTo(W * .31, H * .57); g.lineTo(W * .27, H * .6); g.lineTo(W * .22, YW()); g.lineTo(0, YW()); g.closePath(); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2.4; g.stroke();
+        for (let i = -2; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,55,.25)' : 'rgba(255,248,230,.18)'; g.beginPath(); g.moveTo(0, H * (.3 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.31 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.325 + i * .042)); g.lineTo(0, H * (.32 + i * .042)); g.fill(); }
         SA_LEDGE.forEach(([nm, y, x]) => {
           g.fillStyle = '#6f9b45'; g.beginPath(); g.ellipse(W * (x - .06), H * y + 2, W * .09, H * .012, 0, 0, Math.PI * 2); g.fill();
           line(g, W * (x - .135), H * y - H * .015, W * (x - .135), H * y, DS.ink, 3.5); dsPanel(g, W * (x - .205), H * y - H * .047, W * .14, H * .032, {fill: '#8a5a32', r: 5, lip: 2, gloss: false}); dsText(g, nm, W * (x - .135), H * y - H * .031, W * .024, '#fff3d6', {f: DS.body, sh: false, mw: W * .12});
@@ -632,7 +632,7 @@ function saltoScene(cfg, q) {
   };
 }
 PLACE_GAMES.salto = {
-  name: 'Le salto', rule: 'Trois sauts au Saut-Grand, du petit au grand rocher. Appuie : tu sautes et tu te mets en boule (tu tournes). Lâche pour t’ouvrir, et rentre dans l’eau bien droit : l’aiguille autour de toi doit être dans le vert (doré = parfait). Dans le rouge, c’est un plat : la foulure de Micheau, 0 point ! Chaque demi-tour vaut 1 point. Après une entrée propre, tu files sous l’eau : appuie pour descendre, lâche pour remonter, et attrape les truites (+1, la dorée +3).',
+  name: 'Le salto', rule: 'Quatre sauts au Saut-Grand, du petit rocher jusqu’au sommet de la falaise. Appuie : tu sautes et tu te mets en boule (tu tournes). Lâche pour t’ouvrir, et rentre dans l’eau bien droit : l’aiguille autour de toi doit être dans le vert (doré = parfait). Dans le rouge, c’est un plat : la foulure de Micheau, 0 point ! Chaque demi-tour vaut 1 point. Après une entrée propre, tu files sous l’eau : appuie pour descendre, lâche pour remonter, et attrape les truites (+1, la dorée +3).',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => 'précision ' + (v % 100) + ' %',
   bot: () => {
@@ -644,6 +644,6 @@ PLACE_GAMES.salto = {
     }
     return p * 100 + Math.max(0, 99 - Math.round(e * 30));
   },
-  sim: progSim(v => Math.floor(v / 100), 14000), dur: () => 14000,
+  sim: progSim(v => Math.floor(v / 100), 19000), dur: () => 19000,
   viz: s => lanePts(ic('waves'), {...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined}, 30), scene: saltoScene,
 };

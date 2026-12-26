@@ -341,8 +341,8 @@ PLACE_GAMES.corde = {
 
 // ================================================================ 2. LA COURSE EN SAC : la fête du jardin public
 // Tout le monde dans son sac, sur la même ligne de départ. Touche pour sauter ; retouche dès que tu retombes : en rythme,
-// chaque saut va plus loin (série de « Parfait ! »). Trop tôt, en l'air : à l'atterrissage, patatras ! Le plus loin en 20 secondes.
-const SC_DUR = 21.5, SC_GO = 1.8, SC_AIR = .36, SC_PERF = .13, SC_OKW = .3, SC_FALL = .75;
+// chaque saut va plus loin (série de « Parfait ! »). Trop tôt, en l'air : à l'atterrissage, patatras ! Le plus loin en 30 secondes.
+const SC_DUR = 31.8, SC_GO = 1.8, SC_AIR = .36, SC_PERF = .13, SC_OKW = .3, SC_FALL = .75;
 const scHop = (g, combo) => g < SC_PERF ? 1 + .1 * Math.min(6, combo) : g < SC_OKW ? .9 : .78;   // la longueur d'un saut selon l'attente au sol
 function sacScene(cfg, q) {
   let W, H, S, fx, ban, plan = null, rivals = [], camD = 0; const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), BGs = {}, bump = dsBump();
@@ -497,12 +497,12 @@ function sacScene(cfg, q) {
 }
 PLACE_GAMES.sac = {
   ghostRec: r => r.k,                                         // en arcade : ton record saute dans le couloir d'à côté
-  name: 'La course en sac', rule: 'C’est la fête au jardin public : tout le monde dans son sac, sur la même ligne ! Touche pour sauter. Retouche dès que tu retombes : en rythme, tes sauts vont de plus en plus loin (une série de « Parfait ! »). Si tu tapes trop tôt, encore en l’air : patatras à l’atterrissage ! Le plus loin en 20 secondes gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9000, 0)), key: v => v,
-  fmt: v => nf(v / 100, 1) + ' m', sub: () => 'en 20 secondes',
+  name: 'La course en sac', rule: 'C’est la fête au jardin public : tout le monde dans son sac, sur la même ligne ! Touche pour sauter. Retouche dès que tu retombes : en rythme, tes sauts vont de plus en plus loin (une série de « Parfait ! »). Si tu tapes trop tôt, encore en l’air : patatras à l’atterrissage ! Le plus loin en 30 secondes gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 15000, 0)), key: v => v,
+  fmt: v => nf(v / 100, 1) + ' m', sub: () => 'en 30 secondes',
   bot: () => { let d = 0, t = SC_GO, combo = 0; const skill = .45 + R() * .45; while (t < SC_DUR - SC_AIR) { const perf = R() < skill, gw = perf ? .04 + R() * .07 : .15 + R() * .2; if (R() < .04) { t += SC_FALL; combo = 0; continue; } combo = perf ? combo + 1 : gw < SC_OKW ? combo : 0; d += scHop(gw, combo - (perf ? 1 : 0)); t += gw + SC_AIR; } return Math.round(d * 100); },
   sim: progSim(v => Math.round(v / 100), SC_DUR * 1000), dur: () => SC_DUR * 1000,
-  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 60 * 88).toFixed(1)}%">${ic('person-simple-run')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
+  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 90 * 88).toFixed(1)}%">${ic('person-simple-run')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
   scene: sacScene,
 };
 
