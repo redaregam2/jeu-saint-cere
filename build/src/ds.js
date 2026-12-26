@@ -18,6 +18,7 @@ function dsFonts() {
   if (!dsFontsAsked) { dsFontsAsked = true; Promise.all(want.map(f => document.fonts.load(f).catch(() => {}))).then(() => { dsFontsOk = true; }); setTimeout(() => { dsFontsOk = true; }, 2500); }
   return false;
 }
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 const dsK = g => (g.getTransform ? g.getTransform().a : 1) || 1;
 // un texte : titres en Lilita, texte en Nunito ; ombre portée douce au lieu des gros contours noirs
 function dsText(g, s, x, y, sz, col, o = {}) {
