@@ -15,7 +15,7 @@ const MG_PLACE = {
   vitrail: ['Église Sainte-Spérie', {place: 'eglise', zoom: 1}],
   corde: ['Collège Jean Lurçat', {place: 'college', zoom: .85, az: .5}], sac: ['Jardin public', {place: 'jardin', zoom: .5, az: .4, pol: .88}], flechettes: ['Le Dyonisos', {place: 'dyonisos', zoom: .62, az: .35}],
   tireuse: ['Café Maury', {spot: 'cafe', az: 1.05, zoom: 1.15}], commande: ['Café Maury', {spot: 'cafe', az: 1.45, zoom: 1.2}], pong: ['Café Maury', {spot: 'cafe', az: 1.8, zoom: 1.3}],
-  couvent: ['Couvent de la Visitation', {place: 'couvent', zoom: .4, az: .2, pol: .84}],
+  couvent: ['Couvent de la Visitation', {place: 'couvent', zoom: .4, az: .2, pol: .84}], nuit: ['Couvent de la Visitation', {place: 'couvent', zoom: .4, az: -.5, pol: .84}],
   golf: ['Golf de Montal', {place: 'golf', zoom: .55, near: .3, az: .3, pol: .78}],
   memo: ['Le mur du Café Maury', {spot: 'cafe', az: 2.0, zoom: 1.2}],
   cave: ['La cave du Dyonisos', {place: 'dyonisos', zoom: .55, az: -.4}], banda: ['Place du Mercadial', {place: 'mercadial', zoom: .45, az: .6, pol: .92}], peche: ['Les bords de la Bave', {place: 'cascade', az: .8, zoom: .9}],
