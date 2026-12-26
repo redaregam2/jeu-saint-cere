@@ -17,7 +17,7 @@ const SUCCES = [
   ['bots', 'robot', 'Plus fort que les bots', 'Gagner une partie contre les bots', a => ((sucSt(a).solo || {}).w || 0) >= 1],
   ['bots10', 'game-controller', 'Entraînement intensif', 'Jouer 10 parties contre les bots', a => ((sucSt(a).solo || {}).g || 0) >= 10],
   ['tireuse', 'beer-stein', 'Pile au trait', 'La tireuse : moins de 3 % d’écart sur les 3 verres', a => sucAt(a, 'tireuse', k => k >= -30)],
-  ['quad', 'flag-checkered', 'Plus rapide que Garo', 'Course de quad : battre le fantôme de Garo', a => sucAt(a, 'quad', k => k > -10200)],
+  ['quad', 'flag-checkered', 'Plus rapide que Garo', 'Course de quad : battre le fantôme de Garo', a => sucAt(a, 'quad', k => k > -31000)],
   ['degaine', 'crosshair', 'La main la plus rapide', 'Dégaine ! : moins de 900 ms sur les 3 duels', a => sucAt(a, 'degaine', k => k > -900)],
   ['commande', 'brain', 'Mémoire d’éléphant', 'La commande : servir les 12 boissons sans erreur', a => sucAt(a, 'commande', k => k >= 12000)],
   ['attrape', 'champagne', 'Pluie de pintes', 'Attrape-pintes : 40 points', a => sucAt(a, 'attrape', k => k >= 40)],
