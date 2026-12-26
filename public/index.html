@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-beerpong">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-beerpong2">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>
 <meta property="og:type" content="website">
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -11738,17 +11738,17 @@ function pg3Kit() {
     // les vraies photos des potes, encadrées (le mur est repeint quand les photos arrivent)
     const champs = (() => { const want = ['Reda', 'Lucas V.', 'Quentin', 'Nathan'], L0 = want.filter(n => typeof PERSO !== 'undefined' && PERSO[n]); return L0.length ? L0 : (typeof NAMES !== 'undefined' ? NAMES.slice(0, 4) : []); })();
     const paintWall = (x, w, h) => {                                 // 3,2 m × 1,6 m ; la caméra en voit la bande du milieu
-      const top = x.createLinearGradient(0, 0, 0, h * .62); top.addColorStop(0, '#3e2617'); top.addColorStop(1, '#6b4a2e'); x.fillStyle = top; x.fillRect(0, 0, w, h * .62);
-      for (let i = 0; i < 24; i++) { x.fillStyle = i % 2 ? 'rgba(255,220,170,.035)' : 'rgba(0,0,0,.06)'; x.fillRect(i * w / 24, 0, w / 24, h * .62); }
-      for (let i = 0; i < 34; i++) { const px = i * w / 34; x.fillStyle = i % 2 ? '#4a2c1a' : '#432716'; x.fillRect(px, h * .62, w / 34 - 2, h * .38); x.fillStyle = '#2a170d'; x.fillRect(px + w / 34 - 2, h * .62, 2, h * .38); }
-      x.fillStyle = '#2a170d'; x.fillRect(0, h * .61, w, 9); x.fillStyle = '#a8743f'; x.fillRect(0, h * .61, w, 3);
+      const top = x.createLinearGradient(0, 0, 0, h * .71); top.addColorStop(0, '#3e2617'); top.addColorStop(1, '#6b4a2e'); x.fillStyle = top; x.fillRect(0, 0, w, h * .71);
+      for (let i = 0; i < 24; i++) { x.fillStyle = i % 2 ? 'rgba(255,220,170,.035)' : 'rgba(0,0,0,.06)'; x.fillRect(i * w / 24, 0, w / 24, h * .71); }
+      for (let i = 0; i < 34; i++) { const px = i * w / 34; x.fillStyle = i % 2 ? '#4a2c1a' : '#432716'; x.fillRect(px, h * .71, w / 34 - 2, h * .29); x.fillStyle = '#2a170d'; x.fillRect(px + w / 34 - 2, h * .71, 2, h * .29); }
+      x.fillStyle = '#2a170d'; x.fillRect(0, h * .7, w, 9); x.fillStyle = '#a8743f'; x.fillRect(0, h * .7, w, 3);
       const dart = (cx, cy, R) => { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(cx + 4, cy + 5, R, 0, 7); x.fill(); [['#1d1d1d', 1], ['#e8dcc0', .86], ['#c0392b', .62], ['#e8dcc0', .5], ['#2e7d4f', .26], ['#c0392b', .1]].forEach(([c, k]) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, R * k, 0, 7); x.fill(); }); x.strokeStyle = '#0006'; x.lineWidth = 1.5; for (let a = 0; a < 20; a++) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a * Math.PI / 10) * R * .86, cy + Math.sin(a * Math.PI / 10) * R * .86); x.stroke(); }
         for (const [dx, dy, a] of [[.2, -.3, -.6], [-.15, .1, -.9]]) { x.save(); x.translate(cx + dx * R, cy + dy * R); x.rotate(a); x.fillStyle = '#ddd'; x.fillRect(0, -1.5, R * .5, 3); x.fillStyle = '#e63946'; x.beginPath(); x.moveTo(R * .5, 0); x.lineTo(R * .7, -6); x.lineTo(R * .7, 6); x.closePath(); x.fill(); x.restore(); } };
-      dart(w * .385, h * .46, 30);
-      x.save(); x.translate(w * .625, h * .47); x.rotate(-.03); x.scale(.66, .66); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-80, -50, 168, 112); x.fillStyle = '#efe3c6'; x.fillRect(-84, -56, 168, 112); x.strokeStyle = '#5a3420'; x.lineWidth = 5; x.strokeRect(-84, -56, 168, 112);
-      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#a02c2c'; x.font = '400 28px "Lilita One"'; x.fillText('TOURNOI', 0, -28); x.fillStyle = '#26338e'; x.font = '400 19px "Lilita One"'; x.fillText('DE BEER PONG', 0, 2); x.font = '800 18px Nunito'; x.fillText('samedi 21 h', 0, 30); x.restore();
+      dart(w * .33, h * .52, 30);
+      x.save(); x.translate(w * .565, h * .53); x.rotate(-.03); x.scale(.7, .7); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-80, -50, 168, 112); x.fillStyle = '#efe3c6'; x.fillRect(-84, -56, 168, 112); x.strokeStyle = '#5a3420'; x.lineWidth = 5; x.strokeRect(-84, -56, 168, 112);
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#a02c2c'; x.font = '400 30px "Lilita One"'; x.fillText('SOIRÉE', 0, -28); x.fillStyle = '#26338e'; x.font = '400 26px "Lilita One"'; x.fillText('CAPTAIN', 0, 3); x.font = '800 18px Nunito'; x.fillText('ce samedi', 0, 32); x.restore();
       // le mur des champions : 2 × 2 cadres dorés, les vraies photos, la plaque en laiton
-      const fs = 46, gap = 8, gx = w * .5 - fs - gap / 2, gy = h * .37;
+      const fs = 42, gap = 6, gx = w * .395, gy = h * .48;
       champs.slice(0, 4).forEach((n, i) => { const fx0 = gx + (i % 2) * (fs + gap), fy0 = gy + Math.floor(i / 2) * (fs + gap);
         x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(fx0 + 3, fy0 + 4, fs, fs); x.fillStyle = '#c9a03c'; x.fillRect(fx0, fy0, fs, fs); x.fillStyle = '#8a6414'; x.fillRect(fx0 + 3, fy0 + 3, fs - 6, fs - 6);
         const im = typeof faceI === 'function' ? faceI(n) : null;
@@ -11923,9 +11923,9 @@ function pongScene(cfg, q) {
       // la pastille du vent : le drapeau sur son mât, et des flèches à la couleur de la force
       const bx = W * .035, by = H * .022, bh = Math.min(H * .066, W * .12), bw = bh * 3.5;
       dsPanel(g, bx, by, bw, bh, {fill: DS.paper, r: bh / 2, lip: 3});
-      { const mx = bx + bh * .45, my0 = by + bh * .18, my1 = by + bh * .84, fl = lv === 0 ? .15 : .4 + lv * .2, fw = bh * (lv === 0 ? .26 : .42), side = lv === 0 ? 1 : dir;
+      { const fl = lv === 0 ? .15 : .4 + lv * .2, fw = bh * (lv === 0 ? .26 : .42), side = lv === 0 ? 1 : dir, mx = bx + bh * (side < 0 ? .82 : .38), my0 = by + bh * .18, my1 = by + bh * .84;
         line(g, mx, my0, mx, my1, '#5a4a3a', 2); g.beginPath(); g.moveTo(mx, my0); for (let i = 0; i <= 6; i++) { const u = i / 6; g.lineTo(mx + side * fw * u, my0 + bh * .08 * u + Math.sin(t * (4 + lv * 3) - u * 4) * bh * .04 * fl); } for (let i = 6; i >= 0; i--) { const u = i / 6; g.lineTo(mx + side * fw * u, my0 + bh * .3 - bh * .06 * u + Math.sin(t * (4 + lv * 3) - u * 4) * bh * .04 * fl); } g.closePath(); g.fillStyle = '#e63946'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke(); }
-      dsText(g, 'VENT', bx + bh * 1.05, by + bh * .5 + 1, bh * .3, DS.ink2, {f: DS.body, w: 900, a: 'left', sh: false});
+      dsText(g, 'VENT', bx + bh * 1.02, by + bh * .5 + 1, bh * .3, DS.ink2, {f: DS.body, w: 900, a: 'left', sh: false});
       if (lv === 0) dsText(g, 'calme', bx + bw * .73, by + bh / 2 + 1, bh * .36, ink, {sh: false});
       else { const col = lv === 3 ? '#e5484d' : lv === 2 ? '#ff8a1e' : '#e0a800', cx = bx + bw * .74; for (let i = 0; i < lv; i++) { const ox = cx + (i - (lv - 1) / 2) * bh * .4 * dir; g.beginPath(); g.moveTo(ox - dir * bh * .14, by + bh * .27); g.lineTo(ox + dir * bh * .14, by + bh / 2); g.lineTo(ox - dir * bh * .14, by + bh * .73); g.strokeStyle = ink; g.lineWidth = bh * .13 + 2.5; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke(); g.strokeStyle = col; g.lineWidth = bh * .13; g.stroke(); } }
       // en bas : ta photo, tes balles qui restent, la série, les points
@@ -16240,7 +16240,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-beerpong';
+const BUILD = 'maury3d-2026-12-26-beerpong2';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
