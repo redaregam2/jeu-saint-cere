@@ -562,26 +562,32 @@ const pcDip = (K, t) => {                                       // de combien le
   if (t >= K.B + PC_W) return Math.max(0, 1.25 - (t - K.B - PC_W) / .25 * 1.25);
   let d = 0; for (const e of K.ev) { const u = (t - e.t) / e.len; if (u > 0 && u < 1) d = Math.max(d, e.d * Math.sin(u * Math.PI)); } return d;
 };
-function pcFish(g, x, y, s, col, a) {                           // un poisson au bout de la ligne
+function pcFish(g, x, y, s, col, a) {                           // un poisson au bout de la ligne (contour encre, ventre clair, nageoires)
+  const ink = DS.ink, lw = Math.max(1.2, s * .03);
   g.save(); g.translate(x, y); g.rotate(a);
-  ell(g, 0, 0, s * .45, s * .18, col); g.beginPath(); g.moveTo(s * .38, 0); g.lineTo(s * .62, -s * .16); g.lineTo(s * .62, s * .16); g.closePath(); g.fillStyle = shade(col, -.2); g.fill();
-  circ(g, -s * .28, -s * .04, s * .04, '#111'); g.beginPath(); g.moveTo(-s * .05, -s * .16); g.lineTo(s * .12, -s * .27); g.lineTo(s * .2, -s * .14); g.fillStyle = shade(col, -.25); g.fill();
+  g.beginPath(); g.moveTo(s * .38, 0); g.lineTo(s * .64, -s * .18); g.quadraticCurveTo(s * .58, 0, s * .64, s * .18); g.closePath(); g.fillStyle = shade(col, -.2); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.moveTo(-s * .05, -s * .16); g.quadraticCurveTo(s * .08, -s * .32, s * .22, -s * .15); g.closePath(); g.fillStyle = shade(col, -.25); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(0, 0, s * .45, s * .19, 0, 0, Math.PI * 2); g.fillStyle = vgrad(g, -s * .19, s * .19, [shade(col, .15), col, shade(col, .45)]); g.fill(); g.stroke();
+  g.save(); g.beginPath(); g.ellipse(0, 0, s * .45, s * .19, 0, 0, Math.PI * 2); g.clip(); g.fillStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(-s * .05 + i * s * .1, -s * .02, s * .05, 0, Math.PI * 2); g.fill(); } g.restore();
+  g.beginPath(); g.arc(-s * .2, -s * .02, s * .1, -1.2, 1.2); g.strokeStyle = hexA(ink, .5); g.lineWidth = lw * .8; g.stroke();
+  circ(g, -s * .3, -s * .05, s * .045, '#fff'); circ(g, -s * .31, -s * .05, s * .025, '#111');
   g.restore();
 }
-function pcFloat(g, x, y, s, dip, t) {                          // le bouchon rouge et blanc, à moitié dans l'eau
-  const yy = y + dip * s * .55, wob = Math.sin(t * 2.3) * s * .03;
+function pcFloat(g, x, y, s, dip, t) {                          // le bouchon rouge et blanc, à moitié dans l'eau (contour encre)
+  const ink = DS.ink, lw = Math.max(1.4, s * .03), yy = y + dip * s * .55, wob = Math.sin(t * 2.3) * s * .03;
   g.save(); g.beginPath(); g.rect(x - s, y - s * 2, s * 2, s * 2); g.clip();                  // ce qui dépasse de l'eau
-  line(g, x + wob, yy - s * .55, x + wob, yy - s * 1.05, '#222', Math.max(1.5, s * .05));
-  circ(g, x + wob, yy - s * 1.05, s * .06, '#ffd23f');
-  g.beginPath(); g.arc(x + wob, yy - s * .2, s * .32, Math.PI, 0); g.fillStyle = '#e63946'; g.fill();
-  g.beginPath(); g.moveTo(x + wob - s * .32, yy - s * .2); g.lineTo(x + wob, yy - s * .6); g.lineTo(x + wob + s * .32, yy - s * .2); g.fill();
-  rr(g, x + wob - s * .32, yy - s * .22, s * .64, s * .22, 2, '#fff');
+  line(g, x + wob, yy - s * .55, x + wob, yy - s * 1.05, ink, Math.max(2.5, s * .07)); line(g, x + wob, yy - s * .55, x + wob, yy - s * 1.05, '#f4ead2', Math.max(1.2, s * .035));
+  circ(g, x + wob, yy - s * 1.05, s * .07, ink); circ(g, x + wob, yy - s * 1.05, s * .05, '#ffd23f');
+  const body = () => { g.beginPath(); g.moveTo(x + wob - s * .32, yy - s * .2); g.lineTo(x + wob, yy - s * .62); g.lineTo(x + wob + s * .32, yy - s * .2); g.arc(x + wob, yy - s * .2, s * .32, 0, Math.PI); g.closePath(); };
+  body(); g.fillStyle = vgrad(g, yy - s * .62, yy, ['#ff6b5e', '#d8342e']); g.fill();
+  g.save(); body(); g.clip(); g.fillStyle = '#fff'; g.fillRect(x + wob - s * .4, yy - s * .26, s * .8, s * .12); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + wob - s * .2, yy - s * .55, s * .07, s * .3); g.restore();
+  body(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
   g.restore();
-  g.save(); g.globalAlpha = .35; ell(g, x, y + s * .04, s * (.5 + dip * .3), s * .1, '#cfefff'); g.restore();
+  g.save(); g.globalAlpha = .45; g.beginPath(); g.ellipse(x, y + s * .04, s * (.5 + dip * .3), s * .1, 0, 0, Math.PI * 2); g.strokeStyle = '#e8f8ff'; g.lineWidth = 2; g.stroke(); g.restore();
 }
 function pecheScene(cfg, q) {
   const P = pechePlan(cfg.seed);
-  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null, pp = [], shake = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
   const rings = [];
   const roundAt = t => { for (let k = PC_N - 1; k >= 0; k--) if (t >= P.K[k].t) return k; return -1; };
   function strike(t) {
@@ -591,7 +597,7 @@ function pecheScene(cfg, q) {
     if (t >= K.B) {
       const p = this_.mode === 'ai' && plan ? plan.p[k] : pcPts(K.f[1], t - K.B);
       S.total += p; S.last = p; S.res = 1; S.resK = k; S.resT = t;
-      if (loud) { L.snd('splash', .7); L.snd(p >= K.f[1] * .85 ? 'cheer' : 'ding', p >= K.f[1] * .85 ? undefined : 3); popTxt(W / 2, H * .3, `+${p} · ${K.f[0]}`, MGOLD); fx.burst(W / 2, H * .44, 18, ['#cfefff', '#ffffff', '#8fd3ff'], 220, .6, 300, 4); }
+      if (loud) { L.snd('splash', .7); L.snd(p >= K.f[1] * .85 ? 'cheer' : 'ding', p >= K.f[1] * .85 ? undefined : 3); fx.burst(W / 2, H * .44, 26, {kind: 'dot', cols: ['#cfefff', '#ffffff', '#8fd3ff'], sp: 260, life: .7, grav: 420, sz: 4}); if (p >= K.f[1] * .85) { ban.show('Ferré net !', DS.gold, `+${p} · ${K.f[0]}`, 1.3); fx.burst(W / 2, H * .3, 18, {kind: 'star', cols: [DS.gold, '#fff'], sp: 220, life: .8, grav: 160, sz: 6}); } else pp.push({x: W / 2, y: H * .3, txt: `+${p} · ${K.f[0]}`, col: DS.gold, t: 0}); shake = .4; }
     } else {
       S.last = 0; S.res = 2; S.resK = k; S.resT = t;
       if (loud) { L.snd('splash', .4); L.vib(70); }
@@ -599,7 +605,7 @@ function pecheScene(cfg, q) {
   }
   return {
     dur: P.end + .2, hint: 'Le bouchon frétille : fausse alerte ! Ferre seulement quand il coule pour de bon.',
-    init(w, h) { W = w; H = h; this_ = this; S = {k: -1, total: 0, tapK: -1, tapT: -9, res: 0, resK: -1, resT: -9, last: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, pecheScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
+    init(w, h) { W = w; H = h; this_ = this; S = {k: -1, total: 0, tapK: -1, tapT: -9, res: 0, resK: -1, resT: -9, last: 0}; fx = mkFx2(); ban = dsBanner(); pp = []; if (!this._ghost) pops.length = 0; this._bump = dsBump(); rivals = mpRivals(this, q, pecheScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) { if (!this.mode) strike(t); },
     up() {},
     step(dt, t) { mpStep(this, dt, t); },
@@ -607,7 +613,7 @@ function pecheScene(cfg, q) {
       fx.step(dt); L.quiet = !!this.mode;
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
       const k = roundAt(t); if (k < 0) return; const K = P.K[k], loud = !this._ghost && !this.mode;
-      if (k !== S.k) { S.k = k; S.evi = 0; if (loud) { L.snd('whoosh'); ban.show(`Poisson ${k + 1}/${PC_N}`, MGOLD, k === PC_N - 1 ? 'le gros brochet rôde…' : 'chut… on lance', 1); } }
+      if (k !== S.k) { S.k = k; S.evi = 0; if (loud) { L.snd('whoosh'); ban.show(k === PC_N - 1 ? 'Le brochet de la Bave !' : `Poisson ${k + 1}/${PC_N}`, k === PC_N - 1 ? '#3f8a4a' : DS.gold, k === PC_N - 1 ? 'il compte double…' : 'chut… on lance', 1.2); } }
       if (loud) {                                              // les « ploc » des fausses alertes, et le grand plouf de la vraie touche
         while (S.evi < K.ev.length && t >= K.ev[S.evi].t) { const e = K.ev[S.evi++]; L.snd('tok', e.big ? .9 : .4); rings.push({t, big: e.big}); }
         if (S.biteK !== k && t >= K.B) { S.biteK = k; L.snd('splash', 1); rings.push({t, big: true, bite: true}); }
@@ -616,32 +622,55 @@ function pecheScene(cfg, q) {
       if (S.resK !== k && t >= K.B + PC_W) { S.res = 3; S.resK = k; S.resT = K.B + PC_W; S.last = 0; if (loud) L.snd('buzz'); }
       if (this.mode === 'ai' && plan && S.tapK !== k && plan.tap[k] !== null && t >= plan.tap[k]) strike(Math.max(t, K.land + .26));
     },
+    skin: 'ds',
     draw(g, t) {
-      const dt = 1 / 60, k0 = roundAt(t), k = Math.max(0, k0), K = P.K[k], dip = k0 < 0 ? 0 : pcDip(K, t);
-      // la Bave : l'autre rive (arbres, maisons de Saint-Céré), l'eau, notre berge
-      bgLayer(g, W, H, BG, 'bave', b => {
-        b.fillStyle = vgrad(b, 0, H * .2, ['#9fd3f0', '#d6ecf5']); b.fillRect(0, 0, W, H * .2);
-        for (let i = 0; i < 7; i++) { const x = i * W / 6.5, h = H * (.06 + (i % 3) * .02); rr(b, x, H * .2 - h, W / 7, h, 0, ['#efe2c6', '#e3d2b0', '#f3e9d4'][i % 3]); b.fillStyle = '#8a4a36'; b.beginPath(); b.moveTo(x - 3, H * .2 - h); b.lineTo(x + W / 14, H * .2 - h - H * .03); b.lineTo(x + W / 7 + 3, H * .2 - h); b.fill(); }
-        rr(b, W * .7, H * .02, W * .05, H * .12, 2, '#d8c7a5'); b.fillStyle = '#7a6a58'; b.beginPath(); b.moveTo(W * .69, H * .02); b.lineTo(W * .725, -H * .02); b.lineTo(W * .76, H * .02); b.fill();
-        for (let i = 0; i < 14; i++) circ(b, (i * 0.075 + .02) * W, H * .205, W * (.04 + (i % 3) * .012), ['#4e8a3e', '#5e9b49', '#3f7a33'][i % 3]);
-        b.fillStyle = vgrad(b, H * .21, H * .76, ['#3f7f8c', '#2f6b78', '#26606c']); b.fillRect(0, H * .21, W, H * .55);
-        b.strokeStyle = 'rgba(255,255,255,.12)'; b.lineWidth = 2; for (let i = 0; i < 26; i++) { const x = (i * 97) % W, y = H * (.24 + ((i * 37) % 50) / 100); b.beginPath(); b.moveTo(x, y); b.lineTo(x + W * .08, y); b.stroke(); }
-        b.fillStyle = vgrad(b, H * .75, H, ['#6aa84f', '#4f8a3a']); b.beginPath(); b.moveTo(0, H * .77); for (let x = 0; x <= W; x += W / 12) b.lineTo(x, H * (.76 + .01 * Math.sin(x * .05))); b.lineTo(W, H); b.lineTo(0, H); b.fill();
-        for (let i = 0; i < 18; i++) { const x = (i * 53) % W; line(b, x, H * .79, x + 3, H * .74, '#3e6e2c', 2); }
+      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, k0 = roundAt(t), k = Math.max(0, k0), K = P.K[k], dip = k0 < 0 ? 0 : pcDip(K, t), wy = H * .44;
+      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 6 * shake, (Math.random() - .5) * 4 * shake); shake = Math.max(0, shake - .04); }
+      // la Bave à Saint-Céré : l'autre rive (les maisons aux toits bruns, le clocher, la colline et ses tours), l'eau, notre berge
+      const bk = 'bave2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, b => {
+        const hz = H * .22;
+        b.fillStyle = vgrad(b, 0, hz, ['#6fb0e8', '#bfe2f6']); b.fillRect(0, 0, W, hz);
+        for (const [x, y, r] of [[.2, .05, .05], [.7, .08, .04]]) for (const [dx, dy, kk] of [[0, 0, 1], [.05, .01, .8], [-.045, .012, .7]]) ell(b, W * (x + dx), H * (y + dy), W * r * kk * 1.3, W * r * kk * .7, 'rgba(255,255,255,.85)');
+        b.beginPath(); b.moveTo(W * .5, hz); b.quadraticCurveTo(W * .72, H * .04, W * 1.05, H * .07); b.lineTo(W * 1.05, hz); b.closePath(); b.fillStyle = vgrad(b, H * .04, hz, ['#6f9a48', '#4f7a35']); b.fill(); b.strokeStyle = hexA(ink, .5); b.lineWidth = 1.3; b.stroke();
+        for (const [x, w, h, yb] of [[.8, .03, .045, .1], [.88, .038, .03, .1]]) { const top = H * (yb - h); b.fillStyle = vgrad(b, top, H * yb, ['#e4d2a8', '#cdb98c']); b.fillRect(W * (x - w / 2), top, W * w, H * h); b.strokeStyle = hexA(ink, .7); b.lineWidth = 1.2; b.strokeRect(W * (x - w / 2), top, W * w, H * h); }
+        const r0 = mulberry(21);
+        for (let i = 0; i < 8; i++) { const x = W * (-.04 + i * .14), w = W * (.12 + r0() * .04), h = H * (.05 + r0() * .03), y = hz - H * .01;
+          b.fillStyle = ['#f1e6cc', '#e8d8b6', '#efe0c4', '#e2cfa8'][i % 4]; b.fillRect(x, y - h, w, h); b.strokeStyle = hexA(ink, .6); b.lineWidth = 1.2; b.strokeRect(x, y - h, w, h);
+          b.beginPath(); b.moveTo(x - 3, y - h); b.lineTo(x + w * .5, y - h - H * .035); b.lineTo(x + w + 3, y - h); b.closePath(); b.fillStyle = ['#7a4a36', '#6a4030', '#8a5440'][i % 3]; b.fill(); b.stroke();
+          for (let j = 0; j < 2; j++) { b.fillStyle = '#4a5262'; b.fillRect(x + w * (.22 + j * .38), y - h * .72, w * .16, h * .28); } }
+        { const cx = W * .3, top = H * .07; b.fillStyle = '#e2d3b2'; b.fillRect(cx - W * .025, top + H * .05, W * .05, hz - top - H * .06); b.beginPath(); b.moveTo(cx - W * .03, top + H * .05); b.lineTo(cx, top); b.lineTo(cx + W * .03, top + H * .05); b.closePath(); b.fillStyle = '#5a6270'; b.fill(); b.strokeStyle = hexA(ink, .7); b.stroke(); }
+        for (let i = 0; i < 16; i++) { const x = (i * .07 + .01) * W, r = W * (.035 + (i % 3) * .012); circ(b, x, hz + H * .005, r, ['#4e8a3e', '#5e9b49', '#3f7a33'][i % 3]); circ(b, x - r * .3, hz - r * .3, r * .4, 'rgba(255,255,255,.1)'); }
+        // l'eau : le reflet sombre de la rive, les reflets clairs, les nénuphars
+        b.fillStyle = vgrad(b, hz, H * .77, ['#2f6f63', '#3f8a8c', '#2f6f7c']); b.fillRect(0, hz + H * .01, W, H * .77 - hz);
+        b.fillStyle = 'rgba(20,50,40,.35)'; b.fillRect(0, hz + H * .01, W, H * .035);
+        b.strokeStyle = 'rgba(255,255,255,.16)'; b.lineWidth = 2; for (let i = 0; i < 30; i++) { const x = r0() * W, y = H * (.27 + r0() * .48); b.beginPath(); b.moveTo(x, y); b.lineTo(x + W * (.04 + r0() * .06), y); b.stroke(); }
+        for (const [x, y, r] of [[.12, .33, .035], [.17, .36, .025], [.86, .6, .04], [.8, .64, .028], [.2, .68, .03]]) { b.beginPath(); b.ellipse(W * x, H * y, W * r, W * r * .4, 0, .3, Math.PI * 2 - .1); b.lineTo(W * x, H * y); b.closePath(); b.fillStyle = '#5aa04a'; b.fill(); b.strokeStyle = hexA(ink, .5); b.lineWidth = 1; b.stroke(); }
+        circ(b, W * .135, H * .325, W * .012, '#ffb8d2');
+        // notre berge : l'herbe, les roseaux, les cailloux, la bourriche
+        b.fillStyle = vgrad(b, H * .75, H, ['#6aa84f', '#558f3f', '#4a7f36']); b.beginPath(); b.moveTo(0, H * .78); for (let x = 0; x <= W; x += W / 12) b.lineTo(x, H * (.765 + .01 * Math.sin(x * .05))); b.lineTo(W, H); b.lineTo(0, H); b.closePath(); b.fill(); b.strokeStyle = ink; b.lineWidth = 2; b.stroke();
+        for (let i = 0; i < 22; i++) { const x = r0() * W, y = H * (.78 + r0() * .02); line(b, x, y, x + (r0() - .5) * 6, y - H * (.04 + r0() * .05), '#3e6e2c', 2.2); }
+        for (const x of [.04, .96]) { for (let j = 0; j < 4; j++) { const xx = W * x + (j - 1.5) * 6; line(b, xx, H * .8, xx + (j - 1.5) * 2, H * .7, '#4f7a35', 2); ell(b, xx + (j - 1.5) * 2, H * .71, 3, 8, '#7a4a2a'); } }
+        for (const [x, y, r] of [[.25, .81, .03], [.7, .82, .025], [.78, .8, .018]]) { ell(b, W * x, H * y, W * r, W * r * .6, '#9a9488'); }
+        dsGrain(b, W, H, .05);
       });
       // les ronds dans l'eau
-      for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i], u = (t - r.t) / (r.bite ? 1.2 : .8); if (u > 1) { rings.splice(i, 1); continue; } g.save(); g.globalAlpha = (1 - u) * .7; g.strokeStyle = '#e8f8ff'; g.lineWidth = 2; g.beginPath(); g.ellipse(W / 2, H * .44, W * (.08 + u * (r.big ? .25 : .14)), H * (.012 + u * (r.big ? .035 : .02)), 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i], u = (t - r.t) / (r.bite ? 1.2 : .8); if (u > 1) { rings.splice(i, 1); continue; } g.save(); g.globalAlpha = (1 - u) * .75; g.strokeStyle = '#e8f8ff'; g.lineWidth = r.bite ? 3 : 2; g.beginPath(); g.ellipse(W / 2, wy, W * (.08 + u * (r.big ? .25 : .14)), H * (.012 + u * (r.big ? .035 : .02)), 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
       // LE bouchon, en grand
       if (k0 >= 0) {
-        if (t < K.land) { const u = clamp01((t - K.t) / .9); circ(g, W / 2, lerp(H * .7, H * .44, u) - Math.sin(u * Math.PI) * H * .12, W * .02, '#e63946'); }
-        else pcFloat(g, W / 2, H * .44, W * .16, dip, t);
-        txf(g, `poisson ${k + 1}/${PC_N}`, W * .06, H * .245, H * .02, '#e8f8ff', {w: 800, a: 'left', st: true, sw: 3});
-        let msg = '', mc = '#fff';
-        if (S.resK === k && !this.mode) { msg = S.res === 1 ? `Ferré ! +${S.last} · ${K.f[0]}` : S.res === 2 ? 'Trop tôt : le poisson a filé !' : 'Trop tard : il a mangé l’appât…'; mc = S.res === 1 ? MGOLD : '#ffb4b4'; }
-        else if (t >= K.land && t < K.B + PC_W) msg = this.mode ? 'Chut…' : 'Attends qu’il coule pour de bon…';
-        if (msg) txf(g, msg, W / 2, H * .6, H * (msg.length > 26 ? .024 : .03), mc, {w: 900, st: true, sw: 5, mw: W * .9});
-      } else tx(g, 'À la pêche !', W / 2, H * .4, H * .05, '#fff');
-      rr(g, W * .66, H * .225, W * .3, H * .042, H * .021, 'rgba(10,30,40,.55)'); txf(g, `${S.total} pts`, W * .81, H * .246, H * .022, MGOLD, {w: 900});
+        if (t < K.land) { const u = clamp01((t - K.t) / .9), x = W / 2, y = lerp(H * .7, wy, u) - Math.sin(u * Math.PI) * H * .12; circ(g, x, y, W * .024, ink); circ(g, x, y, W * .019, '#e63946'); }
+        else pcFloat(g, W / 2, wy, W * .17, dip, t);
+        if (!clean) {
+          let msg = '', fill = DS.paper, col = ink;
+          if (S.resK === k && !this.mode) { msg = S.res === 1 ? `Ferré ! +${S.last} · ${K.f[0]}` : S.res === 2 ? 'Trop tôt : le poisson a filé !' : 'Trop tard : il a mangé l’appât…'; fill = S.res === 1 ? DS.gold : '#ffb4ac'; }
+          else if (t >= K.land && t < K.B + PC_W) msg = this.mode ? 'Chut…' : (dip > .1 && t < K.B ? 'Fausse alerte… attends !' : 'Ferre quand il COULE pour de bon');
+          if (msg) dsPill(g, W / 2, H * .6, H * .042, msg, {fill, col});
+        }
+      } else if (!clean) dsText(g, 'À la pêche !', W / 2, H * .4, W * .1, '#fff', {out: ink, ow: 5});
+      if (!clean) {
+        dsPill(g, W * .04, H * .045, H * .04, k0 < 0 ? 'La Bave' : `Poisson ${k + 1}/${PC_N}`, {a: 'left', fill: DS.paper});
+        dsPill(g, W * .96, H * .045, H * .044, `${S.total} pts`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.total, t) : 1});
+      }
       // toute la bande sur la berge, la canne à la main
       const line_ = mpLine(rivals, myOrd), nn = line_.length, span = W * Math.min(.76, .22 * (nn - 1)), gap = nn > 1 ? span / (nn - 1) : 0;
       const s = Math.min(W * .09, H * .062, nn > 1 ? gap * .45 : W), gy = H * .955;
@@ -650,21 +679,22 @@ function pecheScene(cfg, q) {
         if (e.me) { st = S; nm = me; col = mcol; }
         else { const R = e.R; nm = R.n === 'Ton record' ? me : R.nm; col = R.col; alpha = R.rec ? .5 : 1; st = R.sc ? R.sc.state() : R.a ? {total: R.a[1], tapK: R.a[2], tapT: R.a[3], res: R.a[4], resK: R.a[2], last: R.a[5], resT: R.a[3]} : {total: 0, tapK: -1, tapT: -9, res: 0, resK: -1, last: 0, resT: -9}; }
         const mine = st.resK === k && k0 >= 0, res = mine ? st.res : 0, ago = t - (st.resT || -9), pull = res && res < 3 ? clamp01(1 - ago / 1.4) : 0;
-        ell(g, x, gy + 2, s * .6, s * .15, 'rgba(0,0,0,.25)');
         mpKid(g, x, gy, s, nm, col, res === 1 && ago < 1.2 ? 'cheer' : 'stand', t * 2 + i, alpha);
         const hx = x + s * .35, hy = gy - s * 1.15, tx2 = x + s * (.9 - pull * .5), ty2 = gy - s * (2.6 + pull * .6);
-        g.save(); g.globalAlpha = alpha; line(g, hx, hy, tx2, ty2, '#6b4425', Math.max(2, s * .07));
+        g.save(); g.globalAlpha = alpha; line(g, hx, hy, tx2, ty2, ink, Math.max(3, s * .1)); line(g, hx, hy, tx2, ty2, '#9a6a3a', Math.max(2, s * .06));
         const fy = H * .7, fdip = k0 >= 0 && t >= K.land ? pcDip(K, t) : 0, fx2 = x + s * .1;
-        if (res === 1 && ago < 1.6) { line(g, tx2, ty2, tx2, ty2 + s * .9, 'rgba(255,255,255,.7)', 1); pcFish(g, tx2, ty2 + s * 1.25, s * (K.f[1] >= 100 ? 1.5 : 1.1), K.f[2], Math.PI / 2 + Math.sin(t * 14) * .3); }
-        else if (!res || res === 3) { line(g, tx2, ty2, fx2, fy + fdip * s * .2, 'rgba(255,255,255,.55)', 1); if (k0 >= 0 && t >= K.land) pcFloat(g, fx2, fy, s * .45, fdip, t + i); }
+        if (res === 1 && ago < 1.6) { line(g, tx2, ty2, tx2, ty2 + s * .9, 'rgba(255,255,255,.8)', 1.2); pcFish(g, tx2, ty2 + s * 1.25, s * (K.f[1] >= 100 ? 1.5 : 1.1), K.f[2], Math.PI / 2 + Math.sin(t * 14) * .3); }
+        else if (!res || res === 3) { line(g, tx2, ty2, fx2, fy + fdip * s * .2, 'rgba(255,255,255,.6)', 1.2); if (k0 >= 0 && t >= K.land) pcFloat(g, fx2, fy, s * .45, fdip, t + i); }
         g.restore();
-        if (res === 1 && ago < 1.4) txf(g, '+' + st.last, x, gy - s * 3.3 - ago * 20, s * .42, MGOLD, {w: 900, st: true, sw: 3});
-        if (res === 2) txf(g, 'trop tôt', x, gy - s * 2.1, s * .3, '#ffb4b4', {w: 900, st: true, sw: 3});
-        if (res === 3) txf(g, 'raté', x, gy - s * 2.1, s * .3, '#ffd2a0', {w: 900, st: true, sw: 3});
-        if (e.me && nn > 1) mpToi(g, x - s * .1, gy - s * 2.55, s * .9, t);
-        if (!e.me) txf(g, (e.R.rec ? 'Ton record' : String(e.R.n).split(' ')[0]) + ` · ${st.total}`, x, gy + s * .3, s * .26, '#fff', {w: 800, st: true, sw: 3, mw: gap * .95 || W});
+        if (res === 1 && ago < 1.4 && !clean) dsText(g, '+' + st.last, x, gy - s * 3.3 - ago * 20, s * .5, DS.gold, {out: ink, ow: 3, sh: false});
+        if (res === 2 && !clean) dsText(g, 'trop tôt', x, gy - s * 2.1, s * .34, '#ffb4b4', {out: ink, ow: 3, sh: false});
+        if (res === 3 && !clean) dsText(g, 'raté', x, gy - s * 2.1, s * .34, '#ffd2a0', {out: ink, ow: 3, sh: false});
+        if (e.me && nn > 1 && !clean) mpToi(g, x - s * .1, gy - s * 2.55, s * .9, t);
+        if (!e.me && !clean) { dsText(g, (e.R.rec ? 'Ton record' : String(e.R.n).split(' ')[0]) + ` · ${st.total}`, x, gy + s * .3, s * .28, '#fff', {out: ink, ow: 3, sh: false, mw: gap * .95 || W}); }
       });
-      fx.draw(g); ban.draw(g, W, H * .52, dt, W * .085); drawPops(g, dt);
+      g.restore();
+      fx.draw(g); ban.draw(g, W, H * .3, dt, W * .08);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > 1.1 || clean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .8 ? (1.1 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 30, W * .06, p.col, {out: ink, ow: 4, sh: false, mw: W * .9}); g.globalAlpha = 1; }
     },
     value: () => S.total,
     live: () => S.total, scoreTxt: () => `${ic('fish')} ${S.total} pts`,
