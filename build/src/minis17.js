@@ -1,357 +1,251 @@
-// ================================================================ LE COUVENT : « La nuit au couvent »
-// Minuit au couvent de la Visitation. La bande est entrée avec des lampes torches, dans le long couloir des cellules…
-// et les sœurs n'ont jamais vraiment quitté les lieux. Le doigt promène la lampe (le faisceau éclaire juste au-dessus du doigt,
-// pour qu'on voie ce qu'on vise). Une nonne fantôme qu'on garde dans la lumière s'arrête, hurle et se dissout : plus elle était
-// loin, plus ça rapporte (10 points, + jusqu'à 10 de bonus ; la Mère supérieure compte double et tient plus longtemps).
-// Une nonne qui t'atteint souffle une de tes trois bougies : à la troisième, tu t'enfuis en courant (tu gardes tes points).
-// Tout le monde joue la même nuit (même graine : mêmes nonnes, mêmes portes, mêmes pannes de lampe) et voit les lampes des autres.
-const NU_DUR = 36, NU_NEED = [.5, .34, 1], NU_TV = [4.9, 2.5, 6.4], NU_ZN = .8, NU_ZE = 8.2;
-const NU_DOORS = [1.55, 2.55, 3.55, 4.6, 5.65, 6.7];
-function nunPlan(seed) {
-  const r = mulberry(seed), G = [];
-  let tr = 5, b1 = false, b2 = false;
-  while (tr < NU_DUR - 1.3) {
-    let k;
-    if (!b1 && tr > 16.5) { k = 2; b1 = true; }
-    else if (!b2 && tr > NU_DUR - 5.3) { k = 2; b2 = true; }
-    else k = G.length > 1 && r() < .22 + tr / 110 ? 1 : 0;
-    let tv = k === 2 ? NU_TV[2] : k === 1 ? NU_TV[1] + r() * .45 : Math.max(3.4, NU_TV[0] + r() * .8 - tr * .035);
-    tv = Math.min(tv, tr - .8);
-    const side = r() < .5 ? -1 : 1, door = 1 + Math.floor(r() * 3), yb = (r() - .5) * .5;
-    const z0 = k === 0 ? NU_DOORS[door] : k === 1 ? 6 : 6.6, x0 = k === 0 ? side * 1.02 : (r() - .5) * .6, lane = (r() * 2 - 1) * .62;
-    G.push({k, a: tr - tv, r: tr, tv, need: NU_NEED[k], mul: k === 2 ? 2 : 1, side, door, z0, x0, lane, yb, ph: r() * 6.28});
-    tr += Math.max(1.3, 2.3 - tr * .03 + r() * .7) + (k === 2 ? .5 : 0);
+// ================================================================ LE COUVENT : « L'Inquisition »
+// La cour du couvent de la Visitation, pleine de monde : des gens d'Église (sœurs, curés, l'évêque)… et des hérétiques en robe
+// de bure, leur livre interdit sous le bras. On est l'Inquisition : on trace un cercle au doigt autour des hérétiques pour les
+// attraper (1 point, 3 pour le grand hérétique doré, + 1 de bonus par hérétique en plus dans le même cercle). Mais un cercle qui
+// entoure quelqu'un d'Église, c'est raté : −2 par personne d'Église, et les hérétiques filent. 30 secondes.
+// Tout le monde joue la même cour (même graine : mêmes passants, mêmes chemins) et voit les prises des autres en haut.
+const IQ_DUR = 30, IQ_KIND = [{h: 1, v: 1}, {h: 1, v: 3}, {h: 0}, {h: 0}, {h: 0}];   // 0 hérétique, 1 grand hérétique (doré), 2 sœur, 3 curé, 4 évêque
+function inqPlan(seed) {
+  const r = mulberry((seed ^ 0x1a9b) >>> 0), C = [];
+  const edge = () => { const e = r(); return e < .45 ? [.1 + r() * .8, -.05] : e < .7 ? [-.06, .2 + r() * .7] : e < .95 ? [1.06, .2 + r() * .7] : [.2 + r() * .6, 1.08]; };
+  for (let t0 = -7; t0 < IQ_DUR - 1.5; t0 += .34 + r() * .32) {
+    const x = r(); let k = x < .5 ? 0 : x < .54 ? 1 : x < .76 ? 2 : x < .95 ? 3 : 4;
+    if (k === 4 && C.some(c => c.k === 4 && Math.abs(c.t0 - t0) < 9)) k = 3;
+    const sp = k === 1 ? .34 + r() * .06 : k === 0 ? .13 + r() * .08 : .1 + r() * .06, pts = [edge()];
+    const nw = k === 1 ? 4 : 2 + Math.floor(r() * 3); for (let i = 0; i < nw; i++) pts.push([.08 + r() * .84, .1 + r() * .82]);
+    pts.push(edge());
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * .8));
+    C.push({k, t0, sp, pts, cum, t1: t0 + cum[cum.length - 1] / sp, ph: r() * 6.28, seed: Math.floor(r() * 1e6)});
   }
-  const flick = [10 + r() * 3, 20 + r() * 2.5, 28.5 + r() * 2].map(t => ({t, d: .62}));
-  return {G, flick};
+  return C;
 }
-const nuBonus = p => Math.max(0, Math.min(10, Math.floor(11 * (1 - p))));
-// une nonne fantôme : (x, y) le milieu du corps, s sa hauteur ; o = {a, lit (0..1), k (0 sœur, 1 pressée, 2 Mère supérieure), t, scream}
-function nuNun(g, x, y, s, o) {
-  const ink = DS.ink, k = o.k || 0, lit = o.lit || 0, t = o.t || 0, lw = Math.max(1.2, s * .012), boss = k === 2;
-  g.save(); g.globalAlpha *= o.a === undefined ? 1 : o.a; g.translate(x, y);
-  if (k === 1) g.rotate(-.12);
-  // l'aura
-  const au = g.createRadialGradient(0, -s * .1, s * .05, 0, -s * .05, s * .8);
-  au.addColorStop(0, boss ? 'rgba(255,140,140,.5)' : 'rgba(170,225,255,.5)'); au.addColorStop(1, 'rgba(170,225,255,0)');
-  g.fillStyle = au; g.beginPath(); g.arc(0, -s * .05, s * .8, 0, Math.PI * 2); g.fill();
-  const wv = Math.sin(t * 5 + (o.ph || 0));
-  // la robe : elle s'évase et finit en volutes (pas de pieds, elle flotte)
-  const robe = g.createLinearGradient(0, -s * .2, 0, s * .5);
-  robe.addColorStop(0, lit > .5 ? '#4a5378' : '#2c3352'); robe.addColorStop(.75, lit > .5 ? '#3a4266' : '#222842'); robe.addColorStop(1, 'rgba(34,40,66,0)');
-  g.beginPath(); g.moveTo(-s * .2, -s * .16);
-  g.bezierCurveTo(-s * .3, s * .05, -s * .36, s * .25, -s * .4, s * .42);
-  for (let i = 0; i < 4; i++) { const x0 = -s * .4 + i * s * .2, x1 = x0 + s * .2; g.quadraticCurveTo((x0 + x1) / 2, s * (.5 + (i % 2 ? .06 : -.03) + wv * .03), x1, s * (.42 + (i === 3 ? 0 : .02))); }
-  g.bezierCurveTo(s * .36, s * .25, s * .3, s * .05, s * .2, -s * .16); g.closePath();
-  g.fillStyle = robe; g.fill(); g.strokeStyle = hexA(ink, .8); g.lineWidth = lw; g.stroke();
-  if (boss) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = lw * 1.4; g.beginPath(); g.moveTo(0, -s * .1); g.lineTo(0, s * .38); g.stroke(); }
-  // les bras : les manches tendues vers toi, les mains pâles
-  for (const sd of [-1, 1]) {
-    const hx = sd * s * (.3 + wv * .015), hy = -s * (.02 + (sd > 0 ? .03 : 0)) + Math.sin(t * 3 + sd) * s * .02;
-    g.beginPath(); g.moveTo(sd * s * .16, -s * .14); g.quadraticCurveTo(sd * s * .3, -s * .14, hx, hy - s * .04); g.lineTo(hx + sd * s * .01, hy + s * .05); g.quadraticCurveTo(sd * s * .24, -s * .02, sd * s * .16, -s * .0); g.closePath();
-    g.fillStyle = lit > .5 ? '#40496e' : '#262c48'; g.fill(); g.strokeStyle = hexA(ink, .8); g.lineWidth = lw; g.stroke();
-    g.beginPath(); g.ellipse(hx + sd * s * .03, hy + s * .005, s * .04, s * .03, sd * .4, 0, Math.PI * 2); g.fillStyle = '#dfe8f6'; g.fill(); g.stroke();
-    for (let f = 0; f < 3; f++) line(g, hx + sd * s * (.05 + f * .012), hy - s * .01 + f * s * .012, hx + sd * s * (.09 + f * .01), hy + f * s * .016, '#dfe8f6', s * .014);
-  }
-  // la guimpe blanche sous le menton
-  g.beginPath(); g.ellipse(0, -s * .17, s * .2, s * .09, 0, 0, Math.PI); g.lineTo(-s * .2, -s * .17); g.fillStyle = '#eef3fb'; g.fill(); g.strokeStyle = hexA(ink, .8); g.lineWidth = lw; g.stroke();
-  if (boss) { g.fillStyle = '#ffd23f'; g.strokeStyle = ink; g.lineWidth = lw; g.beginPath(); g.rect(-s * .012, -s * .15, s * .024, s * .12); g.rect(-s * .042, -s * .12, s * .084, s * .022); g.fill(); g.stroke(); }
-  // le voile noir
-  g.beginPath(); g.moveTo(-s * .25, -s * .12);
-  g.bezierCurveTo(-s * .3, -s * .4, -s * .2, -s * .58, 0, -s * .58); g.bezierCurveTo(s * .2, -s * .58, s * .3, -s * .4, s * .25, -s * .12);
-  g.quadraticCurveTo(s * .18, -s * .2, s * .15, -s * .24); g.lineTo(-s * .15, -s * .24); g.quadraticCurveTo(-s * .18, -s * .2, -s * .25, -s * .12); g.closePath();
-  g.fillStyle = vgrad(g, -s * .58, -s * .12, [boss ? '#2a2236' : '#1d2236', '#10131f']); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
-  // la cornette blanche qui encadre le visage
-  g.beginPath(); g.ellipse(0, -s * .33, s * .155, s * .175, 0, 0, Math.PI * 2); g.fillStyle = '#f2f6fc'; g.fill(); g.strokeStyle = hexA(ink, .7); g.lineWidth = lw; g.stroke();
-  // le visage, les yeux creux, la bouche qui hurle
-  const scr = o.scream || lit;
-  g.beginPath(); g.ellipse(0, -s * .32, s * .11, s * .135, 0, 0, Math.PI * 2); g.fillStyle = lit > .3 ? '#e9f0fb' : '#c6d2ea'; g.fill();
-  const eyc = boss ? '#ff3b3b' : '#9ff3ff';
-  for (const sd of [-1, 1]) {
-    if (lit > .55) { g.strokeStyle = ink; g.lineWidth = s * .014; g.lineCap = 'round'; g.beginPath(); g.moveTo(sd * s * .025, -s * .36); g.lineTo(sd * s * .07, -s * .335); g.moveTo(sd * s * .025, -s * .335); g.lineTo(sd * s * .07, -s * .36); g.stroke(); }
-    else { g.beginPath(); g.ellipse(sd * s * .048, -s * .345, s * .03, s * .045, 0, 0, Math.PI * 2); g.fillStyle = '#0b0d18'; g.fill();
-      g.save(); g.shadowColor = eyc; g.shadowBlur = s * .05; circ(g, sd * s * .046, -s * .35, s * .012, eyc); g.restore(); }
-  }
-  g.beginPath(); g.ellipse(0, -s * .265, s * (.022 + scr * .018), s * (.03 + scr * .03), 0, 0, Math.PI * 2); g.fillStyle = '#14101f'; g.fill();
-  // brûlée par la lumière : elle blanchit
-  if (lit > 0) { g.globalCompositeOperation = 'lighter'; const w = g.createRadialGradient(0, -s * .2, 0, 0, -s * .1, s * .6); w.addColorStop(0, `rgba(255,250,225,${(.55 * lit).toFixed(3)})`); w.addColorStop(1, 'rgba(255,250,225,0)'); g.fillStyle = w; g.beginPath(); g.arc(0, -s * .1, s * .6, 0, Math.PI * 2); g.fill(); g.globalCompositeOperation = 'source-over'; }
+// où est un passant (coordonnées de la cour, 0…1) ; null s'il n'est pas dans la cour
+function iqAt(c, t) {
+  if (t < c.t0 || t > c.t1) return null;
+  const d = (t - c.t0) * c.sp, P = c.pts, cum = c.cum; let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
+  const k = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]); return [lerp(P[i - 1][0], P[i][0], k), lerp(P[i - 1][1], P[i][1], k), P[i][0] < P[i - 1][0] ? -1 : 1];
+}
+// un passant de la cour : (x, y) ses pieds, s sa taille ; k son genre ; o = {t, dir, a, mood: '' | 'caught' | 'angry'}
+function iqPerson(g, x, y, s, k, o) {
+  const ink = DS.ink, lw = Math.max(1.2, s * .025), t = o.t || 0, step = Math.sin(t * 9 + (o.ph || 0)), dir = o.dir || 1;
+  g.save(); g.globalAlpha *= o.a === undefined ? 1 : o.a; g.translate(x, y - Math.abs(step) * s * .03); g.scale(dir, 1);
+  dsShadow(g, 0, Math.abs(step) * s * .03, s * .3, s * .07, .3);
+  const robe = k === 1 ? ['#ffe27a', '#e0a92a'] : k === 0 ? ['#9a7446', '#74552f'] : k === 4 ? ['#8a4fc0', '#64338f'] : ['#2d3147', '#1b1e2e'];
+  for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * s * .09 + (sd * step) * s * .05, -s * .02, s * .07, s * .035, 0, 0, Math.PI * 2); g.fillStyle = k <= 1 ? '#6b4a2a' : '#141418'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  g.beginPath(); g.moveTo(-s * .16, -s * .62); g.quadraticCurveTo(-s * .26, -s * .3, -s * .27, -s * .03); g.quadraticCurveTo(0, s * .03, s * .27, -s * .03); g.quadraticCurveTo(s * .26, -s * .3, s * .16, -s * .62); g.closePath();
+  g.fillStyle = vgrad(g, -s * .62, 0, robe); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  if (k <= 1) { line(g, -s * .19, -s * .36, s * .19, -s * .36, k === 1 ? '#a8741a' : '#d8c08a', s * .04); rr(g, s * .02, -s * .26, s * .1, s * .09, 2, k === 1 ? '#fff3b0' : '#b08a58'); }
+  if (k === 3) for (let i = 0; i < 5; i++) circ(g, 0, -s * (.52 - i * .09), s * .016, '#e9e9ef');
+  if (k === 2) { g.beginPath(); g.ellipse(0, -s * .58, s * .17, s * .07, 0, 0, Math.PI); g.fillStyle = '#f3f6fb'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  if (k === 4) { g.fillStyle = '#ffd23f'; g.fillRect(-s * .02, -s * .5, s * .04, s * .2); g.fillRect(-s * .07, -s * .44, s * .14, s * .035); }
+  if (k <= 1) { g.save(); g.translate(s * .2, -s * .4); g.rotate(-.25); rr(g, -s * .1, -s * .07, s * .2, s * .14, 2, '#b3261e', ink, lw); line(g, 0, -s * .07, 0, s * .07, '#f4ead2', lw); g.restore(); }
+  if (k === 4) { line(g, s * .25, -s * .02, s * .25, -s * .95, ink, s * .05); line(g, s * .25, -s * .02, s * .25, -s * .95, '#ffd23f', s * .03); g.beginPath(); g.arc(s * .2, -s * .95, s * .06, -Math.PI * .1, Math.PI * 1.1, true); g.strokeStyle = '#ffd23f'; g.lineWidth = s * .03; g.stroke(); }
+  for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * s * .2, -s * .38 + (sd > 0 && k <= 1 ? -s * .02 : 0), s * .05, s * .05, 0, 0, Math.PI * 2); g.fillStyle = '#e9b48c'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  const hy = -s * .74;
+  if (k <= 1) { g.beginPath(); g.arc(0, hy, s * .17, Math.PI * .95, Math.PI * 2.05); g.lineTo(s * .17, hy + s * .1); g.lineTo(-s * .17, hy + s * .1); g.closePath(); g.fillStyle = robe[1]; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  if (k === 2) { g.beginPath(); g.moveTo(-s * .2, hy + s * .14); g.quadraticCurveTo(-s * .22, hy - s * .2, 0, hy - s * .2); g.quadraticCurveTo(s * .22, hy - s * .2, s * .2, hy + s * .14); g.closePath(); g.fillStyle = '#1b1e2e'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  g.beginPath(); g.arc(0, hy, s * .13, 0, Math.PI * 2); g.fillStyle = '#f0c49e'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  if (k === 2) { g.beginPath(); g.arc(0, hy, s * .14, Math.PI * 1.05, Math.PI * 1.95); g.strokeStyle = '#f3f6fb'; g.lineWidth = s * .05; g.stroke(); }
+  if (k === 3) { g.beginPath(); g.ellipse(0, hy - s * .12, s * .15, s * .05, 0, 0, Math.PI * 2); g.fillStyle = '#1b1e2e'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); rr(g, -s * .07, hy - s * .2, s * .14, s * .08, 3, '#1b1e2e'); circ(g, 0, hy - s * .22, s * .025, '#1b1e2e'); }
+  if (k === 4) { g.beginPath(); g.moveTo(-s * .12, hy - s * .07); g.lineTo(-s * .09, hy - s * .32); g.lineTo(0, hy - s * .4); g.lineTo(s * .09, hy - s * .32); g.lineTo(s * .12, hy - s * .07); g.closePath(); g.fillStyle = '#f7f4ea'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(-s * .012, hy - s * .3, s * .024, s * .14); g.fillRect(-s * .05, hy - s * .25, s * .1, s * .024); }
+  if (k <= 1 && o.mood !== 'caught') { g.beginPath(); g.moveTo(-s * .17, hy - s * .02); g.quadraticCurveTo(-s * .1, hy - s * .16, s * .04, hy - s * .14); g.lineTo(s * .12, hy - s * .04); g.quadraticCurveTo(0, hy - s * .1, -s * .17, hy - s * .02); g.fillStyle = robe[1]; g.fill(); }
+  const mood = o.mood || '';
+  for (const sd of [-1, 1]) { if (mood === 'angry') line(g, sd * s * .03, hy - s * .05, sd * s * .08, hy - s * .03, ink, lw); circ(g, sd * s * .05, hy - s * .01, s * (mood === 'caught' ? .028 : .02), '#1c1b3a'); }
+  g.beginPath();
+  if (mood === 'caught') { g.ellipse(0, hy + s * .065, s * .035, s * .04, 0, 0, Math.PI * 2); g.fillStyle = '#5a1e1e'; g.fill(); }
+  else if (mood === 'angry') { g.moveTo(-s * .05, hy + s * .08); g.quadraticCurveTo(0, hy + s * .04, s * .05, hy + s * .08); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  else if (k <= 1) { g.moveTo(-s * .05, hy + s * .05); g.quadraticCurveTo(s * .01, hy + s * .1, s * .07, hy + s * .03); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  else { g.moveTo(-s * .03, hy + s * .065); g.lineTo(s * .03, hy + s * .065); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  if (k === 1) { g.globalCompositeOperation = 'lighter'; const gl = g.createRadialGradient(0, -s * .45, 0, 0, -s * .45, s * .6); gl.addColorStop(0, 'rgba(255,220,120,.35)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = gl; g.beginPath(); g.arc(0, -s * .45, s * .6, 0, Math.PI * 2); g.fill(); }
   g.restore();
 }
-// une bougie (les trois « courages ») : allumée, ou soufflée avec son filet de fumée
-function nuCandle(g, x, y, h, on, t, i) {
-  const w = h * .34, ink = DS.ink;
-  dsShadow(g, x, y + 1, w * 1.1, 3, .35);
-  rrect(g, x - w / 2, y - h, w, h, w * .25); g.fillStyle = vgrad(g, y - h, y, ['#fff6dc', '#ead7a8']); g.fill(); g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x - w * .3, y - h * .9, w * .14, h * .7);
-  line(g, x, y - h, x, y - h - h * .14, '#3a3030', 1.6);
-  if (on) {
-    const fl = 1 + Math.sin(t * 17 + i * 2) * .08 + Math.sin(t * 7.3 + i) * .06, fy = y - h - h * .16;
-    g.save(); g.shadowColor = '#ffb238'; g.shadowBlur = h * .6;
-    g.beginPath(); g.moveTo(x, fy - h * .42 * fl); g.quadraticCurveTo(x + w * .55, fy - h * .08, x, fy + h * .04); g.quadraticCurveTo(x - w * .55, fy - h * .08, x, fy - h * .42 * fl); g.fillStyle = '#ffb238'; g.fill(); g.restore();
-    g.beginPath(); g.moveTo(x, fy - h * .26 * fl); g.quadraticCurveTo(x + w * .28, fy - h * .05, x, fy + h * .02); g.quadraticCurveTo(x - w * .28, fy - h * .05, x, fy - h * .26 * fl); g.fillStyle = '#fff3b0'; g.fill();
-  } else {
-    g.strokeStyle = 'rgba(200,205,220,.55)'; g.lineWidth = 1.5; g.beginPath(); const fy = y - h - h * .16;
-    for (let j = 0; j < 8; j++) { const yy = fy - j * h * .09, xx = x + Math.sin(t * 3 + j * .9 + i) * w * .25 * (j / 8); j ? g.lineTo(xx, yy) : g.moveTo(xx, yy); } g.stroke();
-  }
+function iqInside(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function iqCross(a, b, c, d) {                                  // le point où [ab] coupe [cd] (ou null)
+  const r1 = b[0] - a[0], r2 = b[1] - a[1], s1 = d[0] - c[0], s2 = d[1] - c[1], den = r1 * s2 - r2 * s1; if (Math.abs(den) < 1e-9) return null;
+  const u = ((c[0] - a[0]) * s2 - (c[1] - a[1]) * s1) / den, v = ((c[0] - a[0]) * r2 - (c[1] - a[1]) * r1) / den;
+  return u > 0 && u < 1 && v > 0 && v < 1 ? [a[0] + r1 * u, a[1] + r2 * u] : null;
 }
-function nunScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0, pp = [], dark = null, dk = null, this_ = null, f, vy, BR, motes = [];
-  const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
-  const pr = (X, Y, z) => [W / 2 + X * f / z, vy + (.95 - Y) * f / z];
+function inqScene(cfg, q) {
+  let W, H, C, S, fx, ban, plan = null, rivals = [], shake = 0, pp = [], this_ = null, stroke = null, loops = [], flying = [];
+  const L = mkLoud(), BG = {}, mcol = pcol(q);
+  const CX = () => W * .05, CY = () => H * .34, CW = () => W * .9, CHh = () => H * .6;
+  const scr = p => [CX() + p[0] * CW(), CY() + p[1] * CHh()], size = v => Math.min(W * .15, H * .095) * (.85 + .3 * v);
   const pop = (x, y, txt, col, big) => pp.push({x, y, txt, col, big, t: 0});
-  // où est une nonne (son milieu à l'écran, sa taille) selon où elle en est
-  function gpos(G, p, t) {
-    const z = lerp(G.z0, NU_ZN, p), k = Math.min(1, p / .28), e = k * k * (3 - 2 * k);
-    const X = lerp(G.x0, G.lane, G.k === 0 ? e : p), Y = .95 + G.yb * Math.min(1, p * 2) + Math.sin(t * 2.1 + G.ph) * .05;
-    const [x, y] = pr(X + Math.sin(t * 1.3 + G.ph) * .12 * Math.min(1, p * 3), Y, z);
-    return {x, y, s: (G.k === 2 ? 1.42 : G.k === 1 ? 1.1 : 1.25) * f / z, z};
-  }
-  const lampAt = t => { for (const F of P.flick) { if (t >= F.t && t < F.t + F.d) return ((t - F.t) * 13) % 1 < .22 ? .55 : .04; if (t >= F.t - .4 && t < F.t) return ((t - F.t) * 21) % 1 < .3 ? .7 : 1; } return 1; };
-  const inFlick = t => P.flick.some(F => t >= F.t && t < F.t + F.d);
-  function banish(i, t) {
-    const G = P.G[i], st = S.g[i], p = Math.max(0, (t - G.a - st.fz) / G.tv), b = nuBonus(p), pts = G.mul * (10 + b);
-    st.st = 2; st.tB = t; st.b = b; S.tot += pts; S.nb++; S.ban.push(i);
-    if (!S.ghost) {
-      const o = gpos(G, p, t);
-      fx.burst(o.x, o.y - o.s * .1, 26, {kind: 'puff', cols: ['rgba(210,240,255,.9)', 'rgba(255,255,255,.95)'], sp: 160, life: .9, grav: -60, sz: Math.max(5, o.s * .05)});
-      fx.burst(o.x, o.y - o.s * .2, 14, {kind: 'star', cols: [DS.gold, '#fff', '#bdf1ff'], sp: 220, life: .7, grav: 120, sz: 5});
-      fx.ring(o.x, o.y - o.s * .1, '#bdf1ff', o.s * .55, .5, 4);
-      if (G.k === 2) { ban.show('Mère supérieure chassée !', DS.gold, `+${pts}`, 1.5); shake = .6; }
-      else pop(o.x, o.y - o.s * .55, b >= 8 ? `De loin ! +${pts}` : `+${pts}`, b >= 8 ? DS.gold : '#fff', b >= 8);
-      if (!this_.mode) { L.snd('ding', Math.min(7, b)); L.snd('pop'); L.vib(20); }
-    }
+  // le résultat d'un cercle : qui est dedans ? (ids : les passants pris dedans)
+  function judge(ids, t, poly) {
+    const her = ids.filter(i => IQ_KIND[C[i].k].h), ch = ids.filter(i => !IQ_KIND[C[i].k].h);
+    let cx = 0, cy = 0; if (poly) { for (const p of poly) { cx += p[0]; cy += p[1]; } cx /= poly.length; cy /= poly.length; }
+    if (ch.length) {
+      const pen = 2 * ch.length; S.score = Math.max(0, S.score - pen); S.bad += ch.length; for (const i of ch) S.angry[i] = t;
+      if (!S.ghost) { if (poly) { loops.push({poly, t, ok: false}); pop(cx, cy, `Pas l’Église ! −${pen}`, DS.bad, true); } shake = .6; if (!this_.mode) { L.snd('buzz'); L.vib([50, 30, 50]); } }
+    } else if (her.length) {
+      let pts = her.length - 1; for (const i of her) { pts += IQ_KIND[C[i].k].v; S.got[i] = t; S.list.push(i); }
+      S.score += pts; S.n += her.length;
+      if (!S.ghost) {
+        if (poly) loops.push({poly, t, ok: true});
+        for (const i of her) { const p = iqAt(C[i], t); if (p) { const [x, y] = scr(p); flying.push({i, x, y, t, k: C[i].k}); fx.burst(x, y - size(p[1]) * .5, 10, {kind: 'star', cols: [DS.gold, '#fff', mcol], sp: 160, life: .6, grav: 140, sz: 5}); if (!poly) { cx += x / her.length; cy += (y - size(p[1])) / her.length; } } }
+        const txt = her.length >= 4 ? `Rafle ! +${pts}` : her.length === 3 ? `Triplé ! +${pts}` : her.length === 2 ? `Doublé ! +${pts}` : C[her[0]].k === 1 ? `Grand hérétique ! +${pts}` : `+${pts}`;
+        if (her.length >= 3) ban.show(txt, DS.gold, null, 1.1); else pop(cx || W / 2, cy || H / 2, txt, her.length > 1 || C[her[0]].k === 1 ? DS.gold : '#fff', her.length > 1);
+        if (!this_.mode) { L.snd('ding', Math.min(7, her.length * 2)); L.snd('pop'); L.vib(20); }
+      }
+    } else if (poly && !S.ghost) loops.push({poly, t, ok: null});
     this_.urgent = true;
   }
-  function reach(i, t) {
-    const st = S.g[i]; st.st = 3; st.tR = t; S.fr++;
-    if (!S.ghost) { S.scare = {t0: t, k: P.G[i].k}; shake = 1.2; const cx = W * .07 + (S.fr - 1) * W * .07; fx.puff(cx, H * .055, 6, 'rgba(210,214,226,.85)', 5);
-      if (!this_.mode) { L.snd('boom'); L.snd('crash'); L.vib([60, 40, 90]); } }
-    if (S.fr >= 3 && !S.end) { S.end = t; S.fled = true; if (!S.ghost && !this_.mode) { ban.show('Tu t’enfuis en courant !', DS.bad, `${S.tot} points`, 2); L.snd('dun'); } }
-    this_.urgent = true;
-  }
-  // le bot : la lampe va vers la nonne qu'il chasse (ou celle qu'il va chasser), sinon elle traîne dans le couloir
-  function aiAim(t) {
-    let best = -1, bs = -1, nx = -1, ns = 1e9;
-    for (let i = 0; i < P.G.length; i++) { const w = plan && plan[i], st = S.g[i]; if (!w || st.st !== 1) continue; if (t >= w.s) { if (w.s > bs) { bs = w.s; best = i; } } else if (w.s < ns) { ns = w.s; nx = i; } }
-    const j = best >= 0 ? best : nx;
-    if (j >= 0) { const G = P.G[j], st = S.g[j], o = gpos(G, Math.max(0, (t - G.a - st.fz) / G.tv), t); return [o.x, o.y - o.s * .1]; }
-    return [W / 2 + Math.sin(t * .7 + (cfg.seed % 7)) * W * .22, H * .46 + Math.sin(t * 1.1) * H * .06];
+  function closeLoop(poly, t) {
+    if (poly.length < 6) return;
+    let area = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) area += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]); if (Math.abs(area) / 2 < W * W * .006) return;
+    const ids = [];
+    for (let i = 0; i < C.length; i++) { if (S.got[i] !== undefined) continue; const p = iqAt(C[i], t); if (!p) continue; const [x, y] = scr(p), s = size(p[1]); if (iqInside(poly, x, y - s * .4)) ids.push(i); }
+    judge(ids, t, poly);
   }
   function paintBg(g) {
-    const ink = DS.ink, zE = NU_ZE, zN = .35;
-    g.fillStyle = '#20242c'; g.fillRect(0, 0, W, H);
-    const C = (X, Y, z) => pr(X, Y, z);
-    const quad = (a, b, c, d, fill, stroke, lw) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.lineTo(...d); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw || 1.5; g.stroke(); } };
-    // le plafond, le sol, les murs
-    const [ex0, ey0] = C(-1, 1.9, zE), [ex1, ey1] = C(1, 0, zE);
-    quad(C(-1, 1.9, zN), C(1, 1.9, zN), C(1, 1.9, zE), C(-1, 1.9, zE), vgrad(g, 0, ey0, ['#cfd3da', '#b9bec7', '#a3a9b4']));
-    quad(C(-1, 0, zN), C(1, 0, zN), C(1, 0, zE), C(-1, 0, zE), vgrad(g, ey1, H, ['#6f7378', '#8a8d90', '#a3a4a4']));
-    for (const sd of [-1, 1]) {
-      const wg = g.createLinearGradient(W / 2 + sd * W * .5, 0, (ex0 + ex1) / 2, 0); wg.addColorStop(0, '#f1f0ea'); wg.addColorStop(.7, '#d9d9d3'); wg.addColorStop(1, '#c4c5c2');
-      quad(C(sd, 1.9, zN), C(sd, 1.9, zE), C(sd, 0, zE), C(sd, 0, zN), wg);
-      quad(C(sd, .1, zN), C(sd, .1, zE), C(sd, 0, zE), C(sd, 0, zN), '#8b8378');                            // la plinthe
-      quad(C(sd, 1.9, zN), C(sd, 1.9, zE), C(sd, 1.8, zE), C(sd, 1.8, zN), 'rgba(0,0,0,.06)');           // la corniche
-      line(g, ...C(sd, 1.9, zN), ...C(sd, 1.9, zE), 'rgba(60,62,70,.35)', 1.5);
-    }
-    // le reflet de la fenêtre sur le sol, au milieu
-    { const [a0, a1] = C(-.28, 0, zE), [b0, b1] = C(.28, 0, zE), [c0, c1] = C(.5, 0, 1.2), [d0, d1] = C(-.5, 0, 1.2), gr = g.createLinearGradient(0, a1, 0, c1);
-      gr.addColorStop(0, 'rgba(235,242,255,.55)'); gr.addColorStop(1, 'rgba(235,242,255,0)'); quad([a0, a1], [b0, b1], [c0, c1], [d0, d1], gr); }
-    // la marche de béton, les fissures
-    quad(C(-1, 0, 2.15), C(1, 0, 2.15), C(1, 0, 2.3), C(-1, 0, 2.3), 'rgba(255,255,255,.18)');
-    g.strokeStyle = 'rgba(40,40,44,.45)'; g.lineWidth = 1.3; g.beginPath();
-    for (const [x0, z0, pts] of [[-.6, .9, [[-.35, 1.05], [-.4, 1.2], [-.2, 1.35]]], [.3, 1.3, [[.45, 1.5], [.4, 1.8]]], [-.1, 3.1, [[.05, 3.4], [-.05, 3.8]]]]) { g.moveTo(...C(x0, 0, z0)); for (const [x, z] of pts) g.lineTo(...C(x, 0, z)); }
-    g.stroke();
-    // le mur du fond et sa fenêtre (la nuit dehors, la lune)
-    g.fillStyle = '#cdd1d6'; g.fillRect(ex0, ey0, ex1 - ex0, ey1 - ey0);
-    { const [wx0, wy0] = C(-.42, 1.55, zE), [wx1, wy1] = C(.42, .42, zE);
-      g.fillStyle = vgrad(g, wy0, wy1, ['#2b3f78', '#4c6aa8', '#8aa7d8']); g.fillRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
-      circ(g, wx0 + (wx1 - wx0) * .7, wy0 + (wy1 - wy0) * .25, (wx1 - wx0) * .09, '#f4f1dc');
-      g.strokeStyle = '#e9ecf0'; g.lineWidth = Math.max(1.5, (wx1 - wx0) * .07); g.strokeRect(wx0, wy0, wx1 - wx0, wy1 - wy0);
-      line(g, (wx0 + wx1) / 2, wy0, (wx0 + wx1) / 2, wy1, '#e9ecf0', Math.max(1, (wx1 - wx0) * .05)); line(g, wx0, wy0 + (wy1 - wy0) * .38, wx1, wy0 + (wy1 - wy0) * .38, '#e9ecf0', Math.max(1, (wx1 - wx0) * .05)); }
-    // les lampes du plafond (éteintes depuis longtemps)
-    for (const z of [1.25, 2.4, 3.6, 4.8, 6, 7.2]) { const [x, y] = C(0, 1.9, z), rx = .13 * f / z; ell(g, x, y + rx * .12, rx * 1.1, rx * .36, 'rgba(0,0,0,.12)'); ell(g, x, y, rx, rx * .32, '#e7e9ec'); g.strokeStyle = 'rgba(40,42,50,.45)'; g.lineWidth = 1; g.stroke(); ell(g, x, y + rx * .06, rx * .55, rx * .16, '#c9ccd2'); }
-    // les portes des cellules, en bois, de chaque côté
-    const bil = (A, B, Cc, D, u, v) => [A[0] + (B[0] - A[0]) * u + (D[0] - A[0]) * v + (A[0] - B[0] + Cc[0] - D[0]) * u * v, A[1] + (B[1] - A[1]) * u + (D[1] - A[1]) * v + (A[1] - B[1] + Cc[1] - D[1]) * u * v];
-    for (const sd of [-1, 1]) NU_DOORS.forEach((zc, di) => {
-      const z0 = zc - .26 + (sd > 0 ? .18 : 0), z1 = z0 + .52, h = 1.32;
-      quad(C(sd, 0, z0 - .05), C(sd, 0, z1 + .05), C(sd, h + .07, z1 + .05), C(sd, h + .07, z0 - .05), '#4a2f1d');
-      const A = C(sd, h, z0), B = C(sd, h, z1), Cc = C(sd, 0, z1), D = C(sd, 0, z0);
-      g.beginPath(); g.moveTo(...A); g.lineTo(...B); g.lineTo(...Cc); g.lineTo(...D); g.closePath();
-      const dg = g.createLinearGradient(A[0], 0, B[0], 0); dg.addColorStop(0, '#b7772f'); dg.addColorStop(1, '#8c541f'); g.fillStyle = dg; g.fill(); g.strokeStyle = 'rgba(28,27,58,.6)'; g.lineWidth = 1.2; g.stroke();
-      for (const [v0, v1] of [[.08, .42], [.52, .92]]) { const a = bil(A, B, Cc, D, .2, v0), b = bil(A, B, Cc, D, .8, v0), c = bil(A, B, Cc, D, .8, v1), d = bil(A, B, Cc, D, .2, v1); quad(a, b, c, d, 'rgba(255,214,150,.16)', 'rgba(70,38,14,.45)', 1); }
-      const hk = bil(A, B, Cc, D, sd < 0 ? .82 : .18, .55); circ(g, hk[0], hk[1], Math.max(1.2, .025 * f / zc), '#d9c38a');
-    });
-    // le tuyau le long du mur de gauche, le petit panneau de sortie rouge à droite
-    { g.strokeStyle = '#9a9ea6'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...C(-1, 1.62, .5)); g.lineTo(...C(-1, 1.15, 3.2)); g.lineTo(...C(-1, 1.15, zE)); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.stroke(); }
-    { const A = C(1, 1.35, 5.25), B = C(1, 1.35, 5.45), Cc = C(1, 1.2, 5.45), D = C(1, 1.2, 5.25); quad(A, B, Cc, D, '#d8342e', 'rgba(28,27,58,.6)', 1); }
-    dsGrain(g, W, H, .08);
+    const ink = DS.ink, cy0 = CY();
+    g.fillStyle = vgrad(g, 0, H * .2, ['#5d9de0', '#a9d2f2']); g.fillRect(0, 0, W, H * .2);
+    // la colline et les tours de Saint-Laurent, derrière le couvent
+    g.beginPath(); g.moveTo(W * .2, H * .2); g.quadraticCurveTo(W * .42, H * .06, W * .62, H * .075); g.quadraticCurveTo(W * .82, H * .09, W * .95, H * .2); g.closePath(); g.fillStyle = vgrad(g, H * .06, H * .2, ['#6f9a48', '#4f7a35']); g.fill(); g.strokeStyle = hexA(ink, .5); g.lineWidth = 1.4; g.stroke();
+    for (const [x, w, h] of [[.5, .03, .055], [.585, .04, .035]]) { g.fillStyle = vgrad(g, H * (.08 - h), H * .085, ['#e4d2a8', '#cdb98c']); g.fillRect(W * (x - w / 2), H * (.085 - h), W * w, H * h); g.strokeStyle = hexA(ink, .7); g.lineWidth = 1.2; g.strokeRect(W * (x - w / 2), H * (.085 - h), W * w, H * h); }
+    // le bâtiment du couvent : façade crème, toit d'ardoise et lucarnes, les arcades du rez-de-chaussée
+    const fy0 = H * .14, fy1 = cy0 + H * .005;
+    g.beginPath(); g.moveTo(-5, fy0 + H * .03); g.lineTo(W * .04, fy0 - H * .035); g.lineTo(W * .96, fy0 - H * .035); g.lineTo(W + 5, fy0 + H * .03); g.closePath(); g.fillStyle = vgrad(g, fy0 - H * .035, fy0 + H * .03, ['#6a7382', '#4e5663']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+    for (let i = 0; i < 6; i++) { const x = W * (.12 + i * .155); g.beginPath(); g.moveTo(x - W * .025, fy0 + H * .01); g.lineTo(x - W * .025, fy0 - H * .015); g.lineTo(x, fy0 - H * .03); g.lineTo(x + W * .025, fy0 - H * .015); g.lineTo(x + W * .025, fy0 + H * .01); g.closePath(); g.fillStyle = '#e8dcc0'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke(); g.fillStyle = '#3a4250'; g.fillRect(x - W * .012, fy0 - H * .012, W * .024, H * .018); }
+    g.fillStyle = vgrad(g, fy0 + H * .03, fy1, ['#efe4c8', '#ddcfae']); g.fillRect(-5, fy0 + H * .03, W + 10, fy1 - fy0 - H * .03);
+    for (let i = 0; i < 9; i++) { const x = W * (.07 + i * .108); g.fillStyle = '#4a5262'; g.fillRect(x - W * .018, fy0 + H * .045, W * .036, H * .035); g.fillStyle = '#c9c2ae'; g.fillRect(x - W * .025, fy0 + H * .045, W * .007, H * .035); g.fillRect(x + W * .018, fy0 + H * .045, W * .007, H * .035); }
+    for (let i = 0; i < 8; i++) { const x0 = W * (.02 + i * .122), w = W * .1, yb = fy1, ya = fy0 + H * .1;
+      g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0, ya + w * .5); g.arc(x0 + w / 2, ya + w * .5, w / 2, Math.PI, 0); g.lineTo(x0 + w, yb); g.closePath(); g.fillStyle = vgrad(g, ya, yb, ['#2a2f3c', '#3d4352']); g.fill(); g.strokeStyle = hexA(ink, .8); g.lineWidth = 1.5; g.stroke(); }
+    line(g, 0, fy1, W, fy1, ink, 2);
+    // la cour : la pelouse tondue en bandes, l'allée de gravier, les hauts murs sur les côtés, les grands arbres, le pigeonnier
+    g.fillStyle = vgrad(g, cy0, H, ['#5fa64a', '#6fb655', '#5d9f47']); g.fillRect(0, cy0, W, H - cy0);
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.035)'; g.fillRect(W * i / 8, cy0, W / 8, H - cy0); }
+    g.fillStyle = 'rgba(214,196,150,.85)'; g.beginPath(); g.moveTo(W * .44, cy0); g.lineTo(W * .56, cy0); g.lineTo(W * .6, H); g.lineTo(W * .4, H); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(W / 2, cy0 + H * .3, W * .16, H * .055, 0, 0, Math.PI * 2); g.fill();
+    const r0 = mulberry(9); for (let i = 0; i < 90; i++) { const yy = cy0 + r0() * (H - cy0), xx = W * .5 + (r0() - .5) * W * (.12 + (yy - cy0) / (H - cy0) * .08); circ(g, xx, yy, 1 + r0(), 'rgba(150,130,90,.35)'); }
+    for (let i = 0; i < 26; i++) { const xx = r0() * W, yy = cy0 + r0() * (H - cy0); for (let j = 0; j < 3; j++) line(g, xx + j * 2, yy, xx + j * 2 + (j - 1), yy - 4 - r0() * 3, 'rgba(40,90,30,.4)', 1.2); }
+    for (const sd of [0, 1]) { const x0 = sd ? W * .965 : 0; g.fillStyle = vgrad(g, cy0, H, ['#c9b896', '#a89574']); g.fillRect(x0, cy0, W * .035, H - cy0); g.strokeStyle = hexA(ink, .6); g.lineWidth = 1.5; g.strokeRect(x0, cy0, W * .035, H - cy0); for (let y = cy0 + 8; y < H; y += 12) line(g, x0 + 2, y, x0 + W * .033, y, 'rgba(90,70,40,.3)', 1); }
+    { const px = W * .1, py = cy0 + H * .1, pw = W * .07; dsShadow(g, px, py + 2, pw * .9, pw * .25, .35); rr(g, px - pw / 2, py - pw * 1.1, pw, pw * 1.1, 3, '#e8dcc0', ink, 1.5); g.beginPath(); g.moveTo(px - pw * .7, py - pw * 1.05); g.lineTo(px, py - pw * 1.9); g.lineTo(px + pw * .7, py - pw * 1.05); g.closePath(); g.fillStyle = '#5a6270'; g.fill(); g.strokeStyle = ink; g.stroke(); g.fillStyle = '#3a3f4a'; g.fillRect(px - pw * .12, py - pw * .8, pw * .24, pw * .3); }
+    for (const [x, y, r] of [[.9, .38, .085], [.06, .7, .07], [.94, .82, .075]]) { const X = W * x, Y = H * y, R = W * r; dsShadow(g, X, Y + R * .9, R * 1.1, R * .3, .3); rr(g, X - R * .12, Y, R * .24, R * .9, 2, '#6b4a2f', ink, 1.2); for (const [dx, dy, k] of [[0, -.2, 1], [-.45, .1, .75], [.45, .1, .75], [0, -.7, .7]]) circ(g, X + dx * R, Y + dy * R, R * k * .75, '#3f7a30'); for (const [dx, dy, k] of [[-.2, -.45, .4], [.25, -.3, .35]]) circ(g, X + dx * R, Y + dy * R, R * k * .75, 'rgba(255,255,255,.12)'); }
+    dsGrain(g, W, H, .06); dsVignette(g, W, H, .2);
   }
   return {
-    dur: NU_DUR, skin: 'ds', hint: 'Glisse le doigt : ta lampe éclaire juste au-dessus. Garde les nonnes dans la lumière !',
+    dur: IQ_DUR, skin: 'ds', hint: 'Trace un cercle autour des hérétiques (robe de bure) ; jamais autour des gens d’Église !',
     init(w, h) {
-      W = w; H = h; this_ = this; f = W * .62; vy = H * .42; BR = Math.min(W, H) * .15; P = nunPlan(cfg.seed);
-      S = {tot: 0, nb: 0, fr: 0, end: 0, fled: false, ban: [], g: P.G.map(() => ({st: 0, fz: 0, burn: 0, lit: 0, b: 0})), bx: W / 2, by: H * .72, tx: W / 2, ty: H * .72, ghost: !!this._ghost, scare: null, litAny: false};
-      fx = mkFx2(); ban = dsBanner(); pp = []; if (!this._ghost) pops.length = 0; this._bump = dsBump();
-      rivals = mpRivals(this, q, nunScene, cfg, W, H);
-      motes = [...Array(26)].map((_, i) => ({u: (i * .618) % 1, v: (i * .37) % 1, s: .6 + (i % 5) * .3, ph: i * 1.7}));
-      if (!this._ghost) { dark = document.createElement('canvas'); dark.width = Math.max(1, Math.round(W / 2)); dark.height = Math.max(1, Math.round(H / 2)); dk = dark.getContext('2d'); }
-      if (!this._ghost && !this.mode) ban.show('Minuit au couvent…', '#5b4bc4', 'Chasse les nonnes avec ta lampe', 2.2);
+      W = w; H = h; this_ = this; C = inqPlan(cfg.seed);
+      S = {score: 0, n: 0, bad: 0, got: {}, angry: {}, list: [], ghost: !!this._ghost, now: 0, end: 0};
+      fx = mkFx2(); ban = dsBanner(); pp = []; loops = []; flying = []; stroke = null; if (!this._ghost) pops.length = 0; this._bump = dsBump();
+      rivals = mpRivals(this, q, inqScene, cfg, W, H);
+      if (!this._ghost && !this.mode) ban.show('Au nom de l’Inquisition !', '#7a2bb8', 'entoure les hérétiques, pas les gens d’Église', 2);
     },
-    down(x, y) { if (this.mode || S.end) return; S.tx = x; S.ty = Math.max(H * .08, y - H * .11); },
-    move(x, y) { if (this.mode || S.end) return; S.tx = x; S.ty = Math.max(H * .08, y - H * .11); },
+    down(x, y) { if (this.mode || S.end) return; stroke = [[x, y, S.now]]; },
+    move(x, y) {
+      if (this.mode || !stroke || S.end) return;
+      const l = stroke[stroke.length - 1]; if (Math.hypot(x - l[0], y - l[1]) < 5) return;
+      const np = [x, y, S.now];
+      // le trait coupe un bout de lui-même : la boucle est fermée
+      for (let i = 0; i < stroke.length - 3; i++) { const X = iqCross(stroke[i], stroke[i + 1], l, np); if (X) { const poly = [X, ...stroke.slice(i + 1).map(p => [p[0], p[1]]), X]; closeLoop(poly, S.now); stroke = [[x, y, S.now]]; return; } }
+      stroke.push(np);
+      while (stroke.length > 2 && S.now - stroke[0][2] > 1.5) stroke.shift();      // le trait s'efface derrière le doigt : il faut faire vite
+    },
+    up() {
+      if (this.mode || !stroke || S.end) return;
+      const a = stroke[0], b = stroke[stroke.length - 1]; let len = 0; for (let i = 1; i < stroke.length; i++) len += Math.hypot(stroke[i][0] - stroke[i - 1][0], stroke[i][1] - stroke[i - 1][1]);
+      if (len > W * .35 && Math.hypot(a[0] - b[0], a[1] - b[1]) < W * .14) closeLoop(stroke.map(p => [p[0], p[1]]), S.now);
+      stroke = null;
+    },
     step(dt, t) {                                               // rejoué (bot) : s'il y a un trou dans le temps, on le rattrape pas à pas
       const lt = this._lt === undefined ? 0 : this._lt;
       if (this.mode === 'ai' && t - lt > .07) for (let tt = lt + 1 / 30; tt < t - 1e-6; tt += 1 / 30) this._step(1 / 30, tt);
       this._lt = t; this._step(dt, t);
     },
     _step(dt, t) {
-      fx.step(dt); L.quiet = !!this.mode;
+      S.now = t; fx.step(dt); L.quiet = !!this.mode;
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
-      if (this.mode === 'ai') { const [ax, ay] = aiAim(t); S.tx = ax; S.ty = ay; }
-      const kk = 1 - Math.exp(-dt * (this.mode === 'ai' ? 9 : 26)); S.bx += (S.tx - S.bx) * kk; S.by += (S.ty - S.by) * kk;
-      if (S.end) { if (t - S.end > (S.fled ? 2.2 : 1.4)) this.over = true; return; }
-      const tv = this.mode === 'tv', ai = this.mode === 'ai', dead = !ai && !tv && inFlick(t);
-      S.litAny = false;
-      for (let i = 0; i < P.G.length; i++) {
-        const G = P.G[i], st = S.g[i];
-        if (st.st === 0 && t >= G.a) { st.st = 1; if (!S.ghost && !this.mode) { L.snd('whoosh'); if (G.k === 2) ban.show('La Mère supérieure !', '#b8323a', 'Elle tient plus longtemps', 1.6); } }
-        if (st.st !== 1) continue;
-        let lit;
-        if (ai) { const w = plan && plan[i]; lit = !!w && t >= w.s; }
-        else if (dead) lit = false;
-        else { const o = gpos(G, Math.max(0, (t - G.a - st.fz) / G.tv), t); lit = Math.hypot(S.bx - o.x, S.by - (o.y - o.s * .1)) < BR * .55 + o.s * .22; }
-        if (lit) { if (!st.lit && !S.ghost && !this.mode) L.snd('ooh'); st.fz += dt; S.litAny = true; if (!tv) st.burn += dt; }
-        else st.burn = Math.max(0, st.burn - dt * .8);
-        st.lit = lit ? 1 : 0;
-        if (!tv && st.burn >= G.need) { banish(i, t); continue; }
-        if ((t - G.a - st.fz) / G.tv >= 1) { if (tv) st.st = 3; else reach(i, t); if (S.end) return; }
-      }
-      if (!tv && t >= NU_DUR - .05 && !S.end) { S.end = t; if (!S.ghost && !this.mode) { ban.show('Tu as tenu toute la nuit !', DS.gold, `${S.tot} points`, 1.6); L.snd('cheer'); } }
+      if (this.mode === 'tv') return;
+      if (S.end) { if (t - S.end > 1.2) this.over = true; return; }
+      if (this.mode === 'ai' && plan) for (const e of plan) if (!e.done && t >= e.t) { e.done = 1; judge(e.ids.filter(i => S.got[i] === undefined), t, null); }
+      if (stroke && stroke.length > 1) while (stroke.length > 2 && t - stroke[0][2] > 1.5) stroke.shift();
+      if (t >= IQ_DUR - .05) { S.end = t; stroke = null; if (!S.ghost && !this.mode) { ban.show('La cour est vidée !', DS.gold, `${Math.max(0, S.score)} points`, 1.6); L.snd('cheer'); } }
     },
     draw(g, t) {
-      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, lamp = this.mode ? 1 : lampAt(t);
-      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 9 * shake, (Math.random() - .5) * 7 * shake); shake = Math.max(0, shake - .04); }
-      const bk = 'nun' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean;
+      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 7 * shake, (Math.random() - .5) * 5 * shake); shake = Math.max(0, shake - .05); }
+      const bk = 'inq' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
       bgLayer(g, W, H, BG, bk, paintBg);
-      // les nonnes encore là, de la plus loin à la plus proche
+      // les cercles fermés : un flash doré (prise), rouge (raté), blanc (vide)
+      for (let i = loops.length - 1; i >= 0; i--) { const lp = loops[i], k = (t - lp.t) / .6; if (k > 1 || k < 0) { if (k > 1) loops.splice(i, 1); continue; }
+        g.save(); g.globalAlpha = 1 - k; g.beginPath(); lp.poly.forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+        g.fillStyle = lp.ok ? 'rgba(255,210,63,.35)' : lp.ok === false ? 'rgba(255,90,78,.35)' : 'rgba(255,255,255,.18)'; g.fill(); g.lineWidth = 4; g.strokeStyle = lp.ok ? DS.gold : lp.ok === false ? DS.bad : '#fff'; g.stroke(); g.restore(); }
+      // les passants, triés de haut en bas (les plus bas devant)
       const vis = [];
-      for (let i = 0; i < P.G.length; i++) { const G = P.G[i], st = S.g[i];
-        if (st.st === 1) { const p = Math.max(0, Math.min(1, (t - G.a - st.fz) / G.tv)); vis.push({i, G, st, p, o: gpos(G, p, t)}); } }
-      vis.sort((a, b) => b.o.z - a.o.z);
-      // le noir : on n'y voit rien, sauf la fenêtre du fond (la lune), ma lampe, les lampes des autres et la lueur des fantômes
-      const hb = 0.5, hole = (x, y, r, a, r0 = 0) => { const gr = dk.createRadialGradient(x * hb, y * hb, r0 * hb, x * hb, y * hb, r * hb); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.55, `rgba(0,0,0,${a * .78})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); dk.fillStyle = gr; dk.beginPath(); dk.arc(x * hb, y * hb, r * hb, 0, Math.PI * 2); dk.fill(); };
-      const hx = W / 2 + (S.bx - W / 2) * .3, hy = H * 1.02, rcol = [];
-      if (dk) {
-        dk.globalCompositeOperation = 'source-over'; dk.clearRect(0, 0, dark.width, dark.height); dk.fillStyle = 'rgba(3,6,18,.87)'; dk.fillRect(0, 0, dark.width, dark.height);
-        dk.globalCompositeOperation = 'destination-out';
-        const [mx, my] = pr(0, 1, NU_ZE); hole(mx, my, f * 1.6 / NU_ZE, .55); hole(W / 2, H * .62, W * .32, .12);
-        for (const v of vis) hole(v.o.x, v.o.y, v.o.s * .7, .16 + v.st.lit * .3);
-        for (const R of rivals) { let bx, by; if (R.sc) { const st = R.sc.state(); bx = st.bx; by = st.by; } else if (R.a) { bx = R.a[3] / 1000 * W; by = R.a[4] / 1000 * H; } else continue; R.bx = bx; R.by = by; hole(bx, by, BR * .8, .5); rcol.push(R); }
-        if (!S.end || !S.fled) {
-          hole(S.bx, S.by, BR * 2.3, .28 * lamp); hole(S.bx, S.by, BR * 1.05, lamp, BR * .2);
-          const ang = Math.atan2(S.by - hy, S.bx - hx), nx = -Math.sin(ang), ny = Math.cos(ang), wd = BR * .95;
-          const cg = dk.createLinearGradient(hx * hb, hy * hb, S.bx * hb, S.by * hb); cg.addColorStop(0, `rgba(0,0,0,${.5 * lamp})`); cg.addColorStop(1, `rgba(0,0,0,${.18 * lamp})`);
-          dk.fillStyle = cg; dk.beginPath(); dk.moveTo((hx + nx * 8) * hb, (hy + ny * 8) * hb); dk.lineTo((S.bx + nx * wd) * hb, (S.by + ny * wd) * hb); dk.lineTo((S.bx - nx * wd) * hb, (S.by - ny * wd) * hb); dk.lineTo((hx - nx * 8) * hb, (hy - ny * 8) * hb); dk.closePath(); dk.fill();
-        }
-        g.drawImage(dark, 0, 0, W, H);
-        // la lumière chaude de ma lampe, la teinte des lampes des autres
-        g.save(); g.globalCompositeOperation = 'lighter';
-        if (!S.fled) { const wl = g.createRadialGradient(S.bx, S.by, 0, S.bx, S.by, BR * 1.1); wl.addColorStop(0, `rgba(255,226,160,${.2 * lamp})`); wl.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = wl; g.fillRect(S.bx - BR * 1.2, S.by - BR * 1.2, BR * 2.4, BR * 2.4); }
-        for (const R of rcol) { const rl = g.createRadialGradient(R.bx, R.by, 0, R.bx, R.by, BR * .8); rl.addColorStop(0, hexA(R.col, .22)); rl.addColorStop(1, hexA(R.col, 0)); g.fillStyle = rl; g.fillRect(R.bx - BR, R.by - BR, BR * 2, BR * 2); }
-        g.restore();
-        // la poussière qui danse dans le faisceau
-        if (lamp > .5 && !S.fled) for (const m of motes) { const a = m.u * 6.283 + t * .2 * m.s, rr = BR * .9 * Math.sqrt(m.v), x = S.bx + Math.cos(a) * rr + Math.sin(t * .9 + m.ph) * 6, y = S.by + Math.sin(a) * rr + ((t * 9 * m.s + m.ph * 10) % 30) - 15;
-          circ(g, x, y, m.s, `rgba(255,244,215,${(.35 * lamp * (1 - Math.sqrt(m.v) * .6)).toFixed(3)})`); }
-      }
-      // les autres : un petit portrait au bord de leur lumière (sous les nonnes, pour ne pas les cacher)
-      for (const R of rcol) { g.beginPath(); g.arc(R.bx, R.by, BR * .62, 0, Math.PI * 2); g.strokeStyle = hexA(R.col, .45); g.lineWidth = 2; g.stroke(); dsPortrait(g, R.nm || R.n, R.bx + BR * .45, R.by + BR * .45, Math.min(W, H) * .022, {col: R.col}); }
-      // les nonnes : pâles et à moitié transparentes dans le noir, bien visibles (et qui blanchissent) dans la lumière
-      for (const v of vis) {
-        const {G, st, o} = v, burn = clamp01(st.burn / G.need), sh = st.lit ? Math.sin(t * 60) * o.s * .02 * (.4 + burn) : 0;
-        const a = st.lit ? 1 : Math.min(.95, .62 + v.p * .4), ap = Math.min(1, (t - G.a) / .5);
-        nuNun(g, o.x + sh, o.y, o.s * (st.lit ? 1 - burn * .08 : 1), {a: a * ap, lit: st.lit ? .4 + burn * .6 : 0, k: G.k, t: t + G.ph, ph: G.ph, scream: st.lit ? 1 : v.p > .7 ? .6 : 0});
-        if (st.burn > 0 && !clean) { const r = Math.min(o.s * .62, W * .4); g.save(); g.lineCap = 'round'; g.strokeStyle = 'rgba(28,27,58,.6)'; g.lineWidth = 6; g.beginPath(); g.arc(o.x, o.y - o.s * .12, r, 0, Math.PI * 2); g.stroke();
-          g.strokeStyle = G.k === 2 ? '#ff7a7a' : DS.gold; g.lineWidth = 4; g.beginPath(); g.arc(o.x, o.y - o.s * .12, r, -Math.PI / 2, -Math.PI / 2 + burn * Math.PI * 2); g.stroke(); g.restore(); }
-        if (!st.lit && v.p > .72 && !clean) { const k = (v.p - .72) / .28; g.save(); g.globalAlpha = .5 * k * (.6 + .4 * Math.sin(t * 9)); const rv = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .7); rv.addColorStop(0, 'rgba(180,20,30,0)'); rv.addColorStop(1, 'rgba(180,20,30,.55)'); g.fillStyle = rv; g.fillRect(0, 0, W, H); g.restore(); }
-      }
-      // ma main et la lampe torche, qui suit le faisceau
-      if (!S.fled && !S.ghost) {
-        const ang = Math.atan2(S.by - hy, S.bx - hx) + Math.PI / 2, Ls = H * .2;
-        g.save(); g.translate(hx, hy); g.rotate(ang);
-        rrect(g, -W * .07, -H * .02, W * .14, H * .12, 10); g.fillStyle = mcol; g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
-        rrect(g, -W * .028, -Ls, W * .056, Ls * .78, 5); g.fillStyle = vgrad(g, -Ls, 0, ['#4b5563', '#2c3340']); g.fill(); g.stroke();
-        rrect(g, -W * .04, -Ls - H * .03, W * .08, H * .045, 6); g.fillStyle = '#9aa3b0'; g.fill(); g.stroke();
-        ell(g, 0, -Ls - H * .03, W * .036, H * .008, lamp > .5 ? '#fff6d0' : '#59606b');
-        g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-W * .02, -Ls * .95, W * .01, Ls * .65);
-        rrect(g, -W * .045, -Ls * .52, W * .09, H * .07, 12); g.fillStyle = '#e9b48c'; g.fill(); g.stroke();
-        for (let j = 0; j < 3; j++) line(g, -W * .03, -Ls * .52 + H * (.016 + j * .017), W * .03, -Ls * .52 + H * (.016 + j * .017), 'rgba(28,27,58,.35)', 1.2);
-        g.restore();
-      }
+      for (let i = 0; i < C.length; i++) { const c = C[i]; if (S.got[i] !== undefined) continue; const p = iqAt(c, t); if (!p) continue; vis.push({i, c, p}); }
+      vis.sort((a, b) => a.p[1] - b.p[1]);
+      for (const v of vis) { const [x, y] = scr(v.p), s = size(v.p[1]), ang = S.angry[v.i] !== undefined && t - S.angry[v.i] < 1.2;
+        iqPerson(g, x, y, s, v.c.k, {t: t + v.c.ph, ph: v.c.ph, dir: v.p[2], mood: ang ? 'angry' : ''});
+        if (ang && !clean) { dsBubble(g, x - s * .55, y - s * 1.55, s * 1.1, s * .4, [x, y - s * .9]); dsText(g, 'Hérésie ?!', x, y - s * 1.35, s * .2, DS.bad, {sh: false, mw: s}); } }
+      // ceux qu'on vient d'attraper s'envolent vers mon compteur
+      for (let i = flying.length - 1; i >= 0; i--) { const f = flying[i], k = (t - f.t) / .7; if (k > 1 || k < 0) { if (k > 1) flying.splice(i, 1); continue; }
+        const tx = W * .86, ty = H * .045, x = lerp(f.x, tx, easeOut(k)), y = lerp(f.y, ty, easeOut(k)) - Math.sin(k * Math.PI) * H * .12;
+        iqPerson(g, x, y, size(.5) * (1 - k * .6), f.k, {t: t * 3, mood: 'caught'}); }
+      // le trait du doigt : à ma couleur, cerné d'encre ; pour un bot, son cercle qui se dessine autour de ses cibles
+      if (stroke && stroke.length > 1) { g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+        for (const [w, c] of [[9, ink], [5.5, mcol], [2, 'rgba(255,255,255,.7)']]) { g.beginPath(); stroke.forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
+        g.restore(); }
+      if (this.mode === 'ai' && plan && !S.ghost) for (const e of plan) { const k = (t - (e.t - .55)) / .55; if (k < 0 || k > 1) continue; const ps = e.ids.map(i => iqAt(C[i], t)).filter(Boolean).map(scr); if (!ps.length) continue;
+        let cx = 0, cy = 0; for (const p of ps) { cx += p[0]; cy += p[1]; } cx /= ps.length; cy /= ps.length; cy -= size(.5) * .4;
+        const rad = Math.max(W * .09, ...ps.map(p => Math.hypot(p[0] - cx, p[1] - cy) + W * .07)); g.save(); g.lineCap = 'round';
+        for (const [w, c] of [[9, ink], [5.5, mcol]]) { g.beginPath(); g.ellipse(cx, cy, rad, rad * .85, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2.05); g.strokeStyle = c; g.lineWidth = w; g.stroke(); } g.restore(); }
       g.restore();
-      // la frayeur : la nonne te fonce dessus
-      if (S.scare && !S.ghost) { const k = (t - S.scare.t0) / .55;
-        if (k >= 0 && k < 1) { g.save(); g.globalAlpha = k < .15 ? k / .15 : 1 - (k - .15) / .85; g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, W, H);
-          nuNun(g, W / 2, H * (.62 + k * .1), H * (1.1 + k * .7), {k: S.scare.k, t, scream: 1}); g.restore();
-          if (!clean) dsText(g, 'BOUH !', W / 2, H * .2, W * .16 * (1 + Math.sin(k * Math.PI) * .2), '#fff', {out: '#b8323a', ow: 6}); } }
-      if (S.fled && !S.ghost) { g.fillStyle = `rgba(3,6,18,${Math.min(.6, (t - S.end) * .5).toFixed(3)})`; g.fillRect(0, 0, W, H); }
-      // les bougies (mes trois « courages »), le score, les autres
-      for (let i = 0; i < 3; i++) nuCandle(g, W * .07 + i * W * .07, H * .075, H * .042, i >= S.fr, t, i);
+      // en haut : mon score, et les prises de tout le monde
       if (!clean) {
-        dsPill(g, W * .955, H * .045, H * .044, `${S.tot} pt${S.tot > 1 ? 's' : ''}`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.tot, t) : 1});
-        const rows = [{n: me, col: mcol, tot: S.tot, fr: S.fr, me: true}, ...rivals.map(R => ({n: R.n, nm: R.nm, col: R.col, tot: R.sc ? R.sc.state().tot : R.a ? R.a[1] : 0, fr: R.sc ? R.sc.state().fr : R.a ? R.a[2] : 0}))].sort((a, b) => b.tot - a.tot);
-        if (rows.length > 1) { const per = Math.min(5, rows.length), cw = W * .92 / per;
-          rows.forEach((r2, i) => { const x = W * .04 + (i % per) * cw + cw / 2, y = H * .125 + Math.floor(i / per) * H * .05, pr2 = Math.min(W, H) * .022;
-            g.globalAlpha = r2.fr >= 3 ? .5 : 1; dsPortrait(g, r2.nm || r2.n, x - cw * .2, y, pr2, {col: r2.col}); dsText(g, String(r2.tot), x + cw * .12, y + 1, pr2 * 1.15, r2.me ? DS.gold : '#fff', {out: ink, ow: 3, sh: false}); g.globalAlpha = 1; }); }
-        const first = !this.mode && !S.end && !S.nb;
-        if (first && t < 4.6 && t > 2.2) dsPill(g, W / 2, H * .9, H * .038, 'Glisse le doigt : la lampe suit', {fill: DS.paper});
-        else if (first && vis.length) dsPill(g, W / 2, H * .9, H * .038, 'Garde la nonne dans la lumière !', {fill: DS.paper});
-        if (!this.mode && !S.end && lamp < 1) dsPill(g, W / 2, H * .2, H * .036, 'Ta lampe faiblit !', {fill: '#ffb4ac'});
+        dsPill(g, W * .955, H * .045, H * .044, `${Math.max(0, S.score)} pt${Math.max(0, S.score) > 1 ? 's' : ''}`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.score, t) : 1});
+        const rows = rivals.map(R => ({n: R.nm || R.n, col: R.col, v: R.sc ? Math.max(0, R.sc.state().score) : R.a ? R.a[1] : 0})).sort((a, b) => b.v - a.v);
+        rows.slice(0, 5).forEach((r2, i) => { const x = W * .07 + i * W * .135, y = H * .045, pr = Math.min(W, H) * .024; dsPortrait(g, r2.n, x, y, pr, {col: r2.col}); dsText(g, String(r2.v), x + pr * 1.9, y + 1, pr * 1.1, '#fff', {out: ink, ow: 3, sh: false}); });
+        if (!this.mode && !S.end && !S.n && t > 2.2 && t < 10) {
+          const y = H * .935; dsPanel(g, W * .05, y - H * .04, W * .9, H * .068, {fill: DS.paper, r: 14});
+          iqPerson(g, W * .12, y + H * .022, H * .055, 0, {t}); dsText(g, '+1', W * .21, y - H * .005, H * .026, DS.good, {sh: false});
+          iqPerson(g, W * .32, y + H * .022, H * .055, 1, {t}); dsText(g, '+3', W * .41, y - H * .005, H * .026, '#c8901a', {sh: false});
+          iqPerson(g, W * .55, y + H * .022, H * .055, 2, {t}); iqPerson(g, W * .65, y + H * .022, H * .055, 3, {t}); iqPerson(g, W * .75, y + H * .022, H * .055, 4, {t}); dsText(g, '−2', W * .86, y - H * .005, H * .026, DS.bad, {sh: false});
+        }
       }
       fx.draw(g);
-      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9 || clean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .6 ? (.9 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 40, (p.big ? W * .06 : W * .055) * (p.t < .12 ? .6 + p.t / .12 * .4 : 1), p.col, {out: ink, ow: 4, sh: false}); g.globalAlpha = 1; }
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9 || clean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .6 ? (.9 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 40, (p.big ? W * .06 : W * .055) * (p.t < .12 ? .6 + p.t / .12 * .4 : 1), p.col, {out: ink, ow: 4, sh: false, mw: W * .9}); g.globalAlpha = 1; }
       ban.draw(g, W, H * .3, dt, W * .075);
     },
-    value: () => S.tot,
-    live: () => S.tot, scoreTxt: () => `${ic('ghost')} ${S.tot} pts`,
+    value: () => Math.max(0, S.score),
+    live: () => Math.max(0, S.score), scoreTxt: () => `${ic('church')} ${Math.max(0, S.score)} pts`,
     endTxt: v => `${v} point${v > 1 ? 's' : ''}`,
-    snap: t => [t, S.tot, S.fr, Math.round(S.bx / W * 1000), Math.round(S.by / H * 1000), ...S.ban],
+    snap: t => [t, Math.max(0, S.score), S.n, S.score, ...S.list],
     apply(a) {
-      const [, tot, fr, bx, by] = a; S.tot = tot; S.tx = bx / 1000 * W; S.ty = by / 1000 * H;
-      if (fr > S.fr) { S.fr = fr; S.scare = {t0: this._lt || 0, k: 0}; shake = 1; }
-      for (const i of a.slice(5)) { const st = S.g[i]; if (st && st.st !== 2) { st.st = 2; S.nb++; S.ban.push(i); const G = P.G[i]; const o = gpos(G, Math.max(0, Math.min(1, ((this._lt || 0) - G.a - st.fz) / G.tv)), this._lt || 0); fx.burst(o.x, o.y, 18, {kind: 'puff', cols: ['rgba(210,240,255,.9)', '#fff'], sp: 140, life: .8, grav: -60, sz: 6}); } }
-      if (fr >= 3) S.fled = true;
+      const [t, , n, sc] = a; S.score = sc; S.n = n;
+      for (const i of a.slice(4)) if (S.got[i] === undefined) { S.got[i] = t; S.list.push(i); const p = iqAt(C[i], t); if (p) { const [x, y] = scr(p); flying.push({i, x, y, t, k: C[i].k}); } }
     },
-    ai(v, salt = 1) {                                           // un bot : quelles nonnes il chasse, et quand, pour finir pile à v
-      const r = seedR(cfg, 977 + salt), G = P.G, n = G.length, MX = G.reduce((s, x) => s + x.mul * 20, 0) + 1;
-      const A = [...Array(n + 1)].map(() => [0, 1, 2].map(() => new Uint8Array(MX))); A[0][0][0] = 1;
-      for (let i = 0; i < n; i++) for (let m = 0; m < 3; m++) { const src = A[i][m];
-        for (let s = 0; s < MX; s++) { if (!src[s]) continue; for (let b = 0; b <= 10; b++) { const s2 = s + G[i].mul * (10 + b); if (s2 < MX) A[i + 1][m][s2] = 1; } if (m < 2) A[i + 1][m + 1][s] = 1; } }
-      const ends = (val) => { const o = []; for (let m = 0; m < 3; m++) if (val < MX && A[n][m][val]) o.push({i: n, m, flee: false}); for (let i = 0; i < n; i++) if (val < MX && A[i][2][val]) o.push({i, m: 2, flee: true}); return o; };
-      let E = ends(v); if (!E.length) { for (let d = 1; d < MX && !E.length; d++) { E = ends(v - d >= 0 ? v - d : -1).concat(ends(v + d)); if (E.length) v = ends(v - d).length ? v - d : v + d; } }
-      plan = {}; if (!E.length) return;
-      const surv = E.filter(e => !e.flee), e = surv.length && r() < .8 ? surv[Math.floor(r() * surv.length)] : E[Math.floor(r() * E.length)];
-      const ctr = 3 + r() * 6; let s = v, m = e.m;
-      for (let j = e.i - 1; j >= 0; j--) {
-        const opts = []; if (m >= 1 && A[j][m - 1][s]) opts.push({miss: true, w: .5});
-        for (let b = 0; b <= 10; b++) { const val = G[j].mul * (10 + b); if (s - val >= 0 && A[j][m][s - val]) opts.push({b, w: Math.exp(-Math.pow((b - ctr) / 3, 2)) + .05}); }
-        let tw = opts.reduce((x, o) => x + o.w, 0) * r(), o = opts[0]; for (const c of opts) { tw -= c.w; if (tw <= 0) { o = c; break; } }
-        if (o.miss) m--; else { s -= G[j].mul * (10 + o.b); plan[j] = {b: o.b, s: G[j].a + (1 - (o.b + .65) / 11) * G[j].tv}; }
-      }
+    ai(v, salt = 1) {                                          // un bot : quels hérétiques il entoure (seuls, à deux, ou le grand doré), et quand, pour finir pile à v
+      const r = seedR(cfg, 433 + salt), win = i => { const c = C[i]; return [Math.max(.6, c.t0 + 1.1), Math.min(IQ_DUR - .4, c.t1 - .6)]; };
+      const H0 = [], G = []; C.forEach((c, i) => { const [a, b] = win(i); if (b - a < .5) return; if (c.k === 0) H0.push(i); else if (c.k === 1) G.push(i); });
+      H0.sort(() => r() - .5);
+      const used = new Set(), pairs = [];
+      for (const i of H0) { if (used.has(i)) continue; const [a1, b1] = win(i); for (const j of H0) { if (j === i || used.has(j)) continue; const [a2, b2] = win(j), a = Math.max(a1, a2), b = Math.min(b1, b2); if (b - a > .5) { used.add(i); used.add(j); pairs.push({ids: [i, j], t: a + (b - a) * (.3 + r() * .4)}); break; } } }
+      const one = i => { const [a, b] = win(i); return {ids: [i], t: a + (b - a) * (.3 + r() * .4)}; };
+      const singles = H0.filter(i => !used.has(i)).map(one), golds = G.map(one), threes = [...golds, ...pairs];
+      v = Math.max(0, Math.round(v));
+      const maxOnes = m => singles.length + 2 * pairs.length - 2 * Math.max(0, m - golds.length);   // les paires pas prises donnent des seuls
+      let m3 = Math.min(threes.length, Math.floor(v / 3 * (.45 + r() * .3))), m1 = v - 3 * m3;
+      while (m1 > maxOnes(m3) && m3 < threes.length && v - 3 * (m3 + 1) >= 0) { m3++; m1 = v - 3 * m3; }
+      const extra = [...singles]; for (const p of threes.slice(m3)) if (p.ids.length === 2) for (const i of p.ids) extra.push(one(i));
+      extra.sort(() => r() - .5);
+      plan = [...threes.slice(0, m3), ...extra.slice(0, Math.max(0, m1))].sort((a, b) => a.t - b.t);
     },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     state: () => S,
-    near(t, pmin = 0) { let o = null, bp = pmin; for (let i = 0; i < P.G.length; i++) { const G = P.G[i], st = S.g[i]; if (st.st !== 1) continue; const p = Math.max(0, (t - G.a - st.fz) / G.tv); if (p > bp) { bp = p; o = gpos(G, p, t); } } return o && [o.x, o.y - o.s * .1]; },   // (tests, démo) la nonne la plus proche
-    endT: () => NU_DUR,
+    _vis(t) { const o = []; for (let i = 0; i < C.length; i++) { if (S.got[i] !== undefined) continue; const p = iqAt(C[i], t); if (!p) continue; const [x, y] = scr(p); o.push({i, k: C[i].k, x, y: y - size(p[1]) * .4}); } return o; },   // (tests) qui est dans la cour
+    endT: () => IQ_DUR,
   };
 }
 PLACE_GAMES.couvent = {
-  name: 'La nuit au couvent', rule: 'Minuit au couvent de la Visitation : toute la bande entre avec des lampes torches dans le long couloir des cellules… et les sœurs n’ont jamais vraiment quitté les lieux. Glisse le doigt pour promener ta lampe (elle éclaire juste au-dessus de ton doigt). Garde une nonne fantôme dans la lumière : elle s’arrête, hurle et disparaît. 10 points par nonne, plus un bonus jusqu’à 10 si elle était encore loin. La Mère supérieure tient plus longtemps mais compte double. Attention, ta lampe a des ratés ! Si une nonne t’atteint, elle souffle une de tes trois bougies : à la troisième, tu t’enfuis en courant (tu gardes tes points).',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 700, 0)), key: v => v,
-  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en une nuit',
-  bot: c => { const P = nunPlan(c.seed), sk = .55 + R() * .4, acc = 3 + R() * 5; let v = 0, m = 0;
-    for (const G of P.G) { const ph = sk * (G.k === 1 ? .82 : G.k === 2 ? .9 : 1); if (R() < ph) v += G.mul * (10 + Math.max(0, Math.min(10, Math.round(acc + (R() - .5) * 5)))); else if (++m >= 3) break; }
-    return v; },
-  sim: progSim(v => v, NU_DUR * 1000), dur: () => NU_DUR * 1000,
-  viz: s => `<span class="mv-txt">${ic('ghost')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0) + ' pts'}</span>`,
-  scene: nunScene,
+  name: 'L’Inquisition', rule: 'Dans la cour du couvent, c’est la foule : des gens d’Église (les sœurs, les curés, l’évêque)… et des hérétiques en robe de bure, leur livre interdit sous le bras. Tu es l’Inquisition ! Trace un cercle avec le doigt autour des hérétiques pour les attraper : 1 point chacun, 3 pour le grand hérétique doré, et 1 de bonus par hérétique en plus dans le même cercle. Mais si ton cercle entoure quelqu’un d’Église, c’est raté : −2 par personne d’Église, et les hérétiques filent. Le trait s’efface vite : fais des petits cercles rapides. 30 secondes, le plus de points gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
+  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
+  bot: c => { const C = inqPlan(c.seed), ok = x => Math.min(IQ_DUR - .4, x.t1 - .6) - Math.max(.6, x.t0 + 1.1) >= .5, n = C.filter(x => x.k === 0 && ok(x)).length, gd = C.filter(x => x.k === 1 && ok(x)).length, sk = .25 + R() * .4;
+    return Math.min(n + 3 * gd, Math.max(0, Math.round((n + 3 * gd) * sk))); },
+  sim: progSim(v => v, IQ_DUR * 1000), dur: () => IQ_DUR * 1000,
+  viz: s => `<span class="mv-txt">${ic('church')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0) + ' pts'}</span>`,
+  scene: inqScene,
 };
