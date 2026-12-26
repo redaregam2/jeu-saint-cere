@@ -54,20 +54,20 @@ function drawMauryCounter(g, W, H, y0) {
 
 // ================================================================ 1. LA TIREUSE : les commandes des potes au comptoir du Maury
 // Reda veut sa pinte pêche (à la tireuse, le sirop est déjà au fond), Nathan son maté (en bouteille, ça mousse énormément),
-// Lucas V. son Perrier tranche (ça coule vite, presque pas de mousse). Garde le doigt appuyé pour verser, lâche pour arrêter :
+// Lucas V. son Perrier tranche (ça coule vite, presque pas de mousse), Quentin sa pinte de blonde (à la tireuse). Garde le doigt appuyé pour verser, lâche pour arrêter :
 // la mousse monte encore un peu après. Le haut doit finir pile sur le trait. Ça déborde : raté.
 const TIR = {
   peche: {sp: 1, w: .29, h: .31, os: .085, lo: 60, who: 'Reda', ask: 'Ma pinte pêche, comme d’hab !', nm: 'Pinte pêche', pr: '6,50 €'},
   mate: {sp: 1.12, w: .21, h: .33, os: .15, lo: 54, who: 'Nathan', ask: 'Un maté, s’il te plaît !', nm: 'Maté', pr: '4,50 €'},
   perrier: {sp: 1.38, w: .27, h: .22, os: .04, lo: 50, who: 'Lucas V.', ask: 'Un Perrier tranche !', nm: 'Perrier tranche', pr: '3 €'},
+  blonde: {sp: 1.06, w: .29, h: .31, os: .1, lo: 58, who: 'Quentin', ask: 'Une pinte de blonde !', nm: 'Pinte blonde', pr: '5,50 €'},
 };
-const TIR_N = 4, TIR_K = [...Array(TIR_N).keys()], TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;   // 4 verres : les trois potes, puis l'un d'eux en reprend un
+const TIR_N = 4, TIR_K = [...Array(TIR_N).keys()], TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;   // 4 verres : un par pote
 const tirLv = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 * u + 14 * u * u);            // le niveau (en %) après u secondes de versage
 const tirOs = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 + 28 * u) * TIR[k].os;         // ce que la mousse monte encore après
 const tirFin = (k, u) => tirLv(k, u) + tirOs(k, u);
 function tirPlan(seed) {
-  const r = mulberry((seed ^ 0x51ed27) >>> 0), ks = ['peche', 'mate', 'perrier'].sort(() => r() - .5);
-  ks.push(ks[Math.floor(r() * 2)]);                              // le 4e verre : « remets-moi la même ! » (jamais celui qui vient d'être servi)
+  const r = mulberry((seed ^ 0x51ed27) >>> 0), ks = ['peche', 'mate', 'perrier', 'blonde'].sort(() => r() - .5);
   return {ks, line: ks.map(k => Math.round(TIR[k].lo + r() * 26)), who: ks.map(k => TIR[k].who)};
 }
 const tirPen = (fin, line) => fin > 100 ? TIR_OVER : Math.min(TIR_OVER, Math.round(Math.abs(fin - line) * 10));
@@ -86,13 +86,14 @@ function tirBot(cfg, v) {
 const TIR_COL = {
   peche: {liq: ['#ffc46a', '#f59b45', '#e0782f'], foam: ['#fffaf3', '#ffefdf', '#f9d6b4'], bub: 'rgba(255,240,215,.55)'},
   mate: {liq: ['#f0bd57', '#d18d2c', '#a5621b'], foam: ['#fffdf6', '#fff3d9', '#f0d7a3'], bub: 'rgba(255,245,215,.5)'},
+  blonde: {liq: ['#ffe680', '#f7c63d', '#e3a01f'], foam: ['#fffdf6', '#fff6e2', '#f6e2b4'], bub: 'rgba(255,248,220,.55)'},
   perrier: {liq: ['rgba(214,240,255,.38)', 'rgba(196,230,248,.42)', 'rgba(176,218,240,.48)'], foam: ['rgba(255,255,255,.9)', 'rgba(240,250,255,.7)', 'rgba(220,240,252,.4)'], bub: 'rgba(255,255,255,.85)'},
 };
 function drawTirGlass(g, k, cx, by, W, H, lv, foam, ln, t) {
   const gw = W * TIR[k].w, gh = H * TIR[k].h, top = by - gh, base = k === 'perrier' ? .1 : .05, C = TIR_COL[k];
   const path = () => {
     g.beginPath();
-    if (k === 'peche') { g.moveTo(cx - gw * .38, by); g.lineTo(cx - gw * .5, by - gh * .82); g.quadraticCurveTo(cx - gw * .55, by - gh * .9, cx - gw * .5, top); g.lineTo(cx + gw * .5, top); g.quadraticCurveTo(cx + gw * .55, by - gh * .9, cx + gw * .5, by - gh * .82); g.lineTo(cx + gw * .38, by); }
+    if (k === 'peche' || k === 'blonde') { g.moveTo(cx - gw * .38, by); g.lineTo(cx - gw * .5, by - gh * .82); g.quadraticCurveTo(cx - gw * .55, by - gh * .9, cx - gw * .5, top); g.lineTo(cx + gw * .5, top); g.quadraticCurveTo(cx + gw * .55, by - gh * .9, cx + gw * .5, by - gh * .82); g.lineTo(cx + gw * .38, by); }
     else if (k === 'mate') { g.moveTo(cx - gw * .42, by); g.lineTo(cx - gw * .48, top); g.lineTo(cx + gw * .48, top); g.lineTo(cx + gw * .42, by); }
     else { g.moveTo(cx - gw * .4, by); g.lineTo(cx - gw * .47, top); g.lineTo(cx + gw * .47, top); g.lineTo(cx + gw * .4, by); }
     g.closePath();
@@ -150,8 +151,8 @@ function tireuseScene(cfg, q) {
     const k = P.ks[S.r], ln = P.line[S.r], fin = tirFin(k, u), pen = tirPen(fin, ln);
     S.u = u; S.lv = tirLv(k, u); S.os = tirOs(k, u); S.fin = fin; S.pens[S.r] = pen; S.ph = 'set'; S.phT = t;
     const d = Math.abs(fin - ln);
-    const msg = fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : d <= 5 ? (k === 'peche' ? 'Bien tirée !' : 'Bien servi !') : fin < ln ? 'Pas assez…' : k === 'perrier' ? 'Trop plein !' : 'Trop de mousse !';
-    S.say = fin > 100 ? 'Eh, ça coule partout !' : d <= 1.5 ? (k === 'peche' ? 'Ah, la pinte pêche parfaite !' : k === 'mate' ? 'Parfait, merci chef !' : 'Nickel, avec la tranche !') : d <= 5 ? 'Merci, nickel.' : fin < ln ? 'Tu radines ?' : k === 'mate' ? 'Ça mousse de partout !' : k === 'perrier' ? 'Tu l’as rempli à ras !' : 'C’est que de la mousse !';
+    const msg = fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : d <= 5 ? (k === 'peche' || k === 'blonde' ? 'Bien tirée !' : 'Bien servi !') : fin < ln ? 'Pas assez…' : k === 'perrier' ? 'Trop plein !' : 'Trop de mousse !';
+    S.say = fin > 100 ? 'Eh, ça coule partout !' : d <= 1.5 ? (k === 'peche' ? 'Ah, la pinte pêche parfaite !' : k === 'blonde' ? 'Ah, une blonde comme il faut !' : k === 'mate' ? 'Parfait, merci chef !' : 'Nickel, avec la tranche !') : d <= 5 ? 'Merci, nickel.' : fin < ln ? 'Tu radines ?' : k === 'mate' ? 'Ça mousse de partout !' : k === 'perrier' ? 'Tu l’as rempli à ras !' : 'C’est que de la mousse !';
     ban.show(msg, fin > 100 || d > 10 ? MBAD : d <= 1.5 ? MGOLD : MGOOD, fin > 100 ? 'raté' : `${nf(d, 1)} % du trait`, 1.3);
     if (d <= 1.5 && fin <= 100) { L.snd('fanfare'); fx.burst(W / 2, GY() - H * .2, 24, ['#ffd84d', '#ffffff', '#7cf08a'], 220, .8, 260, 4); } else L.snd(fin > 100 ? 'splash' : d <= 5 ? 'ding' : 'quizKo');
     if (fin > 100) fx.burst(W / 2, GY() - H * TIR[k].h, 30, k === 'perrier' ? ['#e6f6ff', '#ffffff', '#bfe6f7'] : ['#ffe9a8', '#fffdf5', TIR_COL[k].liq[1]], 200, .9, 500, 4);
@@ -182,13 +183,13 @@ function tireuseScene(cfg, q) {
       const dt = 1 / 60, gy = GY(), r = Math.min(TIR_N - 1, S.r), k = P.ks[r], who = P.who[r];
       bgLayer(g, W, H, BG, 'tir', g => { drawMauryBack(g, W, H, .46); drawMauryCabinet(g, W, H, H * .46, H * .79); drawMauryCounter(g, W, H, H * .79);
         // l'ardoise des prix
-        rr(g, W * .03, H * .335, W * .29, H * .12, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .357, W * .032, '#f4f1e6', {w: 700});
-        ['peche', 'mate', 'perrier'].forEach((k, i) => { txf(g, TIR[k].nm, W * .05, H * (.383 + i * .021), W * .026, '#f4f1e6', {a: 'left', mw: W * .19}); txf(g, TIR[k].pr, W * .305, H * (.383 + i * .021), W * .026, '#ffd98a', {a: 'right'}); });
+        rr(g, W * .03, H * .335, W * .29, H * .135, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .355, W * .032, '#f4f1e6', {w: 700});
+        ['peche', 'blonde', 'mate', 'perrier'].forEach((k, i) => { txf(g, TIR[k].nm, W * .05, H * (.38 + i * .021), W * .026, '#f4f1e6', {a: 'left', mw: W * .19}); txf(g, TIR[k].pr, W * .305, H * (.38 + i * .021), W * .026, '#ffd98a', {a: 'right'}); });
         // la grille de l'égouttoir
         rr(g, W * .3, H * .755, W * .4, H * .025, 4, '#9aa1a9'); for (let i = 0; i < 12; i++) line(g, W * (.31 + i * .033), H * .758, W * (.31 + i * .033), H * .777, '#6b7178', 2);
       });
       // la colonne de la tireuse, la poignée qui bascule quand ça coule
-      const pouring = S.ph === 'pour' && S.pourT >= 0 && S.u < 0, cx = W / 2, sy = H * .415, tap = k === 'peche';
+      const pouring = S.ph === 'pour' && S.pourT >= 0 && S.u < 0, cx = W / 2, sy = H * .415, tap = k === 'peche' || k === 'blonde';
       rr(g, cx - W * .05, H * .25, W * .1, H * .165, 8, vgrad(g, H * .25, H * .415, ['#e8ecef', '#9aa3ab', '#d9dee2']), '#6b7178', 2);
       circ(g, cx, H * .31, W * .035, '#7a1f1f'); tx(g, 'M', cx, H * .312, W * .04, MGOLD, {sw: 2});
       rr(g, cx - W * .015, sy - H * .005, W * .03, H * .045, 4, '#b8c0c7'); rr(g, cx - W * .022, sy + H * .035, W * .044, H * .012, 3, '#8a939b');
@@ -217,7 +218,7 @@ function tireuseScene(cfg, q) {
       // le client et sa commande
       if (who && S.ph !== 'end') {
         const fxp = W * .13, fyp = H * .09; face(g, who, fxp, fyp, W * .075, 3);
-        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? (r === TIR_N - 1 ? 'Remets-moi la même !' : TIR[k].ask) : '');
+        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? TIR[k].ask : '');
         if (say) { rr(g, W * .25, H * .045, W * .5, H * .07, 14, 'rgba(255,253,245,.96)', PERSO[who] ? PERSO[who].c : '#888', 2.5); txf(g, say, W * .5, H * .08, W * .036, '#2a1c14', {w: 700, mw: W * .46}); }
         txf(g, who, fxp, fyp + W * .1, W * .028, '#fff', {w: 700});
       }
@@ -227,7 +228,7 @@ function tireuseScene(cfg, q) {
         ell(g, bx, byy + 3, W * .042, H * .012, 'rgba(0,0,0,.35)'); ell(g, bx, byy, W * .042, H * .012, p === undefined ? '#e9dcc0' : p >= TIR_OVER ? '#c0392b' : p <= 15 ? '#e6b422' : p <= 50 ? '#2fb36a' : '#b08a5a');
         tx(g, p === undefined ? String(i + 1) : p >= TIR_OVER ? '✕' : p <= 15 ? '★' : nf(p / 10, 1), bx, byy - H * .028, W * (p === undefined || p >= TIR_OVER || p <= 15 ? .036 : .03), p === undefined ? 'rgba(255,255,255,.55)' : '#fff', {sw: 3});
       }
-      if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
+      if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : k === 'blonde' ? 'à la tireuse, une belle blonde avec son col' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .89, dt, W * .08); drawPops(g, dt);
     },
     value: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
@@ -248,7 +249,7 @@ function tireuseScene(cfg, q) {
   };
 }
 PLACE_GAMES.tireuse = {
-  name: 'La tireuse', rule: 'Quatre commandes au comptoir du Café Maury : la pinte pêche de Reda (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille), puis l’un d’eux en redemande une. Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
+  name: 'La tireuse', rule: 'Quatre commandes au comptoir du Café Maury : la pinte pêche de Reda et la pinte blonde de Quentin (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille). Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, TIR_N * TIR_OVER, TIR_N * TIR_OVER)), key: v => -v,
   fmt: v => v === 0 ? 'Parfait !' : nf(v / 10, 1) + ' % d’écart', sub: v => { const o = Math.floor(v / TIR_OVER); return o ? `${o} verre${o > 1 ? 's' : ''} débordé${o > 1 ? 's' : ''}` : `sur les ${TIR_N} verres`; },
   bot: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += R() < .05 ? TIR_OVER : Math.min(150, Math.round(Math.abs(mgGauss()) * 32)); return s; },
