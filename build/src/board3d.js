@@ -1928,14 +1928,14 @@ function buildCafe(sx, sy, rotDeg) {
 // mairie, piscine, tennis, stade, gymnases, lycée, collège, supérettes. Tout est fusionné en quelques maillages (peu d'appels de dessin).
 const placeNight = [];                               // [matière, intensité la nuit]
 const PLACE_LIFT = {mercadial: .6};
-const PLACE_SOCLE = {quad: '#8d6d49', golf: '#5c9a44'}, PLACE_H = {};      // couleur du socle quand le lieu est posé sur une pente ; hauteur du sol de chaque lieu                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
+const PLACE_SOCLE = {quad: '#8d6d49', golf: '#5c9a44', couvent: '#7aa857'}, PLACE_H = {};      // couleur du socle quand le lieu est posé sur une pente ; hauteur du sol de chaque lieu                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
   college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO', golf: 'GOLF DE MONTAL',
-  dyonisos: 'LE DYONISOS', dyonisos_t: 'DYONISOS', dyonisos_g: 'Galerie d’Art'};
+  dyonisos: 'LE DYONISOS', dyonisos_t: 'DYONISOS', dyonisos_g: 'Galerie d’Art', couvent: 'COUVENT DE LA VISITATION'};
 const SIGN_EXTRA = {dyonisos: ['dyonisos_t', 'dyonisos_g']};   // des enseignes en plus pour un même lieu (le totem, la façade)
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
   college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff'], golf: ['#2f6b3a', '#ffffff'],
-  dyonisos: ['#5b1e3d', '#ffe7a8'], dyonisos_t: ['#26262b', '#ffffff'], dyonisos_g: ['#ece3cf', '#33302c']};
+  dyonisos: ['#5b1e3d', '#ffe7a8'], dyonisos_t: ['#26262b', '#ffffff'], dyonisos_g: ['#ece3cf', '#33302c'], couvent: ['#e9dfc7', '#3a3631']};
 const SIGN_IMG = {spar: ['img/spar_logo.webp?v=1', 1280 / 204]};   // enseignes faites d'une image plutôt que d'un texte
 function placeSignAtlas(keys) {
   const RH = 64, TH = 2048, rows = {};      // la texture : 16 lignes de texte ne suffisaient plus (les enseignes en plus du Dyonisos)
@@ -2326,6 +2326,54 @@ function buildPlaces() {
       for (const [x, z, ry] of [[-.5, 15, 0], [5, 4, 1.4], [-4.5, -3, -.4], [2, -11, .3], [-8.5, -20, .8]]) { box(1.3, .1, .45, '#7a5230', x, H0 + .38, z, ry); box(1.3, .4, .08, '#7a5230', x, H0 + .48, z - .22, ry); for (const s of [-.5, .5]) box(.08, .38, .4, '#333', x + s * Math.cos(ry), H0, z - s * Math.sin(ry), ry); }
       for (const [x, z] of [[0, 18], [4.2, 9], [-3, 1], [3.5, -9], [-1, -19]]) { cyl(.06, .08, 2.1, 6, '#1f2328', x, H0, z); box(.28, .32, .28, null, x, H0 + 2.1, z, 0, 'glass'); box(.36, .06, .36, '#1f2328', x, H0 + 2.42, z); }
       for (let i = 0; i < 10; i++) ball(.42, ['#d989b0', '#e0a44a', '#c84a5a', '#f0d070'][i % 4], -13.6 + i * 1.3, H0 + .25, 24.2);
+    },
+    couvent() {
+      // le couvent de la Visitation (1712-1721), à côté de sa case : le cloître carré autour de sa cour, la longue aile à arcades
+      // (façade au sud, côté jardin), les toits d'ardoise à lucarnes ; le grand jardin clos de hauts murs (dessiné par Reda),
+      // le kiosque au toit pointu dans l'herbe ; côté nord, la statue du Sacré-Cœur sur son socle, sous le grand cèdre.
+      const ox = -2, X = x => x + ox;                                                          // le modèle est recentré sur son origine
+      const lime = '#e9dfc7', lime2 = '#dccfb2', slate = '#59616d', slate2 = '#4c5460', wallc = '#cbb991', cap = '#b5a37c', dark = '#3a3631';
+      box(50, .5, 42, '#8fbd66', 0, -.4, 0);                                                   // la pelouse
+      box(26, .12, 25, '#97c46d', X(12), 0, 7.5);                                              // le jardin, un peu plus vert
+      box(1.6, .14, 15, '#d8ccb0', X(9), 0, 4); box(14, .14, 1.4, '#d8ccb0', X(9), 0, 11);       // les allées de gravier
+      // le cloître : quatre corps de bâtiment autour de la cour
+      box(21, 7, 6, lime, X(-10.5), 0, -8); box(21, 7.4, 5, lime, X(-10.5), 0, 5.5); box(6, 6.4, 8, lime2, X(-18), 0, -1);
+      box(5, 4, 8, lime2, X(-2.5), 0, -1);                                                     // la galerie du cloître, côté est
+      box(10, .15, 8, '#9cc87a', X(-10), 0, -1);                                               // la cour, avec son arbre
+      tree(X(-10), -1, .75, '#4f8a3a');
+      roof(22, 7.2, 3.8, slate, X(-10.5), 7, -8, 'hip'); roof(22, 6.2, 3.8, slate, X(-10.5), 7.4, 5.5, 'hip');
+      roof(9, 7.2, 3, slate2, X(-18), 6.4, -1, 'gable', Math.PI / 2); roof(9, 5.6, 1.6, slate2, X(-2.5), 4, -1, 'shed', -Math.PI / 2);
+      // la longue aile vers l'est, et sa galerie d'arcades au rez-de-chaussée (côté jardin, au sud)
+      box(22, 6.6, 5.2, lime, X(11), 0, -8.4); roof(22.8, 6.4, 3.4, slate, X(11), 6.6, -8.4, 'hip');
+      box(22, .5, 1.6, lime2, X(11), 3.6, -5.2);                                                // le bandeau au-dessus des arcades
+      for (let i = 0; i < 9; i++) { const ax = X(1.4 + i * 2.4); box(1.5, 2.1, .2, dark, ax, 0, -5.72); arch(.75, .2, dark, ax, 2.1, -5.72); box(.5, 3.6, .5, lime2, ax + 1.2, 0, -5.5); }
+      for (let i = 0; i < 8; i++) win(X(2.6 + i * 2.6), 4.4, -5.7, 1, 1.5);                       // l'étage de l'aile
+      // les fenêtres et les lucarnes du cloître (côté jardin et côté nord)
+      for (let i = 0; i < 7; i++) { const wx = X(-19 + i * 2.8); win(wx, 1.2, 8.05, 1, 1.6); win(wx, 4.3, 8.05, 1, 1.6); win(wx, 1.2, -11.05, 1, 1.6); win(wx, 4.3, -11.05, 1, 1.6); }
+      for (let i = 0; i < 4; i++) for (const z of [4.9, -6.3]) { const dx = X(-17.5 + i * 4.6), up = z > 0 ? 1 : -1; box(1.3, 1.3, 1.2, lime, dx, z > 0 ? 7.9 : 7.5, z + up * 1.5); roof(1.3, 1.6, .8, slate2, dx, z > 0 ? 9.2 : 8.8, z + up * 1.5, 'gable', Math.PI / 2); win(dx, z > 0 ? 8.1 : 7.7, z + up * 2.12, .6, .7); }
+      for (let i = 0; i < 5; i++) { const dx = X(3 + i * 4.2); box(1.2, 1.2, 1.1, lime, dx, 7, -6.4); roof(1.2, 1.5, .75, slate2, dx, 8.2, -6.4, 'gable', Math.PI / 2); win(dx, 7.2, -5.85, .55, .65); }
+      for (const z of [-3, 1.5]) for (const y of [1.2, 4.2]) win(X(-21.05), y, z, 1, 1.6, Math.PI / 2);
+      for (const y of [1.2, 4.2]) win(X(22.05), y, -8.4, 1, 1.5, Math.PI / 2);
+      for (const [cx, cy, cz] of [[-15, 9.6, -8], [-4, 9.6, -8], [-12, 10, 5.5], [8, 9, -8.6], [19, 9, -8.6]]) box(.8, 2.2, .8, '#a65a3e', X(cx), cy, cz);   // les cheminées
+      box(1.8, 2.8, .3, '#5b3d27', X(-10.5), 0, 8.1);                                          // la porte côté jardin
+      // le kiosque au toit pointu, dans l'herbe du jardin
+      cyl(1.1, 1.2, 1.3, 8, lime2, X(4), 0, 13); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; box(.18, 1.5, .18, '#f0ece4', X(4) + Math.cos(a) * .9, 1.3, 13 + Math.sin(a) * .9); }
+      put('solid', new THREE.ConeGeometry(1.45, 1.9, 8), slate, X(4), 3.75, 13); box(.14, .5, .14, '#2f3540', X(4), 4.7, 13);
+      // le grand mur du jardin clos (en rouge sur le plan de Reda) : de l'aile vers le sud, puis le long du jardin jusqu'au cloître
+      const wall = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0); box(L + .6, 3.4, .6, wallc, (x0 + x1) / 2, 0, (z0 + z1) / 2, ry); box(L + .8, .25, .9, cap, (x0 + x1) / 2, 3.4, (z0 + z1) / 2, ry); };
+      wall(X(22.4), -6, X(26), 19.5); wall(X(26), 19.5, X(-21.5), 18.5); wall(X(-21.5), 18.5, X(-21.5), 8);
+      box(2.6, 3.9, .9, cap, X(-8), 0, 18.7); box(1.8, 2.6, .7, '#5b3d27', X(-8), 0, 18.95);   // le portail
+      for (const [tx, tz, s] of [[22, 15, 1.05], [17, 17, .9], [23, 4, .95], [12, 16.5, 1], [2, 17, .85], [-15, 15.5, 1], [-19, 12, .8]]) tree(X(tx), tz, s, ['#5c9a44', '#4f8a3a', '#6aa84f'][Math.abs(tx) % 3]);
+      sign('couvent', 1, X(4), 2.55, 19.85, 0);                                                // la plaque sur le mur, côté rue
+      // côté nord : la statue du Sacré-Cœur, sur son socle à deux marches, entre deux jardinières, et le grand cèdre
+      const sx = X(3.5), sz = -16;
+      box(4.2, .3, 3.4, '#b9b4a8', sx, 0, sz); box(3, .3, 2.4, '#c9c4b8', sx, .3, sz); box(1.2, 2.3, 1.2, '#ecebe6', sx, .6, sz); box(1.5, .25, 1.5, '#e2e0da', sx, 2.85, sz);
+      cyl(.26, .42, 1.7, 8, '#f6f5f1', sx, 3.1, sz); put('solid', new THREE.SphereGeometry(.22, 10, 8), '#f6f5f1', sx, 5.05, sz);
+      box(1.7, .22, .24, '#f6f5f1', sx, 4.35, sz, 0); box(.5, .7, .3, '#f6f5f1', sx, 4.05, sz + .05);
+      for (const dx of [-1.25, 1.25]) { box(.7, .6, .7, '#f0eee8', sx + dx, .6, sz + .4); ball(.35, '#6a9a4a', sx + dx, 1.35, sz + .4); }
+      for (let k = 0; k < 5; k++) put('solid', new THREE.ConeGeometry(4.4 - k * .75, 2.6, 9), ['#3c5e3a', '#46693f', '#3a5a36', '#456a40', '#3e623b'][k], X(9), 2.2 + k * 1.7, -16.5);
+      box(.7, 2.4, .7, '#5a3f2a', X(9), 0, -16.5);
+      tree(X(-14), -16.5, .9, '#4f8a3a');
     },
     dyonisos() {
       // la Confrérie de Dyonisos (l'ancien casino / Petit Opéra), rue Léon Moussinac : dans son vrai sens, façade au nord (vers -z).
@@ -3530,7 +3578,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=21').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=22').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
