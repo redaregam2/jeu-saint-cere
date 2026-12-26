@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-controle2">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-quad">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>
 <meta property="og:type" content="website">
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {quad: 3, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -11106,8 +11106,9 @@ PLACE_GAMES.tireuse = {
 // Tape pour mettre les gaz (en alternant gauche / droite, ça pousse plus fort). Trois bosses : pendant le saut, LÂCHE les gaz
 // pour une réception parfaite (sinon tu te plantes à l'atterrissage). La flaque de boue freine. Le plus rapide à l'arrivée ; le
 // fantôme de Garo montre son temps.
-const QD_D = 180, QD_MAX = 16, QD_GARO = 10.2, QD_JUMPS = [44, 92, 146], QD_JL = 9, QD_MUD = [112, 126];
+const QD_D = 540, QD_MAX = 48, QD_GARO = 31, QD_JUMPS = [44, 92, 146, 196, 250, 304, 356, 410, 466], QD_JL = 9, QD_MUD = [[112, 126], [222, 238], [326, 342], [432, 448]], QD_MID = 278;
 const qdAir = x => QD_JUMPS.findIndex(j => x > j && x < j + QD_JL);
+const qdMud = x => QD_MUD.some(([a, b]) => x > a && x < b);
 function qdH(x) {                                         // la hauteur du terrain (en m) : petites bosses, tremplins, sauts
   let h = Math.sin(x * .09) * .5 + Math.sin(x * .23 + 1) * .25;
   for (const j of QD_JUMPS) { if (x > j - 7 && x <= j) h += 2.2 * (x - j + 7) / 7; else if (x > j && x < j + QD_JL) { const u = (x - j) / QD_JL; h += 2.2 * (1 - u) + 3.2 * u * (1 - u) * 4 * .5; } }
@@ -11125,20 +11126,51 @@ function qdTint(col) {
   g.globalCompositeOperation = 'destination-in'; g.drawImage(QUADIMG, 0, 0);
   return (QD_TINT[col] = c);
 }
+// le quad et son pilote (origine : entre les roues, au sol ; le quad regarde vers la droite) : sweat à sa couleur, casque, sa vraie photo
+function qdRig(g, qw, col, nm, tinted, t, opt = {}) {
+  const ink = DS.ink, qh = qw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .75), lw = Math.max(1.6, qw * .014), air = opt.air, tap = opt.tap || 0;
+  const hipX = -qw * .13, hipY = -qh * .74, lean = air ? -.05 : .14 + tap * .07, shX = hipX + Math.sin(lean) * qh * .42 + qw * .04, shY = hipY - Math.cos(lean) * qh * .4;
+  const grip = [qw * .19, -qh * .84];
+  // la jambe (derrière la carrosserie), le torse, les bras vers le guidon
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const seg = (pts, w, c) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.strokeStyle = ink; g.lineWidth = w + lw * 1.6; g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
+  seg([[hipX, hipY], [qw * .02, -qh * .7], [qw * .0, -qh * .42]], qw * .075, '#34508a');
+  seg([[hipX, hipY], [shX, shY]], qw * .17, col);
+  // le quad
+  const im = tinted ? qdTint(col) : (QUADIMG.complete && QUADIMG.naturalWidth ? QUADIMG : null);
+  g.save(); g.scale(-1, 1);
+  if (im) g.drawImage(im, -qw / 2, -qh, qw, qh); else rr(g, -qw / 2, -qh * .7, qw, qh * .5, 8, col, ink, 2);
+  g.restore();
+  seg([[shX, shY], [qw * .07, -qh * 1.02], grip], qw * .06, shade(col, -.08));
+  circ(g, grip[0], grip[1], qw * .035 + lw * .6, ink); circ(g, grip[0], grip[1], qw * .035, '#2a2a33');
+  // la tête : sa photo, et le casque à sa couleur par-dessus
+  const r = qw * .125, hx = shX + qw * .02, hy = shY - r * 1.1;
+  if (opt.face !== false) dsPortrait(g, nm, hx, hy, r, {col});
+  else { circ(g, hx, hy, r + lw, ink); circ(g, hx, hy, r, '#f0c49e'); }
+  g.beginPath(); g.arc(hx, hy, r * 1.2, Math.PI * 1.05, Math.PI * 1.95); g.lineTo(hx + r * 1.16, hy - r * .32); g.quadraticCurveTo(hx, hy - r * .82, hx - r * 1.16, hy - r * .32); g.closePath();
+  g.fillStyle = vgrad(g, hy - r * 1.2, hy, [shade(col, .25), col]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.ellipse(hx - r * .45, hy - r * .95, r * .32, r * .12, -.3, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.45)'; g.fill();
+  rr(g, hx + r * .55, hy - r * .78, r * .85, r * .2, r * .1, '#2a2946', ink, lw * .7);            // la visière relevée
+}
 function quadScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null, rivals = null, this_ = null; const L = mkLoud(), BG = {};
+  let W, H, S, fx, ban, plan = null, rivals = null, this_ = null; const L = mkLoud(), BG = {}, bump = dsBump();
   // tout le monde sur la même piste : les autres pilotes roulent à côté (un peu plus loin dans le décor), chacun sur un quad à sa couleur
   const rivX = (R, t) => { if (R.sc) return R.sc.state().x; if (!R.a) return 0; const [, x, v, fin] = R.a; return fin >= 0 ? x : Math.min(QD_D, x + v * Math.max(0, Math.min(.6, t - R.got))); };
   const PX = () => W / 15, QX = () => W * .3, GY = () => H * .7;
   function land(t) {
     const bad = S.airBad; S.air = -1; S.airBad = false;
-    if (bad) { S.v *= .5; ban.show('Mauvaise réception !', MBAD, 'il fallait lâcher les gaz', 1); L.snd('crash'); L.vib(90); fx.burst(QX(), GY(), 18, ['#8a6a48', '#b89a72', '#5a4430'], 180, .7, 400, 4); }
-    else { S.v = Math.min(27, S.v * 1.15); ban.show('Réception parfaite !', MGOLD, '+15 % de vitesse', .9); L.snd('land'); L.vib(25); fx.burst(QX(), GY(), 10, ['#c9b08a', '#ffffff'], 140, .5, 300, 3); }
+    if (bad) { S.v *= .5; ban.show('Mauvaise réception !', DS.bad, 'il fallait lâcher les gaz', 1); L.snd('crash'); L.vib(90); fx.burst(QX(), GY(), 18, {kind: 'dot', cols: ['#8a6a48', '#b89a72', '#5a4430'], sp: 180, life: .7, grav: 400, sz: 4}); }
+    else { S.v = Math.min(27, S.v * 1.15); ban.show('Réception parfaite !', DS.gold, '+15 % de vitesse', .9); L.snd('land'); L.vib(25); fx.burst(QX(), GY(), 12, {kind: 'star', cols: [DS.gold, '#fff6b0'], sp: 160, life: .6, grav: 200, sz: 5}); fx.puff(QX(), GY(), 6, 'rgba(230,214,180,.9)', H * .012); }
+  }
+  // le décor du fond, en couches : collines (et ce qu'on y voit : les Tours, Montal, Saint-Céré au bout), la campagne, la piste
+  function hills(g, p, base, amp, col, k) {
+    g.beginPath(); g.moveTo(0, H); for (let i = 0; i <= 40; i++) { const sx = W * i / 40, u = (sx + p) / W; g.lineTo(sx, H * (base - amp * (Math.sin(u * 4.1 + k) * .6 + Math.sin(u * 9.3 + k * 2) * .25 + Math.sin(u * 1.7) * .4))); } g.lineTo(W, H); g.closePath();
+    g.fillStyle = col; g.fill(); g.strokeStyle = 'rgba(28,27,58,.5)'; g.lineWidth = 1.6; g.stroke();
   }
   return {
-    dur: QD_MAX + 1.4, hint: 'Tape vite (gauche-droite), et lâche les gaz pendant les sauts',
+    dur: QD_MAX + 1.4, hint: 'Tape vite (gauche-droite), et lâche les gaz pendant les sauts', skin: 'ds',
     bar: t => S.fin >= 0 ? 0 : Math.max(0, 1 - t / QD_MAX),
-    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, fin: -1, air: -1, airBad: false, side: 0, taps: 0, last: -9, mud: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; },
+    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, fin: -1, air: -1, airBad: false, side: 0, taps: 0, last: -9, mud: 0}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; dsFonts(); },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     state: () => S,
     down(x, y, t) {
@@ -11158,100 +11190,140 @@ function quadScene(cfg, q) {
         return;
       }
       if (S.fin >= 0) { if (t - S.fin > 1.2) this.over = true; return; }
-      const inMud = S.x > QD_MUD[0] && S.x < QD_MUD[1], air = qdAir(S.x);
+      const inMud = qdMud(S.x), air = qdAir(S.x);
       if (air < 0) S.v = Math.max(0, S.v - (.9 + .03 * S.v * S.v) * (inMud ? 2.6 : 1) * dt);
       if (air >= 0 && S.air < 0) { S.air = air; S.airBad = t - S.last < .08; }
       S.x += S.v * dt;
       if (S.air >= 0 && qdAir(S.x) < 0) land(t);
-      if (inMud && Math.random() < .5) fx.burst(QX() - W * .06, GY() - 4, 1, ['#5a3e22', '#7a5530'], 120, .5, 500, 3.5, 60);
-      else if (air < 0 && S.v > 3 && Math.random() < .4) fx.burst(QX() - W * .08, GY() - 2, 1, ['#d9c39a', '#c2a676'], 60, .6, -20, 4);
-      if (S.x >= QD_D) { S.x = QD_D; S.fin = t; const garo = t < QD_GARO; ban.show(garo ? 'Tu bats Garo !' : 'Arrivé !', garo ? MGOLD : '#fff', `${nf(t, 2)} s`, 1.2); L.snd(garo ? 'fanfare' : 'whistle'); fx.burst(QX(), GY() - H * .1, 26, ['#ffd84d', '#ffffff', '#ff7a1a'], 240, .9, 300, 4); }
-      if (t >= QD_MAX && S.fin < 0) { S.fin = t; S.dnf = true; ban.show('Temps écoulé !', MBAD, `à ${Math.round(QD_D - S.x)} m de l’arrivée`, 1.2); }
+      if (!S.midShown && S.x >= QD_MID) { S.midShown = 1; const ahead = qdGhost(t) < S.x; ban.show('Mi-course !', ahead ? DS.gold : '#fff', ahead ? 'devant Garo' : `Garo : ${Math.round(qdGhost(t) - S.x)} m devant`, 1.1); L.snd('ding'); }
+      if (inMud && Math.random() < .5) fx.burst(QX() - W * .06, GY() - 4, 1, {kind: 'dot', cols: ['#5a3e22', '#7a5530'], sp: 120, life: .5, grav: 500, sz: 3.5, up: 60});
+      else if (air < 0 && S.v > 3 && Math.random() < .35) fx.puff(QX() - W * .09, GY() - 3, 1, 'rgba(225,205,165,.75)', H * .007);
+      if (S.x >= QD_D) { S.x = QD_D; S.fin = t; const garo = t < QD_GARO; ban.show(garo ? 'Tu bats Garo !' : 'Arrivé !', garo ? DS.gold : '#fff', `${nf(t, 2)} s`, 1.4); L.snd(garo ? 'fanfare' : 'whistle'); fx.burst(QX(), GY() - H * .1, 30, {kind: 'confetti', cols: [DS.gold, '#fff', '#ff7a1a', DS.good], sp: 260, up: 160, life: 1.1}); }
+      if (t >= QD_MAX && S.fin < 0) { S.fin = t; S.dnf = true; ban.show('Temps écoulé !', DS.bad, `à ${Math.round(QD_D - S.x)} m de l’arrivée`, 1.2); }
     },
     draw(g, t) {
-      const dt = 1 / 60, px = PX(), cam = S.x, gy = GY(), X = x => QX() + (x - cam) * px, Y = x => gy - qdGround(x) * px * .55;
-      // le ciel de fin d'après-midi, les collines, les tours de Saint-Laurent au loin
-      bgLayer(g, W, H, BG, 'quadsky', g => {
-        g.fillStyle = vgrad(g, 0, H * .6, ['#6fbbe8', '#a9d8ef', '#ffe2ad']); g.fillRect(0, 0, W, H);
-        circ(g, W * .78, H * .14, W * .07, '#fff3c4'); const gl = g.createRadialGradient(W * .78, H * .14, W * .07, W * .78, H * .14, W * .3); gl.addColorStop(0, 'rgba(255,240,190,.5)'); gl.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H * .5);
+      const dt = 1 / 60, px = PX(), cam = S.x, gy = GY(), X = x => QX() + (x - cam) * px, Y = x => gy - qdGround(x) * px * .55, ink = DS.ink, clean = !!window.__thumbClean;
+      // le ciel (fixe), les nuages qui passent, les collines et ce qu'on y voit au loin
+      bgLayer(g, W, H, BG, 'qsky', b => {
+        b.fillStyle = vgrad(b, 0, H * .6, ['#5fb0ea', '#a5d6f2', '#ffe4b0']); b.fillRect(0, 0, W, H);
+        const gl = b.createRadialGradient(W * .8, H * .13, W * .06, W * .8, H * .13, W * .35); gl.addColorStop(0, 'rgba(255,240,190,.6)'); gl.addColorStop(1, 'rgba(255,240,190,0)'); b.fillStyle = gl; b.fillRect(0, 0, W, H * .5);
+        circ(b, W * .8, H * .13, W * .065 + 2, 'rgba(28,27,58,.25)'); circ(b, W * .8, H * .13, W * .065, '#fff3c4');
       });
-      const par = (k, cb) => { const off = -(cam * px * k) % W; for (const o of [off, off + W]) cb(o); };
-      par(.06, o => {
-        g.fillStyle = '#8fb87a'; g.beginPath(); g.moveTo(o, H * .5); for (let i = 0; i <= 12; i++) g.lineTo(o + W * i / 12, H * (.4 - Math.sin(i / 12 * Math.PI * 4) * .04 - (i % 3) * .01)); g.lineTo(o + W, H * .6); g.lineTo(o, H * .6); g.closePath(); g.fill();
-        const tx0 = o + W * .62; for (const dx of [0, W * .07]) { rr(g, tx0 + dx, H * .3, W * .035, H * .09, 2, '#7d8a86'); g.beginPath(); g.moveTo(tx0 + dx - 2, H * .3); g.lineTo(tx0 + dx + W * .0175, H * .27); g.lineTo(tx0 + dx + W * .037, H * .3); g.fillStyle = '#6a7470'; g.fill(); }
-      });
-      { const sp = W / 8, sc = cam * px * .3, i0 = Math.floor(sc / sp) - 1;            // la forêt : des arbres placés « dans le monde », sans couture
-        g.fillStyle = '#4c7f3c'; g.fillRect(0, H * .5, W, H * .2);
-        for (let i = i0; i < i0 + 11; i++) { const x = i * sp - sc + ((i * 37) % 11), k = ((i % 7) + 7) % 7, r = W * (.05 + (k % 3) * .015); circ(g, x, H * .5, r, k % 2 ? '#3f7a3a' : '#4f8a42'); circ(g, x + r * .6, H * .49, r * .8, '#5a9a4a'); } }
-      // le terrain : terre battue, herbe, tremplins, boue, bornes, arrivée
+      for (let i = 0; i < 4; i++) { const cx = ((i * .31 + .1) * W * 1.4 - (t * W * .012 + cam * px * .02)) % (W * 1.4); const x = cx < -W * .2 ? cx + W * 1.4 : cx, y = H * (.09 + (i % 2) * .07), s = W * (.12 + (i % 3) * .03); g.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x + (k - 1.5) * s * .45, y - Math.sin(k / 3 * Math.PI) * s * .2, s * (.26 + Math.sin(k / 3 * Math.PI) * .12), 0, Math.PI * 2); g.fill(); } }
+      const p1 = cam * px * .06;
+      hills(g, p1, .43, .03, '#9cc38a', 0);
+      // ce qu'on voit sur les collines : les Tours de Saint-Laurent au départ, le château de Montal à mi-chemin, Saint-Céré à l'arrivée
+      const towers = (x, y, s) => { for (const dx of [0, s * .9]) { rr(g, x + dx - s * .22, y - s * 1.3, s * .44, s * 1.3, 2, '#8a948e', ink, 1.4); g.beginPath(); g.moveTo(x + dx - s * .28, y - s * 1.3); g.lineTo(x + dx, y - s * 1.75); g.lineTo(x + dx + s * .28, y - s * 1.3); g.closePath(); g.fillStyle = '#6a7470'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); rr(g, x + dx - s * .06, y - s * 1.05, s * .12, s * .2, s * .06, '#2a2a33'); } };
+      const montal = (x, y, s) => { rr(g, x - s * .9, y - s * .8, s * 1.8, s * .8, 2, '#e8dcc0', ink, 1.4); for (const dx of [-1, 1]) { rr(g, x + dx * s * .9 - s * .25, y - s * 1.25, s * .5, s * 1.25, s * .1, '#efe4c8', ink, 1.4); g.beginPath(); g.moveTo(x + dx * s * .9 - s * .32, y - s * 1.25); g.lineTo(x + dx * s * .9, y - s * 1.75); g.lineTo(x + dx * s * .9 + s * .32, y - s * 1.25); g.closePath(); g.fillStyle = '#5a5a66'; g.fill(); g.strokeStyle = ink; g.stroke(); } g.beginPath(); g.moveTo(x - s * .9, y - s * .8); g.lineTo(x, y - s * 1.25); g.lineTo(x + s * .9, y - s * .8); g.closePath(); g.fillStyle = '#6a6a76'; g.fill(); g.strokeStyle = ink; g.stroke(); };
+      const village = (x, y, s) => { for (let i = 0; i < 6; i++) { const hx = x + (i - 2.5) * s * .55, hh = s * (.4 + (i % 3) * .1); rr(g, hx - s * .24, y - hh, s * .48, hh, 1, '#efe2c8', ink, 1.2); g.beginPath(); g.moveTo(hx - s * .3, y - hh); g.lineTo(hx, y - hh - s * .25); g.lineTo(hx + s * .3, y - hh); g.closePath(); g.fillStyle = '#c4613c'; g.fill(); g.strokeStyle = ink; g.stroke(); } rr(g, x - s * .12, y - s * 1.1, s * .24, s * 1.1, 1, '#e6d8bc', ink, 1.2); g.beginPath(); g.moveTo(x - s * .16, y - s * 1.1); g.lineTo(x, y - s * 1.6); g.lineTo(x + s * .16, y - s * 1.1); g.closePath(); g.fillStyle = '#5a5a66'; g.fill(); g.strokeStyle = ink; g.stroke(); };
+      towers(W * .62 - p1, H * .4, W * .06); montal(W * 1.8 - p1, H * .405, W * .05); village(W * 2.62 - p1, H * .41, W * .07);
+      const p2 = cam * px * .15; hills(g, p2, .5, .025, '#7fb06a', 2);
+      // la campagne (à mi-distance) : la forêt au départ, puis des champs avec des bottes de foin, puis des vignes avant le village
+      { const sc = cam * px * .3, sp = W / 7, i0 = Math.floor(sc / sp) - 1;
+        g.fillStyle = vgrad(g, H * .5, H * .7, ['#5f9a48', '#4f8a3c']); g.fillRect(0, H * .52, W, H * .2);
+        for (let i = i0; i < i0 + 10; i++) {
+          const x = i * sp - sc + ((i * 37) % 11), wm = i * sp / (px * .3), k = ((i % 7) + 7) % 7, y = H * .535;
+          if (wm < 170 || wm > 470) { const r = W * (.045 + (k % 3) * .012); line(g, x, y, x, y + H * .02, ink, W * .016); line(g, x, y, x, y + H * .02, '#7a5534', W * .01); circ(g, x, y - r * .6, r + 1.6, ink); circ(g, x, y - r * .6, r, k % 2 ? '#3f7a3a' : '#4f8a42'); circ(g, x - r * .3, y - r * .9, r * .35, 'rgba(255,255,255,.15)'); }
+          else if (wm < 350) { if (k % 2) { ell(g, x, y + H * .012, W * .045 + 1.5, H * .016 + 1.5, ink); ell(g, x, y + H * .012, W * .045, H * .016, '#e8c45a'); for (let j = -1; j <= 1; j++) line(g, x + j * W * .018, y + H * .0, x + j * W * .018, y + H * .025, '#c9a238', 1.4); } else { line(g, x - sp * .4, y + H * .018, x + sp * .4, y + H * .018, '#8a6a48', 2); for (const dx of [-.35, 0, .35]) line(g, x + dx * sp, y + H * .004, x + dx * sp, y + H * .026, '#8a6a48', 3); } }
+          else { for (let j = 0; j < 3; j++) { const vx = x + (j - 1) * sp * .3; line(g, vx, y + H * .025, vx, y + H * .005, '#6b4a2f', 2); circ(g, vx, y + H * .002, W * .016, '#5a8a3a'); circ(g, vx + W * .008, y + H * .008, W * .006, '#6a2a5a'); } }
+        } }
+      // la piste : terre battue, liseré d'herbe, ornières, cailloux ; les tremplins, la boue, les bornes, la mi-course, l'arrivée
       const x0 = cam - QX() / px - 2, x1 = cam + (W - QX()) / px + 2;
-      g.beginPath(); g.moveTo(X(x0), H); for (let x = x0; x <= x1; x += .5) g.lineTo(X(x), Y(x)); g.lineTo(X(x1), H); g.closePath(); g.fillStyle = vgrad(g, gy - H * .1, H, ['#b48a5a', '#8e6a42', '#6a4e30']); g.fill();
-      g.beginPath(); for (let x = x0; x <= x1; x += .5) g[x === x0 ? 'moveTo' : 'lineTo'](X(x), Y(x)); g.strokeStyle = '#6fa04a'; g.lineWidth = 5; g.stroke();
-      for (let x = Math.ceil(x0 / 3) * 3; x < x1; x += 3) line(g, X(x), Y(x) + 10, X(x) + px * 1.2, Y(x + 1.2) + 12, 'rgba(60,40,20,.25)', 2);
-      for (const j of QD_JUMPS) if (j > x0 - 10 && j - 7 < x1) { g.beginPath(); g.moveTo(X(j - 7), Y(j - 7)); g.lineTo(X(j), Y(j)); g.lineTo(X(j), Y(j) + px * .9); g.lineTo(X(j - 7), Y(j - 7) + 2); g.closePath(); g.fillStyle = '#a0723e'; g.fill(); for (let k = 1; k < 7; k++) line(g, X(j - 7 + k), Y(j - 7 + k), X(j - 7 + k), Y(j - 7 + k) + 4, '#6b4a26', 2); g.beginPath(); g.moveTo(X(j - 7), Y(j - 7)); g.lineTo(X(j), Y(j)); g.strokeStyle = '#d4a463'; g.lineWidth = 3; g.stroke(); }
-      if (QD_MUD[1] > x0 && QD_MUD[0] < x1) { ell(g, (X(QD_MUD[0]) + X(QD_MUD[1])) / 2, Y((QD_MUD[0] + QD_MUD[1]) / 2) + 3, (QD_MUD[1] - QD_MUD[0]) * px / 2, H * .018, '#5a3e22'); ell(g, (X(QD_MUD[0]) + X(QD_MUD[1])) / 2 - px, Y((QD_MUD[0] + QD_MUD[1]) / 2) + 1, (QD_MUD[1] - QD_MUD[0]) * px / 3, H * .006, 'rgba(255,255,255,.25)'); txf(g, 'BOUE', (X(QD_MUD[0]) + X(QD_MUD[1])) / 2, Y(QD_MUD[0]) - H * .05, W * .03, '#fff', {w: 700}); }
-      for (let m = 20; m < QD_D; m += 20) if (m > x0 && m < x1) { line(g, X(m), Y(m), X(m), Y(m) - H * .05, '#f4f1e6', 3); rr(g, X(m) - W * .03, Y(m) - H * .07, W * .06, H * .025, 4, '#f4f1e6'); txf(g, m + ' m', X(m), Y(m) - H * .057, W * .026, '#333', {w: 700}); }
-      if (QD_D > x0 && QD_D - 3 < x1) { const fxx = X(QD_D); for (const s of [-1, 1]) line(g, fxx + s * W * .02, Y(QD_D), fxx + s * W * .02, Y(QD_D) - H * .2, '#e8e8e8', 4); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) g.fillStyle = (i + j) % 2 ? '#222' : '#fff', g.fillRect(fxx - W * .12 + i * W * .03, Y(QD_D) - H * .2 + j * H * .02, W * .03, H * .02); txf(g, 'ARRIVÉE', fxx, Y(QD_D) - H * .225, W * .04, '#fff', {w: 800}); }
+      g.beginPath(); g.moveTo(X(x0), H); for (let x = x0; x <= x1; x += .5) g.lineTo(X(x), Y(x)); g.lineTo(X(x1), H); g.closePath(); g.fillStyle = vgrad(g, gy - H * .1, H, ['#c09262', '#9a7046', '#74522f']); g.fill();
+      for (let k = 1; k <= 3; k++) { g.beginPath(); for (let x = x0; x <= x1; x += 1) g[x === x0 ? 'moveTo' : 'lineTo'](X(x), Y(x) + H * (.05 + k * .055) + Math.sin(x * .3 + k) * 3); g.strokeStyle = 'rgba(70,45,20,.22)'; g.lineWidth = 2; g.stroke(); }
+      for (let x = Math.floor(x0 / 4) * 4; x < x1; x += 4) { const r = mulberry(Math.floor(x) * 7 + 3), yy = Y(x) + H * (.06 + r() * .2), rs = W * (.008 + r() * .01); ell(g, X(x + r() * 3), yy, rs + 1.2, rs * .7 + 1.2, ink); ell(g, X(x + r() * 3), yy, rs, rs * .7, ['#a8a090', '#8a8070', '#c4b8a0'][Math.floor(r() * 3)]); }
+      for (let x = Math.ceil(x0 / 3) * 3; x < x1; x += 3) line(g, X(x), Y(x) + 9, X(x) + px * 1.2, Y(x + 1.2) + 11, 'rgba(60,40,20,.25)', 2);
+      g.beginPath(); for (let x = x0; x <= x1; x += .5) g[x === x0 ? 'moveTo' : 'lineTo'](X(x), Y(x)); g.strokeStyle = ink; g.lineWidth = 7.5; g.stroke(); g.strokeStyle = '#7ab24e'; g.lineWidth = 5; g.stroke();
+      for (let x = Math.ceil(x0); x < x1; x += 1.3) { const r = mulberry(Math.floor(x * 10)), xx = X(x), yy = Y(x); line(g, xx, yy, xx - 2 + r() * 4, yy - 4 - r() * 6, '#6aa042', 1.6); }
+      for (const j of QD_JUMPS) if (j > x0 - 10 && j - 7 < x1) {
+        g.beginPath(); g.moveTo(X(j - 7), Y(j - 7)); g.lineTo(X(j), Y(j)); g.lineTo(X(j), Y(j) + px * .9); g.lineTo(X(j - 7), Y(j - 7) + 2); g.closePath(); g.fillStyle = vgrad(g, Y(j), Y(j - 7), ['#c08a4a', '#9a6a36']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+        for (let k = 1; k < 7; k++) line(g, X(j - 7 + k), Y(j - 7 + k), X(j - 7 + k), Y(j - 7 + k) + 5, 'rgba(70,40,15,.6)', 2);
+        g.beginPath(); g.moveTo(X(j - 7), Y(j - 7)); g.lineTo(X(j), Y(j)); g.strokeStyle = '#e8b86e'; g.lineWidth = 3; g.stroke();
+        const sx = X(j - 9), sy = Y(j - 9); line(g, sx, sy, sx, sy - H * .05, ink, 4); line(g, sx, sy, sx, sy - H * .05, '#8a6a48', 2.4); rr(g, sx - W * .03, sy - H * .075, W * .06, H * .03, 4, '#ffffff', ink, 1.6);
+        for (let c = 0; c < 2; c++) { const cx = sx - W * .012 + c * W * .018; g.beginPath(); g.moveTo(cx - W * .006, sy - H * .068); g.lineTo(cx + W * .006, sy - H * .06); g.lineTo(cx - W * .006, sy - H * .052); g.strokeStyle = '#e8453c'; g.lineWidth = 3; g.stroke(); }
+      }
+      for (const [a, b] of QD_MUD) if (b > x0 && a < x1) {
+        const cx = (X(a) + X(b)) / 2, cy = Y((a + b) / 2) + 3, rx = (b - a) * px / 2;
+        ell(g, cx, cy, rx + 2, H * .019 + 2, ink); ell(g, cx, cy, rx, H * .019, '#5a3e22'); ell(g, cx - px, cy - 2, rx * .6, H * .006, 'rgba(255,255,255,.22)');
+        for (let i = 0; i < 4; i++) { const k = (t * .7 + i * .25) % 1; circ(g, cx + (i - 1.5) * rx * .4, cy - 2, H * .004 * (1 - k) + 1, 'rgba(140,100,60,.8)'); }
+        const sx = X(a - 3), sy = Y(a - 3); line(g, sx, sy, sx, sy - H * .055, ink, 4); line(g, sx, sy, sx, sy - H * .055, '#8a6a48', 2.4); rr(g, sx - W * .05, sy - H * .085, W * .1, H * .032, 4, '#c98a4a', ink, 1.6); dsText(g, 'BOUE', sx, sy - H * .068, H * .016, '#fff', {sh: false});
+      }
+      for (let m = 50; m < QD_D; m += 50) if (m > x0 && m < x1) { const xx = X(m), yy = Y(m); line(g, xx, yy, xx, yy - H * .045, ink, 4); line(g, xx, yy, xx, yy - H * .045, '#f4f1e6', 2.4); rr(g, xx - W * .045, yy - H * .07, W * .09, H * .026, 5, '#ffffff', ink, 1.5); dsText(g, m + ' m', xx, yy - H * .057, H * .015, ink, {sh: false}); }
+      if (QD_MID > x0 - 3 && QD_MID < x1 + 3) { const xx = X(QD_MID), yy = Y(QD_MID); for (const s of [-1, 1]) { line(g, xx + s * W * .1, yy, xx + s * W * .1, yy - H * .16, ink, 5); line(g, xx + s * W * .1, yy, xx + s * W * .1, yy - H * .16, '#e8e2d0', 3); } rr(g, xx - W * .13, yy - H * .185, W * .26, H * .04, 6, '#ff9a3d', ink, 2); dsText(g, 'MI-COURSE', xx, yy - H * .164, H * .02, '#fff', {sh: false}); }
+      if (QD_D > x0 && QD_D - 3 < x1) { const fxx = X(QD_D), fy = Y(QD_D); for (const s of [-1, 1]) { line(g, fxx + s * W * .13, fy, fxx + s * W * .13, fy - H * .2, ink, 6); line(g, fxx + s * W * .13, fy, fxx + s * W * .13, fy - H * .2, '#e8e8e8', 4); }
+        rr(g, fxx - W * .15 - 2, fy - H * .225 - 2, W * .3 + 4, H * .05 + 4, 4, ink); for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#222' : '#fff'; g.fillRect(fxx - W * .15 + i * W * .03, fy - H * .225 + j * H * .025, W * .03, H * .025); }
+        dsPill(g, fxx, fy - H * .255, H * .036, 'ARRIVÉE', {fill: DS.gold}); }
       // le fantôme de Garo
-      const gxg = X(qdGhost(t)); if (gxg > -W * .2 && gxg < W * 1.2) { g.globalAlpha = .35; const gh = qdH(qdGhost(t)); if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, gxg - W * .1, gy - gh * px * .55 - W * .17, W * .2, W * .2 * QUADIMG.naturalHeight / QUADIMG.naturalWidth); g.globalAlpha = 1; txf(g, 'Garo', gxg, gy - gh * px * .55 - W * .2, W * .03, '#fff', {w: 700}); }
+      const gxg = X(qdGhost(t)); if (gxg > -W * .2 && gxg < W * 1.2) { const gh = qdH(qdGhost(t)), gyy = gy - gh * px * .55; g.save(); g.globalAlpha = .38; g.translate(gxg, gyy); qdRig(g, W * .22, '#ffffff', 'Garo', false, t, {face: false}); g.restore(); if (!clean) dsPill(g, gxg, gyy - W * .32, H * .028, 'Garo', {fill: 'rgba(255,255,255,.75)'}); }
       // les autres pilotes, dans les couloirs du fond (le plus loin en premier), avec leur nom
       if (rivals && rivals.length) {
         const n = rivals.length, step = Math.min(H * .068, H * .26 / n);
         for (let i = n - 1; i >= 0; i--) {
-          const R = rivals[i], xr = rivX(R, t), sx = X(xr), k = Math.max(.5, .8 - i * .07), rw = W * .24 * k, im = qdTint(R.col);
+          const R = rivals[i], xr = rivX(R, t), sx = X(xr), k = Math.max(.5, .8 - i * .07), rw = W * .24 * k;
           if (sx < -rw * .3 || sx > W + rw * .3) {                // hors de l'écran : une bulle au bord, avec son visage et l'écart
+            if (clean) continue;
             const rt = sx > 0, br = W * .045, bx = rt ? W - W * .075 : W * .075, by = H * .2 + i * br * 3.1;
             g.save(); g.globalAlpha = R.rec ? .6 : 1;
-            g.beginPath(); g.moveTo(bx + (rt ? br * 1.55 : -br * 1.55), by); g.lineTo(bx + (rt ? br * .7 : -br * .7), by - br * .75); g.lineTo(bx + (rt ? br * .7 : -br * .7), by + br * .75); g.closePath(); g.fillStyle = R.col; g.fill();
-            circ(g, bx, by, br + 2.5, R.col); if (R.rec) circ(g, bx, by, br, 'rgba(255,255,255,.85)'); else face(g, R.nm, bx, by, br, 0);
-            const d = Math.round(Math.abs(xr - S.x)); txf(g, `${rt ? '+' : '-'}${d} m`, bx, by + br * 1.75, W * .028, '#fff', {w: 800, st: true, sw: 3});
+            g.beginPath(); g.moveTo(bx + (rt ? br * 1.6 : -br * 1.6), by); g.lineTo(bx + (rt ? br * .7 : -br * .7), by - br * .75); g.lineTo(bx + (rt ? br * .7 : -br * .7), by + br * .75); g.closePath(); g.fillStyle = R.col; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+            if (R.rec) { circ(g, bx, by, br + 2.4, ink); circ(g, bx, by, br, 'rgba(255,255,255,.85)'); } else dsPortrait(g, R.nm, bx, by, br, {col: R.col});
+            const d = Math.round(Math.abs(xr - S.x)); dsPill(g, bx, by + br * 1.75, H * .026, `${rt ? '+' : '-'}${d} m`, {fill: DS.paper});
             g.restore(); continue;
           }
-          const ry = gy - qdH(xr) * px * .55 - (i + 1) * step, rh = rw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .7), sl = Math.atan2(-(qdH(xr + .6) - qdH(xr - .6)) * px * .55, 1.2 * px);
-          g.save(); g.globalAlpha = R.rec ? .45 : .92; g.translate(sx, ry); g.rotate(qdAir(xr) >= 0 ? sl * .6 - .08 : sl);
-          rr(g, -rw * .12, -rh * 1.05, rw * .2, rh * .4, 6, shade(R.col, -.2)); circ(g, -rw * .02, -rh * 1.15, rw * .1, R.col);
-          if (!R.rec) face(g, R.nm, -rw * .02, -rh * 1.15, rw * .085, 1.5);
-          if (im) g.drawImage(im, -rw / 2, -rh, rw, rh); else rr(g, -rw / 2, -rh, rw, rh, 8, R.col);
+          const ry = gy - qdH(xr) * px * .55 - (i + 1) * step, sl = Math.atan2(-(qdH(xr + .6) - qdH(xr - .6)) * px * .55, 1.2 * px), rh = rw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .75);
+          g.save(); g.globalAlpha = R.rec ? .45 : .95; g.translate(sx, ry); g.rotate(qdAir(xr) >= 0 ? sl * .6 - .08 : sl);
+          qdRig(g, rw, R.col, R.nm, true, t, {face: !R.rec, air: qdAir(xr) >= 0});
           g.restore();
-          const fw = W * .026; g.font = `800 ${fw}px Nunito`; const lab = R.rec ? 'Ton record' : String(R.n).split(' ')[0], tw = g.measureText(lab).width + 12;
-          rr(g, sx - tw / 2, ry - rh * 1.55 - fw, tw, fw * 1.5, fw * .75, R.rec ? 'rgba(0,0,0,.35)' : R.col, 'rgba(0,0,0,.35)', 1.2); txf(g, lab, sx, ry - rh * 1.55 - fw * .25, fw, '#fff', {w: 800});
+          if (!clean) dsPill(g, sx, ry - rh * 1.95, H * .026, R.rec ? 'Ton record' : String(R.n).split(' ')[0], {fill: R.rec ? 'rgba(255,255,255,.7)' : R.col, col: R.rec ? ink : '#fff'});
         }
       }
       // le quad et son pilote (casque et carrosserie de sa couleur)
-      const hq = qdH(S.x), yq = gy - hq * px * .55, slope = Math.atan2(-(qdH(S.x + .6) - qdH(S.x - .6)) * px * .55, 1.2 * px), qw = W * .24, qh = qw * (QUADIMG.naturalHeight / QUADIMG.naturalWidth || .7);
-      g.save(); g.translate(QX(), yq); g.rotate(qdAir(S.x) >= 0 ? slope * .6 - .08 : slope); if (qdAir(S.x) < 0 && S.v > 2) g.translate(0, Math.sin(t * 40) * 1.2);
-      const col = pcol(q); rr(g, -qw * .12, -qh * 1.05, qw * .2, qh * .4, 6, shade(col, -.2)); circ(g, -qw * .02, -qh * 1.15, qw * .1, col); rr(g, qw * .0, -qh * 1.2, qw * .09, qh * .1, 3, '#1d2b3a');
-      { const im = rivals && rivals.length ? qdTint(col) : null; if (im) g.drawImage(im, -qw / 2, -qh, qw, qh); else if (QUADIMG.complete && QUADIMG.naturalWidth) g.drawImage(QUADIMG, -qw / 2, -qh, qw, qh); else rr(g, -qw / 2, -qh, qw, qh, 8, '#c0392b'); }
-      if (rivals && rivals.length) face(g, q && q.n, -qw * .02, -qh * 1.15, qw * .085, 1.5);
+      const hq = qdH(S.x), yq = gy - hq * px * .55, slope = Math.atan2(-(qdH(S.x + .6) - qdH(S.x - .6)) * px * .55, 1.2 * px), qw = W * .26, inAir = qdAir(S.x) >= 0;
+      dsShadow(g, QX(), gy - qdGround(S.x) * px * .55 + 2, qw * .5 * (inAir ? .7 : 1), H * .012, inAir ? .22 : .35);
+      g.save(); g.translate(QX(), yq); g.rotate(inAir ? slope * .6 - .08 : slope); if (!inAir && S.v > 2) g.translate(0, Math.sin(t * 40) * 1.2);
+      const col = pcol(q), tinted = !!(rivals && rivals.length);
+      qdRig(g, qw, col, (q && q.n) || 'Reda', tinted, t, {air: inAir, tap: S.tapT !== undefined && t - S.tapT < .12 ? 1 : 0});
       g.restore();
-      if (qdAir(S.x) >= 0 && !this.mode) tx(g, S.airBad ? 'Trop tard…' : 'LÂCHE !', QX(), yq - H * .17, W * .06, S.airBad ? MBAD : MGOLD);
-      // la petite carte de la course, le compteur de vitesse, les deux zones où taper
-      rr(g, W * .06, H * .035, W * .88, H * .018, 6, 'rgba(0,0,0,.3)'); for (const j of QD_JUMPS) circ(g, W * (.06 + .88 * j / QD_D), H * .044, 3, '#d4a463');
-      circ(g, W * (.06 + .88 * Math.min(1, qdGhost(t) / QD_D)), H * .044, W * .018, 'rgba(255,255,255,.55)'); if (rivals) for (const R of rivals) { const mx = W * (.06 + .88 * Math.min(1, rivX(R, t) / QD_D)); circ(g, mx, H * .044, W * .016 + 1.5, 'rgba(0,0,0,.5)'); circ(g, mx, H * .044, W * .016, R.rec ? 'rgba(255,255,255,.6)' : R.col); }
-      if (rivals && rivals.length) circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022 + 2.5, '#fff');
-      circ(g, W * (.06 + .88 * S.x / QD_D), H * .044, W * .022, pcol(q));
-      if (rivals && rivals.some(R => !R.rec) && !this.mode) { const pos = 1 + rivals.filter(R => !R.rec && rivX(R, t) > S.x + .01).length; rr(g, W * .78, H * .065, W * .16, H * .05, 10, pos === 1 ? MGOLD : 'rgba(0,0,0,.45)'); tx(g, mpRank(pos), W * .86, H * .09, W * .045, pos === 1 ? '#2a1a0c' : '#fff', {sw: 0}); }
-      const kmh = Math.round(S.v * 3.6), gx0 = W * .16, gy0 = H * .9;
-      g.beginPath(); g.arc(gx0, gy0, W * .1, Math.PI, 0); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = W * .025; g.stroke();
-      g.beginPath(); g.arc(gx0, gy0, W * .1, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 95)); g.strokeStyle = kmh > 70 ? '#ff7a1a' : MGOLD; g.stroke();
-      tx(g, String(kmh), gx0, gy0 - H * .015, W * .06, '#fff'); txf(g, 'km/h', gx0, gy0 + H * .018, W * .028, '#fff', {w: 700});
-      if (!this.mode && S.fin < 0) for (const sd of [1, 2]) { const on = S.tapSide === sd && t - S.tapT < .12, x = W * (sd === 1 ? .5 : .8); rr(g, x - W * .12, H * .86, W * .24, H * .09, 16, on ? 'rgba(255,210,63,.75)' : 'rgba(255,255,255,.18)', 'rgba(255,255,255,.5)', 2); tx(g, 'GAZ', x, H * .905, W * .045, '#fff'); }
+      if (inAir && !this.mode && !clean) dsPill(g, QX(), yq - H * .2, H * .05, S.airBad ? 'Trop tard…' : 'LÂCHE !', {fill: S.airBad ? DS.bad : DS.gold, col: S.airBad ? '#fff' : ink, s: 1 + Math.sin(t * 14) * .05});
+      if (clean) { fx.draw(g); return; }
+      // la carte de la course : bosses, boue, mi-course, arrivée ; Garo, les autres, moi
+      const mx0 = W * .06, mw = W * .88, my = H * .04, MX = x => mx0 + mw * Math.min(1, x / QD_D);
+      rr(g, mx0 - 2, my - H * .011 - 2, mw + 4, H * .022 + 4, H * .013, ink); rr(g, mx0, my - H * .011, mw, H * .022, H * .011, '#c9a06a');
+      for (const [a, b] of QD_MUD) rr(g, MX(a), my - H * .007, MX(b) - MX(a), H * .014, 3, '#5a3e22');
+      for (const j of QD_JUMPS) { g.beginPath(); g.moveTo(MX(j) - 4, my + 4); g.lineTo(MX(j), my - 5); g.lineTo(MX(j) + 4, my + 4); g.closePath(); g.fillStyle = '#fff3d0'; g.fill(); }
+      line(g, MX(QD_MID), my - H * .014, MX(QD_MID), my + H * .014, '#ff9a3d', 3);
+      for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#222' : '#fff'; g.fillRect(mx0 + mw - 8 + (i % 2) * 4, my - 6 + Math.floor(i / 2) * 6, 4, 6); }
+      circ(g, MX(qdGhost(t)), my, W * .016 + 1.5, ink); circ(g, MX(qdGhost(t)), my, W * .016, 'rgba(255,255,255,.75)');
+      if (rivals) for (const R of rivals) { const xx = MX(rivX(R, t)); circ(g, xx, my, W * .016 + 1.8, ink); circ(g, xx, my, W * .016, R.rec ? 'rgba(255,255,255,.6)' : R.col); }
+      circ(g, MX(S.x), my, W * .022 + 2.2, ink); circ(g, MX(S.x), my, W * .022 + .5, '#fff'); circ(g, MX(S.x), my, W * .018, pcol(q));
+      // le chrono, et la place
+      const tt = S.fin >= 0 ? S.fin : Math.min(t, QD_MAX);
+      dsPill(g, W * .06, H * .085, H * .034, `${nf(tt, 1)} s`, {a: 'left', fill: DS.paper});
+      if (rivals && rivals.some(R => !R.rec) && !this.mode) { const pos = 1 + rivals.filter(R => !R.rec && rivX(R, t) > S.x + .01).length; dsPill(g, W * .94, H * .085, H * .034, mpRank(pos), {a: 'right', fill: pos === 1 ? DS.gold : DS.paper, s: bump(pos, t)}); }
+      // le compteur de vitesse, et les deux touches de gaz
+      const kmh = Math.round(S.v * 3.6), sx0 = W * .17, sy0 = H * .925, sr = W * .12;
+      g.beginPath(); g.arc(sx0, sy0, sr + 3, Math.PI, 0); g.closePath(); g.fillStyle = ink; g.fill();
+      g.beginPath(); g.arc(sx0, sy0, sr, Math.PI, 0); g.closePath(); g.fillStyle = DS.paper; g.fill();
+      g.beginPath(); g.arc(sx0, sy0, sr * .78, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 95)); g.strokeStyle = kmh > 70 ? '#ff7a1a' : DS.good; g.lineWidth = sr * .2; g.stroke();
+      for (let i = 0; i <= 8; i++) { const a = Math.PI + Math.PI * i / 8; line(g, sx0 + Math.cos(a) * sr * .9, sy0 + Math.sin(a) * sr * .9, sx0 + Math.cos(a) * sr * .98, sy0 + Math.sin(a) * sr * .98, ink, 1.6); }
+      { const a = Math.PI + Math.PI * Math.min(1, kmh / 95); line(g, sx0, sy0, sx0 + Math.cos(a) * sr * .72, sy0 + Math.sin(a) * sr * .72, '#d8323e', 3); circ(g, sx0, sy0, sr * .1, ink); }
+      dsText(g, String(kmh), sx0, sy0 - sr * .38, sr * .36, ink, {sh: false}); dsText(g, 'km/h', sx0, sy0 - sr * .12, sr * .16, ink, {f: DS.body, w: 900, sh: false});
+      if (!this.mode && S.fin < 0) for (const sd of [1, 2]) { const on = S.tapSide === sd && t - S.tapT < .12, x = W * (sd === 1 ? .52 : .8); dsButton(g, {x, y: H * .91, w: W * .24, h: H * .075}, 'GAZ', {kind: 'alt', down: on}); }
       fx.draw(g); ban.draw(g, W, H * .2, dt, W * .08); drawPops(g, dt);
     },
     value: () => S.fin >= 0 && !S.dnf ? Math.round(S.fin * 1000) : QD_MAX * 1000 + Math.round(Math.max(0, QD_D - S.x) * 10),
     live: () => Math.round(S.x), scoreTxt: () => `${ic('flag-checkered')} ${Math.round(S.x)} / ${QD_D} m`,
     endTxt: v => v < QD_MAX * 1000 ? `${nf(v / 1000, 2)} s${v < QD_GARO * 1000 ? ' · Garo battu !' : ''}` : 'Pas arrivé à temps',
     snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, S.fin, S.dnf ? 1 : 0],
-    apply(a) { const [, x, v, fin, dnf] = a; if (fin >= 0 && S.fin < 0) ban.show(dnf ? 'Temps écoulé !' : 'Arrivé !', dnf ? MBAD : MGOLD, null, 1); S.x = x; S.v = v; S.fin = fin; S.dnf = !!dnf; },
+    apply(a) { const [, x, v, fin, dnf] = a; if (fin >= 0 && S.fin < 0) ban.show(dnf ? 'Temps écoulé !' : 'Arrivé !', dnf ? DS.bad : DS.gold, null, 1); S.x = x; S.v = v; S.fin = fin; S.dnf = !!dnf; },
     ai(v) { plan = {T: Math.min(QD_MAX, v / 1000)}; },
     endT: () => plan ? plan.T + 1.2 : 0,
   };
 }
 PLACE_GAMES.quad = {
-  name: 'Course de quad', rule: 'La course du quad de Garo : 180 mètres de chemin, trois bosses et une flaque de boue. Tape l’écran pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE les gaz : réception parfaite, +15 % de vitesse ; si tu tapes en l’air, tu te plantes à l’atterrissage. Le fantôme de Garo montre son temps : bats-le !',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 3000, QD_MAX * 1000 + QD_D * 10, QD_MAX * 1000 + QD_D * 10)), key: v => -v,
+  name: 'Course de quad', rule: 'La course du quad de Garo : 540 mètres de chemin, des Tours de Saint-Laurent jusqu’à Saint-Céré, neuf bosses et quatre flaques de boue. Tape l’écran pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE les gaz : réception parfaite, +15 % de vitesse ; si tu tapes en l’air, tu te plantes à l’atterrissage. Le fantôme de Garo montre son temps : bats-le !',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 9000, QD_MAX * 1000 + QD_D * 10, QD_MAX * 1000 + QD_D * 10)), key: v => -v,
   fmt: v => v < QD_MAX * 1000 ? nf(v / 1000, 2) + ' s' : 'Pas arrivé', sub: v => v < QD_GARO * 1000 ? 'plus rapide que Garo !' : v < QD_MAX * 1000 ? 'chrono à l’arrivée' : `à ${Math.round((v - QD_MAX * 1000) / 10)} m de l’arrivée`,
-  bot: () => Math.round(Math.min(14800, Math.max(8200, (10.4 + mgGauss() * .8) * 1000))),
+  bot: () => Math.round(Math.min(44000, Math.max(26500, (33 + mgGauss() * 2.6) * 1000))),
   sim: (v, c, t) => { const T = Math.min(QD_MAX * 1000, v); if (t >= T) return {fin: v}; const u = t / T; return {v: Math.round(QD_D * u * (.45 + .55 * u))}; },
   dur: v => Math.min(QD_MAX * 1000, v) + 1300,
   viz: s => lanePts(QUAD, s.fin !== undefined ? {fin: QD_D} : s, QD_D), scene: quadScene,
@@ -15887,7 +15959,7 @@ if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyE
 const GUIDE = {
   chrono: {how: 'L’objectif s’affiche en grand (« pile 4 secondes »), puis TOP : l’aiguille part et se cache vite. Compte dans ta tête et touche pile au temps demandé. 3 manches, de plus en plus de distractions.', ctl: [['hand-tap', 'Touche pile au bon moment'], ['eye-slash', 'L’aiguille se cache']], goal: 'Le plus petit écart sur les 3 manches'},
   tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 3 verres'},
-  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 180 m'},
+  quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 540 m (30 à 40 s)'},
   degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide sur 3 duels'},
   commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
@@ -16500,7 +16572,7 @@ function reportGame() {
 let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
 // le chrono du lycée est passé à 3 manches (décembre 2026) : ses anciens records ne se comparent plus
 // les jeux du comptoir refaits (décembre 2026) : nouvelles règles, nouveaux records
-const ARC_RESET = {chrono: 1798088400000, tireuse: 1798097012706, quad: 1798097012706, degaine: 1798097012706, commande: 1798098099989, attrape: 1798098099989, pong: 1798098099989, tape: 1798098099989, pyramide: 1798098099989};
+const ARC_RESET = {chrono: 1798088400000, tireuse: 1798097012706, quad: 1798251301208, degaine: 1798097012706, commande: 1798098099989, attrape: 1798098099989, pong: 1798098099989, tape: 1798098099989, pyramide: 1798098099989};
 if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 // tous les jeux ensemble, par ordre alphabétique (sans « Le », « La », « L’ »… ni le « 1, 2, 3… » de Moussette)
@@ -16612,7 +16684,7 @@ const SUCCES = [
   ['bots', 'robot', 'Plus fort que les bots', 'Gagner une partie contre les bots', a => ((sucSt(a).solo || {}).w || 0) >= 1],
   ['bots10', 'game-controller', 'Entraînement intensif', 'Jouer 10 parties contre les bots', a => ((sucSt(a).solo || {}).g || 0) >= 10],
   ['tireuse', 'beer-stein', 'Pile au trait', 'La tireuse : moins de 3 % d’écart sur les 3 verres', a => sucAt(a, 'tireuse', k => k >= -30)],
-  ['quad', 'flag-checkered', 'Plus rapide que Garo', 'Course de quad : battre le fantôme de Garo', a => sucAt(a, 'quad', k => k > -10200)],
+  ['quad', 'flag-checkered', 'Plus rapide que Garo', 'Course de quad : battre le fantôme de Garo', a => sucAt(a, 'quad', k => k > -31000)],
   ['degaine', 'crosshair', 'La main la plus rapide', 'Dégaine ! : moins de 900 ms sur les 3 duels', a => sucAt(a, 'degaine', k => k > -900)],
   ['commande', 'brain', 'Mémoire d’éléphant', 'La commande : servir les 12 boissons sans erreur', a => sucAt(a, 'commande', k => k >= 12000)],
   ['attrape', 'champagne', 'Pluie de pintes', 'Attrape-pintes : 40 points', a => sucAt(a, 'attrape', k => k >= 40)],
@@ -16849,7 +16921,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-controle2';
+const BUILD = 'maury3d-2026-12-26-quad';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
