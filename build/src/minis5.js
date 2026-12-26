@@ -226,7 +226,7 @@ function drawBasketBall(g, x, y, r, spin, gold, fire, t) {
   if (fire) { for (let i = 0; i < 7; i++) { const a = t * 9 + i, fl = r * (1.1 + Math.sin(a * 2.1) * .2); g.beginPath(); g.ellipse(x + Math.sin(a) * r * .2, y + r * .4 - fl * .4, r * .55, fl, 0, 0, Math.PI * 2); g.fillStyle = i % 2 ? 'rgba(255,90,20,.35)' : 'rgba(255,200,40,.35)'; g.fill(); } }
   if (gold) { const gl = g.createRadialGradient(x, y, r * .5, x, y, r * 1.7); gl.addColorStop(0, 'rgba(255,220,90,.6)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); g.fillStyle = gl; g.fillRect(x - r * 1.8, y - r * 1.8, r * 3.6, r * 3.6); }
   const bg = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.05); if (gold) { bg.addColorStop(0, '#fff2a8'); bg.addColorStop(.5, '#f0b81e'); bg.addColorStop(1, '#9a6a00'); } else { bg.addColorStop(0, '#ffb066'); bg.addColorStop(.55, '#ee6f1c'); bg.addColorStop(1, '#a8430b'); }
-  circ(g, x, y, r, bg);
+  circ(g, x, y, r + Math.max(1.2, r * .07), DS.ink); circ(g, x, y, r, bg);
   g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.translate(x, y); g.rotate(spin);
   g.strokeStyle = gold ? '#6a4800' : '#3a1a06'; g.lineWidth = Math.max(1, r * .07);
   g.beginPath(); g.moveTo(-r, 0); g.lineTo(r, 0); g.stroke(); g.beginPath(); g.moveTo(0, -r); g.lineTo(0, r); g.stroke();
@@ -235,7 +235,7 @@ function drawBasketBall(g, x, y, r, spin, gold, fire, t) {
   circ(g, x - r * .35, y - r * .4, r * .2, 'rgba(255,255,255,.3)');
 }
 function basketScene(cfg, q) {
-  let W, H, S, fx, ban, start = null, plan = null, SP; const L = mkLoud(), BG = {};
+  let W, H, S, fx, ban, start = null, cur = null, plan = null, SP, pp = [], shake = 0; const L = mkLoud(), BG = {};
   const col = pcol(q), RIMY = () => H * .3;
   const spot = i => SP[Math.min(i, SP.length - 1)], BY = i => H * [.79, .85, .91][spot(i).d], BX = i => W / 2 + spot(i).x * W, BR = i => W * [.072, .082, .092][spot(i).d];
   const res = (p, e) => p < .78 ? 'short' : p > 1.28 ? 'long' : e < .38 && Math.abs(p - 1) < .1 ? 'swish' : e < 1 ? 'in' : e < 1.45 ? 'rim' : 'off';
@@ -248,23 +248,24 @@ function basketScene(cfg, q) {
     const f = S.fly, r = f.res;
     if (r === 'swish' || r === 'in') {
       const p = bkPts(r, f.fire, f.gold); S.pts += p; S.made++; S.streak++;
-      popTxt(f.hx, RIMY() - 46, `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${p}`, f.gold || f.fire ? MGOLD : r === 'swish' ? MGOLD : MGOOD);
-      L.snd(r === 'swish' ? 'swish' : 'boing'); if (r === 'swish') L.snd('bar'); L.vib(r === 'swish' ? 30 : 15); fx.burst(f.hx, RIMY() + 20, f.fire ? 26 : 16, f.fire ? ['#ff5a14', '#ffc828', '#ffffff'] : ['#ff8a1e', '#ffd23f', '#ffffff'], 170, .6, 300, 4);
+      pp.push({x: f.hx, y: RIMY() - 46, txt: `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${p}`, col: f.gold || f.fire || r === 'swish' ? DS.gold : DS.good, t: 0});
+      L.snd(r === 'swish' ? 'swish' : 'boing'); if (r === 'swish') L.snd('bar'); L.vib(r === 'swish' ? 30 : 15); fx.burst(f.hx, RIMY() + 20, f.fire ? 28 : 18, {kind: f.fire ? 'star' : 'confetti', cols: f.fire ? ['#ff5a14', '#ffc828', '#ffffff'] : ['#ff8a1e', '#ffd23f', '#ffffff'], sp: 190, life: .7, grav: 300, sz: 5}); shake = r === 'swish' ? .5 : .25;
       S.net = t;
       if (S.streak === 3) { S.fire = true; ban.show('EN FEU !', '#ff7a1a', '+1 par panier', 1.2); L.snd('cheer'); }
     } else {
-      ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : r === 'rim' ? 'Sur le cercle…' : 'À côté !', MBAD, S.fire ? 'le feu s’éteint' : null, .9); L.snd(r === 'rim' ? 'boing' : 'thump');
+      ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : r === 'rim' ? 'Sur le cercle…' : 'À côté !', DS.bad, S.fire ? 'le feu s’éteint' : null, .9); L.snd(r === 'rim' ? 'boing' : 'thump');
       S.streak = 0; S.fire = false; if (r === 'rim') S.rim = t;
     }
     S.last = r; S.fly.done = t;
   }
   return {
-    dur: BK_DUR, hint: 'Glisse le ballon vers le panier et lâche',
-    init(w, h) { W = w; H = h; SP = basketSpots(cfg.seed); S = {pts: 0, made: 0, throws: 0, fly: null, net: -9, rim: -9, last: '', streak: 0, fire: false}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
-    down(x, y, t) { if (this.mode || (S.fly && !S.fly.done)) return; start = [x, y, t]; },
+    dur: BK_DUR, skin: 'ds', hint: 'Glisse le ballon vers le panier et lâche',
+    init(w, h) { W = w; H = h; SP = basketSpots(cfg.seed); S = {pts: 0, made: 0, throws: 0, fly: null, net: -9, rim: -9, last: '', streak: 0, fire: false}; fx = mkFx2(); ban = dsBanner(); pp = []; pops.length = 0; this._bump = dsBump(); },
+    down(x, y, t) { if (this.mode || (S.fly && !S.fly.done)) return; start = [x, y, t]; cur = [x, y]; },
+    move(x, y) { if (start) cur = [x, y]; },
     up(x, y, t) {
       if (this.mode || !start) return;
-      const dx = x - start[0], dy = y - start[1]; start = null;
+      const dx = x - start[0], dy = y - start[1]; start = null; cur = null;
       if (dy > -25 || (S.fly && !S.fly.done)) return;
       throwBall(t, dx / (W * .55), -dy / (H * .42));
     },
@@ -281,27 +282,31 @@ function basketScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60, hx = bkHoop(t, W), ry = RIMY();
-      bgLayer(g, W, H, BG, 'gym', g => {
-        // le vieux gymnase : briques peintes, fenêtres hautes, gradins et supporters, bannières du club
-        g.fillStyle = vgrad(g, 0, H * .55, ['#e1d3b4', '#cdb990']); g.fillRect(0, 0, W, H * .55);
-        for (let y = 0; y < H * .55; y += H * .025) for (let x = (y / (H * .025)) % 2 ? -W * .04 : 0; x < W; x += W * .08) rr(g, x + 1, y + 1, W * .08 - 2, H * .025 - 2, 1, 'rgba(255,255,255,.08)');
-        for (let i = 0; i < 4; i++) { const x = W * (.06 + i * .24); rr(g, x, H * .02, W * .17, H * .13, 4, vgrad(g, H * .02, H * .15, ['#bfe4ff', '#f2fbff']), '#6b5a43', 3); line(g, x + W * .085, H * .02, x + W * .085, H * .15, '#6b5a43', 2); line(g, x, H * .085, x + W * .17, H * .085, '#6b5a43', 2); }
-        for (let i = 0; i < 3; i++) { const x = W * (.2 + i * .3); line(g, x, 0, x, H * .02, '#555', 2); rr(g, x - W * .05, H * .015, W * .1, H * .012, 3, '#fff8d6'); }
-        rr(g, W * .03, H * .175, W * .32, H * .05, 4, '#1d3f8a'); txf(g, 'U.S. SAINT-CÉRÉ', W * .19, H * .2, W * .032, '#ffd23f', {w: 800});
-        rr(g, W * .65, H * .175, W * .32, H * .05, 4, '#c8102e'); txf(g, 'BASKET-BALL', W * .81, H * .2, W * .032, '#fff', {w: 800});
-        // les gradins : trois rangées de supporters
-        for (let row = 0; row < 3; row++) { const y = H * (.39 + row * .045); rr(g, 0, y, W, H * .045, 0, row % 2 ? '#6b4a2e' : '#7a5636'); for (let i = 0; i < 16; i++) { const x = (i + (row % 2) * .5) * W / 15; circ(g, x, y - H * .005, W * .022, ['#f1c7a5', '#c98d66', '#e8b48c', '#8d5a3a'][(i + row) % 4]); rr(g, x - W * .028, y + H * .012, W * .056, H * .03, 4, ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#ffffff', '#8e6bbf'][(i * 3 + row) % 6]); } }
+      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 5 * shake, (Math.random() - .5) * 4 * shake); shake = Math.max(0, shake - .04); }
+      const bk = 'gym2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, g => {
+        const ink = DS.ink;
+        // le vieux gymnase : briques peintes, fenêtres hautes, bannières du club, gradins pleins de supporters
+        g.fillStyle = vgrad(g, 0, H * .55, ['#e8dcbf', '#d2bf96']); g.fillRect(0, 0, W, H * .55);
+        for (let y = 0; y < H * .37; y += H * .025) for (let x = (Math.round(y / (H * .025))) % 2 ? -W * .04 : 0; x < W; x += W * .08) { rr(g, x + 1, y + 1, W * .08 - 2, H * .025 - 2, 2, 'rgba(255,255,255,.12)'); g.fillStyle = 'rgba(120,90,50,.08)'; g.fillRect(x + 1, y + H * .021, W * .08 - 2, 1.5); }
+        for (let i = 0; i < 4; i++) { const x = W * (.06 + i * .24); rr(g, x - 2, H * .02 - 2, W * .17 + 4, H * .13 + 4, 5, ink); rr(g, x, H * .02, W * .17, H * .13, 4, vgrad(g, H * .02, H * .15, ['#9fd3f5', '#e6f6ff'])); line(g, x + W * .085, H * .02, x + W * .085, H * .15, '#6b5a43', 2.5); line(g, x, H * .085, x + W * .17, H * .085, '#6b5a43', 2.5); g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.moveTo(x + 4, H * .022); g.lineTo(x + W * .06, H * .022); g.lineTo(x + 4, H * .07); g.closePath(); g.fill(); }
+        dsPanel(g, W * .03, H * .17, W * .32, H * .055, {fill: '#1d3f8a', r: 6, lip: 3}); dsText(g, 'U.S. SAINT-CÉRÉ', W * .19, H * .198, W * .034, DS.gold, {sh: false, mw: W * .3});
+        dsPanel(g, W * .65, H * .17, W * .32, H * .055, {fill: '#c8102e', r: 6, lip: 3}); dsText(g, 'BASKET-BALL', W * .81, H * .198, W * .034, '#fff', {sh: false, mw: W * .3});
+        for (let row = 0; row < 3; row++) { const y = H * (.39 + row * .045); g.fillStyle = row % 2 ? '#6b4a2e' : '#7a5636'; g.fillRect(0, y, W, H * .045); line(g, 0, y, W, y, hexA(ink, .5), 1.5);
+          for (let i = 0; i < 16; i++) { const x = (i + (row % 2) * .5) * W / 15, cl = ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#ffffff', '#8e6bbf'][(i * 3 + row) % 6]; rr(g, x - W * .028, y + H * .012, W * .056, H * .03, 5, cl, hexA(ink, .6), 1.2); circ(g, x, y - H * .004, W * .022 + 1.2, hexA(ink, .6)); circ(g, x, y - H * .004, W * .022, ['#f1c7a5', '#c98d66', '#e8b48c', '#8d5a3a'][(i + row) % 4]); } }
         // le parquet en perspective, la raquette peinte, la ligne à 3 points
-        g.fillStyle = vgrad(g, H * .52, H, ['#c98d4e', '#e7b073']); g.fillRect(0, H * .52, W, H * .48);
-        g.strokeStyle = 'rgba(140,90,40,.45)'; g.lineWidth = 1; for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * .035, H * .52); g.lineTo(W / 2 + i * W * .15, H); g.stroke(); }
+        g.fillStyle = vgrad(g, H * .52, H, ['#c98d4e', '#e7b073', '#efbd84']); g.fillRect(0, H * .52, W, H * .48); line(g, 0, H * .52, W, H * .52, ink, 2);
+        g.strokeStyle = 'rgba(140,90,40,.4)'; g.lineWidth = 1; for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * .035, H * .52); g.lineTo(W / 2 + i * W * .15, H); g.stroke(); }
         for (let k = 1; k < 8; k++) { const y = H * .52 + (k / 8) ** 1.6 * H * .48; line(g, 0, y, W, y, 'rgba(140,90,40,.18)', 1); }
-        g.fillStyle = 'rgba(29,63,138,.75)'; g.beginPath(); g.moveTo(W * .38, H * .52); g.lineTo(W * .62, H * .52); g.lineTo(W * .7, H * .7); g.lineTo(W * .3, H * .7); g.closePath(); g.fill();
-        g.strokeStyle = '#ffffffdd'; g.lineWidth = 3; g.stroke(); g.beginPath(); g.ellipse(W / 2, H * .7, W * .2, H * .04, 0, 0, Math.PI); g.stroke();
+        g.fillStyle = 'rgba(29,63,138,.8)'; g.beginPath(); g.moveTo(W * .38, H * .52); g.lineTo(W * .62, H * .52); g.lineTo(W * .7, H * .7); g.lineTo(W * .3, H * .7); g.closePath(); g.fill();
+        g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.beginPath(); g.ellipse(W / 2, H * .7, W * .2, H * .04, 0, 0, Math.PI); g.stroke();
         g.beginPath(); g.ellipse(W / 2, H * .55, W * .46, H * .3, 0, .15, Math.PI - .15); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(W / 2, H * .62, W * .3, H * .05, 0, 0, Math.PI * 2); g.fill();
+        dsGrain(g, W, H, .05); dsVignette(g, W, H, .18);
       });
       // le panier sur son rail (il bouge) : support, panneau vitré, horloge des tirs, cercle, filet
-      line(g, hx, 0, hx, ry - H * .17, '#3a3a44', 6); line(g, hx - W * .12, ry - H * .2, hx, ry - H * .17, '#3a3a44', 3); line(g, hx + W * .12, ry - H * .2, hx, ry - H * .17, '#3a3a44', 3); line(g, 0, H * .01, W, H * .01, '#2a2a30', 5);
-      rr(g, hx - W * .17, ry - H * .17, W * .34, H * .17, 6, 'rgba(235,245,255,.75)', '#ffffff', 3); rr(g, hx - W * .06, ry - H * .095, W * .12, H * .075, 3, null, '#c8102e', 3);
+      line(g, hx, 0, hx, ry - H * .17, DS.ink, 8); line(g, hx, 0, hx, ry - H * .17, '#5a5a66', 5); line(g, hx - W * .12, ry - H * .2, hx, ry - H * .17, '#3a3a44', 3); line(g, hx + W * .12, ry - H * .2, hx, ry - H * .17, '#3a3a44', 3); line(g, 0, H * .01, W, H * .01, '#2a2a30', 5);
+      rr(g, hx - W * .17 - 2, ry - H * .17 - 2, W * .34 + 4, H * .17 + 4, 7, DS.ink); rr(g, hx - W * .17, ry - H * .17, W * .34, H * .17, 6, 'rgba(225,240,255,.85)', '#ffffff', 3); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.moveTo(hx - W * .15, ry - H * .16); g.lineTo(hx - W * .05, ry - H * .16); g.lineTo(hx - W * .15, ry - H * .06); g.closePath(); g.fill(); rr(g, hx - W * .06, ry - H * .095, W * .12, H * .075, 3, null, '#c8102e', 3);
       rr(g, hx - W * .07, ry - H * .21, W * .14, H * .04, 4, '#16161c', '#555', 1.5); tx(g, String(Math.max(0, Math.ceil(BK_DUR - t))).padStart(2, '0'), hx, ry - H * .19, W * .04, '#ff4d4d', {st: false});
       const netT = t - S.net, wig = netT < .5 ? Math.sin(netT * 30) * 4 * (1 - netT / .5) : 0, rimT = t - S.rim, rimWig = rimT < .4 ? Math.sin(rimT * 50) * 2 * (1 - rimT / .4) : 0;
       const drawNet = () => {
@@ -309,7 +314,7 @@ function basketScene(cfg, q) {
         for (let i = 0; i <= n; i++) { const u = i / n; g.beginPath(); g.moveTo(hx - top + u * top * 2, ry); g.lineTo(hx - bot + ((u + .5 / n) % 1) * bot * 2 + wig, ry + hh); g.stroke(); g.beginPath(); g.moveTo(hx - top + u * top * 2, ry); g.lineTo(hx - bot + ((u - .5 / n + 1) % 1) * bot * 2 + wig, ry + hh); g.stroke(); }
         g.beginPath(); g.ellipse(hx + wig, ry + hh, bot, H * .006, 0, 0, Math.PI * 2); g.stroke();
       };
-      g.beginPath(); g.ellipse(hx, ry + rimWig, W * BK_RIM, H * .016, 0, Math.PI, 0); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
+      g.beginPath(); g.ellipse(hx, ry + rimWig, W * BK_RIM, H * .016, 0, Math.PI, 0); g.strokeStyle = DS.ink; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = '#ff6a14'; g.lineWidth = 4; g.stroke();
       // le ballon en vol (derrière puis devant le cercle)
       const f = S.fly; let front = true, ball = null;
       if (f) {
@@ -324,18 +329,24 @@ function basketScene(cfg, q) {
         }
       }
       if (ball && !front) drawBasketBall(g, ball.x, ball.y, ball.r, ball.spin, f.gold, f.fire, t);
-      drawNet(); g.beginPath(); g.ellipse(hx, ry + rimWig, W * BK_RIM, H * .016, 0, 0, Math.PI); g.strokeStyle = '#e85d04'; g.lineWidth = 4; g.stroke();
+      drawNet(); g.beginPath(); g.ellipse(hx, ry + rimWig, W * BK_RIM, H * .016, 0, 0, Math.PI); g.strokeStyle = DS.ink; g.lineWidth = 6.5; g.stroke(); g.strokeStyle = '#ff6a14'; g.lineWidth = 4; g.stroke();
       if (ball && front) drawBasketBall(g, ball.x, ball.y, ball.r, ball.spin, f.gold, f.fire, t);
       // le prochain ballon, prêt à partir (sa place change à chaque tir)
       if (!f || f.done) {
         const i = S.throws, sp = spot(i), x = BX(i), y = BY(i), r = BR(i) * (1 + Math.sin(t * 5) * .03);
-        ell(g, x, y + BR(i) * 1.05, BR(i) * .9, BR(i) * .22, 'rgba(0,0,0,.28)'); drawBasketBall(g, x, y, r, 0, sp.gold, S.fire, t);
-        if (sp.gold) txf(g, 'Ballon doré ×2', x, y - r - H * .025, W * .036, MGOLD, {w: 800});
+        dsShadow(g, x, y + BR(i) * 1.05, BR(i) * 1, BR(i) * .25, .35); drawBasketBall(g, x, y, r, 0, sp.gold, S.fire, t);
+        if (sp.gold && !window.__thumbClean) dsPill(g, x, y - r - H * .03, H * .034, 'Ballon doré ×2', {fill: DS.gold});
+        if (start && cur && !this.mode) { const dx = cur[0] - start[0], dy = cur[1] - start[1]; if (dy < -8) { const ax = x + dx * .8, ay = y - r + dy * .9; g.save(); g.setLineDash([10, 8]); g.lineCap = 'round'; line(g, x, y - r, ax, ay, DS.ink, 7); line(g, x, y - r, ax, ay, DS.gold, 4); g.restore(); circ(g, ax, ay, 6, DS.ink); circ(g, ax, ay, 4, DS.gold); } }
         if (S.throws === 0) { const k = (t % 1.3) / 1.3; g.globalAlpha = 1 - k; line(g, x, y - r * 1.4, x, y - r * 1.4 - k * H * .2, '#ffffff', 5); g.beginPath(); g.moveTo(x - 12, y - r * 1.4 - k * H * .2 + 10); g.lineTo(x, y - r * 1.4 - k * H * .2 - 6); g.lineTo(x + 12, y - r * 1.4 - k * H * .2 + 10); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1; }
       }
       // la série en cours
-      if (S.streak > 0 || S.fire) { const x = W * .5, y = H * .555; rr(g, x - W * .19, y - H * .02, W * .38, H * .04, 12, S.fire ? 'rgba(255,90,20,.9)' : 'rgba(13,20,80,.7)'); txf(g, S.fire ? `EN FEU · série de ${S.streak}` : `série : ${S.streak} / 3`, x, y, W * .036, '#fff', {w: 800}); }
-      fx.draw(g); ban.draw(g, W, H * .47, dt, W * .1); drawPops(g, dt);
+      g.restore();
+      if (!window.__thumbClean) {
+        if (S.streak > 0 || S.fire) dsPill(g, W * .5, H * .555, H * .038, S.fire ? `EN FEU · série de ${S.streak}` : `Série : ${S.streak} / 3`, {fill: S.fire ? '#ff7a1a' : DS.paper, col: S.fire ? '#fff' : DS.ink});
+        dsPill(g, W * .96, H * .265, H * .042, `${S.pts} pt${S.pts > 1 ? 's' : ''}`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.pts, t) : 1});
+      }
+      fx.draw(g); ban.draw(g, W, H * .47, dt, W * .1);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9 || window.__thumbClean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .6 ? (.9 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 40, W * .06, p.col, {out: DS.ink, ow: 4, sh: false, mw: W * .9}); g.globalAlpha = 1; }
     },
     value: () => S.pts * 100 + Math.max(0, 99 - S.throws), live: () => S.pts,
     scoreTxt: () => `${ic('basketball')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100)} point${Math.floor(v / 100) > 1 ? 's' : ''}`,
@@ -343,7 +354,7 @@ function basketScene(cfg, q) {
     apply(a) {
       const [, pts, th, ft0, aim, p, hx, ri, dn, streak, fire, ffire] = a;
       if (ft0 >= 0 && (!S.fly || S.fly.t0 !== ft0)) { const i = Math.max(0, th - 1), x0 = BX(i); S.fly = {t0: ft0, aim, p, x0, y0: BY(i), r0: BR(i), x1: x0 + aim * W * .45 + (hx * W - x0 - aim * W * .45) * BK_PULL, hx: hx * W, res: ['short', 'long', 'swish', 'in', 'rim', 'off'][ri], gold: spot(i).gold, fire: !!ffire}; }
-      if (S.fly && dn && !S.fly.done) { S.fly.done = a[0]; const r = S.fly.res; if (r === 'swish' || r === 'in') { popTxt(S.fly.hx, RIMY() - 46, `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${pts - S.pts}`, r === 'swish' ? MGOLD : MGOOD); S.net = a[0]; } else ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : 'À côté !', MBAD, null, .8); }
+      if (S.fly && dn && !S.fly.done) { S.fly.done = a[0]; const r = S.fly.res; if (r === 'swish' || r === 'in') { pp.push({x: S.fly.hx, y: RIMY() - 46, txt: `${r === 'swish' ? 'Ficelle !' : 'Panier !'} +${pts - S.pts}`, col: r === 'swish' ? DS.gold : DS.good, t: 0}); S.net = a[0]; } else ban.show(r === 'short' ? 'Trop court !' : r === 'long' ? 'Trop long !' : 'À côté !', DS.bad, null, .8); }
       if (fire && !S.fire) ban.show('EN FEU !', '#ff7a1a', null, 1);
       S.pts = pts; S.throws = th; S.streak = streak; S.fire = !!fire;
     },

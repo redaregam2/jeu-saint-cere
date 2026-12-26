@@ -277,14 +277,14 @@ function tpMark(g, w, txt, col, seed, alpha = .9) {
   g.restore();
 }
 function tamponScene(cfg, q) {
-  let W, H, pap, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
+  let W, H, pap, S, fx, ban, plan = null, pp = [], shake = 0; const L = mkLoud(), BG = {};
   const cur = t => { for (let i = 0; i < pap.length; i++) { const p = pap[i]; if (t >= p.t - .25 && t < p.t + p.d + .25) return i; } return -1; };
   const PW = () => W * .78, PH = () => H * .56, PY = () => H * .5, SPOT = () => [W * .5 + W * .09, PY() + H * .07];
   function stamp(i, t) {
     const p = pap[i]; if (!p || S.st.has(i)) return;
     S.st.add(i); S.hit = {i, t};
-    if (p.bad) { S.score -= 2; S.errs++; popTxt(SPOT()[0], SPOT()[1] - H * .13, '−2', MBAD); ban.show(TP_BAD[p.bad][0], MBAD, '−2', 1); L.snd('buzz'); L.vib([50, 30, 50]); }
-    else { S.score++; S.good++; popTxt(SPOT()[0], SPOT()[1] - H * .13, '+1', MGOOD); L.snd('stamp'); L.vib(25); }
+    if (p.bad) { S.score -= 2; S.errs++; pp.push({x: SPOT()[0], y: SPOT()[1] - H * .13, txt: '−2', col: DS.bad, t: 0}); ban.show(TP_BAD[p.bad][0], DS.bad, '−2', 1); L.snd('buzz'); L.vib([50, 30, 50]); shake = .6; }
+    else { S.score++; S.good++; pp.push({x: SPOT()[0], y: SPOT()[1] - H * .13, txt: '+1', col: DS.good, t: 0}); L.snd('stamp'); L.vib(25); shake = .25; }
   }
   function drawPaper(g, p, x, y, w, h, t, stamped, reveal) {
     const r = mulberry(p.seed), torn = p.bad === 'dechire', fig = p.bad === 'figeac';
@@ -321,7 +321,7 @@ function tamponScene(cfg, q) {
     // le coup de tampon (posé à l'impact)
     if (stamped && t >= stamped + .09) { const k = clamp01((t - stamped - .09) / .06); g.save(); g.translate(w * .12, h * .12); g.rotate(-.22); g.scale(1.25 - .25 * k, 1.25 - .25 * k); tpMark(g, w, p.bad ? 'REFUSÉ' : 'APPROUVÉ', p.bad ? '#5a5a5a' : '#c8102e', p.seed + 9, .92 * k); g.restore(); }
     g.restore();
-    shape(); g.strokeStyle = 'rgba(120,100,70,.35)'; g.lineWidth = 1; g.stroke();
+    shape(); g.strokeStyle = DS.ink; g.lineWidth = 2; g.stroke();
     // le défaut montré quand le papier s'en va (bien vu, ou raté)
     if (reveal && p.bad) {
       const at = {sign: [w * .22, h * .39], tache: [0, 0], dechire: [w * .3, -h * .38], vide: [0, -h * .08], figeac: [w * .06, -h * .405], deja: [-w * .12, h * .2]}[p.bad];
@@ -342,14 +342,14 @@ function tamponScene(cfg, q) {
     const s = W * .09;
     ell(g, x, y + 3, s * 1.05, s * .32, `rgba(0,0,0,${.25 - lift / H})`);
     g.save(); g.translate(x, y - lift); g.scale(1 + sq * .08, 1 - sq * .1);
-    rr(g, -s, -s * .28, s * 2, s * .28, 3, '#7a1220'); rr(g, -s * .92, -s * .5, s * 1.84, s * .24, 4, '#c9a24a', '#8a6a25', 1.5);
-    rr(g, -s * .18, -s * 1.15, s * .36, s * .7, 5, '#5a3418'); const kg = g.createRadialGradient(-s * .12, -s * 1.42, 2, 0, -s * 1.3, s * .45); kg.addColorStop(0, '#d79a5c'); kg.addColorStop(1, '#6b3a17'); circ(g, 0, -s * 1.3, s * .42, kg);
+    rr(g, -s, -s * .28, s * 2, s * .28, 3, '#7a1220', DS.ink, 1.8); rr(g, -s * .92, -s * .5, s * 1.84, s * .24, 4, '#c9a24a', DS.ink, 1.8);
+    rr(g, -s * .18, -s * 1.15, s * .36, s * .7, 5, '#5a3418', DS.ink, 1.8); const kg = g.createRadialGradient(-s * .12, -s * 1.42, 2, 0, -s * 1.3, s * .45); kg.addColorStop(0, '#d79a5c'); kg.addColorStop(1, '#6b3a17'); circ(g, 0, -s * 1.3, s * .42 + 1.8, DS.ink); circ(g, 0, -s * 1.3, s * .42, kg);
     g.restore();
-    if (sq > .3 && S.hit) fx.burst(spot[0], spot[1], 1, [pap[S.hit.i].bad ? '#5a5a5a' : '#c8102e'], 60, .3, 0, 2);
+    if (sq > .3 && S.hit) fx.burst(spot[0], spot[1], 1, {kind: 'dot', cols: [pap[S.hit.i].bad ? '#5a5a5a' : '#c8102e'], sp: 60, life: .3, grav: 0, sz: 2});
   }
   return {
-    dur: 0, hint: 'Touche pour tamponner · seulement les papiers en règle',
-    init(w, h) { W = w; H = h; pap = tamponPlan(cfg.seed); this.dur = pap[pap.length - 1].t + pap[pap.length - 1].d + .6; S = {score: 0, good: 0, errs: 0, st: new Set(), hit: null, miss: new Set(), seen: {}}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    dur: 0, skin: 'ds', hint: 'Touche pour tamponner · seulement les papiers en règle',
+    init(w, h) { W = w; H = h; pap = tamponPlan(cfg.seed); this.dur = pap[pap.length - 1].t + pap[pap.length - 1].d + .6; S = {score: 0, good: 0, errs: 0, st: new Set(), hit: null, miss: new Set(), seen: {}}; fx = mkFx2(); ban = dsBanner(); pp = []; pops.length = 0; this._bump = dsBump(); },
     down(x, y, t) {
       if (this.mode) return;
       const i = cur(t); if (i < 0) return; const p = pap[i];
@@ -360,36 +360,41 @@ function tamponScene(cfg, q) {
       fx.step(dt); L.quiet = !!this.mode;
       if (this.mode === 'tv') return;
       if (this.mode === 'ai' && plan) for (const a of plan) if (!a.done && t >= a.t) { a.done = 1; stamp(a.i, t); }
-      pap.forEach((p, i) => { if (!S.miss.has(i) && t > p.t + p.d) { S.miss.add(i); if (!p.bad && !S.st.has(i)) popTxt(W * .25, H * .5, 'Oublié !', '#e8e2d2'); else if (p.bad && !S.st.has(i)) popTxt(W * .75, H * .3, `Bien vu : ${TP_BAD[p.bad][1]}`, '#7cf08a'); } });
+      pap.forEach((p, i) => { if (!S.miss.has(i) && t > p.t + p.d) { S.miss.add(i); if (!p.bad && !S.st.has(i)) pp.push({x: W * .3, y: H * .5, txt: 'Oublié !', col: '#ffe3b0', t: 0}); else if (p.bad && !S.st.has(i)) pp.push({x: W * .62, y: H * .3, txt: `Bien vu : ${TP_BAD[p.bad][1]}`, col: '#7cf08a', t: 0}); } });
     },
     draw(g, t) {
       const dt = 1 / 60;
-      bgLayer(g, W, H, BG, 'bureau', g => {
-        g.fillStyle = vgrad(g, 0, H, ['#6b3e22', '#4e2b16']); g.fillRect(0, 0, W, H);                   // le bureau en chêne
-        g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 2; for (let i = 0; i < 18; i++) { g.beginPath(); g.moveTo(0, i * H / 18 + Math.sin(i) * 6); g.bezierCurveTo(W * .3, i * H / 18 + 8, W * .7, i * H / 18 - 8, W, i * H / 18 + Math.cos(i) * 6); g.stroke(); }
-        rr(g, W * .05, H * .19, W * .9, H * .63, 10, '#2f5a3c', '#1e3d28', 3); rr(g, W * .07, H * .205, W * .86, H * .6, 8, null, 'rgba(255,255,255,.12)', 1);   // le sous-main en cuir vert
+      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 6 * shake, (Math.random() - .5) * 4 * shake); shake = Math.max(0, shake - .05); }
+      const bk = 'bureau2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, g => {
+        const ink = DS.ink;
+        g.fillStyle = vgrad(g, 0, H, ['#8a5530', '#6b3e22', '#56311a']); g.fillRect(0, 0, W, H);                   // le bureau en chêne
+        g.strokeStyle = 'rgba(40,18,6,.18)'; g.lineWidth = 1.5; for (let i = 0; i < 22; i++) { g.beginPath(); g.moveTo(0, i * H / 22 + Math.sin(i) * 6); g.bezierCurveTo(W * .3, i * H / 22 + 8, W * .7, i * H / 22 - 8, W, i * H / 22 + Math.cos(i) * 6); g.stroke(); }
+        rr(g, W * .05 + 2, H * .19 + 4, W * .9, H * .63, 12, 'rgba(0,0,0,.3)');
+        rr(g, W * .05, H * .19, W * .9, H * .63, 12, null); g.fillStyle = vgrad(g, H * .19, H * .82, ['#346a45', '#2a5a3a']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.4; g.stroke();
+        rr(g, W * .07, H * .205, W * .86, H * .6, 9, null, 'rgba(255,230,170,.25)', 1.5);   // le sous-main en cuir vert, sa couture
         // la règle en haut, et les six défauts barrés
-        rr(g, W * .05, H * .02, W * .9, H * .155, 14, '#f4f1ea', '#c9c2b2', 2);
-        txf(g, 'Tamponne seulement les papiers', W / 2, H * .045, W * .04, '#1d2556', {w: 700}); txf(g, 'EN RÈGLE', W / 2, H * .078, W * .05, '#c8102e', {w: 800});
+        dsPanel(g, W * .04, H * .018, W * .92, H * .158, {fill: '#fbf7ec', r: 14, lip: 4});
+        dsText(g, 'Tamponne seulement les papiers', W / 2, H * .045, W * .042, ink, {f: DS.body, sh: false}); dsText(g, 'EN RÈGLE', W / 2, H * .079, W * .058, '#c8102e', {sh: false});
         const icons = [['sign', 'signé'], ['tache', 'propre'], ['dechire', 'entier'], ['vide', 'rempli'], ['figeac', 'Saint-Céré'], ['deja', 'pas déjà']];
         icons.forEach(([k, lab], i) => {
           const x = W * (.13 + i * .148), y = H * .123, s = W * .045;
-          rr(g, x - s * .7, y - s * .75, s * 1.4, s * 1.2, 3, '#fffdf6', '#c9c2b2', 1);
+          rr(g, x - s * .7, y - s * .75, s * 1.4, s * 1.2, 3, '#fffdf6', ink, 1.3);
           if (k === 'sign') { g.strokeStyle = '#1b3fa0'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - s * .45, y); for (let j = 0; j < 4; j++) g.quadraticCurveTo(x - s * .3 + j * s * .22, y - s * .35, x - s * .2 + j * s * .22, y); g.stroke(); }
           if (k === 'tache') { g.beginPath(); g.arc(x, y - s * .15, s * .38, 0, Math.PI * 2); g.strokeStyle = 'rgba(176,122,42,.8)'; g.lineWidth = 2.5; g.stroke(); }
           if (k === 'dechire') { g.fillStyle = '#4e2b16'; g.beginPath(); g.moveTo(x + s * .7, y - s * .75); g.lineTo(x + s * .1, y - s * .75); g.lineTo(x + s * .25, y - s * .45); g.lineTo(x + s * .4, y - s * .55); g.lineTo(x + s * .5, y - s * .25); g.lineTo(x + s * .7, y - s * .3); g.fill(); }
           if (k === 'vide') { for (let j = 0; j < 3; j++) line(g, x - s * .45, y - s * .45 + j * s * .3, x + s * .45, y - s * .45 + j * s * .3, '#bbb', 1.2); }
-          if (k === 'figeac') txf(g, 'Figeac', x, y - s * .15, s * .42, '#1d7a3a', {w: 800});
+          if (k === 'figeac') dsText(g, 'Figeac', x, y - s * .15, s * .4, '#1d7a3a', {f: DS.body, sh: false});
           if (k === 'deja') { rr(g, x - s * .5, y - s * .4, s, s * .45, 2, null, '#2c56b8', 1.6); }
-          line(g, x - s * .55, y + s * .3, x + s * .55, y - s * .65, '#c8102e', 2.2);
-          txf(g, lab, x, y + s * .78, W * .025, '#555', {w: 700});
+          line(g, x - s * .55, y + s * .3, x + s * .55, y - s * .65, '#c8102e', 2.4);
+          dsText(g, lab, x, y + s * .78, W * .026, '#555', {f: DS.body, sh: false});
         });
-        // le tampon encreur, le café, le pot à crayons, le petit drapeau
-        rr(g, W * .72, H * .875, W * .24, H * .06, 6, '#2b2b33'); rr(g, W * .735, H * .882, W * .21, H * .045, 4, '#7a1220');
-        circ(g, W * .12, H * .9, W * .055, '#ffffff'); circ(g, W * .12, H * .9, W * .042, '#5a3218'); g.beginPath(); g.arc(W * .175, H * .9, W * .02, -1.2, 1.2); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke();
-        rr(g, W * .3, H * .86, W * .09, H * .09, 6, '#2a62d4'); for (const [dx, c] of [[.32, '#ffd23f'], [.35, '#e63946'], [.37, '#36c46a']]) line(g, W * dx, H * .86, W * (dx - .01), H * .82, c, 4);
-        line(g, W * .5, H * .95, W * .5, H * .85, '#c9a24a', 2); for (const [dy, c] of [[0, '#1450b8'], [1, '#fff'], [2, '#e02b3a']]) { g.fillStyle = c; g.fillRect(W * (.5 + dy * .02), H * .85, W * .02, H * .028); }
-        rr(g, W * .55, H * .91, W * .14, H * .035, 4, '#c9a24a', '#8a6a25', 1); txf(g, 'LE MAIRE', W * .62, H * .928, W * .022, '#3a2a10', {w: 800});
+        // le tampon encreur, le café, le pot à crayons, la plaque du maire, le petit drapeau
+        rr(g, W * .72, H * .875, W * .24, H * .06, 6, '#2b2b33', ink, 2); rr(g, W * .735, H * .882, W * .21, H * .045, 4, '#7a1220');
+        circ(g, W * .12, H * .905, W * .057, ink); circ(g, W * .12, H * .905, W * .052, '#ffffff'); circ(g, W * .12, H * .905, W * .04, '#5a3218'); g.beginPath(); g.arc(W * .175, H * .905, W * .02, -1.2, 1.2); g.strokeStyle = ink; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.stroke();
+        rr(g, W * .25, H * .87, W * .08, H * .085, 6, '#2a62d4', ink, 2); for (const [dx, c] of [[.27, '#ffd23f'], [.29, '#e63946'], [.31, '#36c46a']]) { line(g, W * dx, H * .87, W * (dx - .01), H * .83, ink, 5); line(g, W * dx, H * .87, W * (dx - .01), H * .83, c, 3); }
+        line(g, W * .64, H * .95, W * .64, H * .85, ink, 3); for (const [dy, c] of [[0, '#1450b8'], [1, '#fff'], [2, '#e02b3a']]) { g.fillStyle = c; g.fillRect(W * (.643 + dy * .022), H * .85, W * .022, H * .03); } g.strokeStyle = ink; g.lineWidth = 1.3; g.strokeRect(W * .643, H * .85, W * .066, H * .03);
+        dsVignette(g, W, H, .22);
       });
       for (let i = 0; i < pap.length; i++) {
         const p = pap[i]; if (t < p.t - .25 || t > p.t + p.d + .25) continue;
@@ -397,17 +402,20 @@ function tamponScene(cfg, q) {
         const x = u <= 1 ? lerp(W * 1.6, W / 2, easeOut(u)) : lerp(W / 2, -W * .6, easeIO(u - 1)), st = S.st.has(i) ? (S.hit && S.hit.i === i ? S.hit.t : t - 1) : 0;
         const reveal = u > 1 && p.bad ? (S.st.has(i) ? -1 : 1) : 0;
         drawPaper(g, p, x, PY(), PW(), PH(), t, st, reveal);
-        if (t >= p.t && t <= p.t + p.d) { const k = 1 - (t - p.t) / p.d; rr(g, W * .2, H * .8, W * .6, 6, 3, 'rgba(0,0,0,.3)'); rr(g, W * .2, H * .8, W * .6 * k, 6, 3, k < .3 ? MBAD : '#ffd23f'); }
+        if (t >= p.t && t <= p.t + p.d) { const k = 1 - (t - p.t) / p.d; rr(g, W * .2 - 2, H * .8 - 2, W * .6 + 4, 11, 5, DS.ink); rr(g, W * .2, H * .8, W * .6, 7, 3, 'rgba(255,255,255,.2)'); rr(g, W * .2, H * .8, W * .6 * k, 7, 3, k < .3 ? DS.bad : DS.gold); }
       }
       drawStamp(g, t);
-      fx.draw(g); ban.draw(g, W, H * .26, dt, W * .09); drawPops(g, dt);
+      g.restore();
+      if (!window.__thumbClean) dsPill(g, W * .5, H * .875, H * .042, `${Math.max(0, S.score)} pt${Math.max(0, S.score) > 1 ? 's' : ''}`, {fill: DS.gold, s: this._bump ? this._bump(S.score, t) : 1});
+      fx.draw(g); ban.draw(g, W, H * .26, dt, W * .09);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9 || window.__thumbClean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .6 ? (.9 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 40, W * .06, p.col, {out: DS.ink, ow: 4, sh: false, mw: W * .9}); g.globalAlpha = 1; }
     },
     value: () => Math.max(0, S.score) * 100 + Math.min(99, S.good), live: () => Math.max(0, S.score),
     scoreTxt: () => `${ic('stamp')} ${Math.max(0, S.score)}`, endTxt: v => `${Math.floor(v / 100)} point${Math.floor(v / 100) > 1 ? 's' : ''}`,
     snap: t => [t, S.score, S.good, S.hit ? S.hit.i : -1, S.hit ? S.hit.t : -1, ...S.st],
     apply(a) {
       const [, score, good, hi, ht, ...st] = a;
-      if (score !== S.score) { const d = score - S.score; popTxt(W / 2, H * .25, d > 0 ? '+' + d : '−' + -d, d > 0 ? MGOOD : MBAD); }
+      if (score !== S.score) { const d = score - S.score; pp.push({x: W / 2, y: H * .25, txt: d > 0 ? '+' + d : '−' + -d, col: d > 0 ? DS.good : DS.bad, t: 0}); }
       S.score = score; S.good = good; S.hit = hi >= 0 ? {i: hi, t: ht} : null; S.st = new Set(st);
     },
     ai(v, salt = 1) {                                          // un bot : il tamponne une partie des bons papiers, et se trompe parfois
