@@ -29,58 +29,111 @@ function coursesPlan(seed) {
   });
 }
 function coursesScene(cfg, q) {
-  let W, H, plan, S, fx, ban, ai = null; const L = mkLoud();
+  let W, H, plan, S, fx, ban, ai = null, pp = [], BG = {}; const L = mkLoud();
   const cell = i => { const cw = W * .3, ch = H * .19; return {x: W * (.2 + (i % 3) * .3), y: H * (.27 + Math.floor(i / 3) * .225), w: cw, h: ch}; };
   const RD = () => plan[Math.min(2, S.r)];
   const go = (ph, t) => { S.ph = ph; S.phT = t; };
+  const pop = (x, y, txt, col) => pp.push({x, y, txt, col, t: 0});
+  const PRICE = ['0,90 €', '1,20 €', '1,50 €', '0,60 €', '2,10 €', '1,80 €', '0,99 €', '1,35 €', '2,40 €', '0,75 €', '1,10 €', '1,65 €', '0,85 €', '2,20 €', '1,45 €', '0,50 €'];
   function pick(i, t) {
     if (S.ph !== 'shop' || S.got & 1 << i || S.bad & 1 << i) return;
     const it = RD().shelf[i], c = cell(i);
-    if (RD().list.includes(it)) { S.got |= 1 << i; S.pts++; popTxt(c.x, c.y - c.h * .4, '+1', MGOOD); L.snd('pop'); L.vib(12); fx.burst(c.x, c.y, 10, ['#ffd23f', '#7cf08a', '#ffffff'], 150, .5, 300, 4); S.fly.push({i: it, x: c.x, y: c.y, t}); }
-    else { S.bad |= 1 << i; S.wrong++; popTxt(c.x, c.y - c.h * .4, '−1', MBAD); L.snd('buzz'); L.vib(70); S.shake = t; }
+    if (RD().list.includes(it)) { S.got |= 1 << i; S.pts++; pop(c.x, c.y - c.h * .42, '+1', DS.good); L.snd('pop'); L.vib(12); fx.burst(c.x, c.y, 14, {kind: 'star', cols: [DS.gold, '#ffffff', DS.good], sp: 170, life: .6, grav: 200, sz: 5}); S.fly.push({i: it, x: c.x, y: c.y, t}); }
+    else { S.bad |= 1 << i; S.wrong++; pop(c.x, c.y - c.h * .42, '−1', DS.bad); L.snd('buzz'); L.vib(70); S.shake = t; }
     const found = RD().shelf.filter((x, j) => S.got & 1 << j).length;
-    if (found >= RD().list.length) { S.ms += Math.round((t - S.phT) * 1000); go('rev', t); ban.show('Liste complète !', MGOOD, null, .9); L.snd('quizOk'); }
+    if (found >= RD().list.length) { S.ms += Math.round((t - S.phT) * 1000); go('rev', t); ban.show('Liste complète !', DS.good, null, 1); L.snd('quizOk'); fx.burst(W / 2, H * .4, 30, {kind: 'confetti', cols: [DS.gold, '#fff', DS.good, '#e63946'], sp: 260, life: 1.1, grav: 260}); }
   }
-  function drawList(g, k) {                        // la liste sur un papier ligné, punaisée
-    const P = RD(), w = W * .74, h = H * (.2 + P.list.length * .09), x = W / 2 - w / 2, y = H * .1 + (1 - k) * H;
+  // la liste, écrite à la main sur un bloc ligné, punaisée
+  function drawList(g, k, t) {
+    const ink = DS.ink, P = RD(), w = W * .78, h = H * (.17 + P.list.length * .088), x = W / 2 - w / 2, y = H * .11 + (1 - k) * H;
     g.save(); g.translate(W / 2, y + h / 2); g.rotate(-.025); g.translate(-W / 2, -(y + h / 2));
-    rr(g, x + 5, y + 7, w, h, 6, '#00000033'); rr(g, x, y, w, h, 6, '#fffdf4');
-    g.strokeStyle = '#9ec5ef'; g.lineWidth = 1; for (let ly = y + H * .1; ly < y + h - 8; ly += H * .045) { g.beginPath(); g.moveTo(x + 10, ly); g.lineTo(x + w - 10, ly); g.stroke(); }
-    line(g, x + W * .1, y + 6, x + W * .1, y + h - 6, '#f2a0a0', 1.5);
-    circ(g, W / 2, y + 8, 7, '#e63946'); circ(g, W / 2 - 2, y + 6, 2.5, '#ffffff99');
-    txf(g, 'Liste de courses', W / 2, y + H * .055, W * .062, '#1d4fb8', {w: 700});
+    rrect(g, x + 4, y + 8, w, h, 8); g.fillStyle = 'rgba(10,10,40,.3)'; g.fill();
+    rrect(g, x, y, w, h, 8); g.fillStyle = '#fffdf3'; g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
+    g.save(); rrect(g, x, y, w, h, 8); g.clip();
+    g.strokeStyle = '#a9cdf0'; g.lineWidth = 1.2; for (let ly = y + H * .09; ly < y + h - 6; ly += H * .044) { g.beginPath(); g.moveTo(x, ly); g.lineTo(x + w, ly); g.stroke(); }
+    line(g, x + W * .1, y, x + W * .1, y + h, '#f09a9a', 1.8);
+    for (let i = 0; i < 6; i++) circ(g, x + w * (.12 + i * .155), y + 2, 4.5, 'rgba(10,10,40,.18)');
+    g.restore();
+    circ(g, W / 2, y + 9, 9, ink); circ(g, W / 2, y + 9, 7.5, '#e63946'); circ(g, W / 2 - 2.5, y + 6.5, 2.5, 'rgba(255,255,255,.7)');
+    dsText(g, 'Liste de courses', x + W * .13, y + H * .052, W * .058, '#1d4fb8', {a: 'left', sh: false});
+    dsPill(g, x + w - 10, y + H * .052, H * .03, `Liste ${S.r + 1}/3`, {a: 'right', fill: DS.gold});
     P.list.forEach((it, i) => {
-      const ly = y + H * (.135 + i * .09), nm = COURSES[it][1], room = w - W * .27 - 12;
-      food(g, COURSES[it][0], x + W * .155, ly, W * .15);
-      let fs = W * .052; g.font = `600 ${fs}px Fredoka`; const tw = g.measureText(nm).width; if (tw > room) fs *= room / tw;
-      txf(g, nm, x + W * .26, ly + 2, fs, '#22305e', {a: 'left', w: 600});
+      const ly = y + H * (.125 + i * .088), nm = COURSES[it][1], room = w - W * .3;
+      food(g, COURSES[it][0], x + W * .155, ly, W * .135);
+      dsText(g, nm, x + W * .27, ly + 2, W * .056, '#22305e', {f: DS.hand, a: 'left', sh: false, mw: room});
     });
     g.restore();
   }
-  function drawShelf(g, t) {
-    g.fillStyle = vgrad(g, 0, H, ['#f3efe6', '#e3dccd']); g.fillRect(0, 0, W, H);
-    rr(g, W * .06, H * .025, W * .88, H * .075, 12, '#c1121f'); tx(g, 'ÉPICERIE', W / 2, H * .063, W * .06, '#fff', {st: '#7a0c14', sw: 4});
-    for (let row = 0; row < 3; row++) {                                                   // les étagères
-      const y = H * (.27 + row * .225) + H * .095;
-      rr(g, W * .03, y, W * .94, H * .025, 4, '#9a6b3c'); g.fillStyle = '#00000022'; g.fillRect(W * .03, y + H * .025, W * .94, 5);
-      for (let c = 0; c < 3; c++) rr(g, W * (.13 + c * .3), y + 2, W * .14, H * .02, 3, '#fff8d6');
+  // le rayon du Spar en 2,5D : le fond perforé, les montants, trois étagères avec leur profondeur et leurs étiquettes de prix
+  function paintBg(g) {
+    const ink = DS.ink;
+    g.fillStyle = vgrad(g, 0, H, ['#f6f1e7', '#ebe3d4']); g.fillRect(0, 0, W, H);
+    // le sol en damier, vu de biais
+    const fy = H * .855; g.fillStyle = '#d9d2c4'; g.fillRect(0, fy, W, H - fy);
+    for (let r = 0; r < 6; r++) { const y0 = fy + (H - fy) * (r / 6) ** 1.3, y1 = fy + (H - fy) * ((r + 1) / 6) ** 1.3; for (let c = -6; c < 14; c++) if ((r + c) % 2 === 0) { const sp = (1 + r * .35) * W / 8, x0 = W / 2 + (c - 4) * sp; g.fillStyle = '#c9c0ae'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + sp, y0); g.lineTo(x0 + sp * 1.06, y1); g.lineTo(x0 + sp * .06, y1); g.closePath(); g.fill(); } }
+    // le fond du rayon, perforé
+    rrect(g, W * .035, H * .125, W * .93, H * .735, 6); g.fillStyle = vgrad(g, H * .125, H * .86, ['#e6ecf1', '#d5dde5']); g.fill();
+    g.fillStyle = 'rgba(60,80,100,.18)'; for (let y = H * .14; y < H * .85; y += 11) for (let x = W * .05 + ((y / 11) % 2) * 5.5; x < W * .95; x += 11) g.fillRect(x, y, 1.6, 1.6);
+    rrect(g, W * .035, H * .125, W * .93, H * .735, 6); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+    // la lumière des néons qui tombe d'en haut
+    const lg = g.createLinearGradient(0, H * .12, 0, H * .5); lg.addColorStop(0, 'rgba(255,255,255,.45)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = lg; g.fillRect(W * .035, H * .125, W * .93, H * .38);
+    // les montants
+    for (const x of [W * .015, W * .955]) { rrect(g, x, H * .115, W * .03, H * .76, 3); g.fillStyle = '#b9c3cd'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke(); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x + 3, H * .12, 2.5, H * .75); for (let y = H * .14; y < H * .86; y += 9) g.fillRect(x + W * .012, y, 3, 3); }
+    // les étagères
+    for (let row = 0; row < 3; row++) {
+      const y = H * (.27 + row * .225) + H * .095, d = H * .016;
+      g.fillStyle = 'rgba(40,50,70,.18)'; g.fillRect(W * .045, y - d - 2, W * .91, 3);
+      g.beginPath(); g.moveTo(W * .06, y - d); g.lineTo(W * .94, y - d); g.lineTo(W * .955, y); g.lineTo(W * .045, y); g.closePath(); g.fillStyle = '#f3f5f7'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke();
+      rrect(g, W * .04, y, W * .92, H * .034, 3); g.fillStyle = vgrad(g, y, y + H * .034, ['#ffffff', '#dfe5ea']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+      g.fillStyle = 'rgba(20,30,50,.18)'; g.fillRect(W * .045, y + H * .034, W * .91, 5);
+      for (let c = 0; c < 3; c++) { const tx = W * (.2 + c * .3), i = row * 3 + c; rrect(g, tx - W * .075, y + H * .006, W * .15, H * .022, 3); g.fillStyle = i % 4 === 2 ? '#ffd23f' : '#fff7d6'; g.fill(); g.strokeStyle = 'rgba(28,27,58,.6)'; g.lineWidth = 1.1; g.stroke();
+        if (i % 4 === 2) { rrect(g, tx - W * .075, y + H * .006, W * .045, H * .022, [3, 0, 0, 3]); g.fillStyle = '#e63946'; g.fill(); dsText(g, '%', tx - W * .052, y + H * .018, H * .015, '#fff', {sh: false}); } }
     }
-    const P = RD();
+    // l'enseigne du rayon
+    { const x = W * .06, y = H * .022, w = W * .74, h = H * .068;
+      for (const sx of [x + w * .2, x + w * .8]) line(g, sx, 0, sx, y + 4, ink, 2);
+      dsPanel(g, x, y, w, h, {fill: '#d62f3a', r: 12, lip: 4});
+      dsText(g, 'ÉPICERIE', x + w / 2, y + h * .4, h * .46, '#fff', {out: ink, ow: 4, sh: false});
+      dsText(g, 'rayon goûters & bonbons', x + w / 2, y + h * .8, h * .2, '#ffe2e2', {f: DS.body, sh: false}); }
+    dsVignette(g, W, H, .18);
+  }
+  // le panier en plastique rouge, en bas : ce qui est déjà dedans, les places qui restent
+  function drawBasket(g, t) {
+    const ink = DS.ink, P = RD(), need = P.list.length, found = P.shelf.filter((x, j) => S.got & 1 << j).length, by = H * .945, bw = W * .62, bh = H * .07, x0 = W / 2 - bw / 2;
+    dsShadow(g, W / 2, by + bh * .55, bw * .55, H * .012, .35);
+    // ce qui dépasse du panier
+    const got = P.shelf.map((it, j) => [it, j]).filter(([, j]) => S.got & 1 << j).map(([it]) => it);
+    got.forEach((it, i) => food(g, COURSES[it][0], W / 2 + (i - (got.length - 1) / 2) * W * .095, by - bh * .62, W * .1));
+    g.beginPath(); g.moveTo(x0, by - bh * .45); g.lineTo(x0 + bw, by - bh * .45); g.lineTo(x0 + bw - W * .03, by + bh * .5); g.lineTo(x0 + W * .03, by + bh * .5); g.closePath();
+    g.fillStyle = vgrad(g, by - bh * .45, by + bh * .5, ['#ef4b4b', '#c42a2a']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = 'rgba(90,10,10,.35)'; for (let r = 0; r < 2; r++) for (let c = 0; c < 9; c++) { const xx = x0 + W * .05 + c * (bw - W * .1) / 8, yy = by - bh * .12 + r * bh * .3; rrect(g, xx - 5, yy - 3.5, 10, 7, 3); g.fill(); }
+    rrect(g, x0 - 4, by - bh * .55, bw + 8, bh * .18, 5); g.fillStyle = '#f15a5a'; g.fill(); g.stroke();
+    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 + sd * bw * .42, by - bh * .5); g.quadraticCurveTo(W / 2 + sd * bw * .2, by - bh * 1.5, W / 2, by - bh * 1.35); g.strokeStyle = ink; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#3a3a48'; g.lineWidth = 2.5; g.stroke(); }
+    dsPill(g, x0 + bw + 6, by - bh * .1, H * .034, `${found}/${need}`, {a: 'left', fill: found >= need ? DS.good : DS.paper, col: found >= need ? '#fff' : ink});
+    for (const f of S.fly) { const k = clamp01((t - f.t) / .45); if (k >= 1) continue; food(g, COURSES[f.i][0], lerp(f.x, W / 2, easeIO(k)), lerp(f.y, by - bh * .6, easeIO(k)) - Math.sin(k * Math.PI) * 50, W * .15 * (1 - k * .35)); }
+  }
+  function drawShelf(g, t) {
+    const ink = DS.ink, bk = 'spar' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+    bgLayer(g, W, H, BG, bk, paintBg);
+    const P = RD(), e = phOf(S, t);
     P.shelf.forEach((it, i) => {
-      const c = cell(i), got = S.got & 1 << i, bad = S.bad & 1 << i;
+      const c = cell(i), got = S.got & 1 << i, bad = S.bad & 1 << i, sy = c.y + c.h * .04;
       let dx = 0; if (bad && t - S.shake < .35) dx = Math.sin((t - S.shake) * 60) * 5;
-      if (!got) food(g, COURSES[it][0], c.x + dx, c.y + c.h * .04, Math.min(c.w * .92, c.h * .9));
-      if (bad) { g.globalAlpha = .9; line(g, c.x - 22, c.y - 22, c.x + 22, c.y + 22, MBAD, 7); line(g, c.x + 22, c.y - 22, c.x - 22, c.y + 22, MBAD, 7); g.globalAlpha = 1; }
+      if (!got) food(g, COURSES[it][0], c.x + dx, sy, Math.min(c.w * .92, c.h * .9));
+      dsText(g, PRICE[it % PRICE.length], c.x + W * (i % 4 === 2 ? .018 : 0), H * (.27 + Math.floor(i / 3) * .225) + H * .095 + H * .017, H * .015, ink, {f: DS.body, sh: false});
+      if (bad) { g.save(); g.translate(c.x, c.y); g.lineCap = 'round'; for (const [col, w] of [[ink, 10], [DS.bad, 6]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(-22, -22); g.lineTo(22, 22); g.moveTo(22, -22); g.lineTo(-22, 22); g.stroke(); } g.restore(); }
+      // fin de manche : les produits oubliés, entourés
+      if (S.ph === 'rev' && !got && P.list.includes(it)) { const pul = 1 + Math.sin(t * 10) * .05; g.save(); g.translate(c.x, sy); g.scale(pul, pul); g.setLineDash([7, 6]); g.beginPath(); g.ellipse(0, 0, c.w * .46, c.h * .5, 0, 0, Math.PI * 2); g.strokeStyle = ink; g.lineWidth = 5; g.stroke(); g.strokeStyle = DS.gold; g.lineWidth = 3; g.stroke(); g.restore(); }
     });
-    // le caddie en bas, avec ce qui est déjà dedans
-    const cy = H * .935, need = P.list.length, found = P.shelf.filter((x, j) => S.got & 1 << j).length;
-    rr(g, W * .2, cy - H * .035, W * .6, H * .06, 14, '#ffffffcc', '#c9c2b2', 2);
-    for (let i = 0; i < need; i++) { const x = W / 2 + (i - (need - 1) / 2) * W * .1; if (i < found) food(g, COURSES[P.list[i]][0], x, cy - 4, W * .085); else { circ(g, x, cy - 4, W * .025, '#d9d3c6'); } }
-    for (const f of S.fly) { const k = clamp01((t - f.t) / .45); if (k >= 1) continue; food(g, COURSES[f.i][0], lerp(f.x, W / 2, easeIO(k)), lerp(f.y, cy, easeIO(k)) - Math.sin(k * Math.PI) * 40, W * .14 * (1 - k * .4)); }
+    if (S.ph === 'rev') { const miss = P.list.length - P.shelf.filter((x, j) => S.got & 1 << j).length; if (miss > 0) dsPill(g, W / 2, H * .135, H * .034, `Oublié${miss > 1 ? 's' : ''} : ${miss}`, {fill: '#fff3c0'}); }
+    drawBasket(g, t);
+    // le chrono du rayon
+    if (S.ph === 'shop' || S.ph === 'rev') { const left = S.ph === 'shop' ? Math.max(0, CO_SHOP - e) : 0, k = left / CO_SHOP, cx = W * .9, cy = H * .056, r = H * .026;
+      circ(g, cx, cy, r + 2.5, ink); circ(g, cx, cy, r, '#fff'); g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r * .85, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.closePath(); g.fillStyle = k < .3 ? DS.bad : k < .6 ? DS.gold : DS.good; g.fill(); circ(g, cx, cy, r * .55, '#fff'); dsText(g, String(Math.ceil(left)), cx, cy + 1, r * .72, ink, {sh: false}); }
   }
   return {
-    dur: 3 * (CO_IN + CO_SHOP + CO_REV) + CO_SHOW.reduce((a, b) => a + b) + .5, hint: 'Retiens la liste, puis touche les bons produits',
-    init(w, h) { coursesPreload(); W = w; H = h; plan = coursesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, got: 0, bad: 0, pts: 0, wrong: 0, ms: 0, fly: [], shake: -9}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    dur: 3 * (CO_IN + CO_SHOP + CO_REV) + CO_SHOW.reduce((a, b) => a + b) + .5, skin: 'ds', hint: 'Retiens la liste, puis touche les bons produits',
+    init(w, h) { coursesPreload(); W = w; H = h; plan = coursesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, got: 0, bad: 0, pts: 0, wrong: 0, ms: 0, fly: [], shake: -9}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; pp = []; },
     down(x, y, t) {
       if (this.mode || S.ph !== 'shop') return;
       for (let i = 0; i < 9; i++) { const c = cell(i); if (Math.abs(x - c.x) < c.w / 2 && Math.abs(y - c.y) < c.h / 2) { pick(i, t); return; } }
@@ -95,26 +148,31 @@ function coursesScene(cfg, q) {
       }
       if (S.ph === 'in' && e >= CO_IN) go('show', S.phT + CO_IN);
       else if (S.ph === 'show' && e >= CO_SHOW[S.r]) go('shop', S.phT + CO_SHOW[S.r]);
-      else if (S.ph === 'shop' && e >= CO_SHOP) { S.ms += CO_SHOP * 1000; go('rev', t); ban.show('Temps écoulé !', MBAD, null, .9); L.snd('quizKo'); }
+      else if (S.ph === 'shop' && e >= CO_SHOP) { S.ms += CO_SHOP * 1000; go('rev', t); ban.show('Temps écoulé !', DS.bad, null, 1); L.snd('quizKo'); }
       else if (S.ph === 'rev' && e >= CO_REV) { if (S.r >= 2) { this.over = true; S.ph = 'end'; } else { S.r++; S.got = 0; S.bad = 0; S.fly = []; go('in', S.phT + CO_REV); } }
     },
     bar(t) { const e = phOf(S, t); return S.ph === 'show' ? 1 - e / CO_SHOW[S.r] : S.ph === 'shop' ? 1 - e / CO_SHOP : S.ph === 'in' ? 1 : 0; },
     draw(g, t) {
-      const dt = 1 / 60, e = phOf(S, t);
+      const dt = 1 / 60, e = phOf(S, t), ink = DS.ink, clean = !!window.__thumbClean;
       drawShelf(g, t);
       if (S.ph === 'in' || S.ph === 'show') {
-        g.fillStyle = '#16205acc'; g.fillRect(0, 0, W, H);
-        if (S.ph === 'in') { tx(g, `Liste ${S.r + 1}/3`, W / 2, H * .42, W * .1, MGOLD, {sw: 7}); txf(g, `${CO_SIZES[S.r]} produits à retenir`, W / 2, H * .51, W * .055, '#fff'); }
-        else drawList(g, easeOut(e / .3));
+        g.fillStyle = 'rgba(16,14,48,.62)'; g.fillRect(0, 0, W, H);
+        if (S.ph === 'in') { const k = clamp01(e / .25), s = .6 + easeOut(k) * .4; g.save(); g.translate(W / 2, H * .46); g.scale(s, s); g.globalAlpha = k;
+          dsPanel(g, -W * .36, -H * .085, W * .72, H * .17, {fill: DS.paper, r: 18, lip: 5});
+          dsText(g, `Liste ${S.r + 1}/3`, 0, -H * .025, W * .085, ink, {sh: false});
+          dsText(g, `${CO_SIZES[S.r]} produits à retenir`, 0, H * .035, W * .045, DS.ink2, {f: DS.body, sh: false}); g.restore(); }
+        else { drawList(g, easeOut(e / .3), t); const left = Math.max(0, CO_SHOW[S.r] - e); if (!clean) dsPill(g, W / 2, H * .9, H * .04, `Retiens bien… ${Math.ceil(left)} s`, {fill: DS.gold}); }
       }
-      fx.draw(g); ban.draw(g, W, H * .45, dt, W * .1); drawPops(g, dt);
+      fx.draw(g);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += dt; if (p.t > .9 || clean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .6 ? (.9 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 40, W * .085 * (p.t < .12 ? .6 + p.t / .12 * .4 : 1), p.col, {out: ink, ow: 5, sh: false}); g.globalAlpha = 1; }
+      ban.draw(g, W, H * .45, dt, W * .09);
     },
     value: () => Math.max(0, S.pts - S.wrong) * 100000 + Math.max(0, 99999 - S.ms), live: () => Math.max(0, S.pts - S.wrong),
     scoreTxt: () => `${ic('shopping-cart-simple')} ${Math.max(0, S.pts - S.wrong)}`, endTxt: v => `${Math.floor(v / 100000)} produit${Math.floor(v / 100000) > 1 ? 's' : ''}`,
     snap: t => [t, S.r, ['in', 'show', 'shop', 'rev', 'end'].indexOf(S.ph), S.phT, S.pts, S.wrong, S.got, S.bad],
     apply(a) {
       const [, r, ph, phT, pts, wrong, got, bad] = a;
-      if (r === S.r) { for (let i = 0; i < 9; i++) { const c = cell(i); if (got & 1 << i && !(S.got & 1 << i)) { popTxt(c.x, c.y - c.h * .4, '+1', MGOOD); S.fly.push({i: RD().shelf[i], x: c.x, y: c.y, t: a[0]}); } if (bad & 1 << i && !(S.bad & 1 << i)) { popTxt(c.x, c.y - c.h * .4, '−1', MBAD); S.shake = a[0]; } } }
+      if (r === S.r) { for (let i = 0; i < 9; i++) { const c = cell(i); if (got & 1 << i && !(S.got & 1 << i)) { pop(c.x, c.y - c.h * .42, '+1', DS.good); S.fly.push({i: RD().shelf[i], x: c.x, y: c.y, t: a[0]}); } if (bad & 1 << i && !(S.bad & 1 << i)) { pop(c.x, c.y - c.h * .42, '−1', DS.bad); S.shake = a[0]; } } }
       else S.fly = [];
       S.r = r; S.ph = ['in', 'show', 'shop', 'rev', 'end'][ph] || 'in'; S.phT = phT; S.pts = pts; S.wrong = wrong; S.got = got; S.bad = bad;
     },
