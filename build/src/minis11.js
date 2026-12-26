@@ -83,26 +83,145 @@ function cordeRun(T, decide) {
   }
   return {cl, plan: out, hearts};
 }
+// ---- la refonte « Maury 2.5D » de la corde à sauter : la cour du collège (bâtiments orange, grand préau vert), les potes en autocollant
+// un pote en dessin, version kit : contour encre, sweat à sa couleur, baskets, sa vraie photo en tête (cerclée de blanc)
+function mpKid2(g, x, y, s, n, col, pose = 'stand', k = 0, alpha = 1) {
+  const ink = DS.ink, lw = Math.max(1.6, s * .07), dk = shade(col, -.3), skin = '#f0c49e';
+  g.save(); g.globalAlpha = alpha; g.translate(x, y);
+  if (pose === 'fall') g.rotate(-.5 * Math.sin(Math.min(1, k) * Math.PI));
+  if (pose === 'out') g.translate(0, s * .55);
+  const tuck = pose === 'jump' ? .55 : 0, sit = pose === 'out';
+  for (const sd of [-1, 1]) {                                 // les jambes (jean) et les baskets
+    const leg = () => { g.beginPath(); if (sit) { g.moveTo(sd * s * .16, -s * .62); g.lineTo(sd * s * .5, -s * .48); g.lineTo(sd * s * .55, -s * .08); } else { g.moveTo(sd * s * .16, -s * .62); g.quadraticCurveTo(sd * s * (.22 + tuck * .3), -s * (.32 + tuck * .1), sd * s * (.14 + tuck * .1), -s * (tuck * .3 + .06)); } };
+    g.lineCap = 'round'; g.lineJoin = 'round'; leg(); g.strokeStyle = ink; g.lineWidth = s * .24 + lw; g.stroke(); leg(); g.strokeStyle = '#34508a'; g.lineWidth = s * .24; g.stroke();
+    const fx0 = sd * s * (sit ? .6 : .18 + tuck * .12), fy0 = -s * (sit ? .04 : tuck * .3);
+    g.beginPath(); g.ellipse(fx0 + sd * s * .04, fy0, s * .16, s * .085, 0, 0, Math.PI * 2); g.fillStyle = '#fbfbf7'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw * .8; g.stroke();
+    line(g, fx0 - s * .1 + sd * s * .04, fy0 + s * .03, fx0 + s * .12 + sd * s * .04, fy0 + s * .03, col, Math.max(1, s * .035));
+  }
+  const up = pose === 'jump' || pose === 'cheer', wav = pose === 'cheer' ? Math.sin(k * 14) * .25 : 0;
+  const arm = sd => { const ex = sd * s * (up ? .64 : .46), ey = up ? -s * (1.85 + wav * sd) : -s * .74; return [ex, ey, () => { g.beginPath(); g.moveTo(sd * s * .3, -s * 1.25); g.quadraticCurveTo(sd * s * .56, -s * (up ? 1.45 : 1.05), ex, ey); }]; };
+  for (const sd of [-1, 1]) { const [ex, ey, p] = arm(sd); p(); g.strokeStyle = ink; g.lineWidth = s * .19 + lw; g.stroke(); p(); g.strokeStyle = col; g.lineWidth = s * .19; g.stroke(); circ(g, ex, ey, s * .11 + lw * .5, ink); circ(g, ex, ey, s * .11, skin); }
+  // le sweat : capuche, poche, ombre, contour encre
+  rrect(g, -s * .36, -s * 1.4, s * .72, s * .84, s * .22); g.fillStyle = vgrad(g, -s * 1.4, -s * .56, [shade(col, .15), col, dk]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  rr(g, -s * .2, -s * .9, s * .4, s * .16, s * .06, dk); line(g, -s * .08, -s * 1.36, -s * .1, -s * 1.12, 'rgba(255,255,255,.7)', Math.max(1, s * .03)); line(g, s * .08, -s * 1.36, s * .1, -s * 1.12, 'rgba(255,255,255,.7)', Math.max(1, s * .03));
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(-s * .3, -s * 1.32, s * .1, s * .6);
+  dsPortrait(g, n, 0, -s * 1.78, s * .42, {col});
+  if (pose === 'fall' || pose === 'out') for (let i = 0; i < 3; i++) {            // les étoiles qui tournent
+    const a = k * 6 + i * 2.1, sx = Math.cos(a) * s * .5, sy = -s * 2.3 + Math.sin(a) * s * .14, r = s * .13;
+    g.beginPath(); for (let j = 0; j < 10; j++) { const an = j * Math.PI / 5 - Math.PI / 2, rr0 = j % 2 ? r * .45 : r; g.lineTo(sx + Math.cos(an) * rr0, sy + Math.sin(an) * rr0); } g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke();
+  }
+  g.restore();
+}
+// un surveillant qui fait tourner la corde (de face, tourné vers le milieu) : (x, gy) = ses pieds ; (hx, hy) = sa main sur la poignée
+function cdSurv(g, x, gy, s, sd, hx, hy, t, L) {
+  const ink = DS.ink, lw = Math.max(1.6, s * .06), br = Math.sin(t * 2.4 + sd) * s * .015;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  dsShadow(g, x, gy + 2, s * .55, s * .13, .32);
+  for (const lg of [-1, 1]) { line(g, x + lg * s * .15, gy - s * .75, x + lg * s * .19, gy - s * .06, ink, s * .25 + lw); line(g, x + lg * s * .15, gy - s * .75, x + lg * s * .19, gy - s * .06, L.leg, s * .25); ell(g, x + lg * s * .22, gy - s * .03, s * .16 + lw * .5, s * .08 + lw * .5, ink); ell(g, x + lg * s * .22, gy - s * .03, s * .16, s * .08, '#2a2a33'); }
+  const by = gy - s * .7 + br;
+  line(g, x - sd * s * .3, by - s * .75, x - sd * s * .5, by - s * .2, ink, s * .2 + lw); line(g, x - sd * s * .3, by - s * .75, x - sd * s * .5, by - s * .2, L.top, s * .2);      // le bras posé sur la hanche
+  rrect(g, x - s * .38, by - s * .92, s * .76, s * .92, s * .22); g.fillStyle = vgrad(g, by - s * .92, by, [shade(L.top, .15), L.top, shade(L.top, -.25)]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  line(g, x, by - s * .9, x, by - s * .05, 'rgba(28,27,58,.35)', Math.max(1, s * .03));
+  g.beginPath(); g.moveTo(x - s * .16, by - s * .88); g.quadraticCurveTo(x, by - s * .45, x + s * .16, by - s * .88); g.strokeStyle = '#d23a44'; g.lineWidth = Math.max(1.2, s * .035); g.stroke();
+  circ(g, x, by - s * .45, s * .06 + 1, ink); circ(g, x, by - s * .45, s * .06, '#c9ced6');                 // le sifflet
+  const sx = x + sd * s * .32, sy = by - s * .78;                                                              // le bras qui tourne la poignée
+  line(g, sx, sy, hx, hy, ink, s * .2 + lw); line(g, sx, sy, hx, hy, L.top, s * .2);
+  rr(g, hx - s * .07, hy - s * .2, s * .14, s * .4, s * .06, '#c98a4a', ink, lw * .8); circ(g, hx, hy, s * .1 + lw * .5, ink); circ(g, hx, hy, s * .1, '#f0c49e');
+  dsBust(g, x, by - s * .6, s * .37, L, t, L.mood || 'idle');
+}
+const CD_SURV = [{skin: '#e8b48c', hair: '#3a2a20', style: 'short', top: '#e8584a', leg: '#2b3150', mus: '#3a2a20', ph: .2}, {skin: '#f1c9a5', hair: '#8a5a32', style: 'bun', top: '#2f9e6b', leg: '#3a3a48', glasses: true, ph: 1.4}];
+// le décor : la colline boisée, le collège aux bandeaux orange, le grand préau vert au toit translucide, le platane taillé, la cour
+function cdPaintCour(g, W, H) {
+  const ink = DS.ink, GR = H * .5;
+  g.fillStyle = vgrad(g, 0, GR, ['#78b8ee', '#b9dcf6', '#e6f2fa']); g.fillRect(0, 0, W, GR);
+  for (const [cx, cy, s] of [[.2, .07, .2], [.72, .1, .16]]) { g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(W * (cx + (i - 2) * s * .22), H * cy - Math.sin(i / 4 * Math.PI) * W * s * .12, W * s * (.14 + Math.sin(i / 4 * Math.PI) * .08), 0, Math.PI * 2); g.fill(); } }
+  // la colline boisée derrière le collège
+  g.beginPath(); g.moveTo(0, H * .3); g.bezierCurveTo(W * .2, H * .2, W * .45, H * .1, W * .7, H * .13); g.bezierCurveTo(W * .85, H * .15, W * .95, H * .2, W, H * .24); g.lineTo(W, H * .4); g.lineTo(0, H * .4); g.closePath();
+  g.fillStyle = vgrad(g, H * .1, H * .4, ['#7d8a64', '#5f7050']); g.fill(); g.strokeStyle = 'rgba(28,27,58,.45)'; g.lineWidth = 1.5; g.stroke();
+  const rnd = mulberry(23);
+  for (let i = 0; i < 70; i++) { const x = rnd() * W, top = x < W * .7 ? H * (.3 - .17 * Math.sin(Math.PI * x / (W * 1.4))) : H * (.13 + .11 * (x - W * .7) / (W * .3)), y = top + H * .01 + rnd() * H * .12; circ(g, x, y, W * (.012 + rnd() * .012), ['#6a7a52', '#8a9466', '#56664a', '#9a8a5e'][i % 4]); }
+  // le bâtiment de gauche : rez-de-chaussée crème, étage aux bandeaux orange
+  const bld = (x0, x1, yT, floors, orange) => {
+    const fh = (GR - yT) / floors;
+    rr(g, x0 - 1.5, yT - 1.5, x1 - x0 + 3, GR - yT + 3, 2, ink); g.fillStyle = vgrad(g, yT, GR, ['#f2e6cf', '#e2d2b4']); g.fillRect(x0, yT, x1 - x0, GR - yT);
+    for (let f = 0; f < floors; f++) {
+      const y = yT + f * fh, isO = orange[f];
+      if (isO) { g.fillStyle = vgrad(g, y, y + fh, ['#ee955e', '#d9733f']); g.fillRect(x0, y, x1 - x0, fh * .32); g.fillRect(x0, y + fh * .82, x1 - x0, fh * .18); line(g, x0, y + fh * .32, x1, y + fh * .32, 'rgba(28,27,58,.35)', 1.2); }
+      const nw = Math.max(2, Math.round((x1 - x0) / (W * .1)));
+      for (let i = 0; i < nw; i++) { const wx = x0 + (x1 - x0) * (i + .5) / nw, ww = (x1 - x0) / nw * .62, wy = y + fh * (isO ? .38 : .22), wh = fh * (isO ? .4 : .5);
+        rr(g, wx - ww / 2, wy, ww, wh, 2, '#3b4a5c', ink, 1.2); g.fillStyle = 'rgba(190,220,240,.25)'; g.beginPath(); g.moveTo(wx - ww / 2, wy + wh); g.lineTo(wx - ww * .1, wy); g.lineTo(wx + ww * .12, wy); g.lineTo(wx - ww * .28, wy + wh); g.closePath(); g.fill(); line(g, wx, wy, wx, wy + wh, '#d8dde4', 1.4);
+        if (isO && i < nw - 1) rr(g, wx + ww / 2 + (x1 - x0) / nw * .06, wy - fh * .02, (x1 - x0) / nw * .26, wh + fh * .04, 1, '#e0804a'); }
+      line(g, x0, y + fh, x1, y + fh, 'rgba(28,27,58,.3)', 1.2);
+    }
+    rr(g, x0 - 3, yT - H * .008, x1 - x0 + 6, H * .01, 1, '#f6eedf', ink, 1.2);
+  };
+  bld(-4, W * .36, H * .275, 2, [1, 0]);
+  bld(W * .3, W * 1.02, H * .2, 3, [1, 0, 0]);
+  // la plaque du collège
+  rr(g, W * .4, H * .203, W * .42, H * .03, 4, '#2d4f86', ink, 1.6); dsText(g, 'COLLÈGE JEAN LURÇAT', W * .61, H * .2185, H * .016, '#fff', {f: DS.body, w: 900, sh: false, mw: W * .4});
+  // le panneau de basket au mur, à droite
+  rr(g, W * .86 - 1.5, H * .215 - 1.5, W * .12 + 3, H * .055 + 3, 3, ink); rr(g, W * .86, H * .215, W * .12, H * .055, 2, '#ffffff'); rr(g, W * .895, H * .232, W * .05, H * .025, 1, null, '#e8584a', 2);
+  ell(g, W * .92, H * .274, W * .035, H * .006, 'rgba(0,0,0,0)'); g.beginPath(); g.ellipse(W * .92, H * .274, W * .035, H * .006, 0, 0, Math.PI * 2); g.strokeStyle = '#ff7a2a'; g.lineWidth = 3; g.stroke();
+  for (let i = 0; i < 5; i++) line(g, W * (.888 + i * .016), H * .276, W * (.894 + i * .012), H * .3, 'rgba(255,255,255,.8)', 1);
+  // le grand préau : poteaux et poutres verts, toit translucide à pans (comme sur la photo), mur de brique et portes dessous
+  const px0 = W * .3, px1 = W * 1.04, eave = H * .35, peakY = H * .265, colB = GR;
+  rr(g, px0 + W * .02, eave, px1 - px0, colB - eave, 0, vgrad(g, eave, colB, ['#7a3e26', '#a95a36']));
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 18; c++) { const bx = px0 + W * .02 + c * W * .042 + (r % 2) * W * .021, by = eave + H * .02 + r * H * .022; rr(g, bx, by, W * .04, H * .02, 1, (r + c) % 3 ? '#b8643c' : '#a4532f'); }
+  g.fillStyle = 'rgba(20,10,10,.45)'; g.fillRect(px0, eave, px1 - px0, colB - eave);
+  for (const dx of [.5, .74]) { rr(g, W * dx - W * .05, GR - H * .1, W * .1, H * .1, 2, '#3a2a22', ink, 1.4); rr(g, W * dx - W * .045, GR - H * .095, W * .042, H * .09, 1, 'rgba(160,200,220,.35)'); rr(g, W * dx + W * .003, GR - H * .095, W * .042, H * .09, 1, 'rgba(160,200,220,.35)'); }
+  const sects = [[.3, .56], [.56, .82], [.82, 1.08]];
+  for (const [a, b] of sects) {
+    const xa = W * a, xb = W * b, xm = (xa + xb) / 2, py = peakY + (a === .56 ? -H * .012 : 0);
+    const facet = (pts, col) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = '#2f7a52'; g.lineWidth = 2.4; g.stroke(); };
+    facet([[xa, eave], [xm - W * .04, py], [xm + W * .04, py], [xb, eave]], 'rgba(205,226,236,.82)');
+    facet([[xa, eave], [xm - W * .04, py], [xa + W * .03, eave]], 'rgba(170,200,214,.85)');
+    for (let i = 1; i < 6; i++) { const k = i / 6; line(g, lerp(xa, xb, k), eave, lerp(xm - W * .04, xm + W * .04, k), py, 'rgba(47,122,82,.75)', 1.4); }
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(xa + (xb - xa) * .25, eave - 2); g.lineTo(xm - W * .02, py + 3); g.lineTo(xm, py + 3); g.lineTo(xa + (xb - xa) * .4, eave - 2); g.closePath(); g.fill();
+  }
+  g.beginPath(); g.moveTo(px0, eave); for (const [a, b] of sects) { const xm = W * (a + b) / 2, py = peakY + (a === .56 ? -H * .012 : 0); g.lineTo(xm - W * .04, py); g.lineTo(xm + W * .04, py); g.lineTo(W * b, eave); } g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
+  rr(g, px0 - 3, eave - 2, px1 - px0 + 6, H * .012, 2, '#3a9a68', ink, 1.6); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(px0, eave - 1, px1 - px0, 1.5);
+  for (let i = 0; i < 6; i++) { const x = px0 + W * .015 + i * (px1 - px0 - W * .03) / 5; rr(g, x - W * .009 - 1.2, eave + H * .008, W * .018 + 2.4, colB - eave - H * .006, 2, ink); rr(g, x - W * .009, eave + H * .008, W * .018, colB - eave - H * .008, 2, '#3a9a68'); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x - W * .006, eave + H * .012, W * .004, colB - eave - H * .02); }
+  // le gazon devant les bâtiments, puis le bitume de la cour
+  g.fillStyle = vgrad(g, GR, GR + H * .04, ['#7fae4c', '#6a9a3e']); g.fillRect(0, GR, W, H * .04); line(g, 0, GR, W, GR, ink, 1.6);
+  for (let i = 0; i < 90; i++) { const x = (i * 53 % 100) / 100 * W, y = GR + H * (.004 + (i * 31 % 9) / 260); line(g, x, y + 3, x + 1.5, y - 2, '#5d8c35', 1.2); }
+  g.fillStyle = vgrad(g, GR + H * .04, H, ['#8b8d93', '#73757c']); g.fillRect(0, GR + H * .04, W, H - GR - H * .04);
+  line(g, 0, GR + H * .04, W, GR + H * .04, '#c9c2b0', 3); line(g, 0, GR + H * .043, W, GR + H * .043, 'rgba(28,27,58,.35)', 1.2);
+  for (let i = 0; i < 220; i++) { const r = rnd(); circ(g, rnd() * W, GR + H * .045 + rnd() * (H - GR), r < .5 ? 1 : 1.6, r < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.1)'); }
+  line(g, W * .02, H * .985, W * .98, H * .93, 'rgba(255,255,255,.75)', 4);
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; for (let i = 0; i < 5; i++) g.strokeRect(W * .05, H * (.9 - i * .035), W * .1, H * .035);
+  dsText(g, 'CIEL', W * .1, H * .742, W * .028, 'rgba(255,255,255,.9)', {f: DS.hand, w: 400, sh: false}); for (let i = 1; i <= 5; i++) dsText(g, String(i), W * .1, H * (.918 - (i - 1) * .035), W * .022, 'rgba(255,255,255,.8)', {f: DS.hand, w: 400, sh: false});
+  // le banc vert, sur le gazon à gauche
+  const bx = W * .08, byy = GR + H * .03; for (const lx of [0, W * .14]) { line(g, bx + lx, byy - H * .02, bx + lx, byy + H * .008, ink, 5); line(g, bx + lx, byy - H * .02, bx + lx, byy + H * .008, '#2f6a3a', 3); }
+  rr(g, bx - W * .015, byy - H * .028, W * .17, H * .009, 2, '#3f8a4c', ink, 1.4); rr(g, bx - W * .015, byy - H * .045, W * .17, H * .009, 2, '#3f8a4c', ink, 1.4);
+  // le platane taillé, l'écorce claire tachée
+  const tx0 = W * .2, ty0 = GR + H * .025;
+  const limb = (x0, y0, x1, y1, w) => { line(g, x0, y0, x1, y1, ink, w + 2.6); line(g, x0, y0, x1, y1, '#cbc3ad', w); };
+  limb(tx0, ty0, tx0 - W * .01, H * .3, W * .045);
+  for (const [dx, dy, w] of [[-.09, .2, .022], [.06, .19, .02], [-.03, .15, .018], [.12, .24, .016], [-.15, .26, .014]]) { limb(tx0 - W * .01, H * .3, tx0 + W * dx, H * dy, W * w); circ(g, tx0 + W * dx, H * dy, W * w * .75 + 1.3, ink); circ(g, tx0 + W * dx, H * dy, W * w * .75, '#b9b09a'); for (let j = 0; j < 3; j++) line(g, tx0 + W * dx, H * dy, tx0 + W * (dx + (j - 1) * .02), H * (dy - .03 - j * .005), '#8a7a62', 1.4); }
+  for (let i = 0; i < 14; i++) { const r = rnd(); ell(g, tx0 - W * .02 + r * W * .03, H * (.32 + rnd() * .2), W * .008, H * .006, r < .5 ? 'rgba(120,130,100,.45)' : 'rgba(240,236,220,.5)'); }
+  dsShadow(g, tx0, ty0, W * .06, H * .008, .3);
+  dsGrain(g, W, H, .045); dsVignette(g, W, H, .26);
+}
 function cordeScene(cfg, q) {
-  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0, myOrd = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
-  const GY = () => H * .74, HX = () => [W * .07, W * .93], HY = () => GY() - H * .2;
+  let W, H, P, S, fx, ban, plan = null, rivals = [], shake = 0, myOrd = 0, myXl = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
+  const GY = () => H * .74, HX = () => [W * .12, W * .88], HY = () => GY() - H * .2;
   function judge(k, t) {
     const tau = P.T[k] - S.j;
     if (P.T[k] < S.stum) return;
     if (tau > .05 && tau < CD_AIR - .04) {
       S.cl++; S.combo++; S.best = Math.max(S.best, S.combo); const perf = Math.abs(tau - CD_AIR / 2) < .07;
-      if (!S.ghost) { if (perf) { popTxt(W / 2, GY() - H * .2, 'Parfait !', MGOLD); L.snd('ding', 1.4 + Math.min(.6, S.combo * .03)); } else L.snd('tok', 1.1); if (S.combo > 0 && S.combo % 10 === 0) ban.show(`${S.combo} d’affilée !`, MGOLD, null, 1); }
+      if (!S.ghost) { if (perf) { popTxt(myXl || W / 2, GY() - H * .23, 'Parfait !', DS.gold); L.snd('ding', 1.4 + Math.min(.6, S.combo * .03)); } else L.snd('tok', 1.1); if (S.combo > 0 && S.combo % 10 === 0) { ban.show(`${S.combo} d’affilée !`, DS.gold, null, 1); fx.burst(myXl || W / 2, GY() - H * .12, 18, {kind: 'star', cols: [DS.gold, '#fff6b0', '#ff9a3d'], sp: 200, life: .9, grav: 200, sz: 6}); } }
     } else {
       S.hearts--; S.combo = 0; S.stum = P.T[k] + CD_STUM; S.hitT = P.T[k];
-      if (!S.ghost) { shake = 1; L.snd('thump'); L.vib([50, 30, 50]); fx.burst(W / 2, GY(), 16, ['#ffffff', '#d9c9a8'], 160, .6, 300, 4); ban.show(S.hearts > 0 ? 'Fauché !' : 'Éliminé !', MBAD, S.hearts > 0 ? `encore ${S.hearts} cœur${S.hearts > 1 ? 's' : ''}` : `${S.cl} saut${S.cl > 1 ? 's' : ''}`, 1.1); this_.urgent = true; }
+      if (!S.ghost) { shake = 1; L.snd('thump'); L.vib([50, 30, 50]); fx.puff(myXl || W / 2, GY(), 7, 'rgba(255,250,235,.9)', H * .012); ban.show(S.hearts > 0 ? 'Fauché !' : 'Éliminé !', DS.bad, S.hearts > 0 ? `encore ${S.hearts} cœur${S.hearts > 1 ? 's' : ''}` : `${S.cl} saut${S.cl > 1 ? 's' : ''}`, 1.1); this_.urgent = true; }
       if (S.hearts <= 0) { S.out = t; }
     }
   }
   let this_ = null;
   return {
-    dur: CD_DUR + 1.5, hint: 'Touche l’écran pour sauter quand la corde passe sous tes pieds',
+    dur: CD_DUR + 1.5, hint: 'Touche l’écran pour sauter quand la corde passe sous tes pieds', skin: 'ds',
     init(w, h) { W = w; H = h; this_ = this; P = cordePlan(cfg.seed);
-      { const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx; myOrd = CTX ? Math.max(0, CTX.list.findIndex(e => !e.rec && (e.q === q || (q && e.q.n === q.n)))) : 0; } S = {cl: 0, hearts: CD_LIVES, j: -9, qd: 0, stum: -1, k: 0, out: 0, combo: 0, best: 0, hitT: -9, ghost: !!this._ghost}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, cordeScene, cfg, W, H); },
+      { const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx; myOrd = CTX ? Math.max(0, CTX.list.findIndex(e => !e.rec && (e.q === q || (q && e.q.n === q.n)))) : 0; } S = {cl: 0, hearts: CD_LIVES, j: -9, qd: 0, stum: -1, k: 0, out: 0, combo: 0, best: 0, hitT: -9, ghost: !!this._ghost}; fx = mkFx2(); ban = dsBanner(); dsFonts(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, cordeScene, cfg, W, H); },
     down(x, y, t) {
       if (this.mode || S.out || t < S.stum) return;
       if (t >= S.j + CD_AIR) { S.j = t; L.snd('hop'); this.urgent = true; }
@@ -122,47 +241,42 @@ function cordeScene(cfg, q) {
       if (this.mode === 'ai' && plan) { const k = S.k; if (k < P.T.length && plan[k] === 'c' && S.jk !== k && t >= P.T[k] - CD_AIR / 2 + plan.jit[k] && t >= S.j + CD_AIR) { S.j = t; S.jk = k; } }
       while (S.k < P.T.length && P.T[S.k] <= t && !S.out) { judge(S.k, t); S.k++; }
       for (const e of P.ev) if (!e.shown && S.k === e.k && !S.ghost && !this.mode) { e.shown = 1; ban.show(e.kind === 'turbo' ? 'Turbo !' : 'Tout doux…', e.kind === 'turbo' ? MBAD : '#9fe0ff', e.kind === 'turbo' ? 'ça va tourner très vite' : 'attention au piège', 1); }
-      if (S.k >= P.T.length && t > P.T[P.T.length - 1] + .8) { if (!S.endShown && !S.ghost && !this.mode) { S.endShown = 1; ban.show('Fin de la récré !', MGOLD, `${S.cl} sauts`, 1.4); L.snd('whistle'); } if (t > P.T[P.T.length - 1] + 2.2) this.over = true; }
+      if (S.k >= P.T.length && t > P.T[P.T.length - 1] + .8) { if (!S.endShown && !S.ghost && !this.mode) { S.endShown = 1; ban.show('Fin de la récré !', DS.gold, `${S.cl} sauts`, 1.4); L.snd('whistle'); } if (t > P.T[P.T.length - 1] + 2.2) this.over = true; }
     },
     draw(g, t) {
-      const dt = 1 / 60, gy = GY(), [xl, xr] = HX(), hy = HY(), th = cdTheta(P, t), amp = gy - hy;
+      const dt = 1 / 60, gy = GY(), [xl, xr] = HX(), hy = HY(), th = cdTheta(P, t), amp = gy - hy, ink = DS.ink, clean = !!window.__thumbClean;
       g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 8 * shake, (Math.random() - .5) * 6 * shake); shake = Math.max(0, shake - .05); }
-      bgLayer(g, W, H, BG, 'cour', g => {
-        g.fillStyle = vgrad(g, 0, H * .5, ['#6fb6ff', '#bfe3ff']); g.fillRect(0, 0, W, H * .5);
-        // le collège : façade claire, volets bleus, le nom en grand
-        g.fillStyle = '#efe2c8'; g.fillRect(0, H * .12, W, H * .4); g.fillStyle = '#c9b48f'; g.fillRect(0, H * .5, W, H * .02);
-        g.fillStyle = '#b5573a'; g.beginPath(); g.moveTo(-10, H * .12); g.lineTo(W * .5, H * .05); g.lineTo(W + 10, H * .12); g.closePath(); g.fill();
-        for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) { const x = W * (.1 + i * .19), y = H * (.2 + r * .14); rr(g, x - W * .055, y, W * .11, H * .08, 3, '#5b7fa8'); line(g, x, y, x, y + H * .08, '#e8eef6', 2); line(g, x - W * .055, y + H * .04, x + W * .055, y + H * .04, '#e8eef6', 2); rr(g, x - W * .085, y, W * .028, H * .08, 2, '#3e6aa8'); rr(g, x + W * .057, y, W * .028, H * .08, 2, '#3e6aa8'); }
-        rr(g, W * .2, H * .135, W * .6, H * .045, 4, '#2d4f86'); txf(g, 'COLLÈGE JEAN LURÇAT', W / 2, H * .158, W * .042, '#fff', {w: 800, mw: W * .56});
-        // le platane
-        g.fillStyle = '#7a5a3a'; g.fillRect(W * .86, H * .3, W * .045, H * .25); for (const [cx, cy, cr] of [[.88, .25, .12], [.8, .3, .09], [.95, .31, .09], [.88, .34, .1]]) circ(g, W * cx, H * cy, W * cr, cr > .1 ? '#3f8a3c' : '#4c9c45');
-        // la cour : bitume, marelle, lignes
-        g.fillStyle = vgrad(g, H * .52, H, ['#8d8f96', '#6c6e76']); g.fillRect(0, H * .52, W, H * .48);
-        for (let i = 0; i < 60; i++) circ(g, (i * 97 % 100) / 100 * W, H * (.53 + (i * 37 % 47) / 100), 1, 'rgba(255,255,255,.12)');
-        g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; for (let i = 0; i < 5; i++) g.strokeRect(W * .06, H * (.9 - i * .035), W * .1, H * .035); txf(g, 'CIEL', W * .11, H * .73, W * .028, '#fff', {w: 800});
-        line(g, W * .2, H * .97, W * .95, H * .93, 'rgba(255,230,120,.7)', 4);
-      });
-      // la corde derrière les enfants (quand elle repart vers le fond)
+      const bk = 'cour2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, x => cdPaintCour(x, W, H));
+      // la grande corde rouge et blanche (derrière les enfants quand elle repart vers le fond, devant quand elle arrive)
       const rope = (a, al, front) => {
         const dy = amp * Math.cos(a), depth = Math.sin(a); if ((depth > 0) !== front) return;
-        const cy = hy + 2 * dy * .98; g.beginPath(); g.moveTo(xl, hy); g.quadraticCurveTo(W / 2, cy, xr, hy); g.strokeStyle = `rgba(250,236,200,${al})`; g.lineWidth = 4 + depth * 2; g.lineCap = 'round'; g.stroke();
+        const cy = hy + 2 * dy * .98, wd = 4.5 + depth * 2.5;
+        g.save(); g.globalAlpha = al; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(xl, hy); g.quadraticCurveTo(W / 2, cy, xr, hy);
+        if (al > .9) { g.strokeStyle = ink; g.lineWidth = wd + 3.2; g.stroke(); }
+        g.strokeStyle = al > .9 ? '#ff5a4e' : 'rgba(255,240,225,.9)'; g.lineWidth = wd; g.stroke();
+        if (al > .9) { g.setLineDash([wd * 1.6, wd * 1.6]); g.lineDashOffset = -a * 18; g.strokeStyle = '#fff3e0'; g.lineWidth = wd * .45; g.stroke(); g.setLineDash([]); }
+        g.restore();
       };
-      for (const front of [false]) { rope(th - .32, .18, front); rope(th - .16, .35, front); rope(th, 1, front); }
-      // les enfants : moi au milieu, les autres de chaque côté
+      rope(th - .32, .16, false); rope(th - .16, .3, false); rope(th, 1, false);
       // tout le monde en rang sous la même corde, dans l'ordre de la partie (même rang sur tous les téléphones), tous de la même taille
       const lineup = rivals.filter(R => !R.rec).map(R => ({R, o: R.ord})); lineup.push({me: true, o: myOrd}); lineup.sort((a, b) => a.o - b.o);
       rivals.filter(R => R.rec).forEach(R => lineup.splice(lineup.findIndex(e => e.me) + 1, 0, {R}));
-      const n = lineup.length, span = W * Math.min(.74, .2 * (n - 1)), gap = n > 1 ? span / (n - 1) : 0, xs = lineup.map((e, i) => W / 2 - span / 2 + i * gap);
-      const myX = xs[lineup.findIndex(e => e.me)], sMe = Math.min(W * .1, H * .072, n > 1 ? gap * .44 : W), sR = sMe;
+      const n = lineup.length, span = W * Math.min(.72, .2 * (n - 1)), gap = n > 1 ? span / (n - 1) : 0, xs = lineup.map((e, i) => W / 2 - span / 2 + i * gap);
+      const myX = xs[lineup.findIndex(e => e.me)], sMe = Math.min(W * .115, H * .08, n > 1 ? gap * .46 : W), sR = sMe; myXl = myX;
+      const heart = (x, y, r, on, sc = 1) => { g.save(); g.translate(x, y); g.scale(sc, sc); g.beginPath(); g.moveTo(0, r * .9); g.bezierCurveTo(-r * 1.4, -r * .1, -r * .6, -r * 1.1, 0, -r * .35); g.bezierCurveTo(r * .6, -r * 1.1, r * 1.4, -r * .1, 0, r * .9); g.closePath(); g.fillStyle = on ? '#ff4d6a' : 'rgba(200,196,210,.6)'; g.fill(); g.strokeStyle = ink; g.lineWidth = Math.max(1.2, r * .22); g.stroke(); if (on) circ(g, -r * .38, -r * .38, r * .2, 'rgba(255,255,255,.65)'); g.restore(); };
       const drawOne = (x, s, nm, col, st, isMe, alpha) => {
         const air = t - st.j, h = air >= 0 && air < CD_AIR ? Math.sin(Math.PI * air / CD_AIR) * H * .085 : 0, inStum = t < st.stum, outK = st.out ? t - st.out : 0;
-        ell(g, x, gy + 2, s * .55 * (1 - h / (H * .2)), s * .14, 'rgba(0,0,0,.25)');
+        g.save(); g.globalAlpha = alpha; dsShadow(g, x, gy + 2, s * .62 * (1 - h / (H * .2)), s * .15, .34); g.restore();
         const pose = st.out ? 'out' : inStum ? 'fall' : h > 0 ? 'jump' : 'stand';
-        mpKid(g, x, gy - h, s, nm, col, pose, inStum ? (t - st.hitT) / CD_STUM : outK, alpha * (st.out ? .6 : 1));
-        if (isMe && n > 1) {                                  // moi : une flèche « TOI » au-dessus de la tête
-          const ay = gy - h - s * 2.55 - Math.sin(t * 5) * s * .08; g.beginPath(); g.moveTo(x, ay + s * .32); g.lineTo(x - s * .22, ay + s * .05); g.lineTo(x + s * .22, ay + s * .05); g.closePath(); g.fillStyle = MGOLD; g.fill();
-          rr(g, x - s * .5, ay - s * .38, s, s * .44, s * .2, MGOLD, '#2a1a0c', 2); txf(g, 'TOI', x, ay - s * .16, s * .3, '#2a1a0c', {w: 900}); }
-        if (!isMe) { const tw = Math.min(W * .2, s * 3.4); rr(g, x - tw / 2, gy + s * .35, tw, s * .5, s * .2, 'rgba(10,8,30,.55)'); txf(g, nm, x, gy + s * .6, s * .3, '#fff', {w: 700, mw: tw * .9}); for (let i = 0; i < CD_LIVES; i++) circ(g, x + (i - 1) * s * .32, gy + s * 1.02, s * .1, i < st.hearts ? '#ff5a6e' : 'rgba(255,255,255,.25)'); }
+        mpKid2(g, x, gy - h, s, nm, col, pose, inStum ? (t - st.hitT) / CD_STUM : outK, alpha * (st.out ? .6 : 1));
+        if (isMe && n > 1 && !clean) {                         // moi : « TOI » au-dessus de la tête
+          const ay = gy - h - s * 2.62 - Math.sin(t * 5) * s * .08;
+          g.beginPath(); g.moveTo(x, ay + s * .42); g.lineTo(x - s * .2, ay + s * .14); g.lineTo(x + s * .2, ay + s * .14); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+          dsPill(g, x, ay, s * .42, 'TOI', {fill: DS.gold});
+        }
+        if (!isMe) { dsPill(g, x, gy + s * .52, s * .36, nm, {fill: DS.paper}); for (let i = 0; i < CD_LIVES; i++) heart(x + (i - 1) * s * .3, gy + s * .95, s * .1, i < st.hearts); }
       };
       lineup.forEach((e, i) => { if (e.me) return; const R = e.R;
         let st;
@@ -172,25 +286,27 @@ function cordeScene(cfg, q) {
         drawOne(xs[i], sR, R.n, R.col, st, false, R.rec ? .55 : 1);
       });
       drawOne(myX, sMe, me, mcol, S, true, 1);
-      // la corde devant (quand elle arrive vers nous)
-      rope(th - .32, .18, true); rope(th - .16, .35, true); rope(th, 1, true);
+      rope(th - .32, .16, true); rope(th - .16, .3, true); rope(th, 1, true);
       // les deux surveillants qui la font tourner
       for (const [x, sd] of [[xl, 1], [xr, -1]]) {
-        const s = Math.min(W * .1, H * .072) * 1.25, hx = x + sd * Math.cos(th) * s * .12, hyy = hy + Math.sin(th) * s * .12;
-        g.save(); g.translate(x - sd * s * .55, gy);
-        for (const lg of [-1, 1]) line(g, lg * s * .16, -s * .7, lg * s * .18, 0, '#283048', s * .22);
-        rr(g, -s * .36, -s * 1.5, s * .72, s * .85, s * .2, sd > 0 ? '#e8584a' : '#2f9e6b');
-        circ(g, 0, -s * 1.8, s * .32, '#e9b48c'); g.fillStyle = '#3a2a1c'; g.beginPath(); g.arc(0, -s * 1.9, s * .33, Math.PI, 0); g.fill();
-        g.restore(); line(g, x - sd * s * .5, gy - s * 1.3, hx, hyy, sd > 0 ? '#e8584a' : '#2f9e6b', s * .17); circ(g, hx, hyy, s * .1, '#e9b48c');
+        const s = Math.min(W * .1, H * .072) * 1.3, hx = x + sd * Math.cos(th) * s * .1, hyy = hy + Math.sin(th) * s * .1;
+        const L0 = CD_SURV[sd > 0 ? 0 : 1]; L0.mood = S.out ? 'wait' : t - S.hitT < .8 ? 'happy' : 'idle';
+        cdSurv(g, x - sd * s * .48, gy, s, sd, hx, hyy, t, L0);
       }
       // les premiers passages : un rond qui se resserre jusqu'au bon moment
-      if (!this.mode && S.k < 4 && !S.out) { const tk = P.T[S.k], dtk = tk - t - CD_AIR / 2; if (dtk > -.05 && dtk < .9) { const rr2 = sMe * (1.2 + dtk * 2.2); g.beginPath(); g.ellipse(myX, gy, rr2, rr2 * .3, 0, 0, Math.PI * 2); g.strokeStyle = dtk < .08 ? MGOOD : 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke(); if (dtk < .1) txf(g, 'Saute !', myX, gy + sMe * 1.1, sMe * .55, MGOOD, {w: 800}); } }
+      if (!this.mode && S.k < 4 && !S.out && !clean) { const tk = P.T[S.k], dtk = tk - t - CD_AIR / 2; if (dtk > -.05 && dtk < .9) { const rr2 = sMe * (1.2 + dtk * 2.2); g.beginPath(); g.ellipse(myX, gy, rr2, rr2 * .3, 0, 0, Math.PI * 2); g.strokeStyle = ink; g.lineWidth = 6; g.stroke(); g.strokeStyle = dtk < .08 ? DS.good : '#fffaf0'; g.lineWidth = 3.5; g.stroke(); if (dtk < .1) dsText(g, 'Saute !', myX, gy + sMe * 1.2, sMe * .5, DS.good, {out: ink, ow: 4}); } }
       g.restore();
       // le panneau : cœurs, sauts, série
-      rr(g, W * .04, H * .025, W * .3, H * .06, H * .03, 'rgba(10,8,30,.6)');
-      for (let i = 0; i < CD_LIVES; i++) { const cx = W * (.1 + i * .08), cy = H * .055, hs = H * .016; g.fillStyle = i < S.hearts ? '#ff4d6a' : 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(cx, cy + hs); g.bezierCurveTo(cx - hs * 2, cy - hs * .2, cx - hs * .9, cy - hs * 1.6, cx, cy - hs * .5); g.bezierCurveTo(cx + hs * .9, cy - hs * 1.6, cx + hs * 2, cy - hs * .2, cx, cy + hs); g.fill(); }
-      tx(g, String(S.cl), W * .88, H * .055, W * .085, MGOLD); txf(g, S.cl > 1 ? 'sauts' : 'saut', W * .88, H * .098, W * .03, '#fff', {w: 700});
-      if (S.combo >= 3 && !S.out) txf(g, `série ×${S.combo}`, W * .88, H * .125, W * .032, '#ffb347', {w: 800});
+      if (!clean) {
+        const hp = H * .05, py = H * .025;
+        dsPanel(g, W * .04, py, W * .3, hp, {fill: DS.paper, r: hp / 2, lip: 3});
+        for (let i = 0; i < CD_LIVES; i++) { const lost = i === S.hearts && t - S.hitT < .5, sc = lost ? 1 + Math.sin(Math.min(1, (t - S.hitT) / .5) * Math.PI) * .5 : 1; heart(W * (.1 + i * .085), py + hp * .52, hp * .27, i < S.hearts, sc); }
+        const sc = bump(S.cl, t); g.save(); g.translate(W * .84, py + hp / 2); g.scale(sc, sc);
+        dsPanel(g, -W * .12, -hp / 2, W * .24, hp, {fill: DS.gold, r: hp / 2, lip: 3});
+        dsText(g, String(S.cl), -W * .035, 1, hp * .62, ink, {sh: false}); dsText(g, S.cl > 1 ? 'sauts' : 'saut', W * .045, 2, hp * .34, ink, {f: DS.body, w: 900, sh: false});
+        g.restore();
+        if (S.combo >= 3 && !S.out) dsPill(g, W * .84, py + hp + H * .028, H * .032, `série ×${S.combo}`, {fill: '#ff9a3d', col: '#fff'});
+      }
       fx.draw(g); ban.draw(g, W, H * .3, dt, W * .085); drawPops(g, dt);
     },
     value: () => S.cl,
