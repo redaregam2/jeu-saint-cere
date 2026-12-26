@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-lot1">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-lot2">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -7295,8 +7295,8 @@ function dsBust(g, x, y, s, L, t, mood = 'idle') {
 
 // ================================================================ 2. LA PISCINE : « 1, 2, 3… Moussette ! »
 // La nuit, on se baigne en douce chez Moussette. Garde le doigt appuyé pour nager. Moussette, au bout du bassin, compte dos tourné…
-// et se retourne d'un coup avec sa lampe torche : si tu bouges encore, t'es grillé, retour au mur. Le plus de mètres possible en 24 s.
-const MS_DUR = 24, MS_LEN = 25, MS_VMAX = 7, MS_GRACE = .16;
+// et se retourne d'un coup avec sa lampe torche : si tu bouges encore, t'es grillé, retour au mur. Le plus de mètres possible en 30 s.
+const MS_DUR = 30, MS_LEN = 25, MS_VMAX = 7, MS_GRACE = .16;
 function moussettePlan(seed) {
   const r = mulberry(seed), cyc = [];
   let t = .7;                                       // au début elle regarde (le temps de comprendre)
@@ -7681,7 +7681,7 @@ function moussetteScene(cfg, q) {
 }
 PLACE_GAMES.moussette = {
   ghostRec: r => r.k,                                       // en arcade : ton record nage en fantôme dans le couloir d'à côté
-  name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 24 secondes.',
+  name: '1, 2, 3… Moussette !', rule: 'C’est la nuit, on se baigne en douce chez Moussette… Appuie pour nager, lâche pour t’arrêter. Moussette compte dos tourné, puis se retourne d’un coup avec sa lampe torche : si tu bouges encore, t’es grillé, retour au mur ! Nage le plus loin possible en 30 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
   fmt: v => nf(v / 100) + ' m', sub: v => Math.floor(v / 2500) ? Math.floor(v / 2500) + ' longueur' + (Math.floor(v / 2500) > 1 ? 's' : '') + ' + ' + nf(v % 2500 / 100) + ' m' : 'dans la 1re longueur',
   bot: c => {                                             // le bot nage vraiment contre la vraie Moussette (même partie), avec ses réflexes
@@ -7700,14 +7700,14 @@ PLACE_GAMES.moussette = {
     return Math.round((L * MS_LEN + p) * 100);
   },
   sim: progSim(v => Math.round(v / 100), MS_DUR * 1000), dur: () => MS_DUR * 1000,
-  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 90 * 88).toFixed(1)}%">${ic('person-simple-swim')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
+  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 110 * 88).toFixed(1)}%">${ic('person-simple-swim')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
   scene: moussetteScene,
 };
 
 // ================================================================ 3. LE TENNIS : « L'échange »
 // La balle arrive à gauche ou à droite : touche ce côté de l'écran au moment où elle entre dans le rond.
 // Pile dans le temps : 2 points, sinon 1. Ça accélère à chaque échange ; une faute et on reprend au service.
-const TN_DUR = 25, TN_WIN = .17, TN_PERF = .06;
+const TN_DUR = 30, TN_WIN = .17, TN_PERF = .06;
 const tnFly = k => Math.max(.5, 1.15 * Math.pow(.94, k));      // durée du trajet vers moi, au k-ième échange
 function tennisSides(seed) { const r = mulberry(seed), out = []; let last = 0; for (let i = 0; i < 200; i++) { let s = r() < .5 ? -1 : 1; if (i > 1 && s === last && r() < .35) s = -s; out.push(s); last = s; } return out; }
 // ---- les dessins du tennis : un membre arrondi (bras, jambe), la raquette, un joueur de dos ou de face, ses gestes
@@ -8294,7 +8294,7 @@ function tennisScene(cfg, q, send) {
   };
 }
 PLACE_GAMES.tennis = {
-  name: 'L’échange', rule: 'Contre la machine lance-balles du club, sous les Tours de Saint-Laurent : la balle arrive en coup droit ou en revers, le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert. Pile dans le temps (rond doré) : +2. Parfois la machine envoie une chandelle : glisse le doigt vers le haut pour SMASHER (+3) ! Elle accélère à chaque échange ; le plus de points en 25 secondes. Contre un vrai pote en ligne, c’est un vrai set : premier à 5 points, et une balle mal frappée part en chandelle… que l’autre peut smasher !',
+  name: 'L’échange', rule: 'Contre la machine lance-balles du club, sous les Tours de Saint-Laurent : la balle arrive en coup droit ou en revers, le côté de l’écran où elle arrive s’allume, touche-le quand le rond devient vert. Pile dans le temps (rond doré) : +2. Parfois la machine envoie une chandelle : glisse le doigt vers le haut pour SMASHER (+3) ! Elle accélère à chaque échange ; le plus de points en 30 secondes. Contre un vrai pote en ligne, c’est un vrai set : premier à 5 points, et une balle mal frappée part en chandelle… que l’autre peut smasher !',
   cfg: duo => {                                              // en duel (duo) : le vrai match, à deux humains en ligne ou contre un bot
     const c = {seed: Math.floor(R() * 2e9)}, net = typeof NET !== 'undefined' && !!NET;
     if (Array.isArray(duo) && duo.length === 2) {
@@ -8549,8 +8549,8 @@ PLACE_GAMES.courses = {
 // Une pichenette vers le haut pour lancer le ballon : la longueur du geste règle la force, le côté règle la direction.
 // Le ballon change de place à chaque tir (plus près, plus loin, sur les côtés), un ballon doré tous les 5 tirs compte double,
 // et 3 paniers de suite : tu es EN FEU, chaque panier rapporte 1 point de plus jusqu'au prochain raté. Le panier se met à bouger.
-const BK_DUR = 24, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15], BK_RIM = .1, BK_PULL = .22;   // cercle large, et le ballon est un peu « aimanté » vers le panier
-const bkHoop = (t, W) => W / 2 + (t < 10 ? 0 : t < 18 ? Math.sin((t - 10) * 1.15) * W * .12 : Math.sin((t - 18) * 1.6 + 1) * W * .17);
+const BK_DUR = 30, BK_FLY = .8, BK_DEPTH = [.86, 1, 1.15], BK_RIM = .1, BK_PULL = .22;   // cercle large, et le ballon est un peu « aimanté » vers le panier
+const bkHoop = (t, W) => W / 2 + (t < 10 ? 0 : t < 20 ? Math.sin((t - 10) * 1.15) * W * .12 : Math.sin((t - 20) * 1.6 + 1) * W * .17);
 function basketSpots(seed) { const r = mulberry(seed); return [...Array(40)].map((_, i) => ({x: i === 0 ? 0 : [-.26, -.13, 0, .13, .26][Math.floor(r() * 5)], d: i === 0 ? 1 : Math.floor(r() * 3), gold: i % 5 === 4})); }
 // les points d'un tir réussi : 1 (2 en ficelle), +1 si en feu, ×2 si ballon doré
 const bkPts = (res, fire, gold) => (res === 'swish' ? 2 : res === 'in' ? 1 : 0) ? ((res === 'swish' ? 2 : 1) + (fire ? 1 : 0)) * (gold ? 2 : 1) : 0;
@@ -8713,7 +8713,7 @@ PLACE_GAMES.basket = {
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 99999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => (99 - v % 100) + ' tirs',
   bot: c => {
-    const sp = basketSpots(c.seed); let p = 0, streak = 0; const n = 12 + Math.floor(R() * 7);
+    const sp = basketSpots(c.seed); let p = 0, streak = 0; const n = 15 + Math.floor(R() * 8);
     for (let i = 0; i < n; i++) { const x = R(), hard = i > n * .45, rs = x < (hard ? .17 : .24) ? 'swish' : x < (hard ? .6 : .72) ? 'in' : 'off'; const pts = bkPts(rs, streak >= 3, sp[i].gold); if (pts) { p += pts; streak++; } else streak = 0; }
     return p * 100 + Math.max(0, 99 - n);
   },
@@ -8724,8 +8724,8 @@ PLACE_GAMES.basket = {
 // Trois sauts, du petit rocher au grand rocher. Appuie : tu sautes et tu te mets en boule (tu tournes) ; lâche : tu t'ouvres.
 // Rentre dans l'eau bien droit : l'aiguille autour du sauteur doit être dans le vert. Sinon c'est un plat : la foulure de Micheau !
 // Après une entrée propre, on file sous l'eau : appuie pour descendre, lâche pour remonter, et attrape les truites.
-const SA_N = 3, SA_W1 = Math.PI * 2 * 1.55, SA_W0 = .35, SA_FALLS = [1.05, 1.3, 1.55], SA_UW = 2.3, SA_OK = .5, SA_PERF = .17;
-const SA_LEDGE = [['Petit rocher', .57, .3], ['Moyen rocher', .44, .27], ['Grand rocher', .31, .24]];   // [nom, hauteur (H), bord (W)]
+const SA_N = 4, SA_W1 = Math.PI * 2 * 1.55, SA_W0 = .35, SA_FALLS = [1.05, 1.3, 1.55, 1.8], SA_UW = 2.3, SA_OK = .5, SA_PERF = .17;
+const SA_LEDGE = [['Petit rocher', .57, .3], ['Moyen rocher', .44, .27], ['Grand rocher', .31, .24], ['Le sommet', .195, .215]];   // [nom, hauteur (H), bord (W)]
 const saltoName = n => ['Chandelle', 'Plongeon', 'Salto !', 'Salto et demi !', 'Double salto !', 'Double et demi !', 'Triple salto !', 'Triple et demi !!'][Math.min(7, n)] || 'Incroyable !';
 function saltoScore(a) { const n = Math.max(0, Math.round(a / Math.PI)), e = Math.abs(a - n * Math.PI); return e < SA_OK ? {n, e, ok: 1, pts: n + (e < SA_PERF && n > 0 ? 1 : 0)} : {n, e, ok: 0, pts: 0}; }
 // les truites de chaque saut (les mêmes pour tout le monde) : 6 par saut, dont une dorée (3 points)
@@ -8797,7 +8797,7 @@ function saltoScene(cfg, q) {
     fx.burst(fx0, fy0 - CAM(), f.gold ? 16 : 8, f.gold ? ['#ffd84d', '#fff'] : ['#ffffff', '#bfe9ff'], 120, .5, 100, 3); L.snd(f.gold ? 'fanfare' : 'pop'); L.vib(15);
   }
   return {
-    dur: 22, skin: 'ds', hint: 'Appuie : saut et salto · lâche quand l’aiguille est dans le vert',
+    dur: 36, skin: 'ds', hint: 'Appuie : saut et salto · lâche quand l’aiguille est dans le vert',
     init(w, h) { W = w; H = h; FISH = saltoFish(cfg.seed); S = {j: 0, st: 0, stT: 0, t0: 0, a: 0, w: 0, tuck: false, tk: 0, pts: 0, lastN: 0, lastP: 0, lastE: 0, sumE: 0, uy: 0, vy: 0, got: 0, fish: 0, cam: 0, hold: false}; fx = mkFx2(); ban = dsBanner(); pp = []; pops.length = 0; this._bump = dsBump(); },
     down(x, y, t) { if (this.mode) return; S.tuck = true; S.hold = true; if (S.st === 0 && t - S.stT > .25) takeoff(t); },
     up() { if (this.mode) return; S.tuck = false; S.hold = false; },
@@ -8848,9 +8848,9 @@ function saltoScene(cfg, q) {
         for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(120,105,80,.35)' : 'rgba(255,250,235,.25)'; g.fillRect(W * .55, H * (.3 + i * .055), W * .45, H * .02); }
         for (let i = 0; i < 8; i++) circ(g, W * (.58 + (i * 37 % 40) / 100), H * (.3 + (i * 23 % 45) / 100), W * .03, 'rgba(70,110,50,.8)');
         g.fillStyle = vgrad(g, H * .22, YW(), ['#f2fbff', '#c6ecfb', '#ffffff']); g.beginPath(); g.moveTo(fx0, H * .22); g.lineTo(fx0 + fw, H * .21); g.lineTo(fx0 + fw * 1.15, YW()); g.lineTo(fx0 - fw * .15, YW()); g.closePath(); g.fill(); g.strokeStyle = hexA(DS.ink, .6); g.lineWidth = 2; g.stroke();
-        // la falaise et ses trois rochers
-        g.fillStyle = '#9d907a'; g.beginPath(); g.moveTo(0, H * .27); g.lineTo(W * .25, H * .3); g.lineTo(W * .23, H * .32); g.lineTo(W * .28, H * .44); g.lineTo(W * .25, H * .46); g.lineTo(W * .31, H * .57); g.lineTo(W * .27, H * .6); g.lineTo(W * .22, YW()); g.lineTo(0, YW()); g.closePath(); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2.4; g.stroke();
-        for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,55,.25)' : 'rgba(255,248,230,.18)'; g.beginPath(); g.moveTo(0, H * (.3 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.31 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.325 + i * .042)); g.lineTo(0, H * (.32 + i * .042)); g.fill(); }
+        // la falaise, ses trois rochers et le sommet
+        g.fillStyle = '#9d907a'; g.beginPath(); g.moveTo(0, H * .18); g.lineTo(W * .215, H * .195); g.lineTo(W * .2, H * .215); g.lineTo(W * .25, H * .3); g.lineTo(W * .23, H * .32); g.lineTo(W * .28, H * .44); g.lineTo(W * .25, H * .46); g.lineTo(W * .31, H * .57); g.lineTo(W * .27, H * .6); g.lineTo(W * .22, YW()); g.lineTo(0, YW()); g.closePath(); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2.4; g.stroke();
+        for (let i = -2; i < 12; i++) { g.fillStyle = i % 2 ? 'rgba(80,70,55,.25)' : 'rgba(255,248,230,.18)'; g.beginPath(); g.moveTo(0, H * (.3 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.31 + i * .042)); g.lineTo(W * (.2 + (i % 3) * .02), H * (.325 + i * .042)); g.lineTo(0, H * (.32 + i * .042)); g.fill(); }
         SA_LEDGE.forEach(([nm, y, x]) => {
           g.fillStyle = '#6f9b45'; g.beginPath(); g.ellipse(W * (x - .06), H * y + 2, W * .09, H * .012, 0, 0, Math.PI * 2); g.fill();
           line(g, W * (x - .135), H * y - H * .015, W * (x - .135), H * y, DS.ink, 3.5); dsPanel(g, W * (x - .205), H * y - H * .047, W * .14, H * .032, {fill: '#8a5a32', r: 5, lip: 2, gloss: false}); dsText(g, nm, W * (x - .135), H * y - H * .031, W * .024, '#fff3d6', {f: DS.body, sh: false, mw: W * .12});
@@ -8964,7 +8964,7 @@ function saltoScene(cfg, q) {
   };
 }
 PLACE_GAMES.salto = {
-  name: 'Le salto', rule: 'Trois sauts au Saut-Grand, du petit au grand rocher. Appuie : tu sautes et tu te mets en boule (tu tournes). Lâche pour t’ouvrir, et rentre dans l’eau bien droit : l’aiguille autour de toi doit être dans le vert (doré = parfait). Dans le rouge, c’est un plat : la foulure de Micheau, 0 point ! Chaque demi-tour vaut 1 point. Après une entrée propre, tu files sous l’eau : appuie pour descendre, lâche pour remonter, et attrape les truites (+1, la dorée +3).',
+  name: 'Le salto', rule: 'Quatre sauts au Saut-Grand, du petit rocher jusqu’au sommet de la falaise. Appuie : tu sautes et tu te mets en boule (tu tournes). Lâche pour t’ouvrir, et rentre dans l’eau bien droit : l’aiguille autour de toi doit être dans le vert (doré = parfait). Dans le rouge, c’est un plat : la foulure de Micheau, 0 point ! Chaque demi-tour vaut 1 point. Après une entrée propre, tu files sous l’eau : appuie pour descendre, lâche pour remonter, et attrape les truites (+1, la dorée +3).',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100) + ' pt' + (Math.floor(v / 100) > 1 ? 's' : ''), sub: v => 'précision ' + (v % 100) + ' %',
   bot: () => {
@@ -8976,7 +8976,7 @@ PLACE_GAMES.salto = {
     }
     return p * 100 + Math.max(0, 99 - Math.round(e * 30));
   },
-  sim: progSim(v => Math.floor(v / 100), 14000), dur: () => 14000,
+  sim: progSim(v => Math.floor(v / 100), 19000), dur: () => 19000,
   viz: s => lanePts(ic('waves'), {...s, fin: s.fin !== undefined ? Math.floor(s.fin / 100) : undefined}, 30), scene: saltoScene,
 };
 
@@ -9427,7 +9427,7 @@ const BL_PROD = {                                       // clé : [nom, poids mi
   rocamadour: ['Rocamadour', 30, 42, 3], truffe: ['Truffe noire', 25, 70, 3], prune: ['Prune', 32, 55, 3], figue: ['Figue', 40, 65, 3],
   noix: ['Noix', 9, 16, 4], chataigne: ['Châtaigne', 8, 18, 4], fraise: ['Fraise', 12, 22, 4], pruneau: ['Pruneau', 8, 14, 4],
 };
-const BL_TGT = [750, 900, 1000, 1100, 1250, 1400, 1500, 1750, 2000], BL_DUR = 18;
+const BL_TGT = [750, 900, 1000, 1100, 1250, 1400, 1500, 1750, 2000], BL_DUR = 30, BL_TS = 3;   // 30 s pour peser ; le temps est noté au tiers de seconde
 const BL_CAT = [0, 1, 2, 3, 4].map(c => Object.keys(BL_PROD).filter(k => BL_PROD[k][3] === c));
 // la partie : le poids demandé, les 4 cagettes (une lourde, une moyenne, une petite, une toute petite), leurs places, les poids
 function balancePlan(seed) {
@@ -9797,7 +9797,7 @@ function balanceScene(cfg, q) {
       }
       fx.draw(g); ban.draw(g, W, H * .175, dt, W * .078); drawPops(g, dt);
     },
-    value: t => { const d = Math.min(9999, Math.abs(S.tot - P.T)); return d * 100 + Math.min(99, Math.round(((S.done || t) || 0) * 5)); }, live: () => S.n,
+    value: t => { const d = Math.min(9999, Math.abs(S.tot - P.T)); return d * 100 + Math.min(99, Math.round(((S.done || t) || 0) * BL_TS)); }, live: () => S.n,
     scoreTxt: () => S.done ? `${ic('scales')} ${S.tot} g` : `${ic('scales')} ? g`, endTxt: v => Math.floor(v / 100) === 0 ? 'Pile le poids demandé !' : `à ${Math.floor(v / 100)} g de la commande`,
     snap: t => [t, S.tot, S.n, S.done, ...S.cnt, ...S.pile.slice(-8).map(f => P.ks.indexOf(f.k))],
     apply(a) {
@@ -9818,7 +9818,7 @@ function balanceScene(cfg, q) {
         if (n <= 30 && (!best || gap < best.gap || (gap === best.gap && n < best.n))) best = {c: [a, b, c, d], n, gap};
       }
       const seq = []; if (best) best.c.forEach((n, j) => { for (let k = 0; k < n; k++) seq.push(ord[j]); });
-      const tEnd = Math.min(BL_DUR - .3, (v % 100) / 5 || 9), gap = seq.length ? Math.min(.9, (tEnd - 1.2) / seq.length) : 1;
+      const tEnd = Math.min(BL_DUR - .3, (v % 100) / BL_TS || 9), gap = seq.length ? Math.min(.9, (tEnd - 1.2) / seq.length) : 1;
       plan = seq.map((i, k) => ({i, t: 1.2 + k * gap + r() * gap * .3})); plan.end = tEnd;
     },
   };
@@ -9826,7 +9826,7 @@ function balanceScene(cfg, q) {
 PLACE_GAMES.balance = {
   name: 'La balance', rule: 'Une cliente de la halle passe commande : « 1,25 kg, s’il vous plaît ! ». Touche les cagettes de produits du Lot pour remplir le plateau, en surveillant l’aiguille (elle bouge encore un peu après chaque produit). Trop lourd ? « Retirer » enlève le dernier produit, « Vider » remet tout dans les cagettes. Quand tu penses avoir pile le poids : « C’est pesé ! ». Le poids demandé et les produits changent à chaque partie.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 999999, 999999)), key: v => -v,
-  fmt: v => (Math.floor(v / 100) === 0 ? 'Pile !' : 'à ' + Math.floor(v / 100) + ' g'), sub: v => 'en ' + nf((v % 100) / 5, 1) + ' s',
+  fmt: v => (Math.floor(v / 100) === 0 ? 'Pile !' : 'à ' + Math.floor(v / 100) + ' g'), sub: v => 'en ' + nf((v % 100) / BL_TS, 1) + ' s',
   bot: c => {                                          // le bot pèse vraiment, mais lit l'aiguille avec un peu d'erreur
     const P = balancePlan(c.seed), cnt = [0, 0, 0, 0], ord = [0, 1, 2, 3].sort((a, b) => P.mean[b] - P.mean[a]); let tot = 0, n = 0, t = 1.4;
     const eye = () => (R() - .5) * Math.max(80, P.T * .09);
@@ -9835,17 +9835,17 @@ PLACE_GAMES.balance = {
       while (n < 30 && cnt[i] < 40 && tot + eye() + P.mean[i] * fill < P.T) { tot += P.wts[i][cnt[i]++]; n++; t += .45 + R() * .25; }
       t += .3;
     });
-    return Math.min(9999, Math.abs(tot - P.T)) * 100 + Math.min(99, Math.round(Math.min(BL_DUR, t + .8) * 5));
+    return Math.min(9999, Math.abs(tot - P.T)) * 100 + Math.min(99, Math.round(Math.min(BL_DUR, t + .8) * BL_TS));
   },
-  sim: (v, c, t) => { const end = ((v % 100) / 5) * 1000; return t >= end ? {fin: v} : {v: 0}; }, dur: v => ((v % 100) / 5) * 1000 + 300,
+  sim: (v, c, t) => { const end = ((v % 100) / BL_TS) * 1000; return t >= end ? {fin: v} : {v: 0}; }, dur: v => ((v % 100) / BL_TS) * 1000 + 300,
   viz: (s, c) => s.fin !== undefined ? `<span class="mv-tag">${ic('scales')} ${Math.floor(s.fin / 100)} g</span>` : s.wait ? '<span class="mv-txt dim">…</span>' : `<span class="mv-txt">${ic('scales')} pèse…</span>`,
   scene: balanceScene,
 };
 
 // ================================================================ 10. LE NOUVEAU GYMNASE : « Balle au prisonnier »
 // Tu es au milieu du terrain : l'équipe d'en face te vise ! Glisse le doigt pour bouger et esquive les ballons.
-// 3 vies, 20 secondes. Chaque lanceur vise l'endroit où tu es quand il arme son bras : bouge au dernier moment !
-const BP_DUR = 20, BP_ARM = .6;
+// 3 vies, 30 secondes. Chaque lanceur vise l'endroit où tu es quand il arme son bras : bouge au dernier moment !
+const BP_DUR = 30, BP_ARM = .6;
 function prisonPlan(seed) {
   const r = mulberry(seed), out = []; let t = .9;
   while (t < BP_DUR) {
@@ -10049,7 +10049,7 @@ function prisonScene(cfg, q) {
   };
 }
 PLACE_GAMES.prisonnier = {
-  name: 'Balle au prisonnier', rule: 'Tu es seul sur le terrain et l’équipe d’en face te vise ! Glisse le doigt pour bouger et esquiver les ballons. Ils visent là où tu es quand ils armeront leur bras : bouge au dernier moment ! 3 vies, tiens 20 secondes.',
+  name: 'Balle au prisonnier', rule: 'Tu es seul sur le terrain et l’équipe d’en face te vise ! Glisse le doigt pour bouger et esquiver les ballons. Ils visent là où tu es quand ils armeront leur bras : bouge au dernier moment ! 3 vies, tiens 30 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, BP_DUR * 10000 + 3, 0)), key: v => v,
   fmt: v => Math.floor(v / 10) >= BP_DUR * 1000 ? (v % 10) + ' vie' + (v % 10 > 1 ? 's' : '') : nf(Math.floor(v / 10) / 1000, 1) + ' s', sub: v => Math.floor(v / 10) >= BP_DUR * 1000 ? 'a tenu jusqu’au bout' : 'fait prisonnier',
   bot: () => { let t = 0, l = 3; while (t < BP_DUR && l > 0) { t += .1; if (R() < .1 * (.05 + .16 * t / BP_DUR)) l--; } return Math.round(Math.min(BP_DUR, t) * 1000) * 10 + l; },
@@ -10058,8 +10058,8 @@ PLACE_GAMES.prisonnier = {
 };
 
 // ================================================================ 11. LE COLLÈGE : « Le contrôle surprise »
-// Du calcul mental, le plus vite possible : 4 réponses, une seule bonne. Une bonne : +1, une fausse : −1. 20 secondes.
-const CT_DUR = 20;
+// Du calcul mental, le plus vite possible : 4 réponses, une seule bonne. Une bonne : +1, une fausse : −1. 30 secondes.
+const CT_DUR = 30;
 function controlePlan(seed) {
   const r = mulberry(seed), I = (a, b) => a + Math.floor(r() * (b - a + 1)), out = [];
   for (let i = 0; i < 40; i++) {
@@ -10074,7 +10074,7 @@ function controlePlan(seed) {
   }
   return out;
 }
-const ctNote = pts => Math.max(0, Math.min(20, Math.round(pts * 1.5)));
+const ctNote = pts => Math.max(0, Math.min(20, Math.round(pts * 1.2)));   // 17 bonnes réponses nettes : 20/20
 // ---- la refonte « Maury 2.5D » du contrôle : la salle de classe (tableau, horloge, le prof qui surveille), la copie sur la table
 const CT_PROF = {skin: '#f1c9a5', hair: '#6a4a36', style: 'bun', top: '#7a5a8a', collar: '#ffffff', glasses: true, pearls: true, ph: .6};       // Mme Belvédère
 function ctPaintClass(g, W, H, me) {
@@ -10088,7 +10088,7 @@ function ctPaintClass(g, W, H, me) {
   dsText(g, 'Cours de Mme Belvédère', bx + bw * .34, by + bh * .2, bh * .15, 'rgba(246,243,234,.9)', {f: DS.hand, w: 400, sh: false, mw: bw * .62});
   dsText(g, 'Contrôle surprise !', bx + bw * .34, by + bh * .47, bh * .2, '#fff3a6', {f: DS.hand, w: 400, sh: false, mw: bw * .62});
   line(g, bx + bw * .05, by + bh * .62, bx + bw * .63, by + bh * .61, 'rgba(255,243,166,.75)', 2);
-  dsText(g, 'calcul mental · 20 s', bx + bw * .33, by + bh * .8, bh * .12, 'rgba(246,243,234,.7)', {f: DS.hand, w: 400, sh: false, mw: bw * .58});
+  dsText(g, 'calcul mental · 30 s', bx + bw * .33, by + bh * .8, bh * .12, 'rgba(246,243,234,.7)', {f: DS.hand, w: 400, sh: false, mw: bw * .58});
   rr(g, bx, by + bh + 2, bw, H * .009, 2, '#a86a38', ink, 1.2); rr(g, bx + bw * .1, by + bh - H * .002, W * .04, H * .006, 2, '#ffffff'); rr(g, bx + bw * .16, by + bh - H * .003, W * .025, H * .007, 2, '#ffd2dc'); rr(g, bx + bw * .25, by + bh - H * .006, W * .07, H * .01, 2, '#3a3a48', ink, 1);
   // la table : bois clair verni, son bord, quelques gravures
   g.fillStyle = vgrad(g, DY, H, ['#d39a5e', '#c08548', '#a96f3a']); g.fillRect(0, DY, W, H - DY);
@@ -10202,7 +10202,7 @@ function controleScene(cfg, q) {
   };
 }
 PLACE_GAMES.controle = {
-  name: 'Le contrôle surprise', rule: 'Interro surprise de calcul mental en cours de Mme Belvédère, au collège ! 4 réponses, une seule est bonne : touche-la le plus vite possible. Bonne réponse : +1, fausse : −1. Ça devient de plus en plus dur. 20 secondes.',
+  name: 'Le contrôle surprise', rule: 'Interro surprise de calcul mental en cours de Mme Belvédère, au collège ! 4 réponses, une seule est bonne : touche-la le plus vite possible. Bonne réponse : +1, fausse : −1. Ça devient de plus en plus dur. 30 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9999, 0)), key: v => v,
   fmt: v => ctNote(Math.floor(v / 100)) + '/20', sub: v => (v % 100) + ' bonne' + (v % 100 > 1 ? 's' : '') + ' réponse' + (v % 100 > 1 ? 's' : ''),
   bot: () => { let gd = 0, bd = 0, t = .8; while (t < CT_DUR) { const ok = R() < .86 - gd * .012; if (ok) gd++; else bd++; t += (1.15 + R() * .9) * (ok ? 1 : 1.5) + gd * .03; } return Math.max(0, gd - bd) * 100 + Math.min(99, gd); },
@@ -11227,21 +11227,22 @@ const TIR = {
   mate: {sp: 1.12, w: .21, h: .33, os: .15, lo: 54, who: 'Nathan', ask: 'Un maté, s’il te plaît !', nm: 'Maté', pr: '4,50 €'},
   perrier: {sp: 1.38, w: .27, h: .22, os: .04, lo: 50, who: 'Lucas V.', ask: 'Un Perrier tranche !', nm: 'Perrier tranche', pr: '3 €'},
 };
-const TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;
+const TIR_N = 4, TIR_K = [...Array(TIR_N).keys()], TIR_ARR = .9, TIR_SET = 1.6, TIR_MAX = 7, TIR_OVER = 500;   // 4 verres : les trois potes, puis l'un d'eux en reprend un
 const tirLv = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 * u + 14 * u * u);            // le niveau (en %) après u secondes de versage
 const tirOs = (k, u) => u <= 0 ? 0 : TIR[k].sp * (21 + 28 * u) * TIR[k].os;         // ce que la mousse monte encore après
 const tirFin = (k, u) => tirLv(k, u) + tirOs(k, u);
 function tirPlan(seed) {
   const r = mulberry((seed ^ 0x51ed27) >>> 0), ks = ['peche', 'mate', 'perrier'].sort(() => r() - .5);
+  ks.push(ks[Math.floor(r() * 2)]);                              // le 4e verre : « remets-moi la même ! » (jamais celui qui vient d'être servi)
   return {ks, line: ks.map(k => Math.round(TIR[k].lo + r() * 26)), who: ks.map(k => TIR[k].who)};
 }
 const tirPen = (fin, line) => fin > 100 ? TIR_OVER : Math.min(TIR_OVER, Math.round(Math.abs(fin - line) * 10));
 // les versages d'un bot qui fait pile « v » (même résultat partout : tiré de la graine, pas du joueur)
 function tirBot(cfg, v) {
-  const P = tirPlan(cfg.seed), r = seedR(cfg, 31), nO = Math.min(3, Math.floor(v / TIR_OVER)), over = [0, 1, 2].sort(() => r() - .5).slice(0, nO);
-  let rest = v - nO * TIR_OVER; const free = [0, 1, 2].filter(i => !over.includes(i)), parts = [0, 0, 0];
+  const P = tirPlan(cfg.seed), r = seedR(cfg, 31), nO = Math.min(TIR_N, Math.floor(v / TIR_OVER)), over = TIR_K.slice().sort(() => r() - .5).slice(0, nO);
+  let rest = v - nO * TIR_OVER; const free = TIR_K.filter(i => !over.includes(i)), parts = TIR_K.map(() => 0);
   free.forEach((i, j) => { const p = j === free.length - 1 ? rest : Math.min(rest, Math.round(rest * (.2 + r() * .5))); parts[i] = p; rest -= p; });
-  return [0, 1, 2].map(i => {
+  return TIR_K.map(i => {
     const k = P.ks[i], ln = P.line[i], start = .3 + r() * .45;
     let fin = over.includes(i) ? 103 + r() * 5 : ln + (ln + parts[i] / 10 > 99.5 || r() < .5 ? -1 : 1) * parts[i] / 10;
     let a = 0, b = TIR_MAX - start; for (let j = 0; j < 40; j++) { const m = (a + b) / 2; if (tirFin(k, m) < fin) a = m; else b = m; }
@@ -11323,14 +11324,14 @@ function tireuseScene(cfg, q) {
     L.vib(fin > 100 ? 80 : 25);
   }
   return {
-    skin: 'ds', dur: 3 * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
-    bar: t => S.ph === 'pour' && S.pourT < 0 ? 1 - (t - S.phT) / TIR_MAX : S.r >= 3 ? 0 : 1 - S.r / 3,
+    skin: 'ds', dur: TIR_N * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
+    bar: t => S.ph === 'pour' && S.pourT < 0 ? 1 - (t - S.phT) / TIR_MAX : S.r >= TIR_N ? 0 : 1 - S.r / TIR_N,
     init(w, h) { W = w; H = h; P = tirPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, pourT: -1, u: -1, lv: 0, os: 0, fin: 0, pens: [], say: ''}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT >= 0) return; S.pourT = t; L.snd('click'); L.vib(10); },
     up(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT < 0 || S.u >= 0) return; release(t, t - S.pourT); },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'tv' || S.r >= 3) return;
+      if (this.mode === 'tv' || S.r >= TIR_N) return;
       if (S.ph === 'arr' && t - S.phT >= TIR_ARR) start(t);
       if (S.ph === 'pour') {
         const k = P.ks[S.r];
@@ -11341,10 +11342,10 @@ function tireuseScene(cfg, q) {
           else if (tirLv(k, u) >= 106) release(t, u);
         } else if (S.pourT < 0 && t - S.phT >= TIR_MAX) release(t, 0);
       }
-      if (S.ph === 'set' && t - S.phT >= TIR_SET) { S.r++; S.say = ''; if (S.r >= 3) { this.over = true; S.ph = 'end'; } else { S.ph = 'arr'; S.phT = t; S.lv = 0; S.os = 0; S.u = -1; S.pourT = -1; } }
+      if (S.ph === 'set' && t - S.phT >= TIR_SET) { S.r++; S.say = ''; if (S.r >= TIR_N) { this.over = true; S.ph = 'end'; } else { S.ph = 'arr'; S.phT = t; S.lv = 0; S.os = 0; S.u = -1; S.pourT = -1; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, gy = GY(), r = Math.min(2, S.r), k = P.ks[r], who = P.who[r];
+      const dt = 1 / 60, gy = GY(), r = Math.min(TIR_N - 1, S.r), k = P.ks[r], who = P.who[r];
       bgLayer(g, W, H, BG, 'tir', g => { drawMauryBack(g, W, H, .46); drawMauryCabinet(g, W, H, H * .46, H * .79); drawMauryCounter(g, W, H, H * .79);
         // l'ardoise des prix
         rr(g, W * .03, H * .335, W * .29, H * .12, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .357, W * .032, '#f4f1e6', {w: 700});
@@ -11382,29 +11383,29 @@ function tireuseScene(cfg, q) {
       // le client et sa commande
       if (who && S.ph !== 'end') {
         const fxp = W * .13, fyp = H * .09; face(g, who, fxp, fyp, W * .075, 3);
-        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? TIR[k].ask : '');
+        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? (r === TIR_N - 1 ? 'Remets-moi la même !' : TIR[k].ask) : '');
         if (say) { rr(g, W * .25, H * .045, W * .5, H * .07, 14, 'rgba(255,253,245,.96)', PERSO[who] ? PERSO[who].c : '#888', 2.5); txf(g, say, W * .5, H * .08, W * .036, '#2a1c14', {w: 700, mw: W * .46}); }
         txf(g, who, fxp, fyp + W * .1, W * .028, '#fff', {w: 700});
       }
       // les trois verres de la partie, en haut à droite
-      for (let i = 0; i < 3; i++) {                                   // les trois verres de la partie : un sous-bock chacun sur le comptoir
-        const bx = W * (.75 + i * .09), byy = H * .79, p = S.pens[i];
+      for (let i = 0; i < TIR_N; i++) {                               // les quatre verres de la partie : un sous-bock chacun sur le comptoir
+        const bx = W * (.66 + i * .09), byy = H * .79, p = S.pens[i];
         ell(g, bx, byy + 3, W * .042, H * .012, 'rgba(0,0,0,.35)'); ell(g, bx, byy, W * .042, H * .012, p === undefined ? '#e9dcc0' : p >= TIR_OVER ? '#c0392b' : p <= 15 ? '#e6b422' : p <= 50 ? '#2fb36a' : '#b08a5a');
         tx(g, p === undefined ? String(i + 1) : p >= TIR_OVER ? '✕' : p <= 15 ? '★' : nf(p / 10, 1), bx, byy - H * .028, W * (p === undefined || p >= TIR_OVER || p <= 15 ? .036 : .03), p === undefined ? 'rgba(255,255,255,.55)' : '#fff', {sw: 3});
       }
       if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .89, dt, W * .08); drawPops(g, dt);
     },
-    value: () => { let s = 0; for (let i = 0; i < 3; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
+    value: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
     live: () => S.pens.length, endT: () => plan ? plan.end : 0,
-    scoreTxt: () => `${ic('beer-stein')} ${Math.min(3, S.pens.length)}/3`, endTxt: v => v === 0 ? 'Trois verres parfaits !' : `${nf(v / 10, 1)} % d’écart au total`,
-    snap: t => [t, S.r, ['arr', 'pour', 'set', 'end'].indexOf(S.ph), S.phT, S.pourT, S.u, ...[0, 1, 2].map(i => S.pens[i] === undefined ? -1 : S.pens[i])],
+    scoreTxt: () => `${ic('beer-stein')} ${Math.min(TIR_N, S.pens.length)}/${TIR_N}`, endTxt: v => v === 0 ? 'Quatre verres parfaits !' : `${nf(v / 10, 1)} % d’écart au total`,
+    snap: t => [t, S.r, ['arr', 'pour', 'set', 'end'].indexOf(S.ph), S.phT, S.pourT, S.u, ...TIR_K.map(i => S.pens[i] === undefined ? -1 : S.pens[i])],
     apply(a) {
-      const [t, r, ph, phT, pourT, u, p0, p1, p2] = a, was = S.ph, wasR = S.r;
-      S.r = Math.min(3, r); S.ph = ['arr', 'pour', 'set', 'end'][ph] || 'arr'; S.phT = phT; S.pourT = pourT; S.u = u;
-      const k = P.ks[Math.min(2, S.r)];
+      const [t, r, ph, phT, pourT, u] = a, ps = a.slice(6, 6 + TIR_N), was = S.ph, wasR = S.r;
+      S.r = Math.min(TIR_N, r); S.ph = ['arr', 'pour', 'set', 'end'][ph] || 'arr'; S.phT = phT; S.pourT = pourT; S.u = u;
+      const k = P.ks[Math.min(TIR_N - 1, S.r)];
       if (S.ph === 'pour' && pourT >= 0) S.lv = tirLv(k, t - pourT); else if (S.ph === 'set') { S.lv = tirLv(k, u); S.os = tirOs(k, u); S.fin = S.lv + S.os; } else { S.lv = 0; S.os = 0; }
-      [p0, p1, p2].forEach((p, i) => { if (p >= 0) S.pens[i] = p; });
+      ps.forEach((p, i) => { if (p >= 0) S.pens[i] = p; });
       if (S.ph === 'set' && (was !== 'set' || wasR !== S.r)) { const d = Math.abs(S.fin - P.line[S.r]); ban.show(S.fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : `${nf(d, 1)} %`, S.fin > 100 ? MBAD : d <= 1.5 ? MGOLD : '#fff', null, 1.1); }
     },
     ai(v) {
@@ -11413,13 +11414,13 @@ function tireuseScene(cfg, q) {
   };
 }
 PLACE_GAMES.tireuse = {
-  name: 'La tireuse', rule: 'Trois commandes au comptoir du Café Maury : la pinte pêche de Reda (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille). Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 3 * TIR_OVER, 3 * TIR_OVER)), key: v => -v,
-  fmt: v => v === 0 ? 'Parfait !' : nf(v / 10, 1) + ' % d’écart', sub: v => { const o = Math.floor(v / TIR_OVER); return o ? `${o} verre${o > 1 ? 's' : ''} débordé${o > 1 ? 's' : ''}` : 'sur les 3 verres'; },
-  bot: () => { let s = 0; for (let i = 0; i < 3; i++) s += R() < .05 ? TIR_OVER : Math.min(150, Math.round(Math.abs(mgGauss()) * 32)); return s; },
-  sim: (v, c, t) => { let e = 0; const end = tirBot(c, v).map(p => (e += TIR_ARR + p.start + p.u + TIR_SET)); const n = end.filter(x => x * 1000 <= t).length; return n >= 3 ? {fin: v} : {v: n}; },
+  name: 'La tireuse', rule: 'Quatre commandes au comptoir du Café Maury : la pinte pêche de Reda (à la tireuse), le maté de Nathan et le Perrier tranche de Lucas V. (à la bouteille), puis l’un d’eux en redemande une. Garde le doigt appuyé pour verser, lâche pour arrêter… mais la mousse monte encore après : beaucoup pour le maté, presque pas pour le Perrier. Le haut doit finir pile sur le trait rouge. Si ça déborde, le verre est raté. Le plus petit écart sur les trois verres gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, TIR_N * TIR_OVER, TIR_N * TIR_OVER)), key: v => -v,
+  fmt: v => v === 0 ? 'Parfait !' : nf(v / 10, 1) + ' % d’écart', sub: v => { const o = Math.floor(v / TIR_OVER); return o ? `${o} verre${o > 1 ? 's' : ''} débordé${o > 1 ? 's' : ''}` : `sur les ${TIR_N} verres`; },
+  bot: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += R() < .05 ? TIR_OVER : Math.min(150, Math.round(Math.abs(mgGauss()) * 32)); return s; },
+  sim: (v, c, t) => { let e = 0; const end = tirBot(c, v).map(p => (e += TIR_ARR + p.start + p.u + TIR_SET)); const n = end.filter(x => x * 1000 <= t).length; return n >= TIR_N ? {fin: v} : {v: n}; },
   dur: (v, c) => { let e = 0; tirBot(c, v).forEach(p => { e += TIR_ARR + p.start + p.u + TIR_SET; }); return e * 1000 + 300; },
-  viz: s => { const n = s.fin !== undefined ? 3 : s.v || 0; return `<span class="mv-txt">${ic('beer-stein')} ${n}/3</span>`; },
+  viz: s => { const n = s.fin !== undefined ? TIR_N : s.v || 0; return `<span class="mv-txt">${ic('beer-stein')} ${n}/${TIR_N}</span>`; },
   scene: tireuseScene,
 };
 
@@ -11651,22 +11652,22 @@ PLACE_GAMES.quad = {
   ghostRec: r => -r.k,                                      // en arcade : ton record roule à côté de toi (la clé, c'est -temps)
 };
 
-// ================================================================ 3. DÉGAINE ! : trois duels au soleil de midi, place du Mercadial
+// ================================================================ 3. DÉGAINE ! : quatre duels au soleil de midi, place du Mercadial
 // Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », dégaine le premier. Mais le crieur s'amuse :
-// « SAUCISSE ! », « SAMEDI ! »… touche sur un faux signal et c'est le faux départ. Le temps total sur les trois duels compte.
-const DG_IN = 1.5, DG_RES = 1.8, DG_SLOW = 1500, DG_FALSE = 900, DG_FAKE = ['SAUCISSE !', 'SAMEDI !', 'SALADE !', 'SANGRIA !', 'SALUT !', 'SAINT-CÉRÉ !', 'SARDINE !'];
+// « SAUCISSE ! », « SAMEDI ! »… touche sur un faux signal et c'est le faux départ. Le temps total sur les quatre duels compte.
+const DG_N = 4, DG_K = [...Array(DG_N).keys()], DG_IN = 1.5, DG_RES = 1.8, DG_SLOW = 1500, DG_FALSE = 900, DG_FAKE = ['SAUCISSE !', 'SAMEDI !', 'SALADE !', 'SANGRIA !', 'SALUT !', 'SAINT-CÉRÉ !', 'SARDINE !'];
 function dgPlan(seed) {
   const r = mulberry((seed ^ 0x2d9a5c) >>> 0), r2 = mulberry((seed ^ 0x7e11d) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5);
-  return [0, 1, 2].map(i => {
+  return DG_K.map(i => {
     const delay = 1.7 + r() * 2.4, fakes = [];
     for (let f = 0; f < i; f++) fakes.push({t: .5 + (delay - 1.1) * (f + .5 + r() * .3) / i, w: DG_FAKE[Math.floor(r() * DG_FAKE.length)]});
     return {delay, fakes, riv: who[i], rivMs: Math.round(250 + r() * 170)};
   });
 }
-function dgSplit(cfg, v) {                                // les trois temps d'un bot qui fait pile « v » au total
+function dgSplit(cfg, v) {                                // les quatre temps d'un bot qui fait pile « v » au total
   const r = seedR(cfg, 41); let nF = 0;
-  for (let k = 0; k <= 3; k++) { const n = 3 - k, rest = v - k * DG_FALSE; if (n === 0 ? rest === 0 : rest >= n * 240 && rest <= n * 900) { nF = k; break; } }
-  const fr = [0, 1, 2].sort(() => r() - .5).slice(0, nF); let rest = v - nF * DG_FALSE; const free = [0, 1, 2].filter(i => !fr.includes(i)), out = [0, 0, 0];
+  for (let k = 0; k <= DG_N; k++) { const n = DG_N - k, rest = v - k * DG_FALSE; if (n === 0 ? rest === 0 : rest >= n * 240 && rest <= n * 900) { nF = k; break; } }
+  const fr = DG_K.slice().sort(() => r() - .5).slice(0, nF); let rest = v - nF * DG_FALSE; const free = DG_K.filter(i => !fr.includes(i)), out = DG_K.map(() => 0);
   fr.forEach(i => { out[i] = -1; });
   free.forEach((i, j) => { const n = free.length - j, p = j === free.length - 1 ? rest : Math.max(240, Math.min(rest - 240 * (n - 1), Math.round(rest / n * (.85 + r() * .3)))); out[i] = p; rest -= p; });
   return out;                                              // -1 : faux départ
@@ -11744,7 +11745,7 @@ function dgPaint(g, W, H) {                                     // midi sur la p
 }
 function degaineScene(cfg, q) {
   let W, H, P, S, fx, ban, plan = null, foes = null; const L = mkLoud(), BG = {};
-  const me = () => (q && PERSO[q.n] ? q.n : 'Reda'), fake = r => { const n = P[r].riv; return n === me() ? P[(r + 1) % 3].riv === me() ? 'Lucas V.' : P[(r + 1) % 3].riv : n; };
+  const me = () => (q && PERSO[q.n] ? q.n : 'Reda'), fake = r => { const n = P[r].riv; return n === me() ? P[(r + 1) % DG_N].riv === me() ? 'Lucas V.' : P[(r + 1) % DG_N].riv : n; };
   // en face : ton vrai adversaire (en duel, l'autre joueur ; à plusieurs, un autre à chaque duel). Sans adversaire (arcade), un
   // cow-boy du coin avec son temps à lui, comme avant. Le temps d'un bot sort de son vrai plan ; celui d'un pote, de son téléphone.
   function setupFoes() {
@@ -11777,17 +11778,17 @@ function degaineScene(cfg, q) {
     S.phT = t;                                              // le verdict reste affiché le temps habituel
   }
   return {
-    dur: 3 * (DG_IN + 4.3 + DG_SLOW / 1000 + DG_RES) + .5, hint: 'Touche l’écran au signal « SANTÉ ! », pas avant', skin: 'ds',
-    bar: t => 1 - Math.min(3, S.r) / 3,
+    dur: DG_N * (DG_IN + 4.3 + DG_SLOW / 1000 + DG_RES) + .5, hint: 'Touche l’écran au signal « SANTÉ ! », pas avant', skin: 'ds',
+    bar: t => 1 - Math.min(DG_N, S.r) / DG_N,
     init(w, h) { W = w; H = h; P = dgPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, sigT: -1, res: [], win: false, shotT: -9, pend: false, won: [], oMs: []}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
-      if (this.mode || S.r >= 3) return;
+      if (this.mode || S.r >= DG_N) return;
       if (S.ph === 'wait') shoot(t, 0, true);
       else if (S.ph === 'sig') shoot(t, Math.round((t - S.sigT) * 1000), false);
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'tv' || S.r >= 3) return;
+      if (this.mode === 'tv' || S.r >= DG_N) return;
       const R0 = P[S.r], u = t - S.phT;
       if (S.ph === 'in' && u >= DG_IN) { S.ph = 'wait'; S.phT = t; }
       else if (S.ph === 'wait') {
@@ -11797,10 +11798,10 @@ function degaineScene(cfg, q) {
         if (this.mode === 'ai' && plan && plan[S.r] >= 0 && u * 1000 >= plan[S.r]) shoot(t, plan[S.r], false);
         else if (u * 1000 >= DG_SLOW) shoot(t, DG_SLOW, false);
       } else if (S.ph === 'res' && S.pend) { if (rivMs(S.r) !== undefined || t - S.shotT > 3) verdict(t); }
-      else if (S.ph === 'res' && u >= DG_RES) { S.r++; S.win = false; if (S.r >= 3) { S.ph = 'end'; this.over = true; } else { S.ph = 'in'; S.phT = t; S.sigT = -1; } }
+      else if (S.ph === 'res' && u >= DG_RES) { S.r++; S.win = false; if (S.r >= DG_N) { S.ph = 'end'; this.over = true; } else { S.ph = 'in'; S.phT = t; S.sigT = -1; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, r = Math.min(2, S.r), R0 = P[r], u = t - S.phT, ink = DS.ink, clean = !!window.__thumbClean;
+      const dt = 1 / 60, r = Math.min(DG_N - 1, S.r), R0 = P[r], u = t - S.phT, ink = DS.ink, clean = !!window.__thumbClean;
       const bk = 'dg2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
       bgLayer(g, W, H, BG, bk, x => dgPaint(x, W, H));
       // la pancarte du crieur, accrochée par deux chaînes : le vrai signal (rouge), ou un faux (bois)
@@ -11816,11 +11817,11 @@ function degaineScene(cfg, q) {
       if (!real) for (let i = 1; i < 3; i++) line(g, sx + 6, sy + sh * i / 3, sx + sw - 6, sy + sh * i / 3, 'rgba(40,20,8,.35)', 1.6);
       rr(g, sx + 4, sy + 3, sw - 8, sh * .22, 8, 'rgba(255,255,255,.15)'); for (const [a, b] of [[.04, .2], [.96, .2], [.04, .8], [.96, .8]]) circ(g, sx + sw * a, sy + sh * b, 3, '#c9b45a');
       if (word) { const k = real ? 1 + Math.max(0, .3 - (t - S.sigT)) * 1.4 : 1; g.save(); g.translate(W / 2, sy + sh * .52); g.scale(k, k); dsText(g, word, 0, 0, W * .085, real ? '#fff' : '#ffe066', {out: ink, ow: W * .014, sh: 'rgba(20,14,50,.4)', mw: sw * .88}); g.restore(); }
-      else dsText(g, S.ph === 'in' ? `Duel ${r + 1} / 3` : S.ph === 'wait' ? 'Attends…' : '', W / 2, sy + sh * .52, W * .06, '#f6e8c8', {sh: 'rgba(20,14,50,.4)'});
+      else dsText(g, S.ph === 'in' ? `Duel ${r + 1} / ${DG_N}` : S.ph === 'wait' ? 'Attends…' : '', W / 2, sy + sh * .52, W * .06, '#f6e8c8', {sh: 'rgba(20,14,50,.4)'});
       g.restore();
-      // les trois duels
-      if (!clean) for (let i = 0; i < 3; i++) { const v = S.res[i], won = S.won[i] !== undefined ? S.won[i] : v !== undefined && v >= 0 && v < P[i].rivMs, txt = v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux départ' : v >= DG_SLOW ? 'trop lent' : `${v} ms`;
-        dsPill(g, W * (.27 + i * .23), H * .225, H * .034, txt, {fill: v === undefined ? (i === r ? '#fff3c0' : DS.paper) : v === -1 || v >= DG_SLOW ? DS.bad : won ? DS.good : '#e8b07a', col: v !== undefined && (v === -1 || v >= DG_SLOW || won) ? '#fff' : ink}); }
+      // les quatre duels
+      if (!clean) for (let i = 0; i < DG_N; i++) { const v = S.res[i], won = S.won[i] !== undefined ? S.won[i] : v !== undefined && v >= 0 && v < P[i].rivMs, txt = v === undefined ? `duel ${i + 1}` : v === -1 ? 'faux dép.' : v >= DG_SLOW ? 'trop lent' : `${v} ms`;
+        dsPill(g, W * (.19 + i * .207), H * .225, H * .034, txt, {fill: v === undefined ? (i === r ? '#fff3c0' : DS.paper) : v === -1 || v >= DG_SLOW ? DS.bad : won ? DS.good : '#e8b07a', col: v !== undefined && (v === -1 || v >= DG_SLOW || won) ? '#fff' : ink}); }
       // les deux cow-boys face à face
       const s = H * .36, py = H * .82, inK = S.ph === 'in' ? easeOut(u / DG_IN) : 1;
       const shotHit = S.ph === 'res' && S.res[r] !== undefined && !S.pend, mineWin = shotHit && S.win, fs = shotHit && S.res[r] === -1, hk = t - S.shotT;
@@ -11840,13 +11841,13 @@ function degaineScene(cfg, q) {
       if (fs && hk < .3) { g.fillStyle = `rgba(232,69,60,${.35 * (1 - hk / .3)})`; g.fillRect(0, 0, W, H); }
       fx.draw(g); ban.draw(g, W, H * .38, dt, W * .085); drawPops(g, dt);
     },
-    value: () => { let s = 0; for (let i = 0; i < 3; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },
-    live: () => S.res.length, scoreTxt: () => `${ic('crosshair')} duel ${Math.min(3, S.r + 1)}/3`,
+    value: () => { let s = 0; for (let i = 0; i < DG_N; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },
+    live: () => S.res.length, scoreTxt: () => `${ic('crosshair')} duel ${Math.min(DG_N, S.r + 1)}/${DG_N}`,
     endTxt: v => `${v} ms au total`,
-    snap: t => [t, S.r, ['in', 'wait', 'sig', 'res', 'end'].indexOf(S.ph), S.phT, S.sigT, S.win ? 1 : 0, ...[0, 1, 2].map(i => S.res[i] === undefined ? -2 : S.res[i]), ...[0, 1, 2].map(i => S.won[i] === undefined ? -1 : S.won[i] ? 1 : 0)],
+    snap: t => [t, S.r, ['in', 'wait', 'sig', 'res', 'end'].indexOf(S.ph), S.phT, S.sigT, S.win ? 1 : 0, ...DG_K.map(i => S.res[i] === undefined ? -2 : S.res[i]), ...DG_K.map(i => S.won[i] === undefined ? -1 : S.won[i] ? 1 : 0)],
     apply(a) {
-      const [, r, ph, phT, sigT, win, a0, a1, a2, w0, w1, w2] = a, was = S.ph + S.r;
-      S.r = r; S.ph = ['in', 'wait', 'sig', 'res', 'end'][ph] || 'in'; S.phT = phT; S.sigT = sigT; S.win = !!win; S.pend = false; [a0, a1, a2].forEach((v, i) => { if (v !== -2) S.res[i] = v; }); [w0, w1, w2].forEach((v, i) => { if (v === 0 || v === 1) S.won[i] = v === 1; });
+      const [, r, ph, phT, sigT, win] = a, rs = a.slice(6, 6 + DG_N), ws = a.slice(6 + DG_N, 6 + 2 * DG_N), was = S.ph + S.r;
+      S.r = r; S.ph = ['in', 'wait', 'sig', 'res', 'end'][ph] || 'in'; S.phT = phT; S.sigT = sigT; S.win = !!win; S.pend = false; rs.forEach((v, i) => { if (v !== -2) S.res[i] = v; }); ws.forEach((v, i) => { if (v === 0 || v === 1) S.won[i] = v === 1; });
       if (S.ph === 'res' && was !== S.ph + S.r) { const v = S.res[S.r]; ban.show(v === -1 ? 'Faux départ !' : `${v} ms`, v === -1 ? MBAD : S.win ? MGOLD : '#fff', null, 1.2); }
     },
     ai(v) { plan = dgSplit(cfg, v); },
@@ -11854,7 +11855,7 @@ function degaineScene(cfg, q) {
   };
 }
 PLACE_GAMES.degaine = {
-  name: 'Dégaine !', rule: 'Trois duels au soleil de midi, place du Mercadial, contre ton vrai adversaire. Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », touche l’écran le plus vite possible pour dégainer. Mais le crieur s’amuse : « SAUCISSE ! », « SAMEDI ! »… Touche sur un faux signal ou trop tôt, c’est le faux départ (+0,9 s). Le plus petit temps total sur les trois duels gagne.',
+  name: 'Dégaine !', rule: 'Quatre duels au soleil de midi, place du Mercadial, contre ton vrai adversaire. Les deux cow-boys se font face, la main sur la pinte. Au signal « SANTÉ ! », touche l’écran le plus vite possible pour dégainer. Mais le crieur s’amuse : « SAUCISSE ! », « SAMEDI ! »… Touche sur un faux signal ou trop tôt, c’est le faux départ (+0,9 s). Le plus petit temps total sur les trois duels gagne.',
   cfg: duo => {                                             // tout le monde joue, en nombre pair : par deux, toujours contre le même (les humains entre eux d'abord)
     const c = {seed: Math.floor(R() * 2e9)};
     if (Array.isArray(duo) && duo.length >= 2 && duo.length % 2 === 0) {
@@ -11863,12 +11864,12 @@ PLACE_GAMES.degaine = {
       c.pairs = []; for (let i = 0; i < ord.length; i += 2) c.pairs.push([ord[i], ord[i + 1]]);
     }
     return c;
-  }, ok: v => Math.round(mgNum(v, 0, 3 * DG_SLOW, 3 * DG_SLOW)), key: v => -v,
-  fmt: v => v + ' ms', sub: (v, c) => { const f = dgSplit(c, v).filter(x => x < 0).length; return f ? `dont ${f} faux départ${f > 1 ? 's' : ''}` : 'sur les 3 duels'; },
-  bot: () => { let s = 0; for (let i = 0; i < 3; i++) s += R() < .05 ? DG_FALSE : Math.round(Math.min(800, 290 + Math.abs(mgGauss()) * 90)); return s; },
-  sim: (v, c, t) => { const P = dgPlan(c.seed), sp = dgSplit(c, v); let e = 0, n = 0; sp.forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; if (e * 1000 <= t) n++; }); return n >= 3 ? {fin: v} : {v: n}; },
+  }, ok: v => Math.round(mgNum(v, 0, DG_N * DG_SLOW, DG_N * DG_SLOW)), key: v => -v,
+  fmt: v => v + ' ms', sub: (v, c) => { const f = dgSplit(c, v).filter(x => x < 0).length; return f ? `dont ${f} faux départ${f > 1 ? 's' : ''}` : `sur les ${DG_N} duels`; },
+  bot: () => { let s = 0; for (let i = 0; i < DG_N; i++) s += R() < .05 ? DG_FALSE : Math.round(Math.min(800, 290 + Math.abs(mgGauss()) * 90)); return s; },
+  sim: (v, c, t) => { const P = dgPlan(c.seed), sp = dgSplit(c, v); let e = 0, n = 0; sp.forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; if (e * 1000 <= t) n++; }); return n >= DG_N ? {fin: v} : {v: n}; },
   dur: (v, c) => { const P = dgPlan(c.seed); let e = 0; dgSplit(c, v).forEach((p, i) => { e += DG_IN + (p < 0 ? P[i].delay * .6 : P[i].delay + p / 1000) + DG_RES; }); return e * 1000 + 300; },
-  viz: s => { const n = s.fin !== undefined ? 3 : s.v || 0; return `<span class="mv-txt">${ic('crosshair')} ${n}/3</span>`; },
+  viz: s => { const n = s.fin !== undefined ? DG_N : s.v || 0; return `<span class="mv-txt">${ic('crosshair')} ${n}/${DG_N}</span>`; },
   scene: degaineScene,
 };
 
@@ -12249,16 +12250,16 @@ PLACE_GAMES.commande = {
 // Il pleut des pintes sur le jardin public ! Glisse le doigt pour déplacer le serveur et son plateau. Pinte : +1, pinte dorée : +3,
 // la tournée (un plateau entier) : +5. Le lait : −2. Les pigeons lâchent des fientes : −1. Le plateau XXL double la largeur 4 s.
 const atCl = (v, a, b) => Math.max(a, Math.min(b, v));
-const AT_DUR = 20, AT_Y = .79, AT_PTS = {pinte: 1, gold: 3, tour: 5, lait: -2, fiente: -1, xxl: 0};
+const AT_DUR = 30, AT_Y = .79, AT_PTS = {pinte: 1, gold: 3, tour: 5, lait: -2, fiente: -1, xxl: 0};
 function atPlan(seed) {
   const r = mulberry((seed ^ 0x3a7f11) >>> 0), it = []; let t = .6, nx = 0;
   while (t < AT_DUR - 1.2) {
-    const u = r(), k = t > 5 && u < .045 ? 'tour' : u < .12 ? 'gold' : u < .29 ? 'lait' : t > 3.5 && t < 16 && nx < 2 && u < .32 ? 'xxl' : 'pinte';
+    const u = r(), k = t > 5 && u < .045 ? 'tour' : u < .12 ? 'gold' : u < .29 ? 'lait' : t > 3.5 && t < 25 && nx < 3 && u < .32 ? 'xxl' : 'pinte';
     if (k === 'xxl') nx++;
     it.push({t, x: .08 + r() * .84, k, vy: (k === 'gold' ? .62 : k === 'tour' ? .4 : .45) + t * .012 + r() * .08});
     t += .32 + r() * .3 - Math.min(.12, t * .007);
   }
-  const birds = [3, 7.5, 11.5, 15.5].map(t0 => ({t0, dir: r() < .5 ? 1 : -1, y: .1 + r() * .06, drops: [.25 + r() * .2, .6 + r() * .25]}));
+  const birds = [3, 7.5, 11.5, 15.5, 19.5, 23.5].map(t0 => ({t0, dir: r() < .5 ? 1 : -1, y: .1 + r() * .06, drops: [.25 + r() * .2, .6 + r() * .25]}));
   birds.forEach(b => b.drops.forEach(f => { const t2 = b.t0 + f * 3.2; it.push({t: t2, x: b.dir > 0 ? f : 1 - f, k: 'fiente', vy: .5, y0: b.y}); }));
   it.sort((a, b) => a.t - b.t); it.forEach((o, i) => { o.i = i; o.y0 = o.y0 || -.06; o.land = o.t + (AT_Y - o.y0) / o.vy; });
   return {it, birds};
@@ -12476,9 +12477,9 @@ function attrapeScene(cfg, q) {
   };
 }
 PLACE_GAMES.attrape = {
-  name: 'Attrape-pintes', rule: 'Il pleut des pintes sur le jardin public ! Glisse le doigt pour déplacer le serveur et son plateau. Pinte : +1, pinte dorée : +3, la tournée (un plateau entier) : +5. Attention au lait (−2) et aux fientes des pigeons (−1). Le plateau XXL double la largeur pendant 4 secondes. 20 secondes, le plus de points gagne.',
+  name: 'Attrape-pintes', rule: 'Il pleut des pintes sur le jardin public ! Glisse le doigt pour déplacer le serveur et son plateau. Pinte : +1, pinte dorée : +3, la tournée (un plateau entier) : +5. Attention au lait (−2) et aux fientes des pigeons (−1). Le plateau XXL double la largeur pendant 4 secondes. 30 secondes, le plus de points gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
-  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 20 secondes',
+  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
   bot: c => { const P = atPlan(c.seed); let s = 0; for (const o of P.it) { if (o.land >= AT_DUR - .1) continue; const p = AT_PTS[o.k]; if (p > 0 && R() < (p === 1 ? .66 : .55)) s += p; else if (p < 0 && R() < .14) s += p; } return Math.max(0, s); },
   sim: (v, c, t) => t >= AT_DUR * 1000 ? {fin: v} : {v: Math.round(v * Math.min(1, t / (AT_DUR * 1000)))},
   dur: () => AT_DUR * 1000 + 1300,
@@ -12866,7 +12867,7 @@ PLACE_GAMES.pong = {
 // ================================================================ 7. TAPE-PINTE : la façade du Café Maury, la nuit
 // Les volets s'ouvrent : un pote lève sa pinte, tape-le vite (+1) ; une pinte dorée vaut +3. Mais si c'est un gendarme : −2 !
 // Vers le milieu de la partie, « Tournée générale ! » : toutes les fenêtres s'ouvrent en même temps.
-const TP_DUR = 25, TP_FRZ = 13.5, TP_FRZD = 2.4, TP_PTS = {pote: 1, gold: 3, flic: -2};
+const TP_DUR = 30, TP_FRZ = 16, TP_FRZD = 2.4, TP_PTS = {pote: 1, gold: 3, flic: -2};
 const TP_SPOTS = [[.2, .27], [.5, .27], [.8, .27], [.2, .5], [.5, .5], [.8, .5], [.2, .74], [.5, .76], [.8, .74]];
 function tpPlan(seed) {
   const r = mulberry((seed ^ 0x2b8e5f) >>> 0), r2 = mulberry((seed ^ 0x3c09b) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5), ev = [], busy = TP_SPOTS.map(() => 0); let t = .8, wi = 0;
@@ -12970,9 +12971,9 @@ function tapeScene(cfg, q) {
   };
 }
 PLACE_GAMES.tape = {
-  name: 'Tape-pinte', rule: 'La nuit, sur la façade du Café Maury, les volets s’ouvrent. Un pote lève sa pinte : tape-le vite (+1) ; la pinte dorée vaut +3. Mais si c’est un gendarme, n’y touche pas (−2) ! Au milieu de la partie, « Tournée générale ! » : toutes les fenêtres s’ouvrent en même temps. 25 secondes, le plus de points gagne.',
+  name: 'Tape-pinte', rule: 'La nuit, sur la façade du Café Maury, les volets s’ouvrent. Un pote lève sa pinte : tape-le vite (+1) ; la pinte dorée vaut +3. Mais si c’est un gendarme, n’y touche pas (−2) ! Au milieu de la partie, « Tournée générale ! » : toutes les fenêtres s’ouvrent en même temps. 30 secondes, le plus de points gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
-  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 25 secondes',
+  fmt: v => `${v} pt${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
   bot: c => { let s = 0; for (const e of tpPlan(c.seed)) { const p = TP_PTS[e.k]; if (p > 0 && R() < (e.frz ? .55 : p > 1 ? .62 : .68)) s += p; else if (p < 0 && R() < .08) s += p; } return Math.max(0, s); },
   sim: (v, c, t) => t >= TP_DUR * 1000 ? {fin: v} : {v: Math.round(v * Math.min(1, t / (TP_DUR * 1000)))},
   dur: () => TP_DUR * 1000 + 1300,
@@ -13448,8 +13449,8 @@ PLACE_GAMES.corde = {
 
 // ================================================================ 2. LA COURSE EN SAC : la fête du jardin public
 // Tout le monde dans son sac, sur la même ligne de départ. Touche pour sauter ; retouche dès que tu retombes : en rythme,
-// chaque saut va plus loin (série de « Parfait ! »). Trop tôt, en l'air : à l'atterrissage, patatras ! Le plus loin en 20 secondes.
-const SC_DUR = 21.5, SC_GO = 1.8, SC_AIR = .36, SC_PERF = .13, SC_OKW = .3, SC_FALL = .75;
+// chaque saut va plus loin (série de « Parfait ! »). Trop tôt, en l'air : à l'atterrissage, patatras ! Le plus loin en 30 secondes.
+const SC_DUR = 31.8, SC_GO = 1.8, SC_AIR = .36, SC_PERF = .13, SC_OKW = .3, SC_FALL = .75;
 const scHop = (g, combo) => g < SC_PERF ? 1 + .1 * Math.min(6, combo) : g < SC_OKW ? .9 : .78;   // la longueur d'un saut selon l'attente au sol
 function sacScene(cfg, q) {
   let W, H, S, fx, ban, plan = null, rivals = [], camD = 0; const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), BGs = {}, bump = dsBump();
@@ -13604,12 +13605,12 @@ function sacScene(cfg, q) {
 }
 PLACE_GAMES.sac = {
   ghostRec: r => r.k,                                         // en arcade : ton record saute dans le couloir d'à côté
-  name: 'La course en sac', rule: 'C’est la fête au jardin public : tout le monde dans son sac, sur la même ligne ! Touche pour sauter. Retouche dès que tu retombes : en rythme, tes sauts vont de plus en plus loin (une série de « Parfait ! »). Si tu tapes trop tôt, encore en l’air : patatras à l’atterrissage ! Le plus loin en 20 secondes gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9000, 0)), key: v => v,
-  fmt: v => nf(v / 100, 1) + ' m', sub: () => 'en 20 secondes',
+  name: 'La course en sac', rule: 'C’est la fête au jardin public : tout le monde dans son sac, sur la même ligne ! Touche pour sauter. Retouche dès que tu retombes : en rythme, tes sauts vont de plus en plus loin (une série de « Parfait ! »). Si tu tapes trop tôt, encore en l’air : patatras à l’atterrissage ! Le plus loin en 30 secondes gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 15000, 0)), key: v => v,
+  fmt: v => nf(v / 100, 1) + ' m', sub: () => 'en 30 secondes',
   bot: () => { let d = 0, t = SC_GO, combo = 0; const skill = .45 + R() * .45; while (t < SC_DUR - SC_AIR) { const perf = R() < skill, gw = perf ? .04 + R() * .07 : .15 + R() * .2; if (R() < .04) { t += SC_FALL; combo = 0; continue; } combo = perf ? combo + 1 : gw < SC_OKW ? combo : 0; d += scHop(gw, combo - (perf ? 1 : 0)); t += gw + SC_AIR; } return Math.round(d * 100); },
   sim: progSim(v => Math.round(v / 100), SC_DUR * 1000), dur: () => SC_DUR * 1000,
-  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 60 * 88).toFixed(1)}%">${ic('person-simple-run')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
+  viz: s => { const n = s.fin !== undefined ? s.fin / 100 : s.v || 0; return `<span class="mv-trk"><i style="left:${Math.min(88, n / 90 * 88).toFixed(1)}%">${ic('person-simple-run')}</i></span><span class="mv-txt">${s.wait ? '…' : nf(n) + ' m'}</span>`; },
   scene: sacScene,
 };
 
@@ -14349,7 +14350,7 @@ PLACE_GAMES.radeaux = {
 // ================================================================ 6. LA PLUIE DE CAPSULES : sous la Halle
 // Jour de marché : des capsules pleuvent du toit de la Halle ! Glisse le doigt pour te placer : elles tombent dans ta pinte.
 // Capsule : 1 point. Capsule dorée : 5 points. Guêpe : tu es sonné une seconde. Tout le monde sur la même place, en même temps.
-const CP_DUR = 25, CP_GO = 1.6, CP_Y0 = .15, CP_Y1 = .78, CP_R = .075, CP_SPD = 1.55, CP_BOT = 1.25, CP_STUN = 1.1;
+const CP_DUR = 30, CP_GO = 1.6, CP_Y0 = .15, CP_Y1 = .78, CP_R = .075, CP_SPD = 1.55, CP_BOT = 1.25, CP_STUN = 1.1;
 function capsPlan(seed) {
   const r = mulberry((seed ^ 0x63617073) >>> 0), I = []; let t = CP_GO;
   while (t < CP_DUR - 1.9) {
@@ -14521,9 +14522,9 @@ function capsulesScene(cfg, q) {
 }
 PLACE_GAMES.capsules = {
   ghostRec: r => r.k,
-  name: 'La pluie de capsules', rule: 'Jour de marché sous la Halle : il pleut des capsules du toit ! Tout le monde tient sa pinte au-dessus de la tête, sur la même place. Glisse le doigt pour te placer sous ce qui tombe (l’ombre au sol te montre où) : une capsule vaut 1 point, une capsule dorée 5 points. Attention aux guêpes : elles te sonnent une seconde. Et à la fin, c’est la pluie dorée ! Le plus de points en 25 secondes gagne.',
+  name: 'La pluie de capsules', rule: 'Jour de marché sous la Halle : il pleut des capsules du toit ! Tout le monde tient sa pinte au-dessus de la tête, sur la même place. Glisse le doigt pour te placer sous ce qui tombe (l’ombre au sol te montre où) : une capsule vaut 1 point, une capsule dorée 5 points. Attention aux guêpes : elles te sonnent une seconde. Et à la fin, c’est la pluie dorée ! Le plus de points en 30 secondes gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 400, 0)), key: v => v,
-  fmt: v => `${v} capsule${v > 1 ? 's' : ''}`, sub: () => 'en 25 secondes',
+  fmt: v => `${v} capsule${v > 1 ? 's' : ''}`, sub: () => 'en 30 secondes',
   bot: c => { const D = capsDP(c.seed); return capsBest(c.seed, Math.round(D.max * (.36 + R() * .36))); },
   sim: progSim(v => v, CP_DUR * 1000), dur: () => CP_DUR * 1000,
   viz: s => `<span class="mv-txt">${ic('coin')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0)}</span>`,
@@ -14545,8 +14546,8 @@ const ptPts = h => Math.round(h * h * 4 + h * 6);
 const ptInv = p => { if (p <= 0) return 0; let h = (-6 + Math.sqrt(36 + 16 * p)) / 8; for (let i = 0; i < 4 && ptPts(h) !== p; i++) h += (ptPts(h) < p ? 1 : -1) * 1e-4; return h; };
 function petardPlan(seed) {
   const r = mulberry((seed ^ 0x70657461) >>> 0), K = []; let t = PT_GO;
-  for (let k = 0; k < PT_N; k++) {
-    const fuse = 3.4 + r() * 5.2, t0 = t + PT_PREP, E = t0 + fuse, n = Math.ceil(fuse * 30);
+  for (let k = 0; k < PT_N; k++) {                              // 3 mèches de 6 à 11 s : la partie dure au moins 30 s
+    const fuse = 6.3 + r() * 4.4, t0 = t + PT_PREP, E = t0 + fuse, n = Math.ceil(fuse * 30);
     const sp = []; let burst = 0, slow = 0;                     // la mèche brûle par à-coups : des accélérations (fffft !) et des ralentis
     for (let i = 0; i < n; i++) { if (burst <= 0 && slow <= 0) { const u = r(); if (u < .045) burst = 6 + Math.floor(r() * 10); else if (u < .08) slow = 8 + Math.floor(r() * 14); } sp.push(burst > 0 ? 3.2 : slow > 0 ? .35 : .8 + r() * .4); burst--; slow--; }
     const cum = [0]; for (const v of sp) cum.push(cum[cum.length - 1] + v);
@@ -14707,9 +14708,30 @@ PLACE_GAMES.petard = {
 // ================================================================ 8. LE RALLYE DES 3 CHÂTEAUX (des Tours de Saint-Laurent à Castelnau, par Montal)
 // Une voiture de rallye à sa couleur, tout le monde côte à côte. Glisse le doigt de bas en haut, encore et encore, le plus vite
 // possible : chaque coup vers le haut donne un coup d'accélérateur ; si tu t'arrêtes, la voiture ralentit. On passe devant les trois
-// châteaux (Saint-Laurent au départ, Montal, puis Castelnau). Le plus loin en 30 secondes gagne.
+// châteaux (Saint-Laurent au départ, Montal, puis Castelnau). Trois virages en épingle : passe-les à 90 km/h maximum (lâche,
+// ou appuie sur la pédale de frein) ; trop vite, c'est le tête-à-queue. Un virage parfait relance la voiture. Le plus loin en 30 s.
 const RL_GO = 2.2, RL_DUR = 32.2, RL_BOOST = 2.6, RL_VMAX = 50, RL_CAST = [{d: 0, n: 'Tours de Saint-Laurent'}, {d: 380, n: 'Château de Montal'}, {d: 760, n: 'Château de Castelnau'}], RL_MAP = 1100;
 const rlDrag = v => .8 + .011 * v * v;
+const RL_BENDS = [240, 560, 880], RL_BLEN = 32, RL_VLIM = 25, RL_TOL = 1.08, RL_SPIN = 1.3, RL_BRK = 24, RL_PERF = 7, RL_WARN = 170;   // virages : début (m), longueur, 90 km/h max
+const rlHair = d => RL_BENDS.reduce((s, b, i) => s + (i % 2 ? -1 : 1) * Math.exp(-Math.pow((d - b - RL_BLEN / 2) / 30, 2)), 0);
+const rlNeed = v => v > RL_VLIM ? (v * v - RL_VLIM * RL_VLIM) / (2 * RL_BRK) : 0;   // la distance de freinage jusqu'à 90 km/h
+// le parcours d'un bot qui fait pile D mètres : il accélère à son rythme, freine juste ce qu'il faut avant chaque virage, relance
+// à la sortie. On cherche son rythme (dichotomie), puis on recale le tout pour finir au centimètre près.
+function rlPath(D) {
+  const N = Math.round((RL_DUR - RL_GO) * 60), dt = 1 / 60, xs = new Float64Array(N + 1);
+  const run = (k, out) => { let x = 0, v = 0, bi = 0;
+    for (let i = 1; i <= N; i++) {
+      while (bi < RL_BENDS.length && x > RL_BENDS[bi] + RL_BLEN) { v = Math.min(RL_VMAX, v + RL_PERF); bi++; }
+      let boost = k > 0, brake = false;
+      if (bi < RL_BENDS.length) { if (x >= RL_BENDS[bi]) boost = false; else if (RL_BENDS[bi] - x < rlNeed(v * 1.03) + v * .12 + 1) { boost = false; brake = v > RL_VLIM * .97; } }
+      if (boost) v = Math.min(RL_VMAX, v + RL_BOOST * k * dt); if (brake) v = Math.max(0, v - RL_BRK * dt);
+      v = Math.max(0, v - rlDrag(v) * dt); x += v * dt; if (out) out[i] = x;
+    } return x; };
+  if (!(D > 0)) return xs;
+  let lo = 0, hi = 14; for (let it = 0; it < 30; it++) { const m = (lo + hi) / 2; if (run(m) < D) lo = m; else hi = m; }
+  const end = run(hi, xs) || 1; for (let i = 0; i <= N; i++) xs[i] *= D / end; xs[N] = D;
+  return xs;
+}
 const rlBend = d => Math.sin(d * .0062) * .62 + Math.sin(d * .0141 + 1) * .38;
 // la voiture de rallye vue de dessus (vers le haut de l'écran) : sa couleur, bandes blanches, sa photo sur le toit, son numéro
 function rlCar(g, x, y, w, col, nm, num, t, o = {}) {
@@ -14725,29 +14747,33 @@ function rlCar(g, x, y, w, col, nm, num, t, o = {}) {
   rr(g, -w * .5, h * .42, w, h * .07, w * .03, '#2a2a33', ink, lw * .7);
   dsPortrait(g, nm, 0, h * .04, w * .25, {col});
   for (const sx of [-1, 1]) { circ(g, sx * w * .47, h * .02, w * .1, '#ffffff'); dsText(g, String(num), sx * w * .47, h * .02 + 1, w * .12, ink, {sh: false}); }
+  if (o.brake) for (const sx of [-1, 1]) { const gl = g.createRadialGradient(sx * w * .3, h * .47, 1, sx * w * .3, h * .47, w * .34); gl.addColorStop(0, 'rgba(255,60,50,.85)'); gl.addColorStop(1, 'rgba(255,60,50,0)'); g.fillStyle = gl; g.fillRect(sx * w * .3 - w * .34, h * .47 - w * .34, w * .68, w * .68); circ(g, sx * w * .3, h * .455, w * .07, '#ff3b30'); }
   if (o.boost) for (const sx of [-1, 1]) { g.fillStyle = `rgba(255,${150 + Math.random() * 80 | 0},60,.9)`; g.beginPath(); g.moveTo(sx * w * .22 - w * .06, h * .5); g.lineTo(sx * w * .22, h * (.5 + .12 + Math.random() * .1)); g.lineTo(sx * w * .22 + w * .06, h * .5); g.closePath(); g.fill(); }
   g.restore();
 }
 function descenteScene(cfg, q) {
   let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null; const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
-  // le parcours d'un bot : il prend de la vitesse puis garde son allure, et finit pile à sa distance
-  const xAt = t => { if (!plan || t < RL_GO) return 0; const u = clamp01((t - RL_GO) / (RL_DUR - RL_GO)), tau = .07, f = v => v - tau * (1 - Math.exp(-v / tau)); return plan.D * (f(u) / f(1) + plan.a * Math.sin(6 * Math.PI * u + plan.ph) * u * u * (1 - u) * 4); };
+  // le parcours d'un bot : il accélère, freine avant chaque épingle, relance, et finit pile à sa distance
+  const xAt = t => { if (!plan || t < RL_GO) return 0; if (t >= RL_DUR) return plan.D; const f = (t - RL_GO) * 60, i = Math.floor(f), xs = plan.xs; return i >= xs.length - 1 ? plan.D : xs[i] + (xs[i + 1] - xs[i]) * (f - i); };
+  const spinning = t => S.spin >= 0 && t - S.spin < RL_SPIN;
+  const PED = () => [W * .5, H * .94, W * .11, H * .033];             // la pédale de frein (centre, demi-largeur, demi-hauteur)
   const TH = () => H * .085;
   function stroke(t) {
+    if (spinning(t)) return;
     S.v = Math.min(RL_VMAX, S.v + RL_BOOST); S.n++; S.sT = t; this_.urgent = true;
     if (!this_._ghost && !this_.mode) { L.snd('tok', 1 + Math.min(.6, S.v / 80)); L.vib(6); fx.puff(W * .5, H * .79, 2, 'rgba(230,225,215,.8)', H * .009); }
   }
   return {
     dur: RL_DUR + .8, hint: 'Glisse le doigt de bas en haut, encore et encore, le plus vite possible !', skin: 'ds',
-    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, n: 0, sT: -9, arm: false, fy: 0, ty: 0, cast: 0}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, descenteScene, cfg, W, H, 7); myOrd = mpMyOrd(q); dsFonts(); },
-    down(x, y, t) { if (this.mode) return; S.arm = true; S.fy = y; S.ty = y; },
+    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, n: 0, sT: -9, arm: false, fy: 0, ty: 0, cast: 0, spin: -9, brake: false, bi: 0, bad: [], ok: 0}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, descenteScene, cfg, W, H, 7); myOrd = mpMyOrd(q); dsFonts(); },
+    down(x, y, t) { if (this.mode) return; const [px, py, pw, ph] = PED(); if (Math.abs(x - px) < pw * 1.2 && Math.abs(y - py) < ph * 1.4) { S.brake = true; S.arm = false; return; } S.arm = true; S.fy = y; S.ty = y; },
     move(x, y, t) {
       if (t === undefined) t = S.now || 0;                    // (le moteur ne donne pas l'heure au glissé : celle de la dernière image)
-      if (this.mode || t < RL_GO || t >= RL_DUR) return;
+      if (this.mode || t < RL_GO || t >= RL_DUR || S.brake) return;
       if (S.arm) { if (y > S.fy) S.fy = y; else if (S.fy - y >= TH()) { stroke(t); S.arm = false; S.ty = y; } }   // un coup vers le haut compté
       else { if (y < S.ty) S.ty = y; else if (y - S.ty >= TH() * .3) { S.arm = true; S.fy = y; } }                  // il faut redescendre pour le suivant
     },
-    up() { if (!this.mode) S.arm = false; },
+    up() { if (!this.mode) { S.arm = false; S.brake = false; } },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode; S.now = t;
@@ -14756,12 +14782,23 @@ function descenteScene(cfg, q) {
       if (this.mode === 'ai') { const nx = xAt(Math.min(t, RL_DUR)); S.v = t > RL_GO && t < RL_DUR ? Math.max(0, (nx - S.x) / Math.max(dt, 1e-3)) : 0; S.x = nx; if (t >= RL_DUR + .6) this.over = true; return; }
       if (t >= RL_DUR) { if (!S.end) { S.end = 1; S.v = 0; if (!this._ghost) { ban.show('Arrivée !', DS.gold, `${nf(S.x, 0)} m en 30 s`, 1.4); L.snd('whistle'); } } if (t >= RL_DUR + .6) this.over = true; return; }
       if (t < RL_GO) return;
+      if (S.brake && !spinning(t)) S.v = Math.max(0, S.v - RL_BRK * dt);
       S.v = Math.max(0, S.v - rlDrag(S.v) * dt); S.x += S.v * dt;
+      // les épingles : trop vite dedans, tête-à-queue ; propre jusqu'à la sortie, elle te relance
+      while (S.bi < RL_BENDS.length && S.x > RL_BENDS[S.bi] + RL_BLEN) {
+        if (!S.bad[S.bi]) { S.v = Math.min(RL_VMAX, S.v + RL_PERF); S.ok++; S.sT = t; if (!this._ghost) { ban.show('Virage parfait !', DS.good, 'ça relance !', 1); L.snd('ding', 1.3); fx.burst(W / 2, H * .7, 14, {kind: 'star', cols: [DS.gold, '#ffffff'], sp: 200, life: .6}); } }
+        S.bi++;
+      }
+      if (S.bi < RL_BENDS.length && S.x >= RL_BENDS[S.bi] && !S.bad[S.bi] && S.v > RL_VLIM * RL_TOL) {
+        S.bad[S.bi] = 1; S.v = 0; S.spin = t; S.arm = false;
+        if (!this._ghost) { ban.show('Tête-à-queue !', DS.bad, 'trop vite dans le virage', 1.3); L.snd('buzz'); L.vib(140); fx.puff(W / 2, H * .74, 10, 'rgba(220,215,205,.9)', H * .02); }
+      }
       while (S.cast < RL_CAST.length - 1 && S.x >= RL_CAST[S.cast + 1].d) { S.cast++; if (!this._ghost) { const c = RL_CAST[S.cast]; ban.show(c.n + ' !', DS.gold, S.cast < RL_CAST.length - 1 ? `cap sur ${RL_CAST[S.cast + 1].n.replace('Château de ', '')}` : 'le 3e château !', 1.3); L.snd('ding'); fx.burst(W / 2, H * .45, 22, {kind: 'confetti', cols: [DS.gold, '#fff', DS.good, '#ff7aa8'], sp: 240, up: 120, life: 1}); } }
     },
     draw(g, t) {
       const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, ppm = H / 70, myY = H * .72, Y = d => myY - (d - S.x) * ppm, D = y => S.x + (myY - y) / ppm;
-      const line_ = mpLine(rivals, myOrd), n = line_.length, nL = Math.max(3, n), laneW = W * Math.min(.115, .46 / nL), roadW = laneW * nL + W * .05, cx = d => W / 2 + rlBend(d) * W * .12;
+      const line_ = mpLine(rivals, myOrd), n = line_.length, nL = Math.max(3, n), laneW = W * Math.min(.115, .46 / nL), roadW = laneW * nL + W * .05, cx = d => W / 2 + rlBend(d) * W * .1 + rlHair(d) * W * .17;
+      const head = d => Math.atan((cx(d + 1) - cx(d - 1)) / (2 * ppm)) * .8;   // la voiture suit la route
       // la campagne : herbe en bandes (elles défilent), puis la route, puis ce qu'il y a au bord
       g.fillStyle = '#6aa84e'; g.fillRect(0, 0, W, H);
       { const sp = 14; for (let i = Math.floor(D(H) / sp) - 1; i <= Math.ceil(D(0) / sp) + 1; i++) if (i % 2) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, Y((i + 1) * sp), W, sp * ppm); } }
@@ -14798,18 +14835,28 @@ function descenteScene(cfg, q) {
         if (!clean) dsPill(g, x, y + s * .5, H * .026, c.n, {fill: DS.paper});
       };
       RL_CAST.forEach(castle);
+      // les épingles : le panneau 90 avant, puis les chevrons rouge et blanc à l'extérieur du virage
+      RL_BENDS.forEach((b, i) => {
+        const out = i % 2 ? -1 : 1, ys = Y(b - 70);
+        if (ys > -40 && ys < H + 40) { const x = cx(b - 70) - out * (roadW / 2 + W * .07), r0 = W * .045; line(g, x, ys, x, ys + r0 * 1.9, ink, 3); circ(g, x, ys, r0 + 2, ink); circ(g, x, ys, r0, '#e8453c'); circ(g, x, ys, r0 * .74, '#ffffff'); dsText(g, '90', x, ys + 1, r0 * .8, ink, {sh: false}); }
+        for (let d = b - 6; d <= b + RL_BLEN + 6; d += 6.5) { const y = Y(d); if (y < -20 || y > H + 20) continue; const x = cx(d) + out * (roadW / 2 + W * .04), bw = W * .05, bh = H * .024;
+          rr(g, x - bw / 2, y - bh / 2, bw, bh, 2, '#e8453c', ink, 1.6); g.beginPath(); g.moveTo(x + out * bw * .18, y - bh * .32); g.lineTo(x - out * bw * .14, y); g.lineTo(x + out * bw * .18, y + bh * .32); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); }
+      });
       if (S.x < 40) { const y = Y(0); rr(g, cx(0) - roadW / 2, y - 4, roadW, 8, 2, '#ffffff', ink, 1.6); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#222' : '#fff'; g.fillRect(cx(0) - roadW / 2 + i * roadW / 12, y - 4, roadW / 12, 8); } }
       // les voitures : moi au milieu de l'écran, les autres devant ou derrière (une bulle au bord s'ils sont trop loin)
       const carW = laneW * .72, lo = Math.floor((nL - n) / 2), laneX = (d, lane) => cx(d) - roadW / 2 + W * .025 + (lane + lo + .5) * laneW;
       line_.forEach((e, lane) => {
         if (e.me) return; const R = e.R; let d = 0, v = 0;
-        if (R.sc) { const st = R.sc.state(); d = st.x; v = st.v; } else if (R.a) { const [, x, vv] = R.a; d = x + vv * Math.min(.5, t - (R.got || t)); v = vv; }
-        const y = Y(d), nm = R.n === 'Ton record' ? me : R.nm;
-        if (y > -carW * 2 && y < H + carW * 2) { g.save(); g.globalAlpha = R.rec ? .5 : 1; rlCar(g, laneX(d, lane), y, carW, R.col, nm, lane + 1, t, {v}); g.restore(); if (!clean) dsPill(g, laneX(d, lane), y + carW * 1.15, H * .022, R.rec ? 'Ton record' : nm.split(' ')[0], {fill: R.rec ? 'rgba(255,255,255,.7)' : R.col, col: R.rec ? ink : '#fff'}); }
-        else if (!clean) { const up = y < 0, bx = laneX(S.x, lane), by = up ? H * .14 : H * .86, br = W * .04; dsPortrait(g, nm, bx, by, br, {col: R.col}); dsPill(g, bx, by + (up ? 1 : -1) * br * 1.7, H * .024, `${up ? '+' : '−'}${Math.round(Math.abs(d - S.x))} m`, {fill: DS.paper}); }
+        let sp = -9, bk = false;
+        if (R.sc) { const st = R.sc.state(); d = st.x; v = st.v; sp = st.spin; bk = st.brake; } else if (R.a) { const [, x, vv, , s4, b5] = R.a; d = x + vv * Math.min(.5, t - (R.got || t)); v = vv; sp = s4 === undefined ? -9 : s4; bk = !!b5; }
+        const y = Y(d), nm = R.n === 'Ton record' ? me : R.nm, spk = sp >= 0 && t - sp < RL_SPIN ? easeOut((t - sp) / RL_SPIN) * Math.PI * 4 : 0;
+        if (y > -carW * 2 && y < H + carW * 2) { g.save(); g.globalAlpha = R.rec ? .5 : 1; rlCar(g, laneX(d, lane), y, carW, R.col, nm, lane + 1, t, {v, rot: head(d) + spk, brake: bk}); g.restore(); if (!clean) dsPill(g, laneX(d, lane), y + carW * 1.15, H * .022, R.rec ? 'Ton record' : nm.split(' ')[0], {fill: R.rec ? 'rgba(255,255,255,.7)' : R.col, col: R.rec ? ink : '#fff'}); }
+        else if (!clean) { const up = y < 0, bx = laneX(S.x, lane), by = up ? H * .14 : H * .82, br = W * .04; dsPortrait(g, nm, bx, by, br, {col: R.col}); dsPill(g, bx, by + (up ? 1 : -1) * br * 1.7, H * .024, `${up ? '+' : '−'}${Math.round(Math.abs(d - S.x))} m`, {fill: DS.paper}); }
       });
       const myLane = line_.findIndex(e => e.me), mx = laneX(S.x, myLane);
-      rlCar(g, mx, myY, carW, mcol, me, myLane + 1, t, {v: S.v, boost: t - S.sT < .12});
+      const spk = spinning(t) ? easeOut((t - S.spin) / RL_SPIN) * Math.PI * 4 : 0;
+      if (spk && !clean && Math.random() < .5) fx.puff(mx + (Math.random() - .5) * carW, myY + carW * .6, 1, 'rgba(225,220,210,.8)', H * .012);
+      rlCar(g, mx, myY, carW, mcol, me, myLane + 1, t, {v: S.v, boost: t - S.sT < .12 && !spk, brake: S.brake && t >= RL_GO, rot: head(S.x) + spk});
       if (n > 1 && !clean) { const ay = myY - carW * 1.3 - Math.sin(t * 5) * 4; g.beginPath(); g.moveTo(mx, ay + H * .014); g.lineTo(mx - W * .025, ay); g.lineTo(mx + W * .025, ay); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); dsPill(g, mx, ay - H * .014, H * .026, 'TOI', {fill: DS.gold}); }
       if (clean) { fx.draw(g); return; }
       // en haut : place, distance, la route des 3 châteaux
@@ -14819,15 +14866,29 @@ function descenteScene(cfg, q) {
       const mx0 = W * .2, mw = W * .6, my = H * .085, MX = d => mx0 + mw * Math.min(1, d / RL_MAP);
       rr(g, mx0 - 2, my - H * .008 - 2, mw + 4, H * .016 + 4, H * .01, ink); rr(g, mx0, my - H * .008, mw, H * .016, H * .008, '#8d8a86');
       RL_CAST.forEach((c, i) => { const x = MX(c.d); rr(g, x - W * .014, my - H * .03, W * .028, H * .022, 2, S.x >= c.d ? DS.gold : '#efe4c8', ink, 1.4); g.beginPath(); g.moveTo(x - W * .014, my - H * .03); g.lineTo(x, my - H * .042); g.lineTo(x + W * .014, my - H * .03); g.closePath(); g.fillStyle = '#5a5e6c'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke(); });
+      RL_BENDS.forEach((b, i) => { const x = MX(b + RL_BLEN / 2), done = S.bi > i; g.beginPath(); g.moveTo(x - W * .012, my + H * .02); g.lineTo(x, my + H * .006); g.lineTo(x + W * .012, my + H * .02); g.closePath(); g.fillStyle = done ? (S.bad[i] ? DS.bad : DS.good) : '#e8453c'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); });
       for (const R of rivals) { const d = R.sc ? R.sc.state().x : R.a ? R.a[1] : 0; circ(g, MX(d), my, W * .013 + 1.6, ink); circ(g, MX(d), my, W * .013, R.rec ? 'rgba(255,255,255,.7)' : R.col); }
       circ(g, MX(S.x), my, W * .018 + 2, ink); circ(g, MX(S.x), my, W * .018, mcol);
-      // en bas : le compteur, et la zone où glisser
+      { const b = RL_BENDS[S.bi]; if (b !== undefined && t >= RL_GO && t < RL_DUR && b - S.x < RL_WARN) {   // le virage qui arrive : à quelle vitesse tu y vas
+        const inB = S.x >= b, fast = S.v > RL_VLIM * RL_TOL, late = !inB && fast && b - S.x < rlNeed(S.v) + S.v * .25, pulse = late ? 1 + Math.sin(t * 18) * .06 : 1;
+        dsPill(g, W / 2, H * .145, H * .042, inB ? (S.bad[S.bi] ? 'Tête-à-queue…' : 'Dans le virage : 90 max !') : `Virage dans ${Math.max(0, Math.round(b - S.x))} m · 90 km/h max`, {fill: fast ? DS.bad : DS.good, col: '#fff', s: pulse});
+        if (late && !this.mode) dsText(g, 'FREINE !', W / 2, H * .205, W * .08, '#fff', {out: DS.bad, ow: 6});
+      } }
+      // en bas : le compteur, la pédale de frein, et la zone où glisser
       const kmh = Math.round(S.v * 3.6), sx0 = W * .2, sy0 = H * .955, sr = W * .14;
       g.beginPath(); g.arc(sx0, sy0, sr + 3, Math.PI, 0); g.closePath(); g.fillStyle = ink; g.fill(); g.beginPath(); g.arc(sx0, sy0, sr, Math.PI, 0); g.closePath(); g.fillStyle = DS.paper; g.fill();
       g.beginPath(); g.arc(sx0, sy0, sr * .78, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 160)); g.strokeStyle = kmh > 120 ? '#ff7a1a' : DS.good; g.lineWidth = sr * .2; g.stroke();
       for (let i = 0; i <= 8; i++) { const a = Math.PI + Math.PI * i / 8; line(g, sx0 + Math.cos(a) * sr * .9, sy0 + Math.sin(a) * sr * .9, sx0 + Math.cos(a) * sr * .98, sy0 + Math.sin(a) * sr * .98, ink, 1.6); }
       { const a = Math.PI + Math.PI * Math.min(1, kmh / 160); line(g, sx0, sy0, sx0 + Math.cos(a) * sr * .72, sy0 + Math.sin(a) * sr * .72, '#d8323e', 3); circ(g, sx0, sy0, sr * .1, ink); }
+      { const a = Math.PI + Math.PI * 90 / 160; line(g, sx0 + Math.cos(a) * sr * .62, sy0 + Math.sin(a) * sr * .62, sx0 + Math.cos(a) * sr * 1.0, sy0 + Math.sin(a) * sr * 1.0, '#e8453c', 4); }   // la limite des virages
       dsText(g, String(kmh), sx0, sy0 - sr * .4, sr * .34, ink, {sh: false}); dsText(g, 'km/h', sx0, sy0 - sr * .14, sr * .15, ink, {f: DS.body, w: 900, sh: false});
+      if (!this.mode && t < RL_DUR) {                            // la pédale de frein
+        const [px, py, pw, ph] = PED(), on = S.brake, b = RL_BENDS[S.bi], warn = b !== undefined && S.x < b && S.v > RL_VLIM * RL_TOL && b - S.x < rlNeed(S.v) + S.v * .6, k = on ? .94 : 1;
+        g.save(); g.translate(px, py); g.scale(k, k);
+        rr(g, -pw - 2, -ph - 2 + (on ? 2 : 0), pw * 2 + 4, ph * 2 + 4, ph * .5, ink); rr(g, -pw, -ph + (on ? 2 : 0), pw * 2, ph * 2, ph * .45, on ? '#7a7f89' : warn && Math.sin(t * 16) > 0 ? '#e8453c' : '#a9aeb8');
+        for (let i = 0; i < 2; i++) for (const sx of [-1, 1]) line(g, sx * pw * .92, -ph * .45 + i * ph * .9 + (on ? 2 : 0), sx * pw * .68, -ph * .45 + i * ph * .9 + (on ? 2 : 0), 'rgba(28,27,58,.35)', 2.4);
+        dsText(g, 'FREIN', 0, (on ? 2 : 0) + 1, ph * .95, '#fff', {out: ink, ow: 3.5}); g.restore();
+      }
       if (!this.mode && t < RL_DUR) {                            // la flèche « glisse vers le haut » (elle s'allume à chaque coup)
         const zx = W * .925, zy0 = H * .64, zy1 = H * .93, fl = Math.max(0, 1 - (t - S.sT) / .25);
         rr(g, zx - W * .05 - 2, zy0 - 2, W * .1 + 4, zy1 - zy0 + 4, W * .05, ink); rr(g, zx - W * .05, zy0, W * .1, zy1 - zy0, W * .05, fl > 0 ? hexA('#ffd23f', .55 + fl * .45) : 'rgba(255,250,240,.3)');
@@ -14841,9 +14902,9 @@ function descenteScene(cfg, q) {
     value: () => Math.round(S.x * 10),
     live: () => Math.round(S.x * 10), scoreTxt: () => `${ic('car-simple')} ${Math.floor(S.x)} m`,
     endTxt: v => `${nf(v / 10, 0)} m`,
-    snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, Math.round(S.sT * 1000) / 1000],
-    apply(a) { const [, x, v, sT] = a; S.x = x; S.v = v; S.sT = sT; },
-    ai(v, salt = 1) { const r = seedR(cfg, 77 + salt); plan = {D: Math.max(0, v) / 10, a: .004 + r() * .004, ph: r() * 6.28}; },
+    snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, Math.round(S.sT * 1000) / 1000, Math.round(S.spin * 1000) / 1000, S.brake ? 1 : 0],
+    apply(a) { const [, x, v, sT, sp, bk] = a; S.x = x; S.v = v; S.sT = sT; if (sp !== undefined) S.spin = sp; S.brake = !!bk; while (S.bi < RL_BENDS.length && S.x > RL_BENDS[S.bi] + RL_BLEN) S.bi++; },
+    ai(v) { const D = Math.max(0, v) / 10; plan = {D, xs: rlPath(D)}; },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     state: () => S,
     endT: () => RL_DUR + .7,
@@ -14851,10 +14912,21 @@ function descenteScene(cfg, q) {
 }
 PLACE_GAMES.descente = {
   ghostRec: r => r.k,
-  name: 'Le rallye des 3 châteaux', rule: 'Le rallye part des Tours de Saint-Laurent, passe devant le château de Montal et file vers Castelnau, tout le monde côte à côte. Glisse le doigt de bas en haut, encore et encore, le plus vite possible : chaque coup vers le haut, c’est un coup d’accélérateur. Si tu t’arrêtes, la voiture ralentit. Le plus loin en 30 secondes gagne.',
+  name: 'Le rallye des 3 châteaux', rule: 'Le rallye part des Tours de Saint-Laurent, passe devant le château de Montal et file vers Castelnau, tout le monde côte à côte. Attention aux trois virages en épingle : passe-les à 90 km/h maximum (lâche, ou appuie sur la pédale de frein), sinon c’est le tête-à-queue ; un virage parfait te relance. Glisse le doigt de bas en haut, encore et encore, le plus vite possible : chaque coup vers le haut, c’est un coup d’accélérateur. Si tu t’arrêtes, la voiture ralentit. Le plus loin en 30 secondes gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
   fmt: v => `${nf(v / 10, 0)} m`, sub: () => 'en 30 secondes',
-  bot: () => { const rate = 2.6 + R() * 2.9; let x = 0, v = 0; for (let t = 0; t < RL_DUR - RL_GO; t += 1 / 30) { v = Math.min(RL_VMAX, v + RL_BOOST * rate / 30); v = Math.max(0, v - rlDrag(v) / 30); x += v / 30; } return Math.round(x * 10); },
+  bot: () => {                                            // un bot : son rythme, et parfois il freine trop tard (tête-à-queue)
+    const rate = 2.6 + R() * 2.9, late = RL_BENDS.map(() => R() < .22 ? .35 + R() * .5 : 0), dt = 1 / 30; let x = 0, v = 0, bi = 0, spin = -9; const bad = [];
+    for (let t = 0; t < RL_DUR - RL_GO; t += dt) {
+      while (bi < RL_BENDS.length && x > RL_BENDS[bi] + RL_BLEN) { if (!bad[bi]) v = Math.min(RL_VMAX, v + RL_PERF); bi++; }
+      let boost = t - spin > RL_SPIN, brake = false;
+      if (boost && bi < RL_BENDS.length) { if (x >= RL_BENDS[bi]) boost = false; else if (RL_BENDS[bi] - x < rlNeed(v) * (1 - late[bi]) + v * .12) { boost = false; brake = v > RL_VLIM * .97; } }
+      if (boost) v = Math.min(RL_VMAX, v + RL_BOOST * rate * dt); if (brake) v = Math.max(0, v - RL_BRK * dt);
+      v = Math.max(0, v - rlDrag(v) * dt); x += v * dt;
+      if (bi < RL_BENDS.length && x >= RL_BENDS[bi] && !bad[bi] && v > RL_VLIM * RL_TOL) { bad[bi] = 1; v = 0; spin = t; }
+    }
+    return Math.round(x * 10);
+  },
   sim: progSim(v => v, RL_DUR * 1000), dur: () => RL_DUR * 1000,
   viz: s => `<span class="mv-txt">${ic('car-simple')} ${s.wait ? '…' : nf((s.fin !== undefined ? s.fin : s.v || 0) / 10, 0) + ' m'}</span>`,
   scene: descenteScene,
@@ -14863,7 +14935,7 @@ PLACE_GAMES.descente = {
 // ================================================================ 9. LE COMPTOIR DU MAURY (la pinte glissée)
 // Au Maury, on fait glisser sa pinte le long du comptoir : le plus près du bout gagne… mais si elle dépasse, elle tombe !
 // Pose le doigt : la jauge de force monte et redescend. Lâche au bon moment. Trois pintes, tout le monde en même temps.
-const GL_N = 3, GL_GO = 2, GL_WIN = 4.2, GL_SLIDE = 1.5, GL_GAP = 2.3, GL_PER = 1.5, GL_K = 1.12;
+const GL_N = 4, GL_GO = 2, GL_WIN = 4.2, GL_SLIDE = 1.5, GL_GAP = 3, GL_PER = 1.5, GL_K = 1.12;
 const glPts = f => f > 1 ? 0 : Math.round(100 * f * f * f);
 const glInv = p => { let f = Math.cbrt(p / 100); for (let i = 0; i < 4 && glPts(f) !== p; i++) f += (glPts(f) < p ? 1 : -1) * 1e-4; return Math.min(1, f); };
 const glPow = u => (1 - Math.cos(2 * Math.PI * u / GL_PER)) / 2;
@@ -15052,11 +15124,11 @@ function glissadeScene(cfg, q) {
     endTxt: v => `${v} points`,
     snap: t => { const k = Math.max(0, kAt(t)), f = S.thrown[k]; return [t, S.total, k, Math.round((S.relK === k ? S.relT : -9) * 1000) / 1000, f !== undefined ? Math.round(f * 1000) : -1, Math.round(S.pressT * 1000) / 1000]; },
     apply(a) { const [, tot, k, rT, f, pT] = a; S.total = tot; S.relK = k; S.relT = rT; S.pressT = pT; if (f >= 0) S.thrown[k] = f / 1000; },
-    ai(v, salt = 1) {                                          // répartir v entre les trois pintes (parfois une qui tombe), puis lâcher la jauge au bon moment
-      const r = seedR(cfg, 831 + salt); v = Math.max(0, Math.min(300, Math.round(v)));
-      let fall = [0, 1, 2].map(() => r() < .2); const cap = () => fall.reduce((a, b) => a + (b ? 0 : 100), 0);
+    ai(v, salt = 1) {                                          // répartir v entre les quatre pintes (parfois une qui tombe), puis lâcher la jauge au bon moment
+      const r = seedR(cfg, 831 + salt), K = [...Array(GL_N).keys()]; v = Math.max(0, Math.min(GL_N * 100, Math.round(v)));
+      let fall = K.map(() => r() < .2); const cap = () => fall.reduce((a, b) => a + (b ? 0 : 100), 0);
       while (cap() < v && fall.some(b => b)) fall[fall.indexOf(true)] = false;
-      const idx = [0, 1, 2].filter(i => !fall[i]), wts = idx.map(() => .5 + r()), ws = wts.reduce((a, b) => a + b, 0), p = [0, 0, 0];
+      const idx = K.filter(i => !fall[i]), wts = idx.map(() => .5 + r()), ws = wts.reduce((a, b) => a + b, 0), p = K.map(() => 0);
       idx.forEach((i, j) => { p[i] = Math.min(100, Math.floor(v * wts[j] / ws)); });
       let rest = v - p.reduce((a, b) => a + b, 0); for (const i of idx) { const add = Math.min(rest, 100 - p[i]); p[i] += add; rest -= add; }
       const f = p.map((pp, i) => fall[i] || pp === 0 ? (fall[i] ? 1.04 + r() * .05 : .05) : glInv(pp));
@@ -15071,11 +15143,11 @@ function glissadeScene(cfg, q) {
 }
 PLACE_GAMES.glissade = {
   ghostRec: r => r.k,
-  name: 'Le comptoir du Maury', rule: 'Au Café Maury, on fait glisser sa pinte le long du comptoir : le plus près du bout, le mieux… mais si elle dépasse, elle tombe et c’est zéro ! Pose le doigt : la jauge de force monte puis redescend. Lâche au bon moment (le trait « bord » sur la jauge, c’est la limite). Trois pintes, tout le monde glisse en même temps sur le même comptoir. Le plus de points gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 300, 0)), key: v => v,
-  fmt: v => `${v} pts`, sub: () => 'en trois pintes',
+  name: 'Le comptoir du Maury', rule: 'Au Café Maury, on fait glisser sa pinte le long du comptoir : le plus près du bout, le mieux… mais si elle dépasse, elle tombe et c’est zéro ! Pose le doigt : la jauge de force monte puis redescend. Lâche au bon moment (le trait « bord » sur la jauge, c’est la limite). Quatre pintes, tout le monde glisse en même temps sur le même comptoir. Le plus de points gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, GL_N * 100, 0)), key: v => v,
+  fmt: v => `${v} pts`, sub: () => 'en quatre pintes',
   bot: c => { let v = 0; const sk = .82 + R() * .14; for (let k = 0; k < GL_N; k++) { const f = Math.min(1.1, sk * (.92 + R() * .16)); v += glPts(f); } return v; },
-  sim: progSim(v => v, 22000), dur: () => (glOpen(GL_N - 1) + GL_WIN + GL_SLIDE + .8) * 1000,
+  sim: progSim(v => v, (glOpen(GL_N - 1) + GL_WIN + GL_SLIDE) * 1000), dur: () => (glOpen(GL_N - 1) + GL_WIN + GL_SLIDE + .8) * 1000,
   viz: s => `<span class="mv-txt">${ic('beer-stein')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0) + ' pts'}</span>`,
   scene: glissadeScene,
 };
@@ -17388,9 +17460,9 @@ if (window.MG) { MG.fly = id => mgFly(id); MG.flyEnd = () => { mgClose(); mgFlyE
 // un par un, et le gros bouton. La règle complète reste à un toucher.
 const GUIDE = {
   chrono: {how: 'L’objectif s’affiche en grand (« pile 4 secondes »), puis TOP : l’aiguille part et se cache vite. Compte dans ta tête et touche pile au temps demandé. 3 manches, de plus en plus de distractions.', ctl: [['hand-tap', 'Touche pile au bon moment'], ['eye-slash', 'L’aiguille se cache']], goal: 'Le plus petit écart sur les 3 manches'},
-  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 3 verres'},
+  tireuse: {how: 'La pinte pêche de Reda, le maté de Nathan, le Perrier tranche de Lucas V. Maintiens pour verser, lâche avant le trait : la mousse monte encore.', ctl: [['hand-grabbing', 'Maintiens pour verser'], ['hand-withdraw', 'Lâche avant le trait']], goal: 'Le plus près du trait, 4 verres'},
   quad: {how: 'Tape pour mettre les gaz : en alternant gauche et droite, ça pousse plus fort. Pendant un saut, LÂCHE tout pour une réception parfaite. Gare à la boue !', ctl: [['hand-tap', 'Tape gauche-droite'], ['hand-withdraw', 'Lâche pendant les sauts']], goal: 'Le meilleur chrono sur 540 m (30 à 40 s)'},
-  degaine: {how: 'Trois duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide sur 3 duels'},
+  degaine: {how: 'Quatre duels place du Mercadial. Au signal « SANTÉ ! », touche l’écran le plus vite possible. « SAUCISSE ! », « SAMEDI ! »… ce sont des pièges.', ctl: [['hourglass', 'Attends le vrai signal'], ['hand-tap', 'Touche !']], goal: 'Le plus rapide sur 4 duels'},
   commande: {how: 'Un pote passe commande : retiens le carnet, puis touche les bonnes boissons (dans n’importe quel ordre). 3, puis 4, puis 5 boissons. Manche 3 : l’étagère bouge !', ctl: [['eye', 'Retiens le carnet'], ['hand-tap', 'Sers les boissons']], goal: 'Le plus de boissons justes'},
   chifoumi: {how: 'Pierre, feuille ou ciseaux : choisis ta main avant la fin du compte.', ctl: [['hand-fist', 'Pierre'], ['hand-palm', 'Feuille'], ['hand-peace', 'Ciseaux']], goal: 'Égalité : on rejoue'},
   attrape: {how: 'Il pleut des pintes sur le jardin public ! Déplace le serveur sous les pintes. Dorée : +3, la tournée : +5. Le plateau XXL élargit tout.', ctl: [['hand-swipe-right', 'Glisse pour bouger le serveur']], goal: 'Le plus de points'},
@@ -17398,19 +17470,19 @@ const GUIDE = {
   tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points'},
   pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute'},
   chaises: {how: 'La terrasse s’affiche quelques secondes, puis le store tombe : combien y avait-il de chaises ? 5 manches, de plus en plus dures.', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Tape le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
-  moussette: {how: 'Appuie pour nager, lâche pour t’arrêter. Quand Moussette se retourne avec sa lampe, ne bouge plus !', ctl: [['hand-grabbing', 'Maintiens : tu nages'], ['hand-withdraw', 'Lâche : tu t’arrêtes']], goal: 'Nager le plus loin en 24 secondes'},
-  tennis: {how: 'La machine lance-balles envoie à gauche ou à droite : touche le côté allumé quand le rond devient vert. Une chandelle ? Glisse vers le haut pour smasher !', ctl: [['hand-tap', 'Touche le côté allumé'], ['arrow-fat-lines-up', 'Chandelle : glisse, smash !']], goal: 'Le plus de points en 25 s · contre un pote en ligne : un set'},
+  moussette: {how: 'Appuie pour nager, lâche pour t’arrêter. Quand Moussette se retourne avec sa lampe, ne bouge plus !', ctl: [['hand-grabbing', 'Maintiens : tu nages'], ['hand-withdraw', 'Lâche : tu t’arrêtes']], goal: 'Nager le plus loin en 30 secondes'},
+  tennis: {how: 'La machine lance-balles envoie à gauche ou à droite : touche le côté allumé quand le rond devient vert. Une chandelle ? Glisse vers le haut pour smasher !', ctl: [['hand-tap', 'Touche le côté allumé'], ['arrow-fat-lines-up', 'Chandelle : glisse, smash !']], goal: 'Le plus de points en 30 s · contre un pote en ligne : un set'},
   courses: {how: 'Retiens la liste de courses, puis touche dans le rayon tout ce qui y était.', ctl: [['eye', 'Mémorise la liste'], ['hand-tap', 'Touche les produits']], goal: 'Le plus de bons produits (intrus : −1)'},
   basket: {how: 'Glisse le ballon vers le panier et lâche : la longueur du geste règle la force. Le cercle est large !', ctl: [['arrow-fat-up', 'Glisse vers le panier'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de points'},
   salto: {how: 'Appuie : tu sautes et tu tournes en boule. Lâche pour t’ouvrir, et entre dans l’eau bien droit.', ctl: [['hand-grabbing', 'Maintiens : tu tournes'], ['hand-withdraw', 'Lâche dans le vert']], goal: 'Les demi-tours, puis les truites'},
   transfo: {how: 'Glisse le ballon vers les poteaux : la longueur règle la force, la direction règle la visée.', ctl: [['arrow-fat-up', 'Glisse vers les poteaux'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de transformations sur 5'},
   tampon: {how: 'Les papiers défilent : tamponne seulement ceux qui sont en règle. Gare aux défauts !', ctl: [['hand-tap', 'Touche pour tamponner']], goal: 'Bon papier +1 · mauvais −2'},
   balance: {how: 'Touche les cagettes pour remplir le plateau jusqu’au poids demandé, puis « C’est pesé ! ».', ctl: [['hand-tap', 'Ajoute des produits'], ['arrow-counter-clockwise', 'Trop lourd ? Retirer ou Vider'], ['check-circle', 'C’est pesé !']], goal: 'Le poids le plus juste'},
-  prisonnier: {how: 'L’équipe d’en face te vise : glisse le doigt pour esquiver les ballons, au dernier moment.', ctl: [['hand-swipe-right', 'Glisse pour bouger']], goal: 'Tenir 20 secondes (3 vies)'},
-  controle: {how: 'Interro surprise de Mme Belvédère : touche la bonne réponse parmi 4, le plus vite possible.', ctl: [['brain', 'Calcule'], ['hand-tap', 'Touche la réponse']], goal: 'Bonne +1 · fausse −1 · 20 secondes'},
+  prisonnier: {how: 'L’équipe d’en face te vise : glisse le doigt pour esquiver les ballons, au dernier moment.', ctl: [['hand-swipe-right', 'Glisse pour bouger']], goal: 'Tenir 30 secondes (3 vies)'},
+  controle: {how: 'Interro surprise de Mme Belvédère : touche la bonne réponse parmi 4, le plus vite possible.', ctl: [['brain', 'Calcule'], ['hand-tap', 'Touche la réponse']], goal: 'Bonne +1 · fausse −1 · 30 secondes'},
   guetteur: {how: 'Du haut des tours, trouve dans la foule du marché le pote qu’on te demande.', ctl: [['binoculars', 'Cherche dans la foule'], ['hand-tap', 'Touche-le']], goal: 'Le plus rapide (erreur : +1,5 s)'},
   corde: {how: 'La grande corde tourne de plus en plus vite : touche l’écran pour sauter quand elle passe sous tes pieds. Tout le monde saute en même temps !', ctl: [['hand-tap', 'Touche pour sauter'], ['heart', '3 cœurs, pas plus']], goal: 'Le plus de sauts'},
-  sac: {how: 'Touche pour sauter dans ton sac, et retouche dès que tu retombes : en rythme, tu vas de plus en plus loin. Trop tôt, en l’air : patatras !', ctl: [['hand-tap', 'Touche à chaque retombée'], ['fire', 'En rythme : plus loin']], goal: 'Le plus loin en 20 s'},
+  sac: {how: 'Touche pour sauter dans ton sac, et retouche dès que tu retombes : en rythme, tu vas de plus en plus loin. Trop tôt, en l’air : patatras !', ctl: [['hand-tap', 'Touche à chaque retombée'], ['fire', 'En rythme : plus loin']], goal: 'Le plus loin en 30 s'},
   golf: {how: 'Trois trous du golf de Montal. Pose le doigt n’importe où et tire vers le bas comme un lance-pierre : plus tu tires, plus ça part loin (le cercle montre où la balle tombe). Glisse sur le côté pour viser, lâche pour frapper. Sur le green, le même geste dose le putt : regarde la pente.', ctl: [['hand-swipe-right', 'Glisse : viser'], ['hand-pointing', 'Tire vers le bas, lâche']], goal: 'Le moins de coups possible'},
   memo: {how: 'Les photos de la bande sont retournées sur le mur du Maury. Touche deux cartes : si c’est la même photo, la paire reste. Sinon elles se retournent : retiens bien où elles sont !', ctl: [['cards', 'Touche une carte, puis une autre'], ['brain', 'Retiens les photos']], goal: 'Les 8 paires, le plus vite possible'},
   nuit: {how: 'Minuit dans le couloir du couvent, tout est noir : les nonnes fantômes n’apparaissent que dans le faisceau de ta lampe. Balaie le couloir (la lampe éclaire juste au-dessus du doigt) et garde-les dans la lumière jusqu’à ce qu’elles disparaissent. L’écran rougit quand l’une d’elles est tout près !', ctl: [['hand-swipe-right', 'Balaie avec ta lampe'], ['ghost', 'Garde-la dans la lumière']], goal: 'Le plus de points avant le jour (ou la fuite)'},
@@ -17419,11 +17491,11 @@ const GUIDE = {
   banda: {how: 'Sur la scène du Mercadial, la banda joue un air : regarde bien quels musiciens s’éclairent. Puis rejoue-le avec les quatre gros boutons, dans le même ordre : chaque bouton fait jouer son musicien. Une note de plus à chaque manche. Une fausse note ? On reprend du début, sans être éliminé.', ctl: [['music-notes', 'Écoute, puis rejoue'], ['hand-pointing', 'Appuie sur les boutons']], goal: 'Le plus de points sur tout le concert'},
   peche: {how: 'Le bouchon frétille et plonge à moitié : fausses alertes ! Touche pour ferrer seulement quand il coule pour de bon. Plus tu es rapide, plus le poisson compte.', ctl: [['fish', 'Attends qu’il coule'], ['hand-pointing', 'Touche pour ferrer']], goal: 'Le plus de points en 5 poissons'},
   petard: {how: 'Pose le doigt et garde-le : la mèche brûle, par à-coups. Lâche pour lancer ton pétard : plus tu l’as gardé, plus ça rapporte. Si la mèche arrive au bout dans ta main : BOUM, zéro !', ctl: [['hand-pointing', 'Garde le doigt posé'], ['rocket-launch', 'Lâche pour lancer']], goal: 'Le plus de points en 3 pétards'},
-  descente: {how: 'Le rallye des 3 châteaux : glisse le doigt de bas en haut, encore et encore, le plus vite possible. Chaque coup vers le haut accélère ; si tu t’arrêtes, la voiture ralentit.', ctl: [['arrow-fat-lines-up', 'Glisse vers le haut'], ['arrows-clockwise', 'Encore et encore']], goal: 'Le plus loin en 30 s'},
-  glissade: {how: 'Fais glisser ta pinte le long du comptoir du Maury, le plus près du bout… sans qu’elle tombe. Pose le doigt : la jauge monte et redescend, lâche au bon moment.', ctl: [['hand-pointing', 'Pose, puis lâche'], ['beer-stein', 'Le trait « bord » : la limite']], goal: 'Le plus de points en 3 pintes'},
+  descente: {how: 'Le rallye des 3 châteaux : glisse le doigt de bas en haut, encore et encore, pour accélérer. Trois virages en épingle : passe-les à 90 km/h max (la pédale de frein t’aide), sinon tête-à-queue !', ctl: [['arrow-fat-lines-up', 'Glisse vers le haut'], ['hand-pointing', 'Pédale : frein avant les virages']], goal: 'Le plus loin en 30 s'},
+  glissade: {how: 'Fais glisser ta pinte le long du comptoir du Maury, le plus près du bout… sans qu’elle tombe. Pose le doigt : la jauge monte et redescend, lâche au bon moment.', ctl: [['hand-pointing', 'Pose, puis lâche'], ['beer-stein', 'Le trait « bord » : la limite']], goal: 'Le plus de points en 4 pintes'},
   maire: {how: 'Le maire donne ses ordres : « Le maire a dit : ROUGE ! » → lève le rouge (à gauche), « BLEU ! » → le bleu (à droite). S’il n’a pas dit « Le maire a dit », on ne bouge pas !', ctl: [['flag', 'Touche à gauche ou à droite'], ['heart', '3 cœurs, pas plus']], goal: 'Le plus d’ordres réussis'},
   radeaux: {how: 'Le pêcheur annonce une couleur : touche le radeau de cette couleur pour sauter dessus avant la fin du compte. Les autres coulent ! Attention aux radeaux qui s’échangent, et au pêcheur qui change d’avis.', ctl: [['hand-tap', 'Touche un radeau pour sauter'], ['lifebuoy', '2 bouées']], goal: 'Le plus de manches au sec'},
-  capsules: {how: 'Glisse le doigt pour attraper dans ta pinte les capsules qui tombent du toit de la Halle (l’ombre au sol montre où). Dorée : 5 points. Gare aux guêpes !', ctl: [['hand-swipe-right', 'Glisse pour te placer'], ['coins', 'Dorée : 5 points']], goal: 'Le plus de capsules en 25 s'},
+  capsules: {how: 'Glisse le doigt pour attraper dans ta pinte les capsules qui tombent du toit de la Halle (l’ombre au sol montre où). Dorée : 5 points. Gare aux guêpes !', ctl: [['hand-swipe-right', 'Glisse pour te placer'], ['coins', 'Dorée : 5 points']], goal: 'Le plus de capsules en 30 s'},
   flechettes: {how: 'Une ligne balaie la cible : touche pour la bloquer, puis une deuxième, et la fléchette part. Tout le monde lance sur la même cible !', ctl: [['hand-tap', 'Bloque les deux lignes'], ['target', 'Vise le triple 20']], goal: 'Le plus de points'},
   vitrail: {how: 'Tourne les anneaux de la rosace pour reformer les pétales, puis remets droits les carreaux du grand vitrail : un lieu du coin, différent à chaque partie.', ctl: [['arrows-clockwise', 'Fais tourner les anneaux'], ['hand-tap', 'Touche les carreaux']], goal: 'Le plus vite possible'},
 };
@@ -18116,19 +18188,45 @@ const SUCCES = [
   ['bande', 'users-three', 'Toute la bande', 'Jouer avec Reda, Lucas V., Quentin et Nathan', a => ['Reda', 'Lucas V.', 'Quentin', 'Nathan'].every(n => (sucSt(a).perso || {})[n])],
   ['bots', 'robot', 'Plus fort que les bots', 'Gagner une partie contre les bots', a => ((sucSt(a).solo || {}).w || 0) >= 1],
   ['bots10', 'game-controller', 'Entraînement intensif', 'Jouer 10 parties contre les bots', a => ((sucSt(a).solo || {}).g || 0) >= 10],
-  ['tireuse', 'beer-stein', 'Pile au trait', 'La tireuse : moins de 3 % d’écart sur les 3 verres', a => sucAt(a, 'tireuse', k => k >= -30)],
+  ['tireuse', 'beer-stein', 'Pile au trait', 'La tireuse : moins de 4 % d’écart sur les 4 verres', a => sucAt(a, 'tireuse', k => k >= -40)],
   ['quad', 'flag-checkered', 'Plus rapide que Garo', 'Course de quad : battre le fantôme de Garo', a => sucAt(a, 'quad', k => k > -31000)],
-  ['degaine', 'crosshair', 'La main la plus rapide', 'Dégaine ! : moins de 900 ms sur les 3 duels', a => sucAt(a, 'degaine', k => k > -900)],
+  ['degaine', 'crosshair', 'La main la plus rapide', 'Dégaine ! : moins de 1 200 ms sur les 4 duels', a => sucAt(a, 'degaine', k => k > -1200)],
   ['commande', 'brain', 'Mémoire d’éléphant', 'La commande : servir les 23 boissons sans erreur', a => sucAt(a, 'commande', k => k >= 23000)],
-  ['attrape', 'champagne', 'Pluie de pintes', 'Attrape-pintes : 40 points', a => sucAt(a, 'attrape', k => k >= 40)],
+  ['attrape', 'champagne', 'Pluie de pintes', 'Attrape-pintes : 60 points', a => sucAt(a, 'attrape', k => k >= 60)],
   ['pong', 'seal-check', 'Table rase', 'Le beer pong : vider les 10 gobelets', a => sucAt(a, 'pong', k => k >= 110)],
-  ['tape', 'hand-tap', 'Tournée générale', 'Tape-pinte : 33 points', a => sucAt(a, 'tape', k => k >= 33)],
+  ['tape', 'hand-tap', 'Tournée générale', 'Tape-pinte : 40 points', a => sucAt(a, 'tape', k => k >= 40)],
   ['pyramide', 'stack', 'Jusqu’au plafond', 'La pyramide : 15 étages', a => sucAt(a, 'pyramide', k => k >= 1500)],
-  ['basket', 'basketball', 'En feu', 'Le panier : 25 points', a => sucAt(a, 'basket', k => k >= 2500)],
-  ['salto', 'waves', 'Salto royal', 'Le salto : 15 points', a => sucAt(a, 'salto', k => k >= 1500)],
-  ['moussette', 'person-simple-swim', 'Moussette n’a rien vu', '1, 2, 3… Moussette : 80 mètres', a => sucAt(a, 'moussette', k => k >= 8000)],
-  ['tennis', 'tennis-ball', 'Roi de l’échange', 'L’échange : 20 points', a => sucAt(a, 'tennis', k => k >= 2000 && k < 100000)],
+  ['basket', 'basketball', 'En feu', 'Le panier : 30 points', a => sucAt(a, 'basket', k => k >= 3000)],
+  ['salto', 'waves', 'Salto royal', 'Le salto : 20 points', a => sucAt(a, 'salto', k => k >= 2000)],
+  ['moussette', 'person-simple-swim', 'Moussette n’a rien vu', '1, 2, 3… Moussette : 100 mètres', a => sucAt(a, 'moussette', k => k >= 10000)],
+  ['tennis', 'tennis-ball', 'Roi de l’échange', 'L’échange : 24 points', a => sucAt(a, 'tennis', k => k >= 2400 && k < 100000)],
   ['vitrail', 'church', 'Le maître verrier', 'Le vitrail : le finir en entier', a => sucAt(a, 'vitrail', k => k >= 100000)],
+  // la nouvelle fournée (les jeux ajoutés ou refaits : couvent, Dyonisos, rallye, et tous ceux passés à 30 s)
+  ['couvent', 'church', 'Grand inquisiteur', 'L’Inquisition : 35 points', a => sucAt(a, 'couvent', k => k >= 35)],
+  ['nuit', 'ghost', 'Même pas peur', 'La nuit au couvent : 350 points', a => sucAt(a, 'nuit', k => k >= 350)],
+  ['cave', 'wine', 'Rat de cave', 'La cave du Dyonisos : 90 points', a => sucAt(a, 'cave', k => k >= 90)],
+  ['descente', 'car-simple', 'Pilote des 3 châteaux', 'Le rallye des 3 châteaux : 900 mètres', a => sucAt(a, 'descente', k => k >= 9000)],
+  ['glissade', 'beer-stein', 'Au ras du bord', 'Le comptoir du Maury : 370 points sur les 4 pintes', a => sucAt(a, 'glissade', k => k >= 370)],
+  ['transfo', 'football', 'Le botteur du club', 'La transformation : 5 sur 5', a => sucAt(a, 'transfo', k => k >= 5000)],
+  ['peche', 'fish', 'Roi de la Bave', 'La pêche à la Bave : 170 points', a => sucAt(a, 'peche', k => k >= 170)],
+  ['memo', 'cards', 'Mémoire de la bande', 'Le mur du Maury : 1 000 points', a => sucAt(a, 'memo', k => k >= 1000)],
+  ['capsules', 'coins', 'Ramasse-capsules', 'La pluie de capsules : 75 capsules', a => sucAt(a, 'capsules', k => k >= 75)],
+  ['petard', 'rocket-launch', 'Nerfs d’acier', 'Les pétards : 900 points', a => sucAt(a, 'petard', k => k >= 900)],
+  ['prisonnier', 'volleyball', 'Insaisissable', 'Balle au prisonnier : tenir 30 s sans perdre une vie', a => sucAt(a, 'prisonnier', k => k >= 300003)],
+  ['controle', 'exam', 'Premier de la classe', 'Le contrôle surprise : 20/20', a => sucAt(a, 'controle', k => k >= 1700)],
+  ['sac', 'person-simple-run', 'Kangourou', 'La course en sac : 95 mètres', a => sucAt(a, 'sac', k => k >= 9500)],
+  ['balance', 'scales', 'Pile poil', 'La balance : pile au gramme près', a => sucAt(a, 'balance', k => k > -100)],
+  ['flechettes', 'target', 'Cent quatre-vingts !', 'Les fléchettes : 180 points', a => sucAt(a, 'flechettes', k => k >= 180)],
+  ['golf', 'golf', 'Sous le par', 'Le golf de Montal : 9 coups ou moins', a => sucAt(a, 'golf', k => k >= -9)],
+  ['corde', 'sneaker-move', 'Infatigable', 'La corde à sauter : 40 sauts', a => sucAt(a, 'corde', k => k >= 40)],
+  ['guetteur', 'binoculars', 'Œil de lynx', 'Le guetteur : moins de 7 secondes', a => sucAt(a, 'guetteur', k => k >= -7000)],
+  ['chrono', 'timer', 'Horloge suisse', 'Pile 5 secondes : à moins de 0,1 s', a => sucAt(a, 'chrono', k => k > -100)],
+  ['maire', 'megaphone', 'Monsieur le maire', 'Le maire a dit : 18 sur 18', a => sucAt(a, 'maire', k => k >= 18)],
+  ['courses', 'shopping-cart-simple', 'Liste complète', 'La liste de courses : 12 sur 12', a => sucAt(a, 'courses', k => k >= 1200000)],
+  ['tampon', 'stamp', 'Fonctionnaire modèle', 'Le tampon : 14 points', a => sucAt(a, 'tampon', k => k >= 1400)],
+  ['banda', 'music-notes', 'Chef de la banda', 'Le concert de la fête : 350 points', a => sucAt(a, 'banda', k => k >= 350)],
+  ['chaises', 'chair', 'Roi de la terrasse', 'Les chaises de la terrasse : 13 points', a => sucAt(a, 'chaises', k => k >= 1300000)],
+  ['touche', 'map-trifold', 'Touche-à-tout', 'Avoir un record dans 30 jeux d’arcade', a => typeof arcIds === 'function' && arcIds().filter(g => sucRec(a, g) !== null).length >= 30],
   ['arcade', 'star', 'Pilier de l’arcade', 'Avoir un record dans tous les jeux d’arcade', a => typeof arcIds === 'function' && arcIds().every(g => sucRec(a, g) !== null)],
   ['quiz25', 'cards', 'Incollable', 'Réussir 25 cartes quiz', a => sucQuiz(a) >= 25],
   ['quiz100', 'sparkle', 'Encyclopédie de Saint-Céré', 'Réussir 100 cartes quiz', a => sucQuiz(a) >= 100],
@@ -18354,7 +18452,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-lot1';
+const BUILD = 'maury3d-2026-12-26-lot2';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
