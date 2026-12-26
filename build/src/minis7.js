@@ -12,28 +12,83 @@ function prisonPlan(seed) {
   }
   return out;
 }
-// ---- les personnages vus d'en haut (un peu de biais) : (x, y) = les pieds, s = la taille
+// ---- les personnages vus d'en haut (un peu de biais) : (x, y) = les pieds, s = la taille ; contour encre, maillot avec texte
 function drawTopKid(g, x, y, s, shirt, skin, hair, run, armAng, name, txt) {
-  ell(g, x, y + s * .05, s * .42, s * .16, 'rgba(0,0,0,.28)');
-  const sw = Math.sin(run) * s * .14;
-  tnLimb(g, x - s * .12, y - s * .45, x - s * .14 + sw * .6, y - s * .04, s * .15, s * .12, '#2b2b36'); tnLimb(g, x + s * .12, y - s * .45, x + s * .14 - sw * .6, y - s * .04, s * .15, s * .12, '#2b2b36');
-  ell(g, x - s * .14 + sw * .6, y - s * .02, s * .09, s * .05, '#f4f4f4'); ell(g, x + s * .14 - sw * .6, y - s * .02, s * .09, s * .05, '#f4f4f4');
-  rr(g, x - s * .25, y - s * .58, s * .5, s * .2, 6, '#1f2b4a');
-  g.beginPath(); g.moveTo(x - s * .3, y - s * .95); g.quadraticCurveTo(x - s * .34, y - s * .62, x - s * .26, y - s * .5); g.lineTo(x + s * .26, y - s * .5); g.quadraticCurveTo(x + s * .34, y - s * .62, x + s * .3, y - s * .95); g.quadraticCurveTo(x, y - s * 1.02, x - s * .3, y - s * .95); g.closePath();
-  const sg = g.createLinearGradient(x - s * .3, 0, x + s * .3, 0); sg.addColorStop(0, shade(shirt, -.2)); sg.addColorStop(.5, shirt); sg.addColorStop(1, shade(shirt, -.28)); g.fillStyle = sg; g.fill();
-  if (txt) txf(g, txt, x, y - s * .74, s * .17, 'rgba(255,255,255,.85)', {w: 800, mw: s * .5});
+  const ink = DS.ink, lw = Math.max(1.2, s * .028);
+  const limb = (x1, y1, x2, y2, w1, w2, c) => { tnLimb(g, x1, y1, x2, y2, w1 + lw * 2, w2 + lw * 2, ink); tnLimb(g, x1, y1, x2, y2, w1, w2, c); };
+  dsShadow(g, x, y + s * .04, s * .46, s * .16, .34);
+  const sw = Math.sin(run) * s * .14, skD = shade(skin, -.12);
+  // les jambes, chaussettes et baskets
+  for (const sd of [-1, 1]) { const fx0 = x + sd * s * .14 - sd * sw * .6 * (sd > 0 ? 1 : -1); limb(x + sd * s * .12, y - s * .45, fx0, y - s * .06, s * .14, s * .11, skD); limb(fx0, y - s * .16, fx0, y - s * .05, s * .12, s * .11, '#f6f6f2');
+    g.beginPath(); g.ellipse(fx0, y - s * .02, s * .1, s * .055, 0, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); line(g, fx0 - s * .07, y - s * .02, fx0 + s * .07, y - s * .02, shade(shirt, -.1), Math.max(1, s * .025)); }
+  // le short
+  rr(g, x - s * .26, y - s * .6, s * .52, s * .22, s * .07, '#1f2b4a', ink, lw); line(g, x, y - s * .5, x, y - s * .38, 'rgba(255,255,255,.18)', lw);
+  // le maillot (volume, col en V, texte)
+  g.beginPath(); g.moveTo(x - s * .3, y - s * .95); g.quadraticCurveTo(x - s * .35, y - s * .62, x - s * .27, y - s * .5); g.lineTo(x + s * .27, y - s * .5); g.quadraticCurveTo(x + s * .35, y - s * .62, x + s * .3, y - s * .95); g.quadraticCurveTo(x, y - s * 1.03, x - s * .3, y - s * .95); g.closePath();
+  const sg = g.createLinearGradient(x - s * .3, 0, x + s * .3, 0); sg.addColorStop(0, shade(shirt, -.22)); sg.addColorStop(.45, shade(shirt, .12)); sg.addColorStop(1, shade(shirt, -.3)); g.fillStyle = sg; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.beginPath(); g.moveTo(x - s * .1, y - s * .97); g.lineTo(x, y - s * .86); g.lineTo(x + s * .1, y - s * .97); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(1.2, s * .035); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x - s * .3, y - s * .58, s * .6, s * .035);
+  if (txt) dsText(g, txt, x, y - s * .72, s * .16, 'rgba(255,255,255,.92)', {f: DS.title, sh: 'rgba(0,0,0,.25)', mw: s * .5});
+  // les bras (manches courtes à la couleur du maillot) ; l'un peut armer le ballon
   const ar = armAng === undefined ? null : armAng;
-  tnLimb(g, x - s * .3, y - s * .9, x - s * .38 - sw * .4, y - s * .58, s * .13, s * .1, skin);
-  if (ar === null) tnLimb(g, x + s * .3, y - s * .9, x + s * .38 + sw * .4, y - s * .58, s * .13, s * .1, skin);
-  else tnLimb(g, x + s * .3, y - s * .9, x + s * .3 + Math.cos(ar) * s * .45, y - s * .9 + Math.sin(ar) * s * .45, s * .13, s * .1, skin);
-  if (name) face(g, name, x, y - s * 1.2, s * .3, 2);
-  else { circ(g, x, y - s * 1.2, s * .28, skin); g.beginPath(); g.arc(x, y - s * 1.24, s * .29, Math.PI * .95, Math.PI * 2.05); g.fillStyle = hair; g.fill(); circ(g, x - s * .09, y - s * 1.17, s * .035, '#1b1b1b'); circ(g, x + s * .09, y - s * 1.17, s * .035, '#1b1b1b'); }
+  const arm = (sd, ex, ey) => { limb(x + sd * s * .3, y - s * .9, ex, ey, s * .13, s * .1, skin); limb(x + sd * s * .3, y - s * .9, lerp(x + sd * s * .3, ex, .3), lerp(y - s * .9, ey, .3), s * .16, s * .15, shirt); };
+  arm(-1, x - s * .38 - sw * .4, y - s * .58);
+  if (ar === null) arm(1, x + s * .38 + sw * .4, y - s * .58); else arm(1, x + s * .3 + Math.cos(ar) * s * .45, y - s * .9 + Math.sin(ar) * s * .45);
+  // la tête : la vraie photo du joueur ; les adversaires de Figeac, eux, ont la tête des mauvais jours
+  if (name) dsPortrait(g, name, x, y - s * 1.2, s * .3, {col: shirt});
+  else {
+    const hx = x, hy = y - s * 1.2, r = s * .28;
+    circ(g, hx, hy, r + lw, ink); const sk = g.createRadialGradient(hx - r * .3, hy - r * .35, r * .1, hx, hy, r * 1.1); sk.addColorStop(0, shade(skin, .12)); sk.addColorStop(1, shade(skin, -.12)); circ(g, hx, hy, r, sk);
+    g.beginPath(); g.arc(hx, hy - s * .04, r * 1.04, Math.PI * .93, Math.PI * 2.07); g.closePath(); g.fillStyle = hair; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+    for (const sd of [-1, 1]) { circ(g, hx + sd * r * .34, hy + r * .12, r * .1, ink); g.save(); g.translate(hx + sd * r * .34, hy - r * .1); g.rotate(sd * .45); line(g, -r * .16, 0, r * .16, 0, ink, Math.max(1.2, r * .1)); g.restore(); }
+    g.beginPath(); g.arc(hx, hy + r * .62, r * .2, Math.PI * 1.15, Math.PI * 1.85); g.strokeStyle = ink; g.lineWidth = Math.max(1, r * .08); g.stroke();
+  }
 }
 function drawDodgeBall(g, x, y, r, spin) {
-  const bg = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); bg.addColorStop(0, '#ff8a6a'); bg.addColorStop(.6, '#e8402a'); bg.addColorStop(1, '#a3220f'); circ(g, x, y, r, bg);
+  circ(g, x, y, r + Math.max(1.2, r * .1), DS.ink);
+  const bg = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); bg.addColorStop(0, '#ff9a7a'); bg.addColorStop(.6, '#e8402a'); bg.addColorStop(1, '#a3220f'); circ(g, x, y, r, bg);
   g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.translate(x, y); g.rotate(spin);
   g.strokeStyle = '#ffd23f'; g.lineWidth = r * .22; for (const a of [0, Math.PI * 2 / 3, Math.PI * 4 / 3]) { g.beginPath(); g.arc(Math.cos(a) * r * .9, Math.sin(a) * r * .9, r * .8, a + Math.PI * .6, a + Math.PI * 1.4); g.stroke(); }
-  g.restore(); circ(g, x - r * .35, y - r * .38, r * .22, 'rgba(255,255,255,.45)');
+  g.restore(); circ(g, x - r * .35, y - r * .38, r * .22, 'rgba(255,255,255,.55)');
+}
+// ---- le nouveau gymnase, en couches (dessiné une fois) : grandes baies vitrées, gradins, banderole, protections, parquet verni
+// qui reflète les fenêtres, lignes des autres sports, et le terrain bleu de la balle au prisonnier avec le blason au centre
+function bpPaintGym(g, W, H, z) {
+  const ink = DS.ink;
+  g.fillStyle = vgrad(g, 0, H * .2, ['#e8eef4', '#cfd9e2']); g.fillRect(0, 0, W, H * .2);
+  for (let i = 0; i < 4; i++) { const wx = W * (.02 + i * .25) + (i > 1 ? W * .02 : 0) - (i < 2 ? W * .0 : 0), ww = W * .2; if (i === 1 || i === 2) continue;
+    rr(g, wx, H * .008, ww, H * .058, 3, vgrad(g, H * .008, H * .066, ['#8fd0ff', '#e4f5ff']), ink, 1.6);
+    for (let k = 1; k < 3; k++) line(g, wx + ww * k / 3, H * .008, wx + ww * k / 3, H * .066, '#8a96a3', 1.5);
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(wx + ww * .15, H * .012); g.lineTo(wx + ww * .3, H * .012); g.lineTo(wx + ww * .15, H * .06); g.lineTo(wx + ww * .02, H * .06); g.closePath(); g.fill(); }
+  // les gradins (les gens sont dessinés à part : ils bougent)
+  for (let row = 0; row < 2; row++) { const y = H * (.074 + row * .036); rr(g, 0, y, W, H * .036, 0, row ? '#56606c' : '#68737f'); line(g, 0, y, W, y, 'rgba(255,255,255,.25)', 1.5); }
+  // la banderole et les protections murales
+  { const bx = W * .26, bw = W * .48, by = H * .148, bh = H * .032; rr(g, bx + 2, by + 3, bw, bh, 4, 'rgba(0,0,0,.25)'); rr(g, bx, by, bw, bh, 4, '#1d3f8a', ink, 1.6); for (const sd of [0, 1]) { const ex = sd ? bx + bw : bx; g.fillStyle = '#16326e'; g.beginPath(); g.moveTo(ex, by + 3); g.lineTo(ex + (sd ? W * .03 : -W * .03), by + bh / 2); g.lineTo(ex, by + bh - 3); g.closePath(); g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); }
+    dsText(g, 'GYMNASE DE SAINT-CÉRÉ', W / 2, by + bh / 2 + 1, W * .032, DS.gold, {sh: 'rgba(0,0,0,.35)', mw: bw * .92}); }
+  for (let i = 0; i < 8; i++) rr(g, i * W / 8 + 2, H * .185, W / 8 - 4, H * .013, 3, i % 2 ? '#2f6fb5' : '#e63946', ink, 1.2);
+  // le parquet verni : lames, veinures, reflets des baies vitrées
+  g.fillStyle = vgrad(g, H * .2, H, ['#e7bb7f', '#d6a062', '#c98f52']); g.fillRect(0, H * .2, W, H * .8);
+  const r = mulberry(13);
+  for (let x = 0, k = 0; x < W; x += W * .05, k++) { g.fillStyle = k % 3 === 0 ? 'rgba(120,70,30,.07)' : k % 3 === 1 ? 'rgba(255,240,210,.06)' : 'rgba(0,0,0,0)'; g.fillRect(x, H * .2, W * .05, H * .8); line(g, x, H * .2, x, H, 'rgba(130,80,40,.25)', 1); }
+  for (let y = H * .2; y < H; y += H * .06) for (let x = ((y / (H * .06)) % 2) * W * .025; x < W; x += W * .1) line(g, x, y, x, y + H * .06, 'rgba(130,80,40,.2)', 1);
+  for (let i = 0; i < 40; i++) { const x0 = r() * W, y0 = H * (.2 + r() * .8); g.strokeStyle = 'rgba(120,70,30,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + 3, y0 + H * .02, x0 - 1, y0 + H * .04); g.stroke(); }
+  for (const wx of [.12, .78]) { const gr = g.createLinearGradient(0, H * .2, 0, H * .75); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(W * wx, H * .2); g.lineTo(W * (wx + .2), H * .2); g.lineTo(W * (wx + .3), H * .75); g.lineTo(W * (wx + .06), H * .75); g.closePath(); g.fill(); }
+  // les lignes des autres sports (hand, volley, badminton)
+  g.strokeStyle = 'rgba(54,196,106,.55)'; g.lineWidth = 2; g.strokeRect(W * .05, H * .25, W * .9, H * .7);
+  g.strokeStyle = 'rgba(255,210,63,.6)'; g.strokeRect(W * .18, H * .35, W * .64, H * .5);
+  // le terrain : peinture bleue (avec son reflet), lignes blanches, cercle central et blason
+  rr(g, z.x0 + 3, z.y0 + 5, z.x1 - z.x0, z.y1 - z.y0, 2, 'rgba(40,20,0,.18)');
+  g.fillStyle = vgrad(g, z.y0, z.y1, ['#3d86d6', '#2f6fbe', '#2a62ac']); g.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+  for (const wx of [.12, .78]) { const gr = g.createLinearGradient(0, z.y0, 0, H * .75); gr.addColorStop(0, 'rgba(255,255,255,.14)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); g.moveTo(Math.max(z.x0, W * wx), z.y0); g.lineTo(W * (wx + .2), z.y0); g.lineTo(Math.min(z.x1, W * (wx + .3)), H * .75); g.lineTo(W * (wx + .06), H * .75); g.closePath(); g.fill(); }
+  const cy = (z.y0 + z.y1) / 2;
+  g.beginPath(); g.arc(W / 2, cy, W * .14, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; g.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
+  g.beginPath(); g.arc(W / 2, cy, W * .14, 0, Math.PI * 2); g.stroke(); line(g, z.x0, cy, z.x1, cy, 'rgba(255,255,255,.6)', 2);
+  dsText(g, 'SC', W / 2, cy + 1, W * .11, 'rgba(255,255,255,.16)', {sh: false});
+  g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(z.x0 - 2, z.y0 - 2, z.x1 - z.x0 + 4, z.y1 - z.y0 + 4);
+  // un chariot de ballons et des plots dans les coins
+  for (const [cx0, cy0] of [[W * .045, H * .975], [W * .955, H * .975]]) { g.beginPath(); g.moveTo(cx0 - W * .02, cy0); g.lineTo(cx0, cy0 - H * .028); g.lineTo(cx0 + W * .02, cy0); g.closePath(); g.fillStyle = '#ff8a1e'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke(); line(g, cx0 - W * .011, cy0 - H * .012, cx0 + W * .011, cy0 - H * .012, '#fff', 2); }
+  dsGrain(g, W, H, .04); dsVignette(g, W, H, .22);
 }
 function prisonScene(cfg, q) {
   let W, H, pat, S, fx, ban, drag = null, plan = null; const L = mkLoud(), BG = {};
@@ -51,13 +106,13 @@ function prisonScene(cfg, q) {
   }
   function hit(t) {
     S.lives--; S.inv = t + 1.3; S.lastHit = t;
-    if (S.lives <= 0) { S.out = t; ban.show('Prisonnier !', MBAD, null, 1.4); L.snd('crash'); L.vib([80, 40, 120]); }
-    else { ban.show('Touché !', MBAD, `encore ${S.lives} vie${S.lives > 1 ? 's' : ''}`, .9); L.snd('thump'); L.vib(90); }
-    fx.burst(S.x, S.y, 16, ['#ff6a55', '#ffffff', '#ffd23f'], 200, .5, 0, 4);
+    if (S.lives <= 0) { S.out = t; ban.show('Prisonnier !', DS.bad, null, 1.4); L.snd('crash'); L.vib([80, 40, 120]); }
+    else { ban.show('Touché !', DS.bad, `encore ${S.lives} vie${S.lives > 1 ? 's' : ''}`, .9); L.snd('thump'); L.vib(90); }
+    fx.burst(S.x, S.y, 16, {kind: 'dot', cols: ['#ff6a55', '#ffffff', '#ffd23f'], sp: 200, life: .5, grav: 0, sz: 4}); fx.burst(S.x, S.y - PR(), 6, {kind: 'star', cols: ['#ffd23f', '#fff6b0'], sp: 150, life: .6, grav: 100, sz: 6});
   }
   return {
-    dur: BP_DUR, hint: 'Glisse le doigt n’importe où pour bouger',
-    init(w, h) { W = w; H = h; pat = prisonPlan(cfg.seed); const z = Z(); S = {x: W / 2, y: lerp(z.y0, z.y1, .62), tx: W / 2, ty: lerp(z.y0, z.y1, .62), lives: 3, inv: 0, out: 0, lastHit: -9, aim: {}, hits: new Set()}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    dur: BP_DUR, hint: 'Glisse le doigt n’importe où pour bouger', skin: 'ds',
+    init(w, h) { W = w; H = h; pat = prisonPlan(cfg.seed); const z = Z(); S = {x: W / 2, y: lerp(z.y0, z.y1, .62), tx: W / 2, ty: lerp(z.y0, z.y1, .62), lives: 3, inv: 0, out: 0, lastHit: -9, aim: {}, hits: new Set()}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y) { if (this.mode) return; drag = [x, y, S.tx, S.ty]; },
     move(x, y) { if (this.mode || !drag) return; const z = Z(); S.tx = Math.max(z.x0 + PR(), Math.min(z.x1 - PR(), drag[2] + (x - drag[0]) * 1.15)); S.ty = Math.max(z.y0 + PR(), Math.min(z.y1 - PR(), drag[3] + (y - drag[1]) * 1.15)); },
     up() { drag = null; },
@@ -84,50 +139,50 @@ function prisonScene(cfg, q) {
       if (t > S.inv) for (let i = 0; i < pat.length; i++) { if (S.hits.has(i)) continue; const p = ballAt(i, t); if (p && Math.hypot(p[0] - S.x, p[1] - S.y) < PR() + BR() * .8) { S.hits.add(i); hit(t); break; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, z = Z();
-      bgLayer(g, W, H, BG, 'gym2', g => {
-        // le nouveau gymnase : murs à protections, gradins, vitrage, parquet clair et lignes de couleur
-        g.fillStyle = vgrad(g, 0, H * .2, ['#dfe8ef', '#c7d3dc']); g.fillRect(0, 0, W, H * .2);
-        for (let i = 0; i < 6; i++) rr(g, W * (.03 + i * .16), H * .01, W * .14, H * .05, 3, vgrad(g, H * .01, H * .06, ['#bfe4ff', '#eef8ff']), '#8a96a3', 1.5);
-        for (let row = 0; row < 2; row++) { const y = H * (.075 + row * .035); rr(g, 0, y, W, H * .035, 0, row ? '#5a6470' : '#6b7684'); for (let i = 0; i < 18; i++) { const x = (i + row * .5) * W / 17; circ(g, x, y + H * .006, W * .014, SKN[(i + row) % 4]); rr(g, x - W * .018, y + H * .015, W * .036, H * .02, 3, ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#8e6bbf'][(i * 3 + row) % 5]); } }
-        rr(g, W * .3, H * .148, W * .4, H * .032, 4, '#1d3f8a'); txf(g, 'GYMNASE DE SAINT-CÉRÉ', W / 2, H * .164, W * .03, '#ffd23f', {w: 800});
-        for (let i = 0; i < 8; i++) rr(g, i * W / 8 + 2, H * .185, W / 8 - 4, H * .012, 2, i % 2 ? '#2f6fb5' : '#e63946');
-        g.fillStyle = vgrad(g, H * .2, H, ['#e3b57a', '#d39d5e']); g.fillRect(0, H * .2, W, H * .8);
-        g.strokeStyle = 'rgba(150,100,50,.25)'; g.lineWidth = 1; for (let x = 0; x < W; x += W * .05) { g.beginPath(); g.moveTo(x, H * .2); g.lineTo(x, H); g.stroke(); }
-        for (let y = H * .2; y < H; y += H * .06) for (let x = ((y / (H * .06)) % 2) * W * .025; x < W; x += W * .1) line(g, x, y, x, y + H * .06, 'rgba(150,100,50,.18)', 1);
-        // les lignes des autres sports (hand, volley, badminton) en couleurs
-        g.strokeStyle = 'rgba(54,196,106,.55)'; g.lineWidth = 2; g.strokeRect(W * .05, H * .25, W * .9, H * .7);
-        g.strokeStyle = 'rgba(255,210,63,.6)'; g.strokeRect(W * .18, H * .35, W * .64, H * .5);
-        g.strokeStyle = 'rgba(42,98,212,.5)'; g.beginPath(); g.arc(W / 2, H * .95, W * .3, Math.PI, 0); g.stroke();
-        // le terrain de la balle au prisonnier
-        g.fillStyle = 'rgba(48,112,190,.85)'; g.fillRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
-        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3; g.strokeRect(z.x0, z.y0, z.x1 - z.x0, z.y1 - z.y0);
-        g.beginPath(); g.arc(W / 2, (z.y0 + z.y1) / 2, W * .14, 0, Math.PI * 2); g.stroke(); line(g, z.x0, (z.y0 + z.y1) / 2, z.x1, (z.y0 + z.y1) / 2, 'rgba(255,255,255,.5)', 2);
-      });
+      const dt = Math.max(0, Math.min(.1, t - (this._lt || 0))), z = Z(); this._lt = t;
+      bgLayer(g, W, H, BG, 'gym3' + (dsFonts() ? 1 : 0), x => bpPaintGym(x, W, H, z));
+      // les gradins pleins : ça bouge, et ça se lève quand tu te fais toucher
+      { const cheer = clamp01(1 - (t - S.lastHit) / 1.4);
+        for (let row = 0; row < 2; row++) { const y = H * (.074 + row * .036); for (let i = 0; i < 17; i++) { const x = (i + row * .5) * W / 16.5, k = (i * 7 + row * 3) % 5, up = cheer > 0 && (i + row) % 2 === 0 ? Math.abs(Math.sin(t * 9 + i)) * H * .008 * cheer : 0, bob = Math.sin(t * 2.2 + i * 1.3 + row) * H * .0015;
+          const shirt = ['#e63946', '#1d3f8a', '#ffd23f', '#36c46a', '#8e6bbf'][k], hy = y + H * .007 + bob - up;
+          rr(g, x - W * .019, y + H * .015 - up, W * .038, H * .021, 4, shirt, 'rgba(28,27,58,.6)', 1);
+          if (up > 0) { line(g, x - W * .016, y + H * .017 - up, x - W * .024, y + H * .002 - up * 1.6, SKN[(i + row) % 4], 2.5); line(g, x + W * .016, y + H * .017 - up, x + W * .024, y + H * .002 - up * 1.6, SKN[(i + row) % 4], 2.5); }
+          circ(g, x, hy, W * .0145 + 1, 'rgba(28,27,58,.6)'); circ(g, x, hy, W * .0145, SKN[(i + row) % 4]); g.beginPath(); g.arc(x, hy - 1, W * .015, Math.PI, 0); g.fillStyle = HR[(i * 3 + row) % 4]; g.fill(); } } }
+      // le tableau d'affichage : les vies de Saint-Céré, le chrono, Figeac
+      { const bx = W * .29, bw = W * .42, by = H * .008, bh = H * .062, el = Math.min(BP_DUR, S.out || t);
+        rr(g, bx + 2, by + 3, bw, bh, 6, 'rgba(0,0,0,.3)'); rr(g, bx, by, bw, bh, 6, '#1b1d29', DS.ink, 2); rr(g, bx + 4, by + 4, bw - 8, bh - 8, 4, '#0e1018');
+        dsText(g, 'ST-CÉRÉ', bx + bw * .2, by + bh * .3, W * .022, '#9ad1ff', {f: DS.body, w: 900, sh: false}); dsText(g, 'FIGEAC', bx + bw * .8, by + bh * .3, W * .022, '#d6b0ff', {f: DS.body, w: 900, sh: false});
+        for (let i = 0; i < 3; i++) { const on = i < S.lives, lost = !on && i === S.lives && t - S.lastHit < .5, hx = bx + bw * (.09 + i * .11), hy = by + bh * .68, hs = W * .016 * (lost ? 1 + (t - S.lastHit) * 1.2 : 1);
+          g.save(); if (lost) g.globalAlpha = 1 - (t - S.lastHit) * 2; g.beginPath(); g.moveTo(hx, hy + hs * .9); g.bezierCurveTo(hx - hs * 1.6, hy - hs * .2, hx - hs * .6, hy - hs * 1.3, hx, hy - hs * .4); g.bezierCurveTo(hx + hs * .6, hy - hs * 1.3, hx + hs * 1.6, hy - hs * .2, hx, hy + hs * .9); g.fillStyle = on || lost ? '#ff4d6d' : 'rgba(255,255,255,.14)'; g.fill(); if (on) { g.strokeStyle = 'rgba(255,190,200,.6)'; g.lineWidth = 1; g.stroke(); } g.restore(); }
+        const low = !S.out && BP_DUR - el < 5;
+        g.save(); g.shadowColor = '#ffb02e'; g.shadowBlur = 8; dsText(g, nf(el, 1), bx + bw * .5, by + bh * .55, W * .055, low && (t * 4) % 1 < .5 ? '#ff6a55' : '#ffb02e', {sh: false}); g.restore();
+        for (let i = 0; i < 3; i++) circ(g, bx + bw * (.69 + i * .1), by + bh * .68, W * .011, '#e8402a'); }
       // les adversaires de Figeac : ils arment leur bras, la cible au sol, puis ils lancent
       pat.forEach((b, i) => {
         if (t < b.t - .4 || t > b.t + BP_ARM + .4) return;
         const [x, y] = from(b), arm = t >= b.t && t < b.t + BP_ARM, A = S.aim[i], s0 = W * .1;
         const k = clamp01((t - b.t) / BP_ARM), toA = A ? Math.atan2(A[1] - y, A[0] - x) : Math.PI / 2, armAng = arm ? toA + Math.PI - k * 1.2 : t >= b.t + BP_ARM ? toA : undefined;
         if (arm && A) {
-          g.setLineDash([6, 8]); line(g, x, y - s0 * .8, A[0], A[1], 'rgba(255,255,255,.45)', 2); g.setLineDash([]);
-          const rr0 = W * .045 * (1.2 - k * .4); g.beginPath(); g.arc(A[0], A[1], rr0, 0, Math.PI * 2); g.strokeStyle = `rgba(255,60,40,${.4 + k * .5})`; g.lineWidth = 3; g.stroke();
-          line(g, A[0] - rr0 * 1.3, A[1], A[0] - rr0 * .6, A[1], 'rgba(255,60,40,.8)', 2); line(g, A[0] + rr0 * .6, A[1], A[0] + rr0 * 1.3, A[1], 'rgba(255,60,40,.8)', 2);
+          g.setLineDash([6, 8]); g.lineDashOffset = -t * 40; line(g, x, y - s0 * .8, A[0], A[1], 'rgba(255,255,255,.5)', 2); g.setLineDash([]); g.lineDashOffset = 0;
+          const rr0 = W * .045 * (1.2 - k * .4), pul = 1 + Math.sin(t * 20) * .06;
+          g.beginPath(); g.ellipse(A[0], A[1], rr0 * 1.25 * pul, rr0 * .7 * pul, 0, 0, Math.PI * 2); g.fillStyle = `rgba(255,60,40,${.12 + k * .18})`; g.fill();
+          g.save(); g.translate(A[0], A[1]); g.scale(1, .6); g.rotate(t * 3); g.setLineDash([rr0 * .5, rr0 * .3]); g.beginPath(); g.arc(0, 0, rr0 * 1.1 * pul, 0, Math.PI * 2); g.strokeStyle = `rgba(255,60,40,${.5 + k * .5})`; g.lineWidth = 3; g.stroke(); g.setLineDash([]); g.restore();
+          line(g, A[0] - rr0 * 1.4, A[1], A[0] - rr0 * .5, A[1], 'rgba(255,60,40,.85)', 2.5); line(g, A[0] + rr0 * .5, A[1], A[0] + rr0 * 1.4, A[1], 'rgba(255,60,40,.85)', 2.5);
         }
         drawTopKid(g, x, y + s0 * .3, s0 * .9, '#5b2a86', SKN[i % 4], HR[i % 4], 0, armAng, null, 'FIGEAC');
         if (arm && A) drawDodgeBall(g, x + Math.cos(armAng) * s0 * .45, y + s0 * .3 - s0 * .81 + Math.sin(armAng) * s0 * .45, BR() * .9, 0);
       });
-      // les ballons en vol, avec leur traînée
-      for (let i = 0; i < pat.length; i++) { const p = ballAt(i, t); if (!p) continue; const q0 = ballAt(i, t - .05); if (q0) { g.globalAlpha = .3; drawDodgeBall(g, q0[0], q0[1], BR() * .8, t * 10); g.globalAlpha = 1; } ell(g, p[0] + 4, p[1] + BR() * 1.6, BR(), BR() * .45, 'rgba(0,0,0,.28)'); drawDodgeBall(g, p[0], p[1], BR(), t * 12 + i); }
-      // moi : le corps et ma tête, qui court quand je bouge
+      // les ballons en vol : ombre au sol, traînée, rotation
+      for (let i = 0; i < pat.length; i++) { const p = ballAt(i, t); if (!p) continue;
+        dsShadow(g, p[0] + 4, p[1] + BR() * 1.6, BR() * 1.1, BR() * .45, .32);
+        for (let k = 3; k >= 1; k--) { const q0 = ballAt(i, t - .025 * k); if (q0) { g.globalAlpha = .12 * (4 - k); circ(g, q0[0], q0[1], BR() * (1 - k * .1), '#ffd2c4'); g.globalAlpha = 1; } }
+        drawDodgeBall(g, p[0], p[1], BR(), t * 12 + i); }
+      // moi : le corps et ma tête (ma vraie photo), qui court quand je bouge ; quand je suis touché, des étoiles
       const blink = t < S.inv && Math.floor(t * 12) % 2 === 0;
-      if (!blink) drawTopKid(g, S.x, S.y + PR() * 1.0, PR() * 1.7, col, '#e8b48c', '#3b2a20', S.run || 0, undefined, name, null);
-      if (t - S.lastHit < .4) { const k2 = (t - S.lastHit) / .4; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + k2; line(g, S.x + Math.cos(a) * PR() * (1 + k2), S.y + Math.sin(a) * PR() * (1 + k2), S.x + Math.cos(a) * PR() * (1.4 + k2), S.y + Math.sin(a) * PR() * (1.4 + k2), '#ffd23f', 3); } }
-      if (S.out) { g.fillStyle = '#000000' + Math.round(clamp01((t - S.out) / .5) * 100).toString(16).padStart(2, '0'); g.fillRect(0, 0, W, H); }
-      // les vies (des cœurs) et le chrono
-      rr(g, W * .02, H * .012, W * .3, H * .05, 12, 'rgba(13,20,80,.75)');
-      for (let i = 0; i < 3; i++) { const on = i < S.lives, hx = W * (.07 + i * .085), hy = H * .037, hs = W * .026; g.beginPath(); g.moveTo(hx, hy + hs * .9); g.bezierCurveTo(hx - hs * 1.6, hy - hs * .2, hx - hs * .6, hy - hs * 1.3, hx, hy - hs * .4); g.bezierCurveTo(hx + hs * .6, hy - hs * 1.3, hx + hs * 1.6, hy - hs * .2, hx, hy + hs * .9); g.fillStyle = on ? '#ff4d6d' : 'rgba(255,255,255,.2)'; g.fill(); }
-      rr(g, W * .7, H * .012, W * .28, H * .05, 12, 'rgba(13,20,80,.75)'); txf(g, `${nf(Math.min(BP_DUR, S.out || t), 1)} s`, W * .84, H * .037, W * .045, '#fff', {w: 800});
+      if (!blink) drawTopKid(g, S.x, S.y + PR() * 1.0, PR() * 1.7, col, '#e8b48c', '#3b2a20', S.run || 0, undefined, name, 'ST-CÉRÉ');
+      if (t - S.lastHit < 1.2 && !S.out) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1, hy = S.y - PR() * 1.05; g.save(); g.translate(S.x + Math.cos(a) * PR() * .7, hy + Math.sin(a) * PR() * .25); g.rotate(a); g.fillStyle = DS.gold; g.beginPath(); for (let k = 0; k < 10; k++) { const aa = k * Math.PI / 5, rr0 = k % 2 ? PR() * .09 : PR() * .2; g.lineTo(Math.cos(aa) * rr0, Math.sin(aa) * rr0); } g.closePath(); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 1; g.stroke(); g.restore(); }
+      if (!this.mode && t < 2.4 && !S.out) { g.save(); g.globalAlpha = 1 - clamp01((t - 1.7) / .7); dsPill(g, W / 2, H * .9, H * .044, 'glisse le doigt pour esquiver', {fill: DS.gold}); g.restore(); }
+      if (S.out) { g.fillStyle = `rgba(10,8,30,${(clamp01((t - S.out) / .5) * .4).toFixed(3)})`; g.fillRect(0, 0, W, H); }
       if (t - S.lastHit < .25) { g.fillStyle = `rgba(255,60,40,${.3 * (1 - (t - S.lastHit) / .25)})`; g.fillRect(0, 0, W, H); }
       fx.draw(g); ban.draw(g, W, H * .45, dt, W * .1); drawPops(g, dt);
     },
@@ -136,7 +191,7 @@ function prisonScene(cfg, q) {
     snap: t => [t, S.x / W, S.y / H, S.lives, S.out, ...Object.entries(S.aim).filter(([i]) => pat[i].t > t - 3).flatMap(([i, a]) => [+i, a[0] / W, a[1] / H])],
     apply(a) {
       const [, x, y, lives, out, ...am] = a;
-      if (lives < S.lives) { S.lastHit = a[0]; S.inv = a[0] + 1.3; ban.show(lives ? 'Touché !' : 'Prisonnier !', MBAD, null, .9); fx.burst(S.x, S.y, 14, ['#ff6a55', '#ffffff'], 200, .5, 0, 4); }
+      if (lives < S.lives) { S.lastHit = a[0]; S.inv = a[0] + 1.3; ban.show(lives ? 'Touché !' : 'Prisonnier !', DS.bad, null, .9); fx.burst(S.x, S.y, 14, {kind: 'dot', cols: ['#ff6a55', '#ffffff'], sp: 200, life: .5, grav: 0, sz: 4}); }
       S.tx = x * W; S.ty = y * H; S.lives = lives; S.out = out;
       for (let i = 0; i + 2 < am.length; i += 3) S.aim[am[i]] = [am[i + 1] * W, am[i + 2] * H];
     },
