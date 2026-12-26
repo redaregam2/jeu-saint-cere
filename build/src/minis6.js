@@ -20,28 +20,53 @@ function drawRugbyBall(g, x, y, s, rot, col, tumble = 1) {
   shape(); g.strokeStyle = 'rgba(80,70,60,.6)'; g.lineWidth = 1; g.stroke();
   g.restore();
 }
-// le buteur, vu de dos : il prend son élan et frappe (k : 0 = attend, 0…1 = la frappe)
-function drawKicker(g, x, y, s, col, k, name) {
-  const skin = '#e3ad86', skinD = '#c98d66', P = (a, b) => [x + a * s, y - b * s];
+// les panneaux des sponsors, le long de la ligne de ballon mort (les vrais logos, chargés une fois)
+const TF_SPON = ['sermati', 'valette', 'ayroles', 'tpj', 'lunetiers'];
+let TF_SPI = null;
+const tfSpons = () => TF_SPI || (TF_SPI = TF_SPON.map(k => { const im = new Image(); im.decoding = 'async'; im.src = `img/sponsors/${k}.png?v=1`; return im; }));
+// le buteur, vu de dos, au maillot du club : rouge, coups de pinceau jaunes, col noir, la silhouette de Saint-Céré en bas
+// (k : 0 = attend, 0…1 = la frappe)
+function drawKicker(g, x, y, s, col, k) {
+  const ink = DS.ink, lw = Math.max(1.4, s * .014), skin = '#e3ad86', skinD = '#c98d66', RED = '#e2382b', RED2 = '#b9261c', YEL = '#ffd42a', P = (a, b) => [x + a * s, y - b * s];
   const swing = k > 0 ? Math.sin(Math.min(1, k) * Math.PI) : 0, lean = k > 0 ? Math.min(1, k * 2) * .08 : 0;
-  ell(g, x, y + 2, s * .25, s * .05, 'rgba(0,0,0,.3)');
+  const limb = (x1, y1, x2, y2, w1, w2, c) => { const a = Math.atan2(y2 - y1, x2 - x1), nx = -Math.sin(a), ny = Math.cos(a);
+    g.beginPath(); g.moveTo(x1 + nx * w1 / 2, y1 + ny * w1 / 2); g.lineTo(x2 + nx * w2 / 2, y2 + ny * w2 / 2); g.arc(x2, y2, w2 / 2, a + Math.PI / 2, a - Math.PI / 2, true); g.lineTo(x1 - nx * w1 / 2, y1 - ny * w1 / 2); g.arc(x1, y1, w1 / 2, a - Math.PI / 2, a + Math.PI / 2, true); g.closePath();
+    g.fillStyle = c; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); };
+  const sock = (x1, y1, x2, y2) => { limb(x1, y1, x2, y2, s * .075, s * .06, RED); const mx = lerp(x1, x2, .35), my = lerp(y1, y2, .35); limb(mx, my, lerp(x1, x2, .55), lerp(y1, y2, .55), s * .074, s * .07, YEL); };
+  const boot = (bx, by, r) => { g.save(); g.translate(bx, by); g.rotate(r); g.beginPath(); g.ellipse(0, 0, s * .07, s * .034, 0, 0, Math.PI * 2); g.fillStyle = '#1b1b22'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); g.fillStyle = YEL; g.fillRect(-s * .03, -s * .012, s * .03, s * .008); g.restore(); };
+  dsShadow(g, x, y + 2, s * .3, s * .06, .35);
   // la jambe d'appui (gauche), puis la jambe qui frappe (droite) : elle part en arrière puis balaie vers le ballon
-  tnLimb(g, ...P(-.07 + lean, .5), ...P(-.1, .26), s * .09, s * .075, skin); tnLimb(g, ...P(-.1, .26), ...P(-.09, .05), s * .075, s * .055, skinD);
-  rr(g, ...P(-.15, .14), s * .11, s * .1, 3, col); ell(g, ...P(-.09, .02), s * .065, s * .03, '#1b1b1b');
+  limb(...P(-.07 + lean, .5), ...P(-.1, .28), s * .1, s * .08, skin); sock(...P(-.1, .28), ...P(-.09, .06)); boot(...P(-.09, .03), .1);
   const kx = .1 + swing * .18, ky = .26 + swing * .08, fx = .12 + swing * .3, fy = .06 + swing * .28;
-  tnLimb(g, ...P(.07 + lean, .5), ...P(kx, ky), s * .09, s * .075, skin); tnLimb(g, ...P(kx, ky), ...P(fx, fy), s * .075, s * .055, skinD);
-  ell(g, ...P(fx + .02, fy - .03), s * .065, s * .03, '#1b1b1b');
-  // le short, le maillot (rayé), les bras pour l'équilibre
-  rr(g, ...P(-.16 + lean, .6), s * .32, s * .14, 5, '#f6f6f3');
-  g.save(); const [tx0, ty0] = P(lean, .78); g.translate(tx0, ty0);
-  rr(g, -s * .18, 0, s * .36, s * .3, 8, col); g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 3; i++) g.fillRect(-s * .18, s * (.05 + i * .09), s * .36, s * .035);
-  txf(g, '10', 0, s * .14, s * .14, '#fff', {w: 800}); g.restore();
-  tnLimb(g, ...P(-.16 + lean, .74), ...P(-.32 - swing * .1, .55 + swing * .15), s * .075, s * .06, skin);
-  tnLimb(g, ...P(.16 + lean, .74), ...P(.28, .5 - swing * .05), s * .075, s * .06, skin);
-  circ(g, ...P(lean, .86), s * .085, skin); g.beginPath(); g.arc(...P(lean, .87), s * .088, Math.PI * .9, Math.PI * 2.1); g.fillStyle = '#3b2a20'; g.fill();
+  limb(...P(.07 + lean, .5), ...P(kx, ky), s * .1, s * .08, skin); sock(...P(kx, ky), ...P(fx, fy)); boot(...P(fx + .02, fy - .03), -.4 * swing);
+  // le short rouge à bande jaune
+  g.save(); const [sx0, sy0] = P(-.17 + lean, .62); rrect(g, sx0, sy0, s * .34, s * .15, s * .04); g.fillStyle = RED; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.fillStyle = YEL; g.fillRect(sx0 + s * .01, sy0 + s * .115, s * .32, s * .025); g.fillRect(sx0 + s * .015, sy0 + s * .01, s * .025, s * .13); g.fillRect(sx0 + s * .3, sy0 + s * .01, s * .025, s * .13); g.restore();
+  // les bras (manches rouges, poignets jaunes) pour l'équilibre
+  const arm = (x1, y1, x2, y2) => { limb(x1, y1, lerp(x1, x2, .45), lerp(y1, y2, .45), s * .1, s * .085, RED); limb(lerp(x1, x2, .4), lerp(y1, y2, .4), lerp(x1, x2, .5), lerp(y1, y2, .5), s * .088, s * .085, YEL); limb(lerp(x1, x2, .5), lerp(y1, y2, .5), x2, y2, s * .07, s * .062, skin); };
+  arm(...P(-.15 + lean, .76), ...P(-.34 - swing * .1, .55 + swing * .15)); arm(...P(.15 + lean, .76), ...P(.3, .5 - swing * .05));
+  // le maillot : le dos, les coups de pinceau jaunes, le numéro, la ville en bas, le col noir
+  g.save(); const [tx0, ty0] = P(lean, .8); g.translate(tx0, ty0);
+  const torso = () => { g.beginPath(); g.moveTo(-s * .17, 0); g.quadraticCurveTo(0, -s * .03, s * .17, 0); g.lineTo(s * .19, s * .1); g.lineTo(s * .17, s * .3); g.quadraticCurveTo(0, s * .32, -s * .17, s * .3); g.lineTo(-s * .19, s * .1); g.closePath(); };
+  torso(); g.fillStyle = RED; g.fill();
+  g.save(); torso(); g.clip();
+  g.fillStyle = YEL;
+  for (const [yy, a] of [[.05, .1], [.12, -.06], [.19, .08]]) { g.beginPath(); g.moveTo(-s * .22, s * yy); for (let i = 0; i <= 8; i++) { const u = i / 8; g.lineTo(-s * .22 + u * s * .44, s * (yy - a * u * .3) + Math.sin(i * 2.7 + yy * 40) * s * .006); } for (let i = 8; i >= 0; i--) { const u = i / 8; g.lineTo(-s * .22 + u * s * .44, s * (yy + .022 - a * u * .3) + Math.cos(i * 3.1 + yy * 30) * s * .007); } g.closePath(); g.fill(); }
+  g.beginPath(); g.moveTo(-s * .22, s * .32); for (const [u, h] of [[0, .27], [.12, .27], [.14, .245], [.2, .245], [.22, .27], [.38, .26], [.4, .2], [.44, .2], [.46, .26], [.6, .265], [.62, .23], [.66, .23], [.68, .265], [.8, .27], [1, .27]]) g.lineTo(-s * .22 + u * s * .44, s * h); g.lineTo(s * .22, s * .32); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(s * .08, 0, s * .12, s * .32);
+  g.restore();
+  torso(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.font = `400 ${s * .13}px ${DS.title}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = RED2; g.lineWidth = s * .025; g.strokeText('10', 0, s * .14); g.fillStyle = '#fff'; g.fillText('10', 0, s * .14);
+  g.beginPath(); g.moveTo(-s * .07, -s * .015); g.quadraticCurveTo(0, s * .025, s * .07, -s * .015); g.strokeStyle = '#141418'; g.lineWidth = s * .03; g.stroke();
+  g.restore();
+  // la tête, vue de dos : cou, oreilles, cheveux bruns
+  const [hx, hy] = P(lean, .88);
+  for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(hx + sd * s * .082, hy + s * .005, s * .018, s * .028, 0, 0, Math.PI * 2); g.fillStyle = skin; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); }
+  g.beginPath(); g.arc(hx, hy, s * .085, 0, Math.PI * 2); g.fillStyle = skin; g.fill(); g.stroke();
+  g.beginPath(); g.arc(hx, hy - s * .005, s * .087, Math.PI * .85, Math.PI * 2.15); g.quadraticCurveTo(hx, hy + s * .06, hx - s * .087 * Math.cos(Math.PI * .15), hy - s * .087 * Math.sin(Math.PI * .15) + s * .02); g.closePath(); g.fillStyle = '#3b2a20'; g.fill(); g.stroke();
 }
 function transfoScene(cfg, q) {
-  let W, H, kicks, S, fx, ban, start = null, plan = null; const L = mkLoud(), BG = {};
+  let W, H, kicks, S, fx, ban, start = null, cur = null, plan = null, shake = 0; const L = mkLoud(), BG = {};
   const col = pcol(q);
   const K = () => kicks[Math.min(TF_N - 1, S.i)];
   const postX = k => W / 2 - k.off * W * .9, postS = k => 1.25 - k.dist * .75, gap = k => W * .15 * postS(k);
@@ -53,19 +78,85 @@ function transfoScene(cfg, q) {
     S.fly = {t0: t + TF_RUN, x1, p, ok: p >= need && err < 1, short: p < need, acc: Math.max(0, 1 - err), kt: t};
     L.snd('kick'); L.vib(20);
   }
+  function celebrate(ok, short, acc) {
+    if (ok) { ban.show('Transformée !', DS.good, acc > .8 ? 'en plein milieu' : null, 1.1); fx.burst(postX(K()), H * .2, 40, {kind: 'confetti', cols: ['#ffd42a', '#e2382b', '#ffffff'], sp: 260, life: 1.2, grav: 300}); fx.burst(postX(K()), H * .26, 16, {kind: 'star', cols: [DS.gold, '#fff'], sp: 200, life: .8, grav: 140, sz: 6}); shake = .5; }
+    else ban.show(short ? 'Trop court !' : 'À côté !', DS.bad, null, 1.1);
+  }
   function result(t) {
     const f = S.fly; S.done.push(f.ok ? 1 : 0);
-    if (f.ok) { S.goals++; S.acc += f.acc; ban.show('Transformée !', MGOOD, f.acc > .8 ? 'en plein milieu' : null, 1); L.snd('cheer', 1.8, .26); L.vib(30); fx.burst(postX(K()), H * .25, 22, ['#ffd23f', '#ffffff', '#e63946', '#2a62d4'], 200, .9, 260, 4); }
-    else { ban.show(f.short ? 'Trop court !' : 'À côté !', MBAD, null, 1); L.snd('ooh'); }
+    if (f.ok) { S.goals++; S.acc += f.acc; L.snd('cheer', 1.8, .26); L.vib(30); } else L.snd('ooh');
+    celebrate(f.ok, f.short, f.acc);
     S.ph = 'res'; S.phT = t;
   }
+  // le décor : le ciel de fin d'après-midi, au loin la colline et les tours de Saint-Laurent (à droite), la tribune couverte
+  // le long de la touche gauche, les panneaux des sponsors, la pelouse rayée et ses lignes
+  function paintBg(g, sp) {
+    const ink = DS.ink, hz = H * .38;
+    g.fillStyle = vgrad(g, 0, hz, ['#4f93dc', '#8cc2ee', '#f6dcaa']); g.fillRect(0, 0, W, hz);
+    const sun = g.createRadialGradient(W * .12, hz * .55, 4, W * .12, hz * .55, W * .5); sun.addColorStop(0, 'rgba(255,236,190,.75)'); sun.addColorStop(1, 'rgba(255,236,190,0)'); g.fillStyle = sun; g.fillRect(0, 0, W, hz);
+    for (const [x, y, r] of [[.42, .06, .05], [.5, .055, .04], [.62, .1, .035]]) { for (const [dx, dy, k] of [[0, 0, 1], [.045, .008, .8], [-.04, .01, .7]]) { ell(g, W * (x + dx), H * (y + dy), W * r * k * 1.3, W * r * k * .7, 'rgba(255,255,255,.85)'); } }
+    // les collines au loin
+    g.fillStyle = '#9db7c9'; g.beginPath(); g.moveTo(0, hz * .8); for (let i = 0; i <= 12; i++) g.lineTo(W * i / 12, hz * (.74 + Math.sin(i * 1.3) * .04 + Math.cos(i * .7) * .03)); g.lineTo(W, hz); g.lineTo(0, hz); g.closePath(); g.fill();
+    // la colline de Saint-Laurent, à droite, et ses deux tours
+    const hill = [[W * .34, hz], [W * .46, hz * .84], [W * .56, hz * .7], [W * .66, hz * .58], [W * .74, hz * .52], [W * .82, hz * .51], [W * .9, hz * .56], [W * 1.02, hz * .64], [W * 1.02, hz]];
+    g.beginPath(); g.moveTo(...hill[0]); for (let i = 1; i < hill.length; i++) { const [x0, y0] = hill[i - 1], [x1, y1] = hill[i]; g.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2); } g.lineTo(W, hz); g.closePath();
+    g.fillStyle = vgrad(g, hz * .3, hz, ['#5f8d3e', '#4c7a33', '#3f6a2c']); g.fill(); g.strokeStyle = hexA(ink, .5); g.lineWidth = 1.5; g.stroke();
+    g.save(); g.clip();
+    const rr0 = mulberry(77); for (let i = 0; i < 70; i++) { const x = W * (.36 + rr0() * .66), y = hz * (.52 + rr0() * .5), r = W * (.012 + rr0() * .018); circ(g, x, y, r, rr0() < .5 ? '#3c6a2a' : '#6f9c48'); circ(g, x - r * .3, y - r * .3, r * .45, 'rgba(255,255,255,.12)'); }
+    g.fillStyle = 'rgba(214,190,140,.55)'; for (const [x, y, w] of [[.7, .64, .06], [.84, .6, .05], [.62, .74, .04]]) { g.beginPath(); g.ellipse(W * x, hz * y, W * w, hz * .025, -.2, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    const tower = (x, base, w, h, crenel) => {
+      const top = base - h; rr(g, x - w / 2 + 2, top + 2, w, h, 1, 'rgba(0,0,0,.18)');
+      g.fillStyle = vgrad(g, top, base, ['#e4d2a8', '#cdb98c']); g.fillRect(x - w / 2, top, w, h); g.fillStyle = 'rgba(80,60,30,.22)'; g.fillRect(x + w * .15, top, w * .35, h);
+      for (let i = 0; i < crenel; i++) { const cw = w / (crenel * 2 - 1); g.fillStyle = '#e4d2a8'; g.fillRect(x - w / 2 + i * 2 * cw, top - cw * .9, cw, cw * .9); g.strokeStyle = hexA(ink, .6); g.lineWidth = 1; g.strokeRect(x - w / 2 + i * 2 * cw, top - cw * .9, cw, cw * .9); }
+      for (let j = 0; j < 3; j++) { g.fillStyle = '#3a3028'; g.fillRect(x - w * .1, top + h * (.18 + j * .25), w * .14, h * .07); }
+      g.strokeStyle = hexA(ink, .75); g.lineWidth = 1.4; g.strokeRect(x - w / 2, top, w, h);
+    };
+    g.fillStyle = '#d8c69c'; g.fillRect(W * .735, hz * .49, W * .1, hz * .04); g.strokeStyle = hexA(ink, .5); g.lineWidth = 1; g.strokeRect(W * .735, hz * .49, W * .1, hz * .04);
+    tower(W * .755, hz * .53, W * .042, hz * .25, 3); tower(W * .83, hz * .525, W * .055, hz * .16, 4);
+    // les arbres et la clôture au pied de la colline, côté droit
+    for (let i = 0; i < 9; i++) { const x = W * (.42 + i * .075), r = W * (.03 + (i % 3) * .008); circ(g, x, hz - r * .6, r, i % 2 ? '#2f5a26' : '#3d6e2f'); circ(g, x - r * .3, hz - r * .9, r * .45, 'rgba(255,255,255,.1)'); }
+    // la tribune couverte, le long de la touche gauche
+    const t0 = [0, hz * .06], t1 = [W * .4, hz * .58], b0 = [0, hz], b1 = [W * .4, hz];
+    g.fillStyle = '#7d8696'; g.beginPath(); g.moveTo(0, hz * .2); g.lineTo(t1[0] - W * .01, hz * .64); g.lineTo(t1[0] - W * .01, hz); g.lineTo(0, hz); g.closePath(); g.fill();
+    // les gradins et les supporters (aux couleurs du club, et quelques autres)
+    const fans = ['#e2382b', '#ffd42a', '#e2382b', '#ffd42a', '#ffffff', '#2a62d4', '#e2382b', '#1c1b3a'], fr = mulberry(31);
+    for (let row = 0; row < 8; row++) {
+      const v = (row + .5) / 8; g.strokeStyle = 'rgba(40,44,60,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, lerp(hz * .24, hz * .97, v)); g.lineTo(W * .39, lerp(hz * .65, hz * .97, v)); g.stroke();
+      for (let i = 0; i < 17; i++) { const u = (i + (row % 2) * .5) / 17, xx = lerp(-W * .01, W * .38, u), y = lerp(lerp(hz * .26, hz * .66, u), hz * .955, v) - 2, r = lerp(3.6, 1.9, u);
+        if (fr() < .1) continue; circ(g, xx, y + r * .9, r * 1.1, fans[Math.floor(fr() * fans.length)]); circ(g, xx, y - r * .3, r * .62, ['#e8b48e', '#c98d66', '#f3d0b5'][Math.floor(fr() * 3)]); }
+    }
+    // le toit et ses poteaux
+    for (let i = 0; i <= 4; i++) { const u = i / 4, x = lerp(W * .01, W * .385, u); line(g, x, lerp(hz * .14, hz * .6, u), x, lerp(hz * .98, hz * .98, u), '#3e4350', lerp(4, 2, u)); }
+    g.beginPath(); g.moveTo(...t0); g.lineTo(...t1); g.lineTo(t1[0], t1[1] + hz * .05); g.lineTo(0, hz * .16); g.closePath(); g.fillStyle = vgrad(g, 0, hz * .6, ['#c4cad6', '#9aa2b3']); g.fill(); g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.moveTo(0, hz * .16); g.lineTo(t1[0], t1[1] + hz * .05); g.lineTo(t1[0], t1[1] + hz * .08); g.lineTo(0, hz * .21); g.closePath(); g.fillStyle = '#e2382b'; g.fill(); g.stroke();
+    // la pelouse
+    g.fillStyle = vgrad(g, hz, H, ['#3c9442', '#4fae55', '#58b75d']); g.fillRect(0, hz, W, H - hz);
+    for (let i = 0; i < 10; i++) { const y0 = hz + (H - hz) * Math.pow(i / 10, 1.6), y1 = hz + (H - hz) * Math.pow((i + .5) / 10, 1.6); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, y0, W, y1 - y0); }
+    // les panneaux des sponsors (les vrais logos), avec leur pied et leur ombre
+    const nb = TF_SPON.length, bw = W * .94 / nb, bh = Math.min(bw / 3, H * .05), by0 = hz - bh - 1;
+    for (let i = 0; i < nb; i++) {
+      const x = W * .03 + i * bw + 1.5, w = bw - 3, im = sp && sp[i];
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + 2, by0 + 3, w, bh);
+      if (im && im.complete && im.naturalWidth) g.drawImage(im, x, by0, w, bh); else { g.fillStyle = '#f4f1ea'; g.fillRect(x, by0, w, bh); }
+      g.strokeStyle = ink; g.lineWidth = 1.5; g.strokeRect(x, by0, w, bh);
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 1, by0 + 1, w - 2, bh * .18);
+    }
+    // les lignes : ballon mort, en-but, 22 m, et les lignes de touche qui fuient
+    g.strokeStyle = 'rgba(255,255,255,.88)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, hz + 4); g.lineTo(W, hz + 4); g.stroke();
+    g.lineWidth = 2.5; for (const yy of [.47, .62]) { g.beginPath(); g.moveTo(0, H * yy); g.lineTo(W, H * yy); g.stroke(); }
+    line(g, W * .02, H, W * .3, hz + 4, 'rgba(255,255,255,.75)', 2); line(g, W * .98, H, W * .7, hz + 4, 'rgba(255,255,255,.75)', 2);
+    dsText(g, '22', W * .1, H * .605, W * .045, 'rgba(255,255,255,.65)', {sh: false});
+    dsGrain(g, W, H, .05); dsVignette(g, W, H, .18);
+  }
   return {
-    dur: TF_N * (TF_AIM + TF_FLY + TF_RUN + 1) + 1, hint: 'Glisse le ballon vers les poteaux et lâche',
-    init(w, h) { W = w; H = h; kicks = transfoPlan(cfg.seed); S = {i: 0, ph: 'aim', phT: 0, goals: 0, acc: 0, fly: null, done: []}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
-    down(x, y, t) { if (this.mode || S.ph !== 'aim') return; start = [x, y]; },
+    dur: TF_N * (TF_AIM + TF_FLY + TF_RUN + 1) + 1, skin: 'ds', hint: 'Glisse le ballon vers les poteaux et lâche',
+    init(w, h) { W = w; H = h; kicks = transfoPlan(cfg.seed); S = {i: 0, ph: 'aim', phT: 0, goals: 0, acc: 0, fly: null, done: []}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; this._bump = dsBump(); tfSpons(); },
+    down(x, y, t) { if (this.mode || S.ph !== 'aim') return; start = [x, y]; cur = [x, y]; },
+    move(x, y) { if (start) cur = [x, y]; },
     up(x, y, t) {
       if (this.mode || !start || S.ph !== 'aim') return;
-      const dx = x - start[0], dy = y - start[1]; start = null;
+      const dx = x - start[0], dy = y - start[1]; start = null; cur = null;
       if (dy > -25) return;
       kick(t, dx, dy); S.ph = 'fly'; S.phT = t;
     },
@@ -77,50 +168,31 @@ function transfoScene(cfg, q) {
         const k = K(), P = plan[S.i], want = (postX(k) - W / 2 - k.wind * W * .035) / 1.05;
         kick(t, want + P.dx * gap(k) / 1.05, -(P.short ? .35 : .55 + k.dist * .5 + .15) * H * .38); S.ph = 'fly'; S.phT = t;
       }
-      if (S.ph === 'aim' && e >= TF_AIM) { S.fly = {t0: t, x1: W / 2, p: 0, ok: false, short: true, acc: 0, kt: t}; S.ph = 'fly'; S.phT = t - TF_FLY - TF_RUN; }
+      if (S.ph === 'aim' && e >= TF_AIM) { S.fly = {t0: t, x1: W / 2, p: 0, ok: false, short: true, acc: 0, kt: t}; S.ph = 'fly'; S.phT = t - TF_FLY - TF_RUN; start = null; cur = null; }
       else if (S.ph === 'fly' && e >= TF_FLY + TF_RUN) result(t);
       else if (S.ph === 'res' && e >= 1.2) { S.i++; S.fly = null; if (S.i >= TF_N) { this.over = true; S.ph = 'end'; } else { S.ph = 'aim'; S.phT = t; } }
     },
     bar(t) { return S.ph === 'aim' ? 1 - (t - S.phT) / TF_AIM : 0; },
     draw(g, t) {
-      const dt = 1 / 60, k = K(), px = postX(k), ps = postS(k), hz = H * .34;
-      bgLayer(g, W, H, BG, 'stade', g => {
-        // le ciel, les deux tribunes couvertes pleines de supporters, les panneaux de pub, la pelouse rayée
-        g.fillStyle = vgrad(g, 0, hz, ['#3d7fd1', '#a8d6f7']); g.fillRect(0, 0, W, hz);
-        for (const [x, y, r] of [[.2, .08, .06], [.27, .07, .05], [.75, .12, .05]]) { circ(g, W * x, H * y, W * r, 'rgba(255,255,255,.85)'); circ(g, W * (x + .05), H * (y + .01), W * r * .8, 'rgba(255,255,255,.85)'); }
-        const fans = ['#e63946', '#ffffff', '#2a62d4', '#ffd23f', '#5b2a86', '#f4a261'];
-        for (const sd of [-1, 1]) {
-          const x0 = sd < 0 ? 0 : W, x1 = W / 2 + sd * W * .14;
-          g.fillStyle = '#6f7480'; g.beginPath(); g.moveTo(x0, hz * .2); g.lineTo(x1, hz * .62); g.lineTo(x1, hz); g.lineTo(x0, hz); g.closePath(); g.fill();
-          g.fillStyle = '#3e4350'; g.beginPath(); g.moveTo(x0, hz * .08); g.lineTo(x1 + sd * W * .02, hz * .56); g.lineTo(x1 + sd * W * .02, hz * .6); g.lineTo(x0, hz * .2); g.closePath(); g.fill();
-          for (let row = 0; row < 7; row++) for (let i = 0; i < 16; i++) { const u = i / 15, xx = lerp(x0 - sd * W * .02, x1, u), ytop = lerp(hz * .25, hz * .64, u), y = lerp(ytop, hz * .97, (row + .5) / 7); circ(g, xx, y, lerp(3.2, 1.8, u), fans[(i * 7 + row * 3 + (sd > 0 ? 2 : 0)) % 6]); }
-        }
-        g.fillStyle = vgrad(g, hz, H, ['#3c9442', '#4fae55']); g.fillRect(0, hz, W, H - hz);
-        for (let i = 0; i < 10; i++) { const y0 = hz + (H - hz) * Math.pow(i / 10, 1.6), y1 = hz + (H - hz) * Math.pow((i + .5) / 10, 1.6); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, y0, W, y1 - y0); }
-        ['MAURY', 'SPAR', 'CAHORS AOC', 'BOULANGERIE', 'TABAC', 'ROCAMADOUR'].forEach((t1, i) => { const x = i * W / 6; rr(g, x + 1, hz - H * .022, W / 6 - 2, H * .022, 2, ['#c8102e', '#1d7a3a', '#5b1220', '#d9a35b', '#1d3f8a', '#f4efe2'][i]); txf(g, t1, x + W / 12, hz - H * .011, W * .022, i === 5 ? '#5a3a22' : '#fff', {w: 800, mw: W / 6 - 6}); });
-        // les lignes : en-but, 22 m, et les lignes de touche qui fuient
-        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, hz + 4); g.lineTo(W, hz + 4); g.stroke();
-        g.lineWidth = 2.5; for (const yy of [.42, .58]) { g.beginPath(); g.moveTo(0, H * yy); g.lineTo(W, H * yy); g.stroke(); }
-        line(g, W * .02, H, W * .3, hz + 4, 'rgba(255,255,255,.7)', 2); line(g, W * .98, H, W * .7, hz + 4, 'rgba(255,255,255,.7)', 2);
-        txf(g, '22', W * .1, H * .575, W * .04, 'rgba(255,255,255,.6)', {w: 800});
-      });
-      // la foule se lève quand c'est transformé
-      if (S.ph === 'res' && S.fly && S.fly.ok) for (let i = 0; i < 20; i++) { const x = (i * 37 % 100) / 100 * W, u = Math.abs(x - W / 2) / (W / 2); circ(g, x, lerp(hz * .97, hz * .45, u) - Math.abs(Math.sin(t * 12 + i)) * 6, 2.5, ['#ffd23f', '#fff', '#e63946'][i % 3]); }
-      // les poteaux en H, avec leurs protections et le drapeau du vent
-      const by = hz + 6, gw = gap(k), ph = H * .29 * ps, cb = by - H * .1 * ps, lw = Math.max(2.5, 5.5 * ps);
-      for (const sx of [-1, 1]) { line(g, px + sx * gw + 2, by, px + sx * gw + 2, by - ph, 'rgba(0,0,0,.25)', lw); line(g, px + sx * gw, by, px + sx * gw, by - ph, '#ffffff', lw); rr(g, px + sx * gw - lw * 1.6, by - H * .045 * ps, lw * 3.2, H * .045 * ps, 3, '#5b2a86'); rr(g, px + sx * gw - lw * 1.6, by - H * .045 * ps, lw * 3.2, H * .01 * ps, 2, '#ffd23f'); }
-      line(g, px - gw, cb, px + gw, cb, '#ffffff', lw);
+      const dt = 1 / 60, ink = DS.ink, k = K(), px = postX(k), ps = postS(k), hz = H * .38, clean = !!window.__thumbClean, sp = tfSpons();
+      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 6 * shake, (Math.random() - .5) * 4 * shake); shake = Math.max(0, shake - .04); }
+      const bk = 'stade3' + (dsFonts() ? 'f' : '') + sp.filter(im => im.complete && im.naturalWidth).length; if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, gg => paintBg(gg, sp));
+      // la tribune se lève quand c'est transformé
+      if (S.ph === 'res' && S.fly && S.fly.ok) for (let i = 0; i < 26; i++) { const u = (i * 37 % 100) / 100, v = (i * 53 % 100) / 100, x = lerp(W * .01, W * .37, u), y = lerp(lerp(hz * .3, hz * .66, u), hz * .93, v) - Math.abs(Math.sin(t * 12 + i)) * 6;
+        line(g, x - 3, y + 2, x - 6, y - 5, '#e8b48e', 1.8); line(g, x + 3, y + 2, x + 6, y - 5, '#e8b48e', 1.8); circ(g, x, y, lerp(3.2, 2, u), ['#ffd42a', '#e2382b', '#fff'][i % 3]); }
+      // les poteaux en H : leur ombre, les protections rouge et jaune, le drapeau du vent
+      const by = hz + 6, gw = gap(k), ph = H * .26 * ps, cb = by - H * .1 * ps, lw = Math.max(2.5, 5.5 * ps);
+      for (const sx of [-1, 1]) { const xx = px + sx * gw;
+        line(g, xx + lw * .8, by + 1, xx + lw * 2.2, by + H * .02, 'rgba(0,0,0,.2)', lw);
+        line(g, xx, by, xx, by - ph, ink, lw + 2.4); line(g, xx, by, xx, by - ph, '#ffffff', lw); line(g, xx - lw * .25, by, xx - lw * .25, by - ph, 'rgba(255,255,255,.6)', lw * .3);
+        rr(g, xx - lw * 1.7, by - H * .05 * ps, lw * 3.4, H * .05 * ps, 3, '#e2382b', ink, 1.4); rr(g, xx - lw * 1.7, by - H * .05 * ps, lw * 3.4, H * .013 * ps, 2, '#ffd42a'); }
+      line(g, px - gw, cb, px + gw, cb, ink, lw + 2.4); line(g, px - gw, cb, px + gw, cb, '#ffffff', lw);
       const wv = k.wind, fl = px + gw, fy = by - ph;
-      line(g, fl, fy, fl, fy - H * .025, '#ffffff', 2);
-      g.beginPath(); g.moveTo(fl, fy - H * .025); g.quadraticCurveTo(fl + (wv * 7 + (wv >= 0 ? 6 : -6)) * .6, fy - H * .025 + Math.sin(t * 9) * 3, fl + wv * 9 + (wv >= 0 ? 8 : -8), fy - H * .018); g.lineTo(fl, fy - H * .008); g.closePath(); g.fillStyle = '#e63946'; g.fill();
-      // le tableau : le tir, les résultats, le vent (avec une manche à air)
-      rr(g, W * .03, H * .03, W * .94, H * .068, 12, 'rgba(13,20,80,.82)');
-      txf(g, `Tir ${Math.min(TF_N, S.i + 1)}/${TF_N}`, W * .14, H * .064, W * .042, '#fff', {w: 700});
-      for (let i = 0; i < TF_N; i++) { const x = W * (.29 + i * .055); circ(g, x, H * .064, 8, S.done[i] === 1 ? '#36c46a' : S.done[i] === 0 ? '#e63946' : 'rgba(255,255,255,.25)'); if (S.done[i] === 1) txf(g, '✓', x, H * .065, 11, '#fff', {w: 800}); }
-      { const wx = W * .66, wy = H * .064, a = Math.abs(wv) < .2 ? 0 : Math.min(1, Math.abs(wv) / 3); line(g, wx, wy - 9, wx, wy + 11, '#ccc', 2); for (let i = 0; i < 4; i++) { const u = i / 4; g.fillStyle = i % 2 ? '#fff' : '#ff7a1a'; g.beginPath(); g.moveTo(wx + Math.sign(wv || 1) * u * 26 * (.3 + a * .7), wy - 8 + u * 4 * (1 - a)); g.lineTo(wx + Math.sign(wv || 1) * (u + .25) * 26 * (.3 + a * .7), wy - 7 + (u + .25) * 4 * (1 - a)); g.lineTo(wx + Math.sign(wv || 1) * (u + .25) * 26 * (.3 + a * .7), wy + 1 + (u + .25) * 5 * (1 - a)); g.lineTo(wx + Math.sign(wv || 1) * u * 26 * (.3 + a * .7), wy + 2 + u * 5 * (1 - a)); g.fill(); } }
-      txf(g, Math.abs(wv) < .2 ? 'Pas de vent' : `${wv > 0 ? '→' : '←'} ${nf(Math.abs(wv), 1)}`, W * .86, H * .064, W * .04, '#fff', {w: 700});
+      line(g, fl, fy, fl, fy - H * .028, ink, 3); line(g, fl, fy, fl, fy - H * .028, '#ffffff', 1.6);
+      g.beginPath(); g.moveTo(fl, fy - H * .028); g.quadraticCurveTo(fl + (wv * 7 + (wv >= 0 ? 6 : -6)) * .6, fy - H * .028 + Math.sin(t * 9) * 3, fl + wv * 9 + (wv >= 0 ? 9 : -9), fy - H * .02); g.lineTo(fl, fy - H * .01); g.closePath(); g.fillStyle = '#ffd42a'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke();
       // le buteur et le ballon (sur son tee, puis en vol en tournant sur lui-même)
-      const [bx, byy] = BALL(), f = S.fly, kk = f && f.kt !== undefined ? (t - f.kt) / TF_RUN : -1, ks = H * .19;
+      const [bx, byy] = BALL(), f = S.fly, kk = f && f.kt !== undefined ? (t - f.kt) / TF_RUN : -1, ks = H * .2;
       const kickX = lerp(bx - W * .17, bx - W * .075, clamp01(kk * 1.4)), kickY = lerp(byy + H * .085, byy + H * .07, clamp01(kk));
       let x = bx, y = byy, s = W * .06, rot = -.25, tumble = 1;
       if (f && t >= f.t0 && S.ph !== 'aim') {
@@ -129,23 +201,37 @@ function transfoScene(cfg, q) {
         if (f.short && u > .7) y += (u - .7) * H * .2;
       }
       const flying = f && t >= f.t0 && S.ph !== 'aim';
-      ell(g, flying ? x : bx, flying ? lerp(byy, by, clamp01((t - f.t0) / TF_FLY)) + s * .8 : byy + s * .95, s * .9, s * .2, 'rgba(0,0,0,.28)');
-      if (!flying) { g.beginPath(); g.moveTo(bx - s * .45, byy + s * .95); g.lineTo(bx + s * .45, byy + s * .95); g.lineTo(bx + s * .2, byy + s * .55); g.lineTo(bx - s * .2, byy + s * .55); g.closePath(); g.fillStyle = '#ff8a1e'; g.fill(); }
-      const kickerFirst = flying;                           // le ballon parti : il passe devant le buteur
-      if (!kickerFirst) drawRugbyBall(g, x, y - (flying ? 0 : s * .15), s, rot, col, tumble);
+      dsShadow(g, flying ? x : bx, flying ? lerp(byy, by, clamp01((t - f.t0) / TF_FLY)) + s * .8 : byy + s * .95, s * 1.1, s * .25, .32);
+      if (!flying) { g.beginPath(); g.moveTo(bx - s * .45, byy + s * .95); g.lineTo(bx + s * .45, byy + s * .95); g.lineTo(bx + s * .2, byy + s * .55); g.lineTo(bx - s * .2, byy + s * .55); g.closePath(); g.fillStyle = '#ff8a1e'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke(); }
+      if (!flying) drawRugbyBall(g, x, y - s * .15, s, rot, col, tumble);
       drawKicker(g, kickX, kickY, ks, col, kk >= 0 && kk < 2 ? kk : 0);
-      if (kickerFirst) drawRugbyBall(g, x, y, s, rot, col, tumble);
-      if (S.ph === 'aim' && S.i === 0 && !start) { const q2 = (t % 1.3) / 1.3; g.globalAlpha = 1 - q2; line(g, bx, byy - W * .1, bx, byy - W * .1 - q2 * H * .2, '#ffffff', 5); g.beginPath(); g.moveTo(bx - 12, byy - W * .1 - q2 * H * .2 + 10); g.lineTo(bx, byy - W * .1 - q2 * H * .2 - 6); g.lineTo(bx + 12, byy - W * .1 - q2 * H * .2 + 10); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1; }
+      if (flying) drawRugbyBall(g, x, y, s, rot, col, tumble);
+      // le geste en cours : une flèche du doigt (la longueur = la force)
+      if (start && cur && S.ph === 'aim' && !this.mode) { const dx = cur[0] - start[0], dy = cur[1] - start[1];
+        if (dy < -8) { const ax = bx + dx * .7, ay = byy - s * .3 + dy * .9, an = Math.atan2(ay - (byy - s * .3), ax - bx); g.save(); g.lineCap = 'round'; g.setLineDash([10, 8]);
+          line(g, bx, byy - s * .3, ax, ay, ink, 7); line(g, bx, byy - s * .3, ax, ay, DS.gold, 4); g.setLineDash([]);
+          g.beginPath(); g.moveTo(ax + Math.cos(an) * 14, ay + Math.sin(an) * 14); g.lineTo(ax + Math.cos(an + 2.4) * 12, ay + Math.sin(an + 2.4) * 12); g.lineTo(ax + Math.cos(an - 2.4) * 12, ay + Math.sin(an - 2.4) * 12); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); g.restore(); } }
+      if (S.ph === 'aim' && S.i === 0 && !start && !clean && !this.mode) { const q2 = (t % 1.3) / 1.3; g.globalAlpha = 1 - q2; line(g, bx, byy - W * .1, bx, byy - W * .1 - q2 * H * .2, ink, 8); line(g, bx, byy - W * .1, bx, byy - W * .1 - q2 * H * .2, '#ffffff', 5); g.beginPath(); g.moveTo(bx - 12, byy - W * .1 - q2 * H * .2 + 10); g.lineTo(bx, byy - W * .1 - q2 * H * .2 - 6); g.lineTo(bx + 12, byy - W * .1 - q2 * H * .2 + 10); g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1; }
+      g.restore();
+      // le tableau : le tir, les résultats, le vent (avec une manche à air)
+      if (!clean) {
+        dsPanel(g, W * .03, H * .025, W * .94, H * .07, {fill: '#1f2a6e', r: 14, lip: 3, edge: ink});
+        dsText(g, `Tir ${Math.min(TF_N, S.i + 1)}/${TF_N}`, W * .14, H * .06, W * .045, '#fff', {sh: false});
+        for (let i = 0; i < TF_N; i++) { const cx = W * (.285 + i * .058), d = S.done[i]; circ(g, cx, H * .06, 9.5, ink); circ(g, cx, H * .06, 8, d === 1 ? DS.good : d === 0 ? DS.bad : 'rgba(255,255,255,.22)'); if (d === 1) DS_ICO.check(g, cx, H * .06, 11, '#fff'); if (i === S.i && S.ph === 'aim') { g.beginPath(); g.arc(cx, H * .06, 11.5, 0, Math.PI * 2); g.strokeStyle = DS.gold; g.lineWidth = 2; g.stroke(); } }
+        { const wx = W * .64, wy = H * .06, a = Math.abs(wv) < .2 ? 0 : Math.min(1, Math.abs(wv) / 3); line(g, wx, wy - 10, wx, wy + 12, '#cfd5e6', 2); for (let i = 0; i < 4; i++) { const u = i / 4; g.fillStyle = i % 2 ? '#fff' : '#ff7a1a'; g.beginPath(); g.moveTo(wx + Math.sign(wv || 1) * u * 26 * (.3 + a * .7), wy - 8 + u * 4 * (1 - a)); g.lineTo(wx + Math.sign(wv || 1) * (u + .25) * 26 * (.3 + a * .7), wy - 7 + (u + .25) * 4 * (1 - a)); g.lineTo(wx + Math.sign(wv || 1) * (u + .25) * 26 * (.3 + a * .7), wy + 1 + (u + .25) * 5 * (1 - a)); g.lineTo(wx + Math.sign(wv || 1) * u * 26 * (.3 + a * .7), wy + 2 + u * 5 * (1 - a)); g.fill(); } }
+        dsText(g, Math.abs(wv) < .2 ? 'Pas de vent' : `${wv > 0 ? '→' : '←'} ${nf(Math.abs(wv), 1)}`, W * .86, H * .06, W * .04, '#fff', {sh: false, mw: W * .18});
+        if (S.ph === 'aim' && S.i === 0 && !start && !this.mode) dsPill(g, W / 2, H * .64, H * .038, 'Glisse vers le haut et lâche', {fill: DS.paper});
+      }
       fx.draw(g); ban.draw(g, W, H * .5, dt, W * .1); drawPops(g, dt);
     },
     value: () => S.goals * 1000 + Math.min(999, Math.round(S.acc * 199)), live: () => S.goals,
     scoreTxt: () => `${ic('football')} ${S.goals}/${TF_N}`, endTxt: v => `${Math.floor(v / 1000)} transformation${Math.floor(v / 1000) > 1 ? 's' : ''}`,
-    snap: t => { const f = S.fly; return [t, S.i, ['aim', 'fly', 'res', 'end'].indexOf(S.ph), S.phT, S.goals, f ? f.t0 : -1, f ? f.x1 / W : 0, f ? f.p : 0, f && f.ok ? 1 : 0, f && f.short ? 1 : 0, f ? f.kt : -1, ...S.done]; },
+    snap: t => { const f = S.fly; return [t, S.i, ['aim', 'fly', 'res', 'end'].indexOf(S.ph), S.phT, S.goals, f ? f.t0 : -1, f ? f.x1 / W : 0, f ? f.p : 0, f && f.ok ? 1 : 0, f && f.short ? 1 : 0, f ? f.kt : -1, Math.round(S.acc * 1e6), ...S.done]; },
     apply(a) {
-      const [, i, ph, phT, goals, ft0, fx1, fp, ok, short, kt, ...done] = a;
+      const [, i, ph, phT, goals, ft0, fx1, fp, ok, short, kt, acc, ...done] = a;
       const P = ['aim', 'fly', 'res', 'end'][ph] || 'aim';
-      if (P === 'res' && S.ph !== 'res') { ban.show(ok ? 'Transformée !' : short ? 'Trop court !' : 'À côté !', ok ? MGOOD : MBAD, null, 1); if (ok) fx.burst(postX(K()), H * .25, 22, ['#ffd23f', '#ffffff', '#e63946'], 200, .9, 260, 4); }
-      S.i = i; S.ph = P; S.phT = phT; S.goals = goals; S.done = done;
+      if (P === 'res' && S.ph !== 'res') celebrate(!!ok, !!short, 0);
+      S.i = i; S.ph = P; S.phT = phT; S.goals = goals; S.acc = acc / 1e6; S.done = done;
       S.fly = ft0 >= 0 ? {t0: ft0, x1: fx1 * W, p: fp, ok: !!ok, short: !!short, kt} : null;
     },
     ai(v, salt = 1) {                                          // un bot : ses buts, et des tirs ratés (trop courts ou à côté)
@@ -156,7 +242,7 @@ function transfoScene(cfg, q) {
   };
 }
 PLACE_GAMES.transfo = {
-  name: 'La transformation', rule: '5 tirs au but, de plus en plus loin et de côté. Glisse le ballon vers les poteaux et lâche : la longueur du geste règle la force, la direction règle la visée. Attention au vent !',
+  name: 'La transformation', rule: 'Au stade de Saint-Céré, sous les tours de Saint-Laurent : 5 tirs au but, de plus en plus loin et de côté. Glisse le ballon vers les poteaux et lâche : la longueur du geste règle la force, la direction règle la visée. Attention au vent !',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 5999, 0)), key: v => v,
   fmt: v => Math.floor(v / 1000) + '/' + TF_N, sub: v => Math.floor(v / 1000) ? 'précision ' + Math.min(100, Math.round((v % 1000) / 199 / Math.floor(v / 1000) * 100)) + ' %' : 'aucun but',
   bot: () => { let gl = 0, acc = 0; for (let i = 0; i < TF_N; i++) if (R() < .78 - i * .1) { gl++; acc += .4 + R() * .55; } return gl * 1000 + Math.min(999, Math.round(acc * 199)); },
