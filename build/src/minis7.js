@@ -232,7 +232,7 @@ function controlePlan(seed) {
 }
 const ctNote = pts => Math.max(0, Math.min(20, Math.round(pts * 1.5)));
 // ---- la refonte « Maury 2.5D » du contrôle : la salle de classe (tableau, horloge, le prof qui surveille), la copie sur la table
-const CT_PROF = {skin: '#f1c9a5', hair: '#8a7a6a', style: 'short', top: '#7a5a8a', collar: '#ffffff', glasses: true, mus: '#8a7a6a', ph: .6};
+const CT_PROF = {skin: '#f1c9a5', hair: '#6a4a36', style: 'bun', top: '#7a5a8a', collar: '#ffffff', glasses: true, pearls: true, ph: .6};       // Mme Belvédère
 function ctPaintClass(g, W, H, me) {
   const ink = DS.ink, DY = H * .245;
   // le mur de la classe, le tableau vert, la frise de l'alphabet
@@ -241,10 +241,10 @@ function ctPaintClass(g, W, H, me) {
   const bx = W * .24, by = H * .035, bw = W * .73, bh = H * .155;
   rr(g, bx - 5, by - 5, bw + 10, bh + 10, 6, ink); rr(g, bx - 3.5, by - 3.5, bw + 7, bh + 7, 5, '#b77a42'); rr(g, bx, by, bw, bh, 3, vgrad(g, by, by + bh, ['#3a6b55', '#2b5443']));
   g.save(); rrect(g, bx, by, bw, bh, 3); g.clip(); for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(255,255,255,.035)'; g.beginPath(); g.ellipse(bx + bw * (.1 + i * .14), by + bh * (.3 + (i % 3) * .2), bw * .12, bh * .12, .3, 0, Math.PI * 2); g.fill(); } g.restore();
-  dsText(g, 'Contrôle surprise !', bx + bw * .34, by + bh * .32, bh * .2, '#f6f3ea', {f: DS.hand, w: 400, sh: false, mw: bw * .6});
-  line(g, bx + bw * .06, by + bh * .48, bx + bw * .6, by + bh * .47, 'rgba(246,243,234,.7)', 2);
-  dsText(g, 'calcul mental · 20 s', bx + bw * .33, by + bh * .66, bh * .13, 'rgba(246,243,234,.75)', {f: DS.hand, w: 400, sh: false, mw: bw * .58});
-  dsText(g, '7 × 8 = 56', bx + bw * .2, by + bh * .87, bh * .1, 'rgba(246,243,234,.35)', {f: DS.hand, w: 400, sh: false});
+  dsText(g, 'Cours de Mme Belvédère', bx + bw * .34, by + bh * .2, bh * .15, 'rgba(246,243,234,.9)', {f: DS.hand, w: 400, sh: false, mw: bw * .62});
+  dsText(g, 'Contrôle surprise !', bx + bw * .34, by + bh * .47, bh * .2, '#fff3a6', {f: DS.hand, w: 400, sh: false, mw: bw * .62});
+  line(g, bx + bw * .05, by + bh * .62, bx + bw * .63, by + bh * .61, 'rgba(255,243,166,.75)', 2);
+  dsText(g, 'calcul mental · 20 s', bx + bw * .33, by + bh * .8, bh * .12, 'rgba(246,243,234,.7)', {f: DS.hand, w: 400, sh: false, mw: bw * .58});
   rr(g, bx, by + bh + 2, bw, H * .009, 2, '#a86a38', ink, 1.2); rr(g, bx + bw * .1, by + bh - H * .002, W * .04, H * .006, 2, '#fffaf0'); rr(g, bx + bw * .16, by + bh - H * .003, W * .025, H * .007, 2, '#ffd2dc'); rr(g, bx + bw * .25, by + bh - H * .006, W * .07, H * .01, 2, '#3a3a48', ink, 1);
   // la table : bois clair verni, son bord, quelques gravures
   g.fillStyle = vgrad(g, DY, H, ['#d39a5e', '#c08548', '#a96f3a']); g.fillRect(0, DY, W, H - DY);
@@ -358,7 +358,7 @@ function controleScene(cfg, q) {
   };
 }
 PLACE_GAMES.controle = {
-  name: 'Le contrôle surprise', rule: 'Interro de calcul mental au collège ! 4 réponses, une seule est bonne : touche-la le plus vite possible. Bonne réponse : +1, fausse : −1. Ça devient de plus en plus dur. 20 secondes.',
+  name: 'Le contrôle surprise', rule: 'Interro surprise de calcul mental en cours de Mme Belvédère, au collège ! 4 réponses, une seule est bonne : touche-la le plus vite possible. Bonne réponse : +1, fausse : −1. Ça devient de plus en plus dur. 20 secondes.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 9999, 0)), key: v => v,
   fmt: v => ctNote(Math.floor(v / 100)) + '/20', sub: v => (v % 100) + ' bonne' + (v % 100 > 1 ? 's' : '') + ' réponse' + (v % 100 > 1 ? 's' : ''),
   bot: () => { let gd = 0, bd = 0, t = .8; while (t < CT_DUR) { const ok = R() < .86 - gd * .012; if (ok) gd++; else bd++; t += (1.15 + R() * .9) * (ok ? 1 : 1.5) + gd * .03; } return Math.max(0, gd - bd) * 100 + Math.min(99, gd); },
