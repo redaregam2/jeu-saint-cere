@@ -10,7 +10,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const NAMES = ['Quentin', 'Lucas V.', 'Nathan', 'Reda', 'Flo', 'Paul', 'Momo', 'Lucas M.', 'Lilian', 'Kilian', 'Isma'];   // = l'ordre du tour
 const CLASSIC = ['Quentin', 'Lucas V.', 'Nathan', 'Reda'], MAXP = 8;
 // deux versions : « classique » (le jeu de plateau, les 4 potes) et « ultra » (mini-jeux, événements, 11 persos)
-const modeOf = r => r.mode === 'classique' ? 'classique' : 'ultra';
+const modeOf = r => r.mode === 'classique' || r.mode === 'tournoi' ? r.mode : 'ultra';   // + « tournoi » : que des mini-jeux
 const poolOf = r => modeOf(r) === 'classique' ? CLASSIC : NAMES;
 const maxOf = r => modeOf(r) === 'classique' ? CLASSIC.length : MAXP;
 const rosterOf = r => { if (!Array.isArray(r.roster)) return CLASSIC.slice(); const ro = poolOf(r).filter(n => r.roster.includes(n)); return ro.length >= 2 ? ro : CLASSIC.slice(); };
@@ -42,8 +42,21 @@ prune(); setInterval(prune, 6 * 3600e3).unref();
 const ALPH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode = () => { for (;;) { const c = Array.from(crypto.randomBytes(5), b => ALPH[b % ALPH.length]).join(''); if (!rooms.has(c)) return c; } };
 const online = (r, tok) => !!tok && [...r.clients].some(c => c.tok === tok);
+// le chef de la salle : celui qui l'a créée (il règle tout et lance la partie). S'il n'est plus là (ou si c'est une télé),
+// c'est le premier arrivé parmi les joueurs assis et connectés : la salle n'est jamais bloquée.
+function chefOf(r) {
+  if (!r.tv && online(r, r.host)) return r.host;
+  const at = r.seatAt || {}, seated = NAMES.map(n => r.seats[n]).filter(t => t && online(r, t));
+  seated.sort((a, b) => (at[a] || 0) - (at[b] || 0));
+  return seated[0] || r.host;
+}
+const isChef = (r, tok) => !!tok && (tok === chefOf(r) || (!!r.tv && tok === r.tv));   // la télé peut toujours lancer
+const chefName = r => { const t = chefOf(r); return NAMES.find(n => r.seats[n] && r.seats[n] === t) || null; };
+const notChef = (res, r, what) => send(res, 403, {error: `C’est ${chefName(r) || 'le chef de la salle'} qui ${what}`});
+const cleanOpts = o => ({potes: !!(o && o.potes === true), tn: o && [5, 8, 12].includes(o.tn) ? o.tn : 8,
+  pool: o && Array.isArray(o.pool) ? o.pool.filter(x => typeof x === 'string' && /^[a-z0-9]{2,16}$/.test(x)).slice(0, 40) : null});
 const view = (r, tok) => ({
-  code: r.code, status: r.status, host: r.host === tok, roster: rosterOf(r), mode: modeOf(r),
+  code: r.code, status: r.status, host: r.host === tok, chef: isChef(r, tok), chefN: chefName(r), opts: r.opts || null, roster: rosterOf(r), mode: modeOf(r), tv: !!r.tv && online(r, r.tv), tvMe: !!r.tv && r.tv === tok,
   seats: Object.fromEntries(NAMES.map(n => [n, r.seats[n] ? (r.seats[n] === tok ? 'me' : 'taken') : null])),
   online: Object.fromEntries(NAMES.map(n => [n, !!r.seats[n] && online(r, r.seats[n])])),
   game: r.game, inputs: r.inputs,
@@ -102,7 +115,9 @@ try { QS = JSON.parse(fs.readFileSync(QF, 'utf8')); } catch (e) { /* pas encore 
 const saveQ = () => { const t = QF + '.tmp'; fs.writeFileSync(t, JSON.stringify(QS)); fs.renameSync(t, QF); };
 const qRate = new Map();
 const ADMIN = process.env.ADMIN_KEY || '';
-const isAdmin = req => { const k = String(req.headers['x-admin-key'] || ''); return ADMIN.length >= 8 && k.length === ADMIN.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN)); };
+const isAdminKey = req => { const k = String(req.headers['x-admin-key'] || ''); return ADMIN.length >= 8 && k.length === ADMIN.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN)); };
+// l'admin, c'est la clé du serveur… ou le compte du propriétaire (Redacraft), connecté : son jeton de compte suffit
+const isAdmin = req => isAdminKey(req) || accIsAdmin(accByTok(String(req.headers['x-acc-tok'] || '')));
 function cleanQ(b) {                                 // vérifie et nettoie une question ; renvoie [question] ou [null, erreur]
   const T = ['qcm', 'vf', 'open', 'est'];
   if (!b || !T.includes(b.type)) return [null, 'type de question inconnu'];
@@ -220,20 +235,27 @@ const okVal = v => v === null || typeof v === 'boolean' || (typeof v === 'number
 const ACC_F = path.join(DATA, 'accounts.json');
 let ACC = {list: [], recent: []};
 try { ACC = JSON.parse(fs.readFileSync(ACC_F, 'utf8')); ACC.list = ACC.list || []; ACC.recent = ACC.recent || []; } catch (e) { /* pas encore de comptes */ }
+// le chrono du lycée est passé à 3 manches : on efface une fois ses anciens records (ils ne se comparent plus)
+if (!ACC.reset_chrono3) { ACC.list.forEach(a => { if (a.ar) delete a.ar.chrono; }); ACC.reset_chrono3 = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }
+if (!ACC.reset_cpt_a) { ACC.list.forEach(a => { if (a.ar) for (const g of ['tireuse', 'quad', 'degaine']) delete a.ar[g]; }); ACC.reset_cpt_a = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }   // tireuse, quad, dégaine refaits
+if (!ACC.reset_cpt_b) { ACC.list.forEach(a => { if (a.ar) for (const g of ['commande', 'attrape', 'pong', 'tape', 'pyramide']) delete a.ar[g]; }); ACC.reset_cpt_b = 1; try { fs.writeFileSync(ACC_F, JSON.stringify(ACC)); } catch (e) { /* pas de fichier encore */ } }   // les 5 autres jeux du comptoir refaits
 let accTimer = 0;
 const saveAcc = () => { clearTimeout(accTimer); accTimer = setTimeout(() => fs.writeFile(ACC_F + '.tmp', JSON.stringify(ACC), e => { if (!e) fs.rename(ACC_F + '.tmp', ACC_F, () => {}); }), 300); };
 const AVS = [...NAMES, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];
-const ARC = ['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide'];   // 9 jeux d'arcade (3 × 3)
+const ARC = ['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf', 'couvent', 'nuit', 'cache'];   // tous les jeux d'arcade (pas le chifoumi)
 const normName = s => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
 const keyName = s => normName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const okName = s => /^[\p{L}\p{N} ._'’-]{2,16}$/u.test(s);
 const pinHash = (pin, salt) => crypto.scryptSync(String(pin), salt, 32).toString('hex');
 const tokHash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const ADMIN_ACCS = String(process.env.ADMIN_USERS || 'Redacraft').split(',').map(x => keyName(x)).filter(Boolean);   // les comptes qui ont l'interface admin
+const accIsAdmin = a => !!a && ADMIN_ACCS.includes(a.nk);
+const admFails = new Map();                                // un compte admin : 5 codes faux en 1 h (toutes adresses confondues) et il se bloque 1 h
 const accByTok = t => typeof t === 'string' && /^[a-f0-9]{48}$/.test(t) ? ACC.list.find(a => (a.toks || []).includes(tokHash(t))) : null;
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 const blankSt = () => ({g: 0, w: 0, pod: 0, pts: 0, best: 0, perso: {}, solo: {g: 0, w: 0}});
-const pubAcc = (a, full) => ({id: a.id, name: a.name, av: a.av, created: a.created, st: a.st, mo: a.mo || {}, ar: a.ar || {}, ...(full ? {games: (a.games || []).slice(0, 25)} : {})});
-const meAcc = a => ({...pubAcc(a, true), qz: a.qz || {}});   // son propre compte : avec ses cartes quiz réussies (1) / ratées (0)
+const pubAcc = (a, full) => ({id: a.id, name: a.name, av: a.av, created: a.created, st: a.st, mo: a.mo || {}, ar: a.ar || {}, qn: Object.values(a.qz || {}).filter(v => v === 1).length, ...(full ? {games: (a.games || []).slice(0, 25)} : {})});
+const meAcc = a => ({...pubAcc(a, true), qz: a.qz || {}, ...(accIsAdmin(a) ? {adm: true} : {})});   // son propre compte : avec ses cartes quiz réussies (1) / ratées (0)
 function newTok(a) { const t = crypto.randomBytes(24).toString('hex'); a.toks = [tokHash(t), ...(a.toks || [])].slice(0, 8); return t; }
 const tries = new Map();
 function accApi(route, b, ip) {
@@ -253,10 +275,12 @@ function accApi(route, b, ip) {
     const nk = keyName(b.name), k = ip + '|' + nk, now = Date.now(), tr = tries.get(k) || {n: 0, t: now};
     if (now - tr.t > 10 * 60e3) { tr.n = 0; tr.t = now; }
     if (tr.n >= 6) return [429, {error: 'Trop d’essais : réessaie dans 10 minutes.'}];
-    const a = ACC.list.find(x => x.nk === nk);
+    const a = ACC.list.find(x => x.nk === nk), af = a && accIsAdmin(a) ? admFails.get(a.nk) || {n: 0, t: now} : null;
+    if (af && now - af.t > 60 * 60e3) { af.n = 0; af.t = now; }
+    if (af && af.n >= 5) return [429, {error: 'Trop d’essais sur ce compte : réessaie dans une heure.'}];
     const ok = a && /^\d{4}$/.test(String(b.pin || '')) && crypto.timingSafeEqual(Buffer.from(pinHash(b.pin, a.salt), 'hex'), Buffer.from(a.pin, 'hex'));
-    if (!ok) { tr.n++; tries.set(k, tr); return [401, {error: 'Pseudo ou code incorrect.'}]; }
-    tries.delete(k); const tok = newTok(a); saveAcc();
+    if (!ok) { tr.n++; tries.set(k, tr); if (af) { af.n++; admFails.set(a.nk, af); } return [401, {error: 'Pseudo ou code incorrect.'}]; }
+    tries.delete(k); if (af) admFails.delete(a.nk); const tok = newTok(a); saveAcc();
     return [200, {tok, me: meAcc(a)}];
   }
   const a = accByTok(b.atok);
@@ -390,6 +414,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   try {
     if (p === '/api/ping') return send(res, 200, {ok: true});
+    if (p === '/tv' || p === '/tele' || p === '/télé') { res.writeHead(302, {Location: '/#tele'}); return res.end(); }   // l'adresse courte à taper sur la télé
     if (p === '/api/board' && req.method === 'GET') return send(res, 200, board());
     if (p === '/api/acc/view' && req.method === 'GET') { const a = ACC.list.find(x => x.id === url.searchParams.get('id')); return a ? send(res, 200, {acc: pubAcc(a, true)}) : send(res, 404, {error: 'introuvable'}); }
     const acm = p.match(/^\/api\/acc\/(new|login|me|logout|edit|arcade|solo|quiz)$/);
@@ -424,14 +449,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, code, out);
     }
     if (p === '/api/admin') {
-      if (!ADMIN) return send(res, 403, {error: 'la clé admin n’est pas configurée sur le serveur'});
-      if (!isAdmin(req)) return send(res, 403, {error: 'clé admin incorrecte'});
+      if (!isAdmin(req)) return send(res, 403, {error: ADMIN ? 'clé admin incorrecte' : 'la clé admin n’est pas configurée sur le serveur'});
       if (req.method === 'GET') return send(res, 200, adminView());
       const [code, out] = adminAction(await body(req, 4096)); return send(res, code, out);
     }
     if (p === '/api/questions/admin') {
-      if (!ADMIN) return send(res, 403, {error: 'la clé admin n’est pas configurée sur le serveur'});
-      if (!isAdmin(req)) return send(res, 403, {error: 'clé admin incorrecte'});
+      if (!isAdmin(req)) return send(res, 403, {error: ADMIN ? 'clé admin incorrecte' : 'la clé admin n’est pas configurée sur le serveur'});
       if (req.method === 'GET') return send(res, 200, {pending: QS.pending.map(q => ({...pubQ(q), at: q.at})), approved: QS.approved.map(q => ({...pubQ(q), at: q.at}))});
       const [code, out] = questionsAdmin(await body(req, 16384)); return send(res, code, out);
     }
@@ -451,11 +474,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && p === '/api/room') {
       const b = await body(req); if (!okTok(b.token)) return send(res, 400, {error: 'jeton manquant'});
-      const r = {code: newCode(), created: Date.now(), host: b.token, status: 'lobby', mode: b.mode === 'classique' ? 'classique' : 'ultra', seats: Object.fromEntries(NAMES.map(n => [n, null])), roster: CLASSIC.slice(), game: null, inputs: {}, clients: new Set()};
+      const r = {code: newCode(), created: Date.now(), host: b.token, status: 'lobby', mode: b.mode === 'classique' || b.mode === 'tournoi' ? b.mode : 'ultra', seats: Object.fromEntries(NAMES.map(n => [n, null])), roster: CLASSIC.slice(), game: null, inputs: {}, clients: new Set()};
+      if (b.tv === true) r.tv = b.token;                     // le mode télé : la télé crée la salle et la regarde
       rooms.set(r.code, r); persist(r);
       return send(res, 200, {code: r.code});
     }
-    const m = p.match(/^\/api\/room\/([A-Z0-9]{5})\/(events|seat|start|input|lobby|emote|live|roster|result|mode)$/);
+    const m = p.match(/^\/api\/room\/([A-Z0-9]{5})\/(events|seat|start|input|lobby|emote|live|roster|result|mode|opts)$/);
     if (m) {
       const r = rooms.get(m[1]);
       if (m[2] === 'events') {
@@ -478,16 +502,22 @@ const server = http.createServer(async (req, res) => {
       if (m[2] === 'seat') {
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
         if (!NAMES.includes(b.n)) return send(res, 400, {error: 'perso inconnu'});
+        if (b.free === true) {                        // le chef libère la place d'un autre (mauvais perso, pote parti…)
+          if (!isChef(r, tok)) return notChef(res, r, 'gère les places');
+          const t = r.seats[b.n]; if (t && t !== tok) { r.seats[b.n] = null; if (r.acc) delete r.acc[b.n]; if (r.seatAt) delete r.seatAt[t]; }
+          persist(r); pushState(r); return send(res, 200, {ok: true});
+        }
         if (b.take && !poolOf(r).includes(b.n)) return send(res, 409, {error: b.n + ' n’est pas dans la version Classique'});
         if (b.take) {
           if (r.seats[b.n] && r.seats[b.n] !== tok) return send(res, 409, {error: 'place déjà prise'});
           const ro = rosterOf(r);
           if (!ro.includes(b.n)) { if (ro.length >= maxOf(r)) return send(res, 409, {error: maxOf(r) + ' joueurs maximum'}); r.roster = NAMES.filter(n => ro.includes(n) || n === b.n); }
+          r.seatAt = r.seatAt || {}; if (!seated || !r.seatAt[tok]) r.seatAt[tok] = Date.now();   // l'ordre d'arrivée (pour passer chef)
           for (const n of NAMES) if (r.seats[n] === tok) r.seats[n] = null;
           r.seats[b.n] = tok;
           r.acc = r.acc || {}; for (const n of Object.keys(r.acc)) if (!r.seats[n]) delete r.acc[n];
           const a = accByTok(b.atok); if (a) r.acc[b.n] = a.id; else delete r.acc[b.n];
-        } else if (r.seats[b.n] === tok) { r.seats[b.n] = null; if (r.acc) delete r.acc[b.n]; }
+        } else if (r.seats[b.n] === tok) { r.seats[b.n] = null; if (r.acc) delete r.acc[b.n]; if (r.seatAt) delete r.seatAt[tok]; }
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }
       if (m[2] === 'result') {                      // fin de partie : le premier téléphone qui l'envoie la fait compter (une seule fois)
@@ -498,8 +528,9 @@ const server = http.createServer(async (req, res) => {
         r.game.rep = true; r.result = rr.map(x => ({n: x.n, tot: x.tot})); const n = recordGame(r, rr); persist(r);
         return send(res, 200, {ok: true, counted: n});
       }
-      if (m[2] === 'roster') {                      // qui joue : on ajoute ou on retire un perso (2 à 8)
+      if (m[2] === 'roster') {                      // qui joue : on ajoute ou on retire un perso (2 à 8) ; le chef seulement
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
+        if (!isChef(r, tok)) return notChef(res, r, 'choisit qui joue');
         if (!NAMES.includes(b.n)) return send(res, 400, {error: 'perso inconnu'});
         const ro = rosterOf(r);
         if (b.on && !poolOf(r).includes(b.n)) return send(res, 409, {error: b.n + ' n’est pas dans la version Classique'});
@@ -513,8 +544,8 @@ const server = http.createServer(async (req, res) => {
       }
       if (m[2] === 'mode') {                        // la version (au salon) : en Classique, on repart des 4 potes du plateau
         if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
-        if (!seated && r.host !== tok) return send(res, 403, {error: 'prends une place pour choisir'});
-        const md = b.mode === 'classique' || b.mode === 'ultra' ? b.mode : null;
+        if (!isChef(r, tok)) return notChef(res, r, 'choisit la version');
+        const md = b.mode === 'classique' || b.mode === 'ultra' || b.mode === 'tournoi' ? b.mode : null;
         if (!md) return send(res, 400, {error: 'version inconnue'});
         if (md !== modeOf(r)) {
           r.mode = md;
@@ -528,15 +559,20 @@ const server = http.createServer(async (req, res) => {
       }
       if (m[2] === 'start') {
         if (r.status !== 'lobby') return send(res, 409, {error: 'déjà lancée'});
-        if (!seated && r.host !== tok) return send(res, 403, {error: 'prends une place pour lancer'});
+        if (!isChef(r, tok)) return notChef(res, r, 'lance la partie');
         if (typeof b.ver !== 'string' || b.ver.length > 40) return send(res, 400, {error: 'version'});
         r.status = 'play'; r.inputs = {};
         const ro = rosterOf(r);
-        r.game = {gid: crypto.randomBytes(6).toString('hex'), seed: crypto.randomBytes(4).readUInt32LE(0), roster: ro, humans: ro.filter(n => r.seats[n]), ver: b.ver, at: Date.now(), mode: modeOf(r), opts: {potes: !!(b.opts && b.opts.potes === true)}, cq: modeOf(r) === 'classique' ? [] : QS.approved.map(pubQ)};   // les questions des visiteurs validées, figées pour toute la partie
+        r.game = {gid: crypto.randomBytes(6).toString('hex'), seed: crypto.randomBytes(4).readUInt32LE(0), roster: ro, humans: ro.filter(n => r.seats[n]), ver: b.ver, at: Date.now(), mode: modeOf(r), opts: cleanOpts(r.opts || b.opts), cq: modeOf(r) === 'classique' ? [] : QS.approved.map(pubQ)};   // les questions des visiteurs validées, figées pour toute la partie
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }
+      if (m[2] === 'opts') {                        // les réglages de la partie (tournoi, questions entre potes) : le chef seulement
+        if (r.status !== 'lobby') return send(res, 409, {error: 'la partie a commencé'});
+        if (!isChef(r, tok)) return notChef(res, r, 'règle la partie');
+        r.opts = cleanOpts(b.opts); persist(r); pushState(r); return send(res, 200, {ok: true});
+      }
       if (m[2] === 'lobby') {
-        if (!seated && r.host !== tok) return send(res, 403, {error: 'réservé aux joueurs'});
+        if (!isChef(r, tok)) return notChef(res, r, 'ramène tout le monde au salon');
         r.status = 'lobby'; r.game = null; r.inputs = {};
         persist(r); pushState(r); return send(res, 200, {ok: true});
       }

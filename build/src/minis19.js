@@ -7,7 +7,7 @@
 // (ou la salle d'arcade) se cache d'après la graine : la même place sur tous les téléphones. Les points du caché se calculent à la
 // fin, d'après les fouilleurs (fix) : plus ils ont mis de temps à le trouver, plus il marque.
 const CH_A0 = 1.6, CH_A1 = 11.6, CH_B0 = 13.2, CH_B1 = 33.2, CH_END = 35.4, CH_WAIT = 3, CH_LIVES = 3, CH_PTS = 45, CH_WH = 40, CH_WHMAX = 5, CH_WHCD = 2;
-const CH_RW = 360, CH_RH = 600;                                 // la salle, en unités de dessin (mise à l'échelle de l'écran)
+const CH_RW = 360, CH_RH = 600, CC_REV = 2.4;                   // CC_REV : le temps de montrer chaque caché pas trouvé, à la fin                                 // la salle, en unités de dessin (mise à l'échelle de l'écran)
 // les déguisements : [clé, nom, largeur, hauteur, ancrage ('b' : posé, base en bas ; 'c' : accroché, centré)]
 const CH_T = [
   {k: 'chope', nm: 'Pinte', w: 20, h: 30, a: 'b'},
@@ -37,11 +37,19 @@ function chLayout(seed) {
 }
 const chFree = (L, k) => CH_SPOTS.map((s, i) => s[0] === k && !L.occ.has(i) ? i : -1).filter(i => i >= 0);
 // un caché qui n'a pas choisi (bot, arcade, ou trop lent) : sa sorte, sa place, ses coups de sifflet — tirés de la graine
-function chAuto(seed) {
-  const r = mulberry(((seed || 1) ^ 0x68696465) >>> 0), L = chLayout(seed), k = Math.floor(r() * CH_T.length), fr = chFree(L, k), spot = fr[Math.floor(r() * fr.length)];
-  const n = 1 + Math.floor(r() * 3), wh = []; for (let i = 0; i < n; i++) wh.push(CH_B0 + 2.5 + (i + r() * .8) * (CH_B1 - CH_B0 - 5) / n);
-  return {k, spot, wh};
+function chAutoAll(seed, n) {                                  // les choix des cachés qui n'ont pas choisi (bots, arcade, retardataires) : jamais la même place
+  const L = chLayout(seed), out = [], taken = new Set();
+  for (let j = 0; j < n; j++) {
+    const r = mulberry(((seed || 1) ^ (0x68696465 + j * 7919)) >>> 0);
+    let k = Math.floor(r() * CH_T.length), fr = chFree(L, k).filter(i => !taken.has(i));
+    if (!fr.length) fr = CH_SPOTS.map((x, i) => i).filter(i => !L.occ.has(i) && !taken.has(i));
+    const spot = fr[Math.floor(r() * fr.length)]; k = CH_SPOTS[spot][0]; taken.add(spot);
+    const nw = 1 + Math.floor(r() * 3), wh = []; for (let i = 0; i < nw; i++) wh.push(CH_B0 + 2.5 + (i + r() * .8) * (CH_B1 - CH_B0 - 5) / nw);
+    out.push({k, spot, wh});
+  }
+  return out;
 }
+const chAuto = seed => chAutoAll(seed, 1)[0];
 // qui se cache : celui que la partie a tiré, sinon (arcade) un pote tiré de la graine
 function chHid(cfg, q) {
   if (cfg.hid) return cfg.hid;
@@ -290,7 +298,10 @@ function ch3View(K, L, seed) {
   const ghost = i => { if (ghosts[i]) return ghosts[i]; const [x, y, z, ry] = CH_P3[i], o = build(CH_SPOTS[i][0], L.vr[i], ghostM); o.outer.position.set(x, y, z); o.outer.rotation.y = ry; sc.add(o.outer); return (ghosts[i] = o); };
   const markT = ctex(96, 96, (x, w) => { x.lineCap = 'round'; for (const [c, lw] of [['#1c1b3a', 20], ['#e8453c', 12]]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); x.moveTo(20, 20); x.lineTo(76, 76); x.moveTo(76, 20); x.lineTo(20, 76); x.stroke(); } });
   const marks = [], markOf = n => { while (marks.length <= n) { const s = new T.Sprite(keep(new T.SpriteMaterial({map: markT, depthTest: false, transparent: true}))); s.renderOrder = 5; sc.add(s); marks.push(s); } return marks[n]; };
-  const faceS = {}, face = n => { if (faceS[n]) return faceS[n]; const t = ctex(256, 256, (x, w) => dsPortrait(x, n, w / 2, w / 2, w * .4)); const s = new T.Sprite(keep(new T.SpriteMaterial({map: t, depthTest: false, transparent: true}))); s.renderOrder = 6; sc.add(s); return (faceS[n] = s); };
+  const faceS = {}, paint = (x, w, n) => { x.clearRect(0, 0, w, w); dsPortrait(x, n, w / 2, w / 2, w * .4); };
+  const face = n => { const im = typeof faceI === 'function' && faceI(n), ok = !!(im && im.complete && im.naturalWidth);
+    if (faceS[n]) { const s = faceS[n]; if (ok && !s.userData.ok) { const c = s.material.map.image; paint(c.getContext('2d'), c.width, n); s.material.map.needsUpdate = true; s.userData.ok = true; } return s; }
+    const t = ctex(256, 256, (x, w) => paint(x, w, n)); const s = new T.Sprite(keep(new T.SpriteMaterial({map: t, depthTest: false, transparent: true}))); s.renderOrder = 6; s.userData.ok = ok; sc.add(s); return (faceS[n] = s); };
   return {T, sc, cam, props, ghost, ghosts, ghostM, marks, markOf, face, faceS, blockers, OUT, OUTs, OUTg, ray: new T.Raycaster(),
     dispose() { for (const o of bin) { try { o.dispose(); } catch (e) { /* rien */ } } }};
 }
@@ -304,10 +315,13 @@ function ch3Aim(cands, yaw) {                                     // le regard v
   for (const i of cands) { const [x, y, z] = CH_P3[i], c = CH_3C[CH_SPOTS[i][0]][0], yw = Math.atan2(x - CC_EYE[0], -(z - CC_EYE[2])), d = Math.abs(yw - yaw); if (d < bd) { bd = d; best = [Math.max(-CC_YAW, Math.min(CC_YAW, yw)), Math.max(CC_PMIN, Math.min(CC_PMAX, Math.atan2(y + c - CC_EYE[1], Math.hypot(x - CC_EYE[0], z - CC_EYE[2])) + .1))]; } }
   return best;
 }
+const ch3FaceSz = i => Math.max(.6, CH_3C[CH_SPOTS[i][0]][1] * 2.4);
+function ch3FacePos(V, i) { const c = ch3Center(V, i), k = CH_SPOTS[i][0]; if (k <= 1) c.y += ch3FaceSz(i) * .32; return c; }   // au-dessus d'une pinte ou d'une bouteille
 function ch3Center(V, i) { const [x, y, z] = CH_P3[i], k = CH_SPOTS[i][0]; return new V.T.Vector3(x, y + CH_3C[k][0], z); }
 function ch3Screen(V, i, W, H) {                                // où est l'objet sur l'écran (et sa taille)
-  const c = ch3Center(V, i), d = c.distanceTo(V.cam.position), p = c.clone().project(V.cam);
-  if (p.z > 1 || p.z < -1) return null;
+  const c = ch3Center(V, i), d = c.distanceTo(V.cam.position);
+  if (c.clone().applyMatrix4(V.cam.matrixWorldInverse).z > -.05) return null;     // derrière la tête : pas à l'écran
+  const p = c.clone().project(V.cam);
   return {x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, r: CH_3C[CH_SPOTS[i][0]][1] / (d * Math.tan(V.cam.fov * Math.PI / 360)) * H / 2, d, c};
 }
 function ch3Pick(V, x, y, W, H, cands, tol) {                   // l'objet visé par le doigt (le plus proche, pas caché par le comptoir ou une table)
@@ -320,74 +334,113 @@ function ch3Pick(V, x, y, W, H, cands, tol) {                   // l'objet visé
   return best;
 }
 
+// les cachés de la partie : la moitié des joueurs (un de plus si c'est impair) ; en arcade, un pote (un bot)
+function chHids(cfg, q) { return cfg.hids && cfg.hids.length ? cfg.hids : cfg.hid ? [cfg.hid] : [chHid(cfg, q)]; }
+const chNames = a => a.length <= 1 ? a[0] || '' : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+// où finit chaque caché : dans l'ordre, la place qu'il veut si elle est libre, sinon une autre de la même sorte
+// (le même calcul sur tous les téléphones : personne ne se retrouve au même endroit)
+function chPlace(L, want, auto) {
+  const taken = new Set(), out = [];
+  want.forEach((w, j) => {
+    let s = w >= 0 && CH_SPOTS[w] && !L.occ.has(w) && !taken.has(w) ? w : -1;
+    if (s < 0 && w < 0 && !taken.has(auto[j].spot)) s = auto[j].spot;
+    if (s < 0) { const k = w >= 0 && CH_SPOTS[w] ? CH_SPOTS[w][0] : auto[j].k, fr = chFree(L, k).filter(i => !taken.has(i)); s = fr.length ? fr[0] : CH_SPOTS.findIndex((x, i) => !L.occ.has(i) && !taken.has(i)); }
+    taken.add(s); out.push(s);
+  });
+  return out;
+}
+// la note d'un fouilleur : la moyenne de ses trouvailles (de 100 à 1000 chacune, 0 s'il ne l'a pas trouvé). À plusieurs, chaque
+// trouvaille est aussi rangée dans le nombre, pour les points des cachés : v = note + 10000 × Σ q_j·101^j (q_j : la trouvaille / 10)
+const chPts = tf => tf > 0 ? 100 + Math.round(Math.max(0, CH_B1 - tf) * CH_PTS) : 0;
+function chSeekV(ps, multi) {
+  const n = ps.length, S = Math.round(ps.reduce((a, b) => a + b, 0) / n); if (!multi) return S;
+  let C = 0; for (let j = n - 1; j >= 0; j--) C = C * 101 + (ps[j] > 0 ? Math.max(1, Math.round(ps[j] / 10)) : 0);
+  return S + 10000 * C;
+}
+function chDec(v, n) { let c = v >= 10000 ? Math.floor(v / 10000) : 0; const q = []; for (let j = 0; j < n; j++) { q.push(c % 101); c = Math.floor(c / 101); } return {S: v >= 10000 ? v % 10000 : v, q}; }
+const chKey = v => v >= 10000 ? v % 10000 : v >= 2000 ? v - 2000 : v;
+
 function cacheScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null, rivals = [], this_ = null, L, BG = null, BGk = '', sc = 1, ox = 0, oy = 0, auto = null, hidBot = false, K3, V3 = null;
-  const L0 = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
-  const hid = chHid(cfg, q), role = cfg.hid && q && q.n === cfg.hid ? 'hide' : 'seek';
+  let W, H, S, fx, ban, plan = null, rivals = [], this_ = null, L, BG = null, BGk = '', sc = 1, ox = 0, oy = 0, auto = null, K3, V3 = null, human = [];
+  const L0 = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  const HID = chHids(cfg, q), nH = HID.length, multi = !!(cfg.hids && cfg.hids.length), meJ = (cfg.hids || cfg.hid) ? HID.indexOf(me) : -1;
+  const role = meJ >= 0 ? 'hide' : 'seek', mates = HID.filter(n => n !== me);
   const X = x => ox + x * sc, Y = y => oy + y * sc, DX = x => (x - ox) / sc, DY = y => (y - oy) / sc;
   const phase = t => t < CH_A0 ? 'intro' : t < CH_A1 ? 'look' : t < S.b0 ? 'dark' : t < CH_B1 ? 'seek' : 'end';
-  // le caché : un bot de la partie, ou personne (arcade) → la graine ; un joueur en ligne → ce que son téléphone publie
-  function hiderIsHuman() { const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx; if (!cfg.hid || !CTX) return false; const e = CTX.list.find(x => !x.rec && x.q && x.q.n === cfg.hid); return !!(e && !e.q.bot); }
-  function resolve(t) {                                         // où est le caché ? (une fois trouvé, ça ne change plus)
+  // un caché bot (ou en arcade) se cache d'après la graine ; un joueur en ligne : ce que son téléphone publie
+  function isHuman(n) { const CTX = (typeof MG_CTX !== 'undefined' && MG_CTX) || window.__thumbCtx; if (!(cfg.hids || cfg.hid) || !CTX) return false; const e = CTX.list.find(x => !x.rec && x.q && x.q.n === n); return !!(e && !e.q.bot); }
+  function liveOf(n) { const Lv = typeof LIVE !== 'undefined' && LIVE[n], gk = (typeof MG_CTX !== 'undefined' && MG_CTX && MG_CTX.gk) || 0; if (!Lv || !Lv.s || (gk && Lv.k !== gk)) return null; const a = Lv.s.split(',').map(Number); return a[1] === 1 ? a : null; }
+  function want() { return HID.map((n, j) => { if (j === meJ) return S.lock ? S.spot : null; if (!human[j]) return -1; const a = liveOf(n); return a && a[3] === 1 && a[2] >= 0 ? a[2] : null; }); }
+  function resolve(t) {                                         // où sont les cachés ? (une fois su, ça ne change plus)
     if (S.res) return S.res;
-    if (role === 'hide') { if (S.lock && S.spot >= 0) S.res = {spot: S.spot}; return S.res; }
-    if (!hidBot) {
-      const Lv = typeof LIVE !== 'undefined' && LIVE[hid], gk = (typeof MG_CTX !== 'undefined' && MG_CTX && MG_CTX.gk) || 0;
-      if (Lv && Lv.s && (!gk || Lv.k === gk)) { const a = Lv.s.split(',').map(Number); if (a[1] === 1 && a[3] === 1 && a[2] >= 0 && CH_SPOTS[a[2]] && !L.occ.has(a[2])) { S.res = {spot: a[2]}; S.resT = t; return S.res; } }
-      if (t < CH_B0 + CH_WAIT) return null;                     // on lui laisse un peu de temps (le réseau)
-    }
-    S.res = {spot: auto.spot}; S.resT = t; return S.res;
+    if (role === 'hide' && !S.lock) return null;
+    let w = want(); if (w.some(x => x === null)) { if (t < CH_B0 + CH_WAIT) return null; w = w.map(x => x === null ? -1 : x); }   // on leur laisse un peu de temps (le réseau)
+    S.res = {spots: chPlace(L, w, auto)}; S.resT = t; return S.res;
   }
-  function hiderWobble(t) {                                     // un coup de sifflet : l'objet bouge un peu
+  function taken() { const s = new Set(); HID.forEach((n, j) => { if (j === meJ) return; if (!human[j]) { s.add(auto[j].spot); return; } const a = liveOf(n); if (a && a[2] >= 0) s.add(a[2]); }); return s; }   // les places déjà prises par les autres cachés
+  const avail = k => { const tk = taken(); return chFree(L, k).filter(i => !tk.has(i)); };
+  function wobOf(j, t) {                                        // un coup de sifflet : l'objet bouge un peu
     let wt = -9;
-    if (role === 'hide') wt = S.whT;
-    else if (hidBot) { for (const w of auto.wh) if (w <= t) wt = w; }
-    else { const Lv = typeof LIVE !== 'undefined' && LIVE[hid]; if (Lv && Lv.s) { const a = Lv.s.split(',').map(Number); if (a[1] === 1 && a[4] > S.seenWh) { S.seenWh = a[4]; S.wobT = t; if (!this_.mode && !this_._ghost) L0.snd('whistle'); } } wt = S.wobT; }
-    if (role !== 'hide' && hidBot && wt > S.lastWob) { S.lastWob = wt; if (!this_.mode && !this_._ghost && phase(t) === 'seek') L0.snd('whistle'); }
+    if (j === meJ) wt = S.whT;
+    else if (!human[j]) { for (const w of auto[j].wh) if (w <= t) wt = w; if (role === 'seek' && wt > (S.lastWob[j] ?? -9)) { S.lastWob[j] = wt; if (!this_.mode && !this_._ghost && phase(t) === 'seek') L0.snd('whistle'); } }
+    else { const a = liveOf(HID[j]); if (a && a[4] > (S.seenWh[j] || 0)) { S.seenWh[j] = a[4]; S.wobT[j] = t; if (!this_.mode && !this_._ghost && role === 'seek') L0.snd('whistle'); } wt = S.wobT[j] ?? -9; }
     const k = t - wt; return k >= 0 && k < .7 ? Math.sin(k * 34) * .13 * (1 - k / .7) : 0;
   }
-  function rivalState(R) {                                      // [role (1 : caché), trouvé, essais ratés, fini, dernier essai (place), son heure]
-    if (R.sc) { const s = R.sc.state(); return [s.role === 'hide' ? 1 : 0, s.found, s.miss, s.found || s.out ? 1 : 0, s.lastTap, s.lastTapT]; }
-    if (R.a) { const a = R.a; return a[1] === 1 ? [1, 0, 0, 1, -1, -9] : [0, a[2], a[4], a[2] || a[7] ? 1 : 0, a[5], a[6]]; }
-    return [0, 0, 0, 0, -1, -9];
+  function hiders(t, p) {                                       // les cachés à dessiner : [place, numéro, trouvé ?, bouge]
+    const out = [];
+    if (role === 'seek') { if ((p === 'seek' || p === 'end') && S.res) S.res.spots.forEach((s, j) => out.push({s, j, rev: S.finds[j] > 0 || (S.revAt[j] > 0 && t >= S.revAt[j]) || (!!this_.mode && p === 'end'), hop: hopOf(j, t)})); }
+    else { const sp = S.res ? S.res.spots : HID.map((n, j) => j === meJ ? S.spot : !human[j] ? (t > CH_A0 + 3 ? auto[j].spot : -1) : (liveOf(n) || [0, 0, -1])[2]); sp.forEach((s, j) => { if (s >= 0) out.push({s, j, rev: false}); }); }
+    for (const o of out) o.wob = p === 'seek' || p === 'end' ? wobOf(o.j, t) : 0;
+    return out;
+  }
+  function hopOf(j, t) {                                        // la fin : l'objet du caché pas trouvé sautille (0 à 1)
+    const R2 = S.rv2; if (!R2) return 0; const k = R2.js.indexOf(j); if (k < 0) return 0; const u = (t - (R2.t0 + k * CC_REV + .55)) / .9;
+    return u >= 0 && u <= 1 ? Math.abs(Math.sin(u * Math.PI * 3)) * (1 - u * .45) : 0;
+  }
+  function rivalState(R) {                                      // un autre joueur : caché ? combien trouvés, lesquels, fini ? son dernier essai
+    const hide = HID.includes(R.nm);
+    if (R.sc) { const s = R.sc.state(); return {hide, nf: s.nf || 0, finds: s.finds || [], out: !!s.out, done: hide || s.nf >= nH || !!s.out, tap: s.lastTap, tapT: s.lastTapT}; }
+    if (R.a && R.a[1] === 0) { const a = R.a; return {hide, nf: a[2], finds: a.slice(10, 10 + nH), out: !!a[7], done: hide || a[2] >= nH || !!a[7], tap: a[5], tapT: a[6]}; }
+    return {hide, nf: 0, finds: [], out: false, done: hide, tap: -1, tapT: -9};
   }
   function at(i) {                                              // où est la place i sur l'écran (centre, haut)
     if (S.three && V3) { const sp = ch3Screen(V3, i, W, H); if (sp) return [sp.x, sp.y, sp.y - Math.max(18, sp.r)]; }
     const b = chBox(i); return [X(b[0] + b[2] / 2), Y(b[1] + b[3] / 2), Y(b[1])];
   }
-  function tap(t, i) {                                          // un essai sur la place i (un objet de la salle, ou le caché)
-    const R0 = resolve(t);
+  function tap(t, i) {                                          // un essai sur la place i (un objet de la salle, ou un caché)
+    const R0 = resolve(t), j = R0 ? R0.spots.indexOf(i) : -1;
     S.lastTap = i; S.lastTapT = Math.round(t * 1000) / 1000; this_.urgent = true;
-    if (R0 && i === R0.spot) { S.found = 1; S.foundT = plan && this_.mode === 'ai' ? plan.tf : Math.round(t * 1000) / 1000;
-      if (!this_._ghost && !this_.mode) { L0.snd('fanfare'); L0.vib(60); const [px, py] = at(i); fx.puff(px, py, 10, 'rgba(255,248,230,.95)', 10 * sc); fx.burst(px, py, 26, {kind: 'star', cols: [DS.gold, '#ffffff', mcol], sp: 240}); ban.show('Trouvé !', DS.gold, `${hid} était déguisé en ${CH_T[CH_SPOTS[i][0]].nm.toLowerCase()} · +${value(t)}`, 1.6); }
+    if (j >= 0) { if (S.finds[j]) return; S.finds[j] = Math.round(t * 1000) / 1000; S.nf++;
+      if (!this_._ghost && !this_.mode) { L0.snd('fanfare'); L0.vib(60); const [px, py] = at(i); fx.puff(px, py, 10, 'rgba(255,248,230,.95)', 10 * sc); fx.burst(px, py, 26, {kind: 'star', cols: [DS.gold, '#ffffff', mcol], sp: 240});
+        const left = nH - S.nf; ban.show(nH === 1 ? 'Trouvé !' : left ? `${HID[j]} trouvé !` : 'Tous trouvés !', DS.gold, `${nH === 1 ? HID[j] + ' était déguisé' : 'déguisé'} en ${CH_T[CH_SPOTS[i][0]].nm.toLowerCase()} · +${chPts(S.finds[j])}${left ? ` · encore ${left}` : ''}`, 1.6); }
       return; }
     S.miss++; S.marks.push({i, t});
-    if (S.miss >= CH_LIVES) S.out = 1;
-    if (!this_._ghost && !this_.mode) { L0.snd('buzz'); L0.vib(90); const [px, , pt] = at(i); popTxt(px, pt - 8, S.out ? 'Plus d’essais !' : 'Raté !', DS.bad); if (S.out) ban.show('Plus d’essais…', DS.bad, `${hid} reste caché`, 1.4); }
+    if (S.miss >= CH_LIVES) { S.out = 1; S.outT = t; }
+    if (!this_._ghost && !this_.mode) { L0.snd('buzz'); L0.vib(90); const [px, , pt] = at(i); popTxt(px, pt - 8, S.out ? 'Plus d’essais !' : 'Raté !', DS.bad); if (S.out) { const un = HID.filter((n, k) => !S.finds[k]); ban.show('Plus d’essais…', DS.bad, `${chNames(un)} ${un.length > 1 ? 'restent cachés' : 'reste caché'}`, 1.4); } }
   }
-  const value = t => role === 'hide' ? (this_ && this_.mode === 'ai' && plan && plan.hv !== undefined ? plan.hv : 2000 + S.wh * CH_WH) : S.found ? 100 + Math.round((CH_B1 - S.foundT) * CH_PTS) : 0;
+  const value = t => this_ && this_.mode === 'ai' && plan && plan.v !== undefined ? plan.v : role === 'hide' ? 2000 + S.wh * CH_WH : chSeekV(S.finds.map(chPts), multi);
+  const seekDone = () => S.nf >= nH || S.out;
   // les boutons du bas (le caché) : les six déguisements, puis le sifflet
   const trayBtn = i => [8 + i * 57.5, 542, 53, 52];
   const whBtn = () => [105, 546, 150, 44];
   return {
-    dur: CH_END, hint: role === 'hide' ? 'Choisis ton déguisement en bas, puis ta place dans la salle' : 'Retiens le décor… puis touche l’objet qui n’était pas là !', skin: 'ds',
+    dur: CH_B1 + nH * CC_REV + 1.2, hint: role === 'hide' ? 'Choisis ton déguisement en bas, puis ta place dans la salle' : nH > 1 ? `Retiens le décor… puis trouve les ${nH} objets en trop !` : 'Retiens le décor… puis touche l’objet qui n’était pas là !', skin: 'ds',
     bar: t => { const p = S ? phase(t) : 'intro'; return p === 'look' ? 1 - (t - CH_A0) / (CH_A1 - CH_A0) : p === 'seek' ? 1 - (t - S.b0) / (CH_B1 - S.b0) : p === 'end' ? 0 : 1; },
     init(w, h) {
-      W = w; H = h; this_ = this; L = chLayout(cfg.seed); auto = chAuto(cfg.seed);
+      W = w; H = h; this_ = this; L = chLayout(cfg.seed); auto = chAutoAll(cfg.seed, nH); human = HID.map(isHuman);
       sc = Math.min(W / CH_RW, H / CH_RH); ox = (W - CH_RW * sc) / 2; oy = (H - CH_RH * sc) / 2;
-      S = {role, yaw: 0, pitch: 0, pd: null, three: false, k: -1, spot: -1, lock: 0, wh: 0, whT: -9, found: 0, foundT: 0, miss: 0, out: 0, marks: [], lastTap: -1, lastTapT: -9, res: null, resT: 0, b0: CH_B0, seenWh: 0, wobT: -9, lastWob: -9, said: {}, rv: {}};
+      S = {role, yaw: 0, pitch: 0, pd: null, three: false, k: -1, spot: -1, lock: 0, wh: 0, whT: -9, finds: HID.map(() => 0), nf: 0, miss: 0, out: 0, marks: [], lastTap: -1, lastTapT: -9, res: null, resT: 0, b0: CH_B0, seenWh: [], wobT: [], lastWob: [], said: {}, rv: {}, outT: 0, rv2: null, revAt: []};
       fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0;
       rivals = mpRivals(this, q, cacheScene, cfg, W, H, 7);
-      hidBot = !cfg.hid || !hiderIsHuman();
       dsFonts();
     },
     down(x, y, t) {
       if (this.mode || !S) return; const p = phase(t), dx = DX(x), dy = DY(y);
       if (role === 'hide') {
-        if (p === 'look') for (let i = 0; i < CH_T.length; i++) if (chIn(trayBtn(i), dx, dy)) { if (S.k !== i) { S.k = i; S.spot = -1; L0.snd('tok'); if (S.three) S.aim = ch3Aim(chFree(L, i), S.yaw); } return; }   // (3D) la tête se tourne vers une place libre
+        if (p === 'look') for (let i = 0; i < CH_T.length; i++) if (chIn(trayBtn(i), dx, dy)) { const av = avail(i); if (!av.length) { popTxt(x, y - 30, 'Plus de place !', DS.bad); return; } if (S.k !== i) { S.k = i; S.spot = -1; L0.snd('tok'); if (S.three) S.aim = ch3Aim(av, S.yaw); } return; }   // (3D) la tête se tourne vers une place libre
         if (p === 'seek' && chIn(whBtn(), dx, dy)) { if (S.wh < CH_WHMAX && t - S.whT >= CH_WHCD) { S.wh++; S.whT = Math.round(t * 1000) / 1000; this.urgent = true; L0.snd('whistle'); popTxt(x, y - 30, `+${CH_WH}`, DS.gold); } return; }
       }
-      if (S.three) { if (p !== 'dark') S.pd = {x, y, yaw: S.yaw, pitch: S.pitch, mv: 0}; return; }
+      if (S.three) { if (p !== 'dark' && !S.rv2) S.pd = {x, y, yaw: S.yaw, pitch: S.pitch, mv: 0}; return; }
       this.choose(x, y, t);
     },
     move(x, y) {
@@ -399,122 +452,154 @@ function cacheScene(cfg, q) {
     choose(x, y, t) {                                             // un objet touché (ou, pour le caché, une place)
       const p = phase(t), dx = DX(x), dy = DY(y), d3 = S.three && V3;
       if (role === 'hide') {
-        if (p !== 'look' || S.k < 0) return; let best = -1;
-        if (d3) best = ch3Pick(V3, x, y, W, H, chFree(L, S.k), 26);
-        else { let bd = 1e9; for (const i of chFree(L, S.k)) { const b = chBox(i), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, d = Math.hypot(dx - cx, dy - cy); if ((chIn(b, dx, dy) || d < 26) && d < bd) { bd = d; best = i; } } }
+        if (p !== 'look' || S.k < 0) return; const av = avail(S.k); let best = -1;
+        if (d3) best = ch3Pick(V3, x, y, W, H, av, 26);
+        else { let bd = 1e9; for (const i of av) { const b = chBox(i), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, d = Math.hypot(dx - cx, dy - cy); if ((chIn(b, dx, dy) || d < 26) && d < bd) { bd = d; best = i; } } }
         if (best >= 0) { S.spot = best; L0.snd('pop'); this.urgent = true; }
         return;
       }
-      if (p !== 'seek' || S.found || S.out) return;
+      if (p !== 'seek' || seekDone()) return;
       const R0 = resolve(t); if (!R0) return;
-      let best = -1;
-      if (d3) best = ch3Pick(V3, x, y, W, H, [...L.occ, R0.spot], 12);
-      else { let bd = 1e9; for (const i of [...L.occ, R0.spot]) { const b = chBox(i); if (!chIn(b, dx, dy)) continue; const d = Math.hypot(dx - b[0] - b[2] / 2, (dy - b[1] - b[3] / 2) * .7); if (d < bd) { bd = d; best = i; } } }   // l'objet le plus proche du doigt
-      if (best === R0.spot) { tap(t, best); return; }
-      if (best >= 0) { if (S.marks.some(m => m.i === best)) { popTxt(x, y - 20, 'Déjà essayé', '#fff'); return; } tap(t, best); }
+      const cands = [...L.occ, ...R0.spots.filter((s, j) => !S.finds[j])]; let best = -1;
+      if (d3) best = ch3Pick(V3, x, y, W, H, cands, 12);
+      else { let bd = 1e9; for (const i of cands) { const b = chBox(i); if (!chIn(b, dx, dy)) continue; const d = Math.hypot(dx - b[0] - b[2] / 2, (dy - b[1] - b[3] / 2) * .7); if (d < bd) { bd = d; best = i; } } }   // l'objet le plus proche du doigt
+      if (best < 0) return;
+      if (R0.spots.includes(best)) { tap(t, best); return; }
+      if (S.marks.some(m => m.i === best)) { popTxt(x, y - 20, 'Déjà essayé', '#fff'); return; }
+      tap(t, best);
     },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
       fx.step(dt); L0.quiet = !!this.mode; S.now = t;
       if (S.aim && !this.mode) { const k = Math.min(1, dt * 7); S.yaw += (S.aim[0] - S.yaw) * k; S.pitch += (S.aim[1] - S.pitch) * k; if (Math.abs(S.aim[0] - S.yaw) < .01 && Math.abs(S.aim[1] - S.pitch) < .01) S.aim = null; }
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
-      if (this.mode === 'tv') { if (role !== 'hide' && t >= CH_A1) resolve(t); return; }
+      if (this.mode === 'tv') { if (t >= CH_A1) resolve(t); return; }
       const p = phase(t);
       if (role === 'hide') {
+        if (this.mode === 'ai' && t < CH_A1) { S.k = auto[meJ].k; if (t > CH_A0 + 3) S.spot = auto[meJ].spot; }
         if (t >= CH_A1 && !S.lock) {                            // la lumière s'éteint : son choix est fait (sinon on choisit pour lui)
-          if (S.k < 0) S.k = auto.k; if (S.spot < 0 || CH_SPOTS[S.spot][0] !== S.k) { const fr = chFree(L, S.k); S.spot = fr.includes(auto.spot) ? auto.spot : fr[0]; }
-          S.lock = 1; S.res = {spot: S.spot}; this.urgent = true;
+          if (S.k < 0) S.k = auto[meJ].k;
+          if (S.spot < 0 || CH_SPOTS[S.spot][0] !== S.k || L.occ.has(S.spot)) { const av = avail(S.k); S.spot = av.includes(auto[meJ].spot) ? auto[meJ].spot : av.length ? av[0] : auto[meJ].spot; }
+          S.lock = 1; this.urgent = true;
           if (!this.mode && !this._ghost) L0.snd('thump');
         }
-        if (this.mode === 'ai' && plan && plan.hv !== undefined && t >= CH_B0) { while (S.wh < auto.wh.length && auto.wh[S.wh] <= t) { S.whT = auto.wh[S.wh]; S.wh++; } }
-        if (this.mode === 'ai' && t < CH_A1) { S.k = auto.k; if (t > CH_A0 + 3) S.spot = auto.spot; }
+        if (S.lock && !S.res) resolve(t);
+        if (this.mode === 'ai' && plan && t >= CH_B0) { while (S.wh < auto[meJ].wh.length && auto[meJ].wh[S.wh] <= t) { S.whT = auto[meJ].wh[S.wh]; S.wh++; } }
       } else {
-        if (t >= CH_A1 && !S.res) { if (resolve(t)) S.b0 = Math.max(CH_B0, S.resT); else S.b0 = Math.max(CH_B0, t + dt + .01); }   // la lumière revient quand on sait où il est
-        if (this.mode === 'ai' && plan && !S.found && !S.out) { while (plan.ev.length && plan.ev[0].t <= t) { const e = plan.ev.shift(); if (e.find) { const R0 = resolve(t); S.lastTap = R0 ? R0.spot : -1; S.lastTapT = e.t; S.found = 1; S.foundT = plan.tf; } else { S.miss++; S.marks.push({i: e.i, t: e.t}); S.lastTap = e.i; S.lastTapT = e.t; if (S.miss >= CH_LIVES) S.out = 1; } } }
+        if (t >= CH_A1 && !S.res) { if (resolve(t)) S.b0 = Math.max(CH_B0, S.resT); else S.b0 = Math.max(CH_B0, t + dt + .01); }   // la lumière revient quand on sait où ils sont
+        if (this.mode === 'ai' && plan && plan.ev) { while (plan.ev.length && plan.ev[0].t <= t) { const e = plan.ev.shift(); S.lastTapT = e.t;
+          if (e.find !== undefined) { const R0 = resolve(t); S.lastTap = R0 ? R0.spots[e.find] : -1; if (!S.finds[e.find]) { S.finds[e.find] = e.t; S.nf++; } }
+          else { S.miss++; S.marks.push({i: e.i, t: e.t}); S.lastTap = e.i; if (S.miss >= CH_LIVES) S.out = 1; } } }
+      }
+      if (role === 'seek' && !this.mode && !this._ghost && S.res && S.nf < nH) {   // pas tout trouvé : on montre où ils étaient, un par un
+        if (!S.rv2 && ((S.out && t - S.outT > .9) || t >= CH_B1)) { S.rv2 = {t0: t, js: HID.map((n, j) => j).filter(j => !S.finds[j]), k: -1}; S.rv2.end = t + S.rv2.js.length * CC_REV; S.pd = null; }
+        const R2 = S.rv2;
+        if (R2) { const k = Math.min(R2.js.length - 1, Math.floor((t - R2.t0) / CC_REV));
+          if (k > R2.k && t < R2.end) { R2.k = k; const j = R2.js[k]; if (S.three) S.aim = ch3Aim([S.res.spots[j]], S.yaw); S.revAt[j] = R2.t0 + k * CC_REV + 1.45; }
+          for (const j of R2.js) if (S.revAt[j] && t >= S.revAt[j] && !S.said['rev' + j]) { S.said['rev' + j] = 1; const sp = S.res.spots[j], [px, py] = at(sp); fx.puff(px, py, 10, 'rgba(255,248,230,.95)', 10 * sc); L0.snd('pop');
+            ban.show(nH > 1 ? `${HID[j]} était là !` : 'Il était là !', DS.ink, `déguisé en ${CH_T[CH_SPOTS[sp][0]].nm.toLowerCase()}`, 1.2); } }
       }
       if (!this.mode && !this._ghost) {                         // les annonces : le début, la fouille, les autres qui trouvent
-        if (p === 'look' && !S.said.look) { S.said.look = 1; ban.show(role === 'hide' ? 'À toi de te cacher !' : `${hid} va se cacher…`, DS.gold, role === 'hide' ? 'choisis ton déguisement en bas' : 'retiens bien le décor !', 1.6); L0.snd('ding'); }
+        if (p === 'look' && !S.said.look) { S.said.look = 1; ban.show(role === 'hide' ? 'À toi de te cacher !' : nH > 1 ? `${chNames(HID)} vont se cacher…` : `${HID[0]} va se cacher…`, DS.gold, role === 'hide' ? (mates.length ? `avec ${chNames(mates)} · ton déguisement en bas` : 'choisis ton déguisement en bas') : 'retiens bien le décor !', 1.8); L0.snd('ding'); }
         if (p === 'dark' && role !== 'hide' && !S.said.dark) { S.said.dark = 1; L0.snd('thump'); }
-        if (p === 'seek' && !S.said.seek) { S.said.seek = 1; if (role !== 'hide') { ban.show(`Trouve ${hid} !`, DS.good, 'touche l’objet qui n’était pas là · 3 essais', 1.5); L0.snd('whistle'); } else ban.show('Ils te cherchent !', DS.bad, 'siffle pour gagner des points… mais tu bouges !', 1.6); }
-        if (p === 'end' && !S.said.end) { S.said.end = 1; if (role !== 'hide' && !S.found) { ban.show('Le voilà !', DS.ink, `${hid} était là`, 1.6); L0.snd('quizKo'); } else if (role === 'hide') { const n = rivals.filter(R => !R.rec && rivalState(R)[1]).length; ban.show(n ? `Trouvé par ${n} pote${n > 1 ? 's' : ''}` : 'Personne ne t’a trouvé !', n ? '#fff' : DS.gold, null, 1.6); L0.snd(n ? 'ding' : 'fanfare'); } }
-        for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st[0] || !st[1] || S.rv[R.n]) continue; S.rv[R.n] = 1; if (phase(t) === 'seek') { ban.show(role === 'hide' ? `${R.nm} t’a trouvé !` : `${R.nm} a trouvé !`, role === 'hide' ? DS.bad : '#fff', null, 1.1); L0.snd(role === 'hide' ? 'buzz' : 'tok'); } }
+        if (p === 'seek' && !S.said.seek) { S.said.seek = 1; if (role !== 'hide') { ban.show(nH > 1 ? `Trouve les ${nH} cachés !` : `Trouve ${HID[0]} !`, DS.good, nH > 1 ? 'touche les objets qui n’étaient pas là · 3 essais' : 'touche l’objet qui n’était pas là · 3 essais', 1.5); L0.snd('whistle'); } else ban.show('Ils te cherchent !', DS.bad, 'siffle pour gagner des points… mais tu bouges !', 1.6); }
+        if (p === 'end' && !S.said.end) { S.said.end = 1;
+          if (role !== 'hide') { if (S.nf < nH && !S.out) L0.snd('quizKo'); }
+          else { const n = rivals.filter(R => !R.rec && (rivalState(R).finds[meJ] || 0) > 0).length; ban.show(n ? `Trouvé par ${n} pote${n > 1 ? 's' : ''}` : 'Personne ne t’a trouvé !', n ? '#fff' : DS.gold, null, 1.6); L0.snd(n ? 'ding' : 'fanfare'); } }
+        for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st.hide) continue; st.finds.forEach((f, j) => { const k = R.n + '|' + j; if (!(f > 0) || S.rv[k]) return; S.rv[k] = 1; if (phase(t) !== 'seek') return;
+          ban.show(j === meJ ? `${R.nm} t’a trouvé !` : `${R.nm} a trouvé ${HID[j]} !`, j === meJ ? DS.bad : '#fff', null, 1.1); L0.snd(j === meJ ? 'buzz' : 'tok'); }); }
       }
-      // la fin : tout le monde a fini de chercher (ou le temps est écoulé)
-      const seekers = rivals.filter(R => !R.rec && !rivalState(R)[0]), allDone = seekers.every(R => rivalState(R)[3]);
+      // la fin : tous les fouilleurs ont fini (ou le temps est écoulé)
+      const seekers = rivals.filter(R => !R.rec && !HID.includes(R.nm)), allDone = seekers.every(R => rivalState(R).done);
       if (role === 'hide') { if (p === 'seek' && seekers.length && allDone) { if (!S.doneT) S.doneT = t; if (t - S.doneT > 2) this.over = true; } }
-      else if ((S.found || S.out) && p === 'seek') { if (!S.doneT) S.doneT = t; if (allDone && t - S.doneT > 1.6) this.over = true; }
-      if (t >= CH_END) this.over = true;
+      else if (S.nf >= nH) { if (!S.doneT) S.doneT = t; if ((allDone && t - S.doneT > 1.6) || t >= CH_END) this.over = true; }
+      else if (S.rv2) { if (t > S.rv2.end + .5 && (allDone || t >= CH_B1)) this.over = true; }     // on a montré où ils étaient
+      else if (this.mode && t >= CH_END) this.over = true;
+      if (role === 'hide' && t >= CH_END) this.over = true;
+      if (t >= this.dur) this.over = true;
     },
     draw(g, t) {
       const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, p = phase(t), k = dsK(g), bk = W + 'x' + H + '@' + k + (dsFonts() ? 'f' : '');
-      const R0 = S.res, showHider = role === 'hide' ? S.spot >= 0 : (p === 'seek' || p === 'end') && R0, hs = role === 'hide' ? S.spot : R0 ? R0.spot : -1, wob = showHider ? hiderWobble(t) : 0;
-      const revealed = (p === 'end' || (role !== 'hide' && S.found));
+      const HS = hiders(t, p), hsOf = i => HS.find(o => o.s === i);
       if (K3 === undefined) K3 = /[?&]no3d\b/.test(location.search) ? false : ch3Kit() || false;
       let three = false;
       if (K3) {
         try {
           if (!V3 || V3.dead) { V3 = ch3View(K3, L, cfg.seed); const lv = K3.chLive || (K3.chLive = []); lv.push(V3); while (lv.length > 5) { const o = lv.shift(); o.dead = true; o.dispose(); } }
-          this.draw3(t, {showHider, hs, wob, revealed, clean, p});
+          this.draw3(t, {HS, clean, p});
           gf3Out(K3, V3, g, W, H); three = true; S.three = true;
         } catch (e) { console.warn('cache-cache 3D', e); K3 = false; V3 = null; S.three = false; }
       }
+      const ghosts = role === 'hide' && p === 'look' && S.k >= 0 && !clean ? avail(S.k).filter(i => i !== S.spot) : [];
       if (!three) {
-      if (BGk !== bk) { BGk = bk; BG = document.createElement('canvas'); BG.width = Math.ceil(W * k); BG.height = Math.ceil(H * k); const bg = BG.getContext('2d'); bg.scale(k, k); bg.save(); bg.translate(ox, oy); bg.scale(sc, sc); chRoom(bg); bg.restore(); }
-      g.drawImage(BG, 0, 0, W, H);
-      // les objets, du fond vers l'avant (le caché parmi eux, dessiné exactement pareil)
-      g.save(); g.translate(ox, oy); g.scale(sc, sc);
-      const list = [...L.occ]; if (showHider && hs >= 0 && !list.includes(hs)) list.push(hs);
-      list.sort((a, b) => CH_SPOTS[a][2] - CH_SPOTS[b][2] || CH_SPOTS[a][1] - CH_SPOTS[b][1]);
-      for (const i of list) {
-        const [kk, x, y] = CH_SPOTS[i], isH = i === hs && showHider;
-        if (isH && revealed && role !== 'hide') continue;       // trouvé : le pote apparaît à sa place (plus bas)
-        if (isH && wob) { const T = CH_T[kk], py = T.a === 'c' ? y : y - 2; g.save(); g.translate(x, py); g.rotate(wob); g.translate(-x, -py); chProp(g, kk, x, y, L.vr[i]); g.restore(); }
-        else chProp(g, kk, x, y, L.vr[i]);
-        if (isH && role === 'hide' && !clean) { const b = chBox(i), pu = .6 + Math.sin(t * 6) * .4; g.strokeStyle = hexA('#ffd23f', .5 + pu * .5); g.lineWidth = 3; g.setLineDash([6, 4]); g.strokeRect(b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4); g.setLineDash([]); }
+        if (BGk !== bk) { BGk = bk; BG = document.createElement('canvas'); BG.width = Math.ceil(W * k); BG.height = Math.ceil(H * k); const bg = BG.getContext('2d'); bg.scale(k, k); bg.save(); bg.translate(ox, oy); bg.scale(sc, sc); chRoom(bg); bg.restore(); }
+        g.drawImage(BG, 0, 0, W, H);
+        // les objets, du fond vers l'avant (les cachés parmi eux, dessinés exactement pareil)
+        g.save(); g.translate(ox, oy); g.scale(sc, sc);
+        const list = [...L.occ]; for (const o of HS) if (!list.includes(o.s)) list.push(o.s);
+        list.sort((a, b) => CH_SPOTS[a][2] - CH_SPOTS[b][2] || CH_SPOTS[a][1] - CH_SPOTS[b][1]);
+        for (const i of list) {
+          const [kk, x, y] = CH_SPOTS[i], h = hsOf(i);
+          if (h && h.rev) continue;                                 // trouvé : le pote apparaît à sa place (plus bas)
+          if (h && h.hop) { const b = chBox(i), pu = h.hop; g.strokeStyle = hexA('#ffd23f', .6 + pu * .4); g.lineWidth = 4; g.beginPath(); g.ellipse(b[0] + b[2] / 2, b[1] + b[3] / 2, b[2] * .8 + 6, b[3] * .62 + 6, 0, 0, Math.PI * 2); g.stroke(); }
+          if (h && (h.wob || h.hop)) { const T = CH_T[kk], py = T.a === 'c' ? y : y - 2; g.save(); g.translate(x, py - (h.hop || 0) * 16); g.rotate(h.wob || 0); g.scale(1 + (h.hop || 0) * .08, 1 - (h.hop || 0) * .05); g.translate(-x, -py); chProp(g, kk, x, y, L.vr[i]); g.restore(); }
+          else chProp(g, kk, x, y, L.vr[i]);
+          if (h && role === 'hide' && h.j === meJ && !clean) { const b = chBox(i), pu = .6 + Math.sin(t * 6) * .4; g.strokeStyle = hexA('#ffd23f', .5 + pu * .5); g.lineWidth = 3; g.setLineDash([6, 4]); g.strokeRect(b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4); g.setLineDash([]); }
+        }
+        for (const i of ghosts) { const b = chBox(i), pu = .5 + Math.sin(t * 5 + i) * .5; g.fillStyle = `rgba(255,255,255,${.12 + pu * .12})`; g.fillRect(b[0], b[1], b[2], b[3]); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(b[0], b[1], b[2], b[3]); g.setLineDash([]); }
+        // mes essais ratés (une croix sur l'objet), et ceux des autres (une croix à leur couleur, un instant)
+        const cross = (i, col, a, s0) => { const b = chBox(i), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, s = s0; g.save(); g.globalAlpha = a; g.lineCap = 'round'; for (const [c, w] of [[ink, 7], [col, 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(cx - s, cy - s); g.lineTo(cx + s, cy + s); g.moveTo(cx + s, cy - s); g.lineTo(cx - s, cy + s); g.stroke(); } g.restore(); };
+        if (!clean) {
+          for (const m of S.marks) cross(m.i, DS.bad, 1, 7 + Math.max(0, .25 - (t - m.t)) * 20);
+          if (p === 'seek' || p === 'end') for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st.hide || st.tap < 0 || hsOf(st.tap)) continue; const age = t - st.tapT; if (age >= 0 && age < 2.2) cross(st.tap, R.col, 1 - age / 2.2, 6); }
+        }
+        // trouvés (ou la fin) : les potes apparaissent à leur place
+        for (const h of HS) { if (!h.rev) continue; const b = chBox(h.s), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, r = Math.max(16, Math.min(26, b[3] * .45)), k2 = easeOut(Math.max(0, Math.min(1, (t - (S.finds[h.j] || CH_B1)) / .3))), n = HID[h.j];
+          g.save(); g.translate(cx, cy); g.scale(.4 + .6 * k2, .4 + .6 * k2); dsPortrait(g, n, 0, 0, r, {col: (PERSO[n] && PERSO[n].c) || DS.paper}); g.restore();
+          if (!clean) dsPill(g, cx, b[1] - 12, 18, nH > 1 ? n : `Coucou ! (${CH_T[CH_SPOTS[h.s][0]].nm.toLowerCase()})`, {fill: DS.gold}); }
+        g.restore();
       }
-      // le caché : les places libres (en pointillés) pour son déguisement
-      if (role === 'hide' && p === 'look' && S.k >= 0 && !clean) for (const i of chFree(L, S.k)) { if (i === S.spot) continue; const b = chBox(i), pu = .5 + Math.sin(t * 5 + i) * .5; g.fillStyle = `rgba(255,255,255,${.12 + pu * .12})`; g.fillRect(b[0], b[1], b[2], b[3]); g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(b[0], b[1], b[2], b[3]); g.setLineDash([]); }
-      // mes essais ratés (une croix sur l'objet), et ceux des autres (une croix à leur couleur, un instant)
-      const cross = (i, col, a, s0) => { const b = chBox(i), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, s = s0; g.save(); g.globalAlpha = a; g.lineCap = 'round'; for (const [c, w] of [[ink, 7], [col, 4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(cx - s, cy - s); g.lineTo(cx + s, cy + s); g.moveTo(cx + s, cy - s); g.lineTo(cx - s, cy + s); g.stroke(); } g.restore(); };
-      if (!clean) {
-        for (const m of S.marks) cross(m.i, DS.bad, 1, 7 + Math.max(0, .25 - (t - m.t)) * 20);
-        if (p === 'seek' || p === 'end') for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st[0] || st[4] < 0 || st[1] && !revealed) continue; const age = t - st[5]; if (age >= 0 && age < 2.2 && st[4] !== hs) cross(st[4], R.col, 1 - age / 2.2, 6); }
+      // les étiquettes au-dessus des cachés : trouvés (fouilleur), ou les autres cachés de l'équipe (caché)
+      if (!clean) for (const h of HS) {
+        const n = HID[h.j], show = role === 'seek' ? (three && h.rev) : h.j !== meJ; if (!show) continue;
+        const [px, py, pt] = at(h.s); if (px < -20 || px > W + 20) continue;
+        const ly = three && role === 'seek' && V3 ? (() => { const c = ch3FacePos(V3, h.s); c.y += ch3FaceSz(h.s) / 2; if (c.clone().applyMatrix4(V3.cam.matrixWorldInverse).z > -.05) return pt - 22; const p2 = c.project(V3.cam); return (1 - p2.y) / 2 * H - H * .022; })() : pt - (three ? 22 : 12);   // juste au-dessus de sa photo
+        dsPill(g, px, ly, H * .03, role === 'seek' ? (nH > 1 ? n : `Coucou ! (${CH_T[CH_SPOTS[h.s][0]].nm.toLowerCase()})`) : n, {fill: role === 'seek' ? DS.gold : (PERSO[n] && PERSO[n].c) || DS.paper, col: role === 'seek' ? DS.ink : '#fff'});
       }
-      // trouvé (ou la fin) : le pote apparaît à sa place
-      if (showHider && hs >= 0 && revealed && role !== 'hide') { const b = chBox(hs), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2, r = Math.max(16, Math.min(26, b[3] * .45)), k2 = Math.min(1, (t - (S.found ? S.foundT : CH_B1)) / .3);
-        g.save(); g.translate(cx, cy); g.scale(.4 + .6 * easeOut(Math.max(0, k2)), .4 + .6 * easeOut(Math.max(0, k2))); dsPortrait(g, hid, 0, 0, r, {col: (PERSO[hid] && PERSO[hid].c) || DS.paper}); g.restore();
-        if (!clean) dsPill(g, cx, b[1] - 12, 18, `Coucou ! (${CH_T[CH_SPOTS[hs][0]].nm.toLowerCase()})`, {fill: DS.gold}); }
-      g.restore();
-      } else if (showHider && hs >= 0 && revealed && role !== 'hide' && !clean) {   // (3D) l'étiquette au-dessus du pote trouvé
-        const sp = ch3Screen(V3, hs, W, H); if (sp) dsPill(g, sp.x, sp.y - Math.max(30, sp.r * 1.3) - 16, H * .03, `Coucou ! (${CH_T[CH_SPOTS[hs][0]].nm.toLowerCase()})`, {fill: DS.gold});
-      }
-      // le noir : les lumières s'éteignent pendant qu'il se cache
+      // le noir : les lumières s'éteignent pendant qu'ils se cachent
       if (p === 'dark' || (p === 'look' && t > CH_A1 - .4) || (p === 'seek' && t - S.b0 < .5)) {
         const a = p === 'dark' ? Math.min(1, (t - CH_A1) / .35) : p === 'look' ? (t - (CH_A1 - .4)) / .4 * .3 : 1 - (t - S.b0) / .5;
         g.fillStyle = `rgba(8,6,18,${(role === 'hide' ? .55 : .96) * Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, W, H);
-        if (p === 'dark' && !clean) { dsText(g, role === 'hide' ? 'Chut… ne bouge plus !' : 'Les lumières s’éteignent…', W / 2, H * .42, W * .07, '#fff', {out: ink, ow: 5}); dsText(g, role === 'hide' ? 'ils vont te chercher' : t > CH_B0 + .2 ? `${hid} finit de se cacher…` : `${hid} se cache !`, W / 2, H * .5, W * .045, '#ffd23f', {f: DS.body, w: 900}); }
+        if (p === 'dark' && !clean) { dsText(g, role === 'hide' ? 'Chut… ne bouge plus !' : 'Les lumières s’éteignent…', W / 2, H * .42, W * .07, '#fff', {out: ink, ow: 5});
+          dsText(g, role === 'hide' ? 'ils vont te chercher' : t > CH_B0 + .2 ? (nH > 1 ? 'ils finissent de se cacher…' : `${HID[0]} finit de se cacher…`) : nH > 1 ? `${chNames(HID)} se cachent !` : `${HID[0]} se cache !`, W / 2, H * .5, W * .045, '#ffd23f', {f: DS.body, w: 900, mw: W * .9}); }
       }
       if (clean) { fx.draw(g); return; }
-      // en haut : qui se cache, la phase, mes essais
+      // en haut : la phase, mes essais
       const hy = H * .035;
       if (p === 'look' || p === 'intro') dsPill(g, W * .04, hy, H * .042, role === 'hide' ? (S.k < 0 ? '1. Choisis ton déguisement en bas' : S.spot < 0 ? (S.three ? '2. Touche une place blanche' : '2. Touche une place en pointillés') : 'Caché ! (tu peux encore changer)') : 'Retiens bien le décor !', {a: 'left', fill: role === 'hide' ? DS.gold : DS.paper});
-      else if (p === 'seek' && role !== 'hide') dsPill(g, W * .04, hy, H * .042, S.found ? 'Trouvé !' : S.out ? 'Plus d’essais' : `Trouve ${hid} !`, {a: 'left', fill: S.found ? DS.gold : S.out ? DS.bad : DS.paper, col: S.out ? '#fff' : DS.ink});
+      else if (role !== 'hide' && S.rv2) dsPill(g, W * .04, hy, H * .042, nH - S.nf > 1 ? 'Ils étaient là…' : 'Il était là…', {a: 'left', fill: DS.paper});
+      else if (p === 'seek' && role !== 'hide') dsPill(g, W * .04, hy, H * .042, S.nf >= nH ? (nH > 1 ? 'Tous trouvés !' : 'Trouvé !') : S.out ? 'Plus d’essais' : nH > 1 ? `Trouve les ${nH} cachés · ${S.nf}/${nH}` : `Trouve ${HID[0]} !`, {a: 'left', fill: S.nf >= nH ? DS.gold : S.out ? DS.bad : DS.paper, col: S.out ? '#fff' : DS.ink});
       else if (p === 'seek') dsPill(g, W * .04, hy, H * .042, 'Ne bouge plus…', {a: 'left', fill: DS.paper});
       if (role !== 'hide' && (p === 'seek' || p === 'end')) for (let i = 0; i < CH_LIVES; i++) { const on = i < CH_LIVES - S.miss; mpHeart(g, W * (.92 - i * .075), hy, W * .06, on ? '#e8453c' : 'rgba(255,255,255,.35)'); }
       if (p === 'look') { const left = Math.max(0, Math.ceil(CH_A1 - t)); dsText(g, String(left), W * .9, hy + 1, H * .05, '#fff', {out: ink, ow: 5}); }
-      if (three && !this.mode && (p === 'look' || p === 'seek') && !(role === 'hide' && p === 'look') && !(role === 'hide' && p === 'seek')) {   // (3D) tourner la tête
-        const a = Math.abs(S.yaw) < .05 && t < CH_A0 + 6 ? 1 : .55, y0 = H * .955; g.globalAlpha = a; dsPill(g, W / 2, y0, H * .036, 'Glisse pour regarder partout · touche un objet', {fill: 'rgba(28,27,58,.78)', col: '#fff'}); g.globalAlpha = 1;
+      if (three && !this.mode && role !== 'hide' && (p === 'look' || p === 'seek')) {   // (3D) tourner la tête
+        const a = Math.abs(S.yaw) < .05 && t < CH_A0 + 6 ? 1 : .55; g.globalAlpha = a; dsPill(g, W / 2, H * .955, H * .036, 'Glisse pour regarder partout · touche un objet', {fill: 'rgba(28,27,58,.78)', col: '#fff'}); g.globalAlpha = 1;
       }
-      // les autres fouilleurs : leur photo, et s'ils ont trouvé
-      { const others = rivals.filter(R => !R.rec && !rivalState(R)[0]); others.forEach((R, i) => { const st = rivalState(R), x = W * .06 + i * W * .085, y = H * .09; dsPortrait(g, R.nm, x, y, W * .03, {col: R.col}); if (st[1] || st[3]) { circ(g, x + W * .025, y + W * .022, W * .014 + 1.5, ink); circ(g, x + W * .025, y + W * .022, W * .014, st[1] ? DS.good : DS.bad); } }); }
+      // la rangée du haut : les cachés (cochés quand je les ai trouvés), puis les autres fouilleurs (combien ils en ont trouvé)
+      { let x = W * .06; const y = H * .09, r = W * .03;
+        const badge = (bx, col, txt) => { circ(g, bx + r * .85, y + r * .75, W * .015 + 1.5, ink); circ(g, bx + r * .85, y + r * .75, W * .015, col); if (txt) dsText(g, txt, bx + r * .85, y + r * .78, W * .02, '#fff', {sh: false}); };
+        HID.forEach((n, j) => { if (j === meJ) return; dsPortrait(g, n, x, y, r, {col: (PERSO[n] && PERSO[n].c) || DS.paper}); if (role === 'seek') badge(x, S.finds[j] ? DS.good : DS.gold, S.finds[j] ? '✓' : '?'); x += W * .085; });
+        const sk = rivals.filter(R => !R.rec && !HID.includes(R.nm));
+        if (sk.length && x > W * .06) { line(g, x - W * .03, y - r, x - W * .03, y + r, 'rgba(255,255,255,.5)', 2); x += W * .01; }
+        sk.forEach(R => { const st = rivalState(R); dsPortrait(g, R.nm, x, y, r * .85, {col: R.col}); if (st.nf || st.out) badge(x, st.nf >= nH ? DS.good : st.out && !st.nf ? DS.bad : DS.gold, nH > 1 ? String(st.nf) : st.nf ? '✓' : '✕'); x += W * .075; }); }
       // en bas (le caché) : les déguisements, puis le sifflet
       if (role === 'hide' && !this.mode) {
         g.save(); g.translate(ox, oy); g.scale(sc, sc);
         if (p === 'look' || p === 'intro') {
           rr(g, 2, 536, CH_RW - 4, 62, 14, 'rgba(28,27,58,.78)', ink, 2);
-          CH_T.forEach((T, i) => { const [bx, by, bw, bh] = trayBtn(i), on = S.k === i; rr(g, bx, by, bw, bh, 9, on ? DS.gold : '#f6f1e4', ink, 1.8);
+          CH_T.forEach((T, i) => { const [bx, by, bw, bh] = trayBtn(i), on = S.k === i, none = !avail(i).length; g.globalAlpha = none ? .45 : 1; rr(g, bx, by, bw, bh, 9, on ? DS.gold : '#f6f1e4', ink, 1.8);
             const s = Math.min(34 / T.w, 30 / T.h, 1), cy = T.a === 'c' ? by + 20 : by + 34; chProp(g, i, bx + bw / 2, cy, 0, s);
-            dsText(g, T.nm, bx + bw / 2, by + bh - 7, 9.5, ink, {f: DS.body, w: 900, sh: false, mw: bw - 4}); });
+            dsText(g, none ? 'Pris' : T.nm, bx + bw / 2, by + bh - 7, 9.5, ink, {f: DS.body, w: 900, sh: false, mw: bw - 4}); g.globalAlpha = 1; });
         } else if (p === 'seek') {
           const [bx, by, bw, bh] = whBtn(), ok = S.wh < CH_WHMAX && t - S.whT >= CH_WHCD;
           rr(g, bx, by + 3, bw, bh, 12, ink); rr(g, bx, by, bw, bh, 12, ok ? '#22a447' : '#8d8a86', ink, 2);
@@ -523,86 +608,102 @@ function cacheScene(cfg, q) {
         }
         g.restore();
       }
-      if (role === 'hide' && p === 'seek' && hs >= 0) { if (three) { const sp = ch3Screen(V3, hs, W, H); if (sp && sp.x > 0 && sp.x < W) mpToi(g, sp.x, sp.y - Math.max(26, sp.r * 1.2) - 10 - Math.sin(t * 5) * 3, W * .1, t); } else { const b = chBox(hs), ay = Y(b[1]) - 16 - Math.sin(t * 5) * 3; mpToi(g, X(b[0] + b[2] / 2), ay, W * .1, t); } }
+      if (role === 'hide' && (p === 'seek' || p === 'dark')) { const mine = HS.find(o => o.j === meJ); if (mine) { const [px, , pt] = at(mine.s); if (px > 0 && px < W) mpToi(g, px, pt - 10 - Math.sin(t * 5) * 3, W * .1, t); } }
       fx.draw(g); ban.draw(g, W, H * .3, dt, W * .08); drawPops(g, dt);
     },
     draw3(t, o) {
       const V = V3, clean = o.clean, yaw = clean && !S.yaw ? -.08 : S.yaw, pitch = clean && !S.yaw ? -.04 : S.pitch; ch3Cam(V, yaw, pitch, W, H);
-      if (V.hl !== undefined && V.hl !== (role === 'hide' ? o.hs : -1)) { V.props[V.hl].inner.traverse(m => { if (m.userData.ol) m.userData.ol.material = CH_SPOTS[V.hl][0] <= 1 ? V.OUTs : V.OUT; }); V.hl = undefined; }
+      const mine = role === 'hide' && !clean ? (o.HS.find(h => h.j === meJ) || {}).s : (o.HS.find(h => h.hop > 0) || {}).s;
+      if (V.hl !== undefined && V.hl !== mine) { V.props[V.hl].inner.traverse(m => { if (m.userData.ol) m.userData.ol.material = CH_SPOTS[V.hl][0] <= 1 ? V.OUTs : V.OUT; }); V.hl = undefined; }
       V.props.forEach((pr, i) => {
-        const isH = i === o.hs && o.showHider; let vis = L.occ.has(i) || isH; if (isH && o.revealed && role !== 'hide') vis = false;
-        pr.outer.visible = vis; pr.inner.rotation.z = isH ? o.wob : 0;
-        if (isH && role === 'hide' && !clean && V.hl !== i) { pr.inner.traverse(m => { if (m.userData.ol) m.userData.ol.material = V.OUTg; }); V.hl = i; }
+        const h = o.HS.find(x => x.s === i); pr.outer.visible = (L.occ.has(i) || !!h) && !(h && h.rev); pr.inner.rotation.z = h ? h.wob : 0;
+        const hop = h && h.hop || 0; pr.inner.position.y = hop * (CH_SPOTS[i][0] === 5 ? .1 : CH_SPOTS[i][0] <= 1 ? .14 : .3); pr.inner.scale.set(1 + hop * .08, 1 - hop * .04, 1 + hop * .08);
+        if (i === mine && V.hl !== i) { pr.inner.traverse(m => { if (m.userData.ol) m.userData.ol.material = V.OUTg; }); V.hl = i; }
       });
       // le caché : les places libres pour son déguisement (des fantômes blancs)
-      const want = role === 'hide' && o.p === 'look' && S.k >= 0 && !clean ? new Set(chFree(L, S.k).filter(i => i !== S.spot)) : new Set();
+      const want = new Set(role === 'hide' && o.p === 'look' && S.k >= 0 && !clean ? avail(S.k).filter(i => i !== S.spot) : []);
       for (const i of want) V.ghost(i).outer.visible = true;
       for (const i in V.ghosts) if (!want.has(+i)) V.ghosts[i].outer.visible = false;
       V.ghostM.opacity = .32 + .2 * Math.sin(t * 5);
       // les croix : mes essais ratés, et ceux des autres (un instant)
       let n = 0; const put = (i, a, sz) => { const s = V.markOf(n++), c = ch3Center(V, i), r = CH_3C[CH_SPOTS[i][0]][1]; s.position.copy(c); s.scale.set(r * sz, r * sz, 1); s.material.opacity = a; s.visible = true; };
       if (!clean) { for (const m of S.marks) put(m.i, 1, 1.5 + Math.max(0, .25 - (t - m.t)) * 3);
-        if (o.p === 'seek' || o.p === 'end') for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st[0] || st[4] < 0 || st[1] && !o.revealed) continue; const age = t - st[5]; if (age >= 0 && age < 2.2 && st[4] !== o.hs) put(st[4], 1 - age / 2.2, 1.1); } }
+        if (o.p === 'seek' || o.p === 'end') for (const R of rivals) { if (R.rec) continue; const st = rivalState(R); if (st.hide || st.tap < 0 || o.HS.some(h => h.s === st.tap)) continue; const age = t - st.tapT; if (age >= 0 && age < 2.2) put(st.tap, 1 - age / 2.2, 1.1); } }
       for (let i = n; i < V.marks.length; i++) V.marks[i].visible = false;
-      // trouvé : le pote apparaît à sa place
+      // trouvés : les potes apparaissent à leur place
       for (const k in V.faceS || {}) V.faceS[k].visible = false;
-      if (o.showHider && o.hs >= 0 && o.revealed && role !== 'hide') { const f = V.face(hid), c = ch3Center(V, o.hs), k2 = easeOut(Math.max(0, Math.min(1, (t - (S.found ? S.foundT : CH_B1)) / .3))), sz = Math.max(.42, CH_3C[CH_SPOTS[o.hs][0]][1] * 2.2) * (.4 + .6 * k2); f.position.copy(c); f.scale.set(sz, sz, 1); f.visible = true; }
+      for (const h of o.HS) { if (!h.rev) continue; const f = V.face(HID[h.j]), c = ch3FacePos(V, h.s), t0 = S.finds[h.j] || S.revAt[h.j] || CH_B1, k2 = easeOut(Math.max(0, Math.min(1, (t - t0) / .3))), sz = ch3FaceSz(h.s) * (.4 + .6 * k2); f.position.copy(c); f.scale.set(sz, sz, 1); f.visible = true; }
     },
     value,
-    live: () => value(S.now || 0),
-    scoreTxt: () => role === 'hide' ? `${ic('eye')} Caché · ${S.wh} coup${S.wh > 1 ? 's' : ''} de sifflet` : S.found ? `${ic('eye')} Trouvé · ${value(0)} pts` : `${ic('eye')} ${CH_LIVES - S.miss} essai${CH_LIVES - S.miss > 1 ? 's' : ''}`,
-    endTxt: v => v >= 2000 ? 'Les points arrivent…' : v >= 100 ? `${v} points` : 'Pas trouvé…',
-    snap: t => { const yw = Math.round(S.yaw * 100) / 100, pt = Math.round(S.pitch * 100) / 100; return role === 'hide' ? [t, 1, S.spot, S.lock, S.wh, S.whT, S.k, yw, pt] : [t, 0, S.found, S.foundT, S.miss, S.lastTap, S.lastTapT, S.out, yw, pt]; },
+    live: () => chKey(value(S.now || 0)),                       // (le direct ne transporte que la note : le serveur refuse les grands nombres)
+    scoreTxt: () => role === 'hide' ? `${ic('eye')} Caché · ${S.wh} coup${S.wh > 1 ? 's' : ''} de sifflet` : S.nf >= nH ? `${ic('eye')} ${nH > 1 ? 'Tous trouvés' : 'Trouvé'} · ${chKey(value(0))} pts` : `${ic('eye')} ${nH > 1 ? `${S.nf}/${nH} · ` : ''}${CH_LIVES - S.miss} essai${CH_LIVES - S.miss > 1 ? 's' : ''}`,
+    endTxt: v => v >= 2000 && v < 10000 ? 'Les points arrivent…' : chKey(v) >= 1 ? `${chKey(v)} points` : 'Pas trouvé…',
+    snap: t => { const yw = Math.round(S.yaw * 100) / 100, pt = Math.round(S.pitch * 100) / 100; return role === 'hide' ? [t, 1, S.spot, S.lock, S.wh, S.whT, S.k, yw, pt] : [t, 0, S.nf, 0, S.miss, S.lastTap, S.lastTapT, S.out, yw, pt, ...S.finds]; },
     apply(a) {
-      if (a[1] === 1) { S.spot = a[2]; S.lock = a[3]; S.wh = a[4]; S.whT = a[5]; S.k = a[6]; if (a[7] !== undefined) { S.yaw = a[7]; S.pitch = a[8]; } if (S.lock && S.spot >= 0) S.res = {spot: S.spot}; return; }
-      S.found = a[2]; S.foundT = a[3]; S.miss = a[4]; S.out = a[7]; if (a[8] !== undefined) { S.yaw = a[8]; S.pitch = a[9]; }
-      if (a[6] !== S.lastTapT) { S.lastTap = a[5]; S.lastTapT = a[6]; if (a[5] >= 0 && !(S.res && a[5] === S.res.spot) && !S.marks.some(m => m.i === a[5])) S.marks.push({i: a[5], t: a[6]}); }
+      if (a[1] === 1) { S.spot = a[2]; S.lock = a[3]; S.wh = a[4]; S.whT = a[5]; S.k = a[6]; if (a[7] !== undefined) { S.yaw = a[7]; S.pitch = a[8]; } return; }
+      S.nf = a[2]; S.miss = a[4]; S.out = a[7]; if (a[8] !== undefined) { S.yaw = a[8]; S.pitch = a[9]; } if (a.length >= 10 + nH) S.finds = a.slice(10, 10 + nH);
+      if (a[6] !== S.lastTapT) { S.lastTap = a[5]; S.lastTapT = a[6]; if (a[5] >= 0 && !(S.res && S.res.spots.includes(a[5])) && !S.marks.some(m => m.i === a[5])) S.marks.push({i: a[5], t: a[6]}); }
     },
-    ai(v, salt = 1) {                                          // un bot : caché (ses coups de sifflet) ou fouilleur (ses essais, et quand il trouve)
-      if (role === 'hide') { plan = {hv: v}; return; }
-      const r = seedR(cfg, 919 + salt), occ = [...L ? L.occ : chLayout(cfg.seed).occ], ev = [];
+    ai(v, salt = 1) {                                          // un bot : caché (ses coups de sifflet) ou fouilleur (ses essais, et quand il trouve chacun)
+      plan = {v}; if (role === 'hide') return;
+      const r = seedR(cfg, 919 + salt), occ = [...(L || chLayout(cfg.seed)).occ], ev = [];
       const pick = () => { for (let n = 0; n < 40; n++) { const i = occ[Math.floor(r() * occ.length)]; if (!ev.some(e => e.i === i)) return i; } return occ[0]; };
-      if (v >= 100) { const tf = CH_B1 - Math.min(900, v - 100) / CH_PTS, m = tf - CH_B0 > 4 ? (r() < .45 ? 0 : r() < .6 ? 1 : 2) : 0;
-        for (let j = 0; j < m; j++) ev.push({t: CH_B0 + 1 + (tf - CH_B0 - 1.5) * (j + .3 + r() * .4) / m, i: pick()});
-        ev.push({t: tf, find: 1}); plan = {tf, ev};
-      } else { for (let j = 0; j < CH_LIVES; j++) ev.push({t: CH_B0 + 1.5 + (CH_B1 - CH_B0 - 3) * (j + .2 + r() * .6) / CH_LIVES, i: pick()}); plan = {tf: CH_B1, ev}; }
+      const qs = multi ? chDec(v, nH).q : [v >= 100 ? 1 : 0];
+      const ft = qs.map(qq => qq > 0 ? Math.max(CH_B0 + .3, Math.min(CH_B1 - .05, CH_B1 - (qq * 10 - 100) / CH_PTS)) : 0);
+      if (!multi && v >= 100) ft[0] = CH_B1 - Math.min(900, v - 100) / CH_PTS;
+      ft.forEach((tt, j) => { if (tt) ev.push({t: tt, find: j}); });
+      const all = ft.every(x => x > 0), last = Math.max(CH_B0 + 1, ...ft);
+      if (all) { const m = last - CH_B0 > 4 ? (r() < .45 ? 0 : r() < .6 ? 1 : 2) : 0; for (let k = 0; k < m; k++) ev.push({t: CH_B0 + 1 + (last - CH_B0 - 1.5) * (k + .3 + r() * .4) / m, i: pick()}); }
+      else { const t0 = Math.min(CH_B1 - 1.5, Math.max(CH_B0 + 1.5, last + .6)); for (let k = 0; k < CH_LIVES; k++) ev.push({t: t0 + (CH_B1 - .3 - t0) * (k + .3) / CH_LIVES, i: pick()}); }
+      plan.ev = ev.sort((a, b) => a.t - b.t); plan.ft = ft; plan.all = all; plan.last = last;
     },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     spotXY(i) { if (S.three && V3) { const sp = ch3Screen(V3, i, W, H); return sp ? [sp.x, sp.y] : null; } const b = chBox(i); return [X(b[0] + b[2] / 2), Y(b[1] + b[3] / 2)]; },   // (tests)
     state: () => S,
-    endT: () => role === 'hide' ? CH_B1 + .5 : plan ? Math.min(CH_END, plan.tf + 1.6) : CH_END,
+    endT: () => role === 'hide' ? CH_B1 + .5 : plan && plan.ft ? (plan.all ? Math.min(CH_END, plan.last + 1.6) : CH_B1) : CH_END,
   };
 }
 PLACE_GAMES.cache = {
   ghostRec: r => r.k,
-  name: 'Cache-cache au Maury', rule: 'Un pote se déguise en objet du Café Maury (une pinte, une bouteille, un tabouret, un fût, une plante ou un cadre) et se cache dans la salle, en 3D. Tu es au milieu du café : glisse le doigt pour regarder partout. Les autres ont 10 secondes pour retenir le décor… puis les lumières s’éteignent. Quand elles reviennent, touche l’objet qui n’était pas là ! 3 essais : plus tu le trouves vite, plus tu marques. Celui qui se cache choisit son déguisement en bas, puis sa place ; pendant la fouille, il peut siffler pour gagner des points… mais son objet bouge un peu à chaque fois. Plus ils mettent de temps à le trouver, plus il marque.',
-  cfg: duo => {                                             // à plusieurs : un des joueurs se cache (tiré au sort) ; en arcade, c'est un pote (un bot)
+  name: 'Cache-cache au Maury', rule: 'La moitié de la bande se déguise en objets du Café Maury (une pinte, une bouteille, un tabouret, un fût, une plante ou un cadre) et se cache dans la salle, en 3D ; s’il y a un joueur de trop, il va chez les cachés. Les autres sont au milieu du café : ils ont 10 secondes pour retenir le décor (glisse le doigt pour regarder partout)… puis les lumières s’éteignent. Quand elles reviennent, touche les objets qui n’étaient pas là ! 3 essais en tout : plus tu les trouves vite, plus tu marques. Les cachés choisissent leur déguisement en bas, puis leur place ; pendant la fouille, ils peuvent siffler pour gagner des points… mais leur objet bouge un peu à chaque fois. Plus ils restent cachés longtemps, plus ils marquent. En arcade, c’est un pote qui se cache.',
+  cfg: duo => {                                             // à plusieurs : la moitié se cache (tirée au sort, un de plus si c'est impair) ; en arcade, un pote (un bot)
     const c = {seed: Math.floor(R() * 2e9)};
-    if (Array.isArray(duo) && duo.length >= 2) { c.ord = duo.map(q => q.n); c.hid = duo[Math.floor(R() * duo.length)].n; }
+    if (Array.isArray(duo) && duo.length >= 2) { c.ord = duo.map(q => q.n); const sh = c.ord.slice(); for (let i = sh.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [sh[i], sh[j]] = [sh[j], sh[i]]; } c.hids = sh.slice(0, Math.ceil(duo.length / 2)); }
     return c;
   },
-  ok: v => Math.round(mgNum(v, 0, 3200, 0)), key: v => v >= 2000 ? v - 2000 : v,
-  fmt: v => v >= 2000 ? `${v - 2000} pts (caché)` : v >= 100 ? `${v} pts` : 'pas trouvé',
-  sub: v => v >= 2000 ? 'il s’est caché' : v >= 100 ? `trouvé en ${nf(Math.max(0, (CH_B1 - CH_B0) - (v - 100) / CH_PTS), 1)} s` : 'pas trouvé',
-  // les points du caché : d'après les fouilleurs (pas trouvé : 1000 ; trouvé tout de suite : 100), plus ses coups de sifflet
+  ok: v => Math.round(mgNum(v, 0, 2e12, 0)), key: chKey,
+  fmt: v => v >= 2000 && v < 10000 ? `${v - 2000} pts (caché)` : chKey(v) >= 1 ? `${chKey(v)} pts` : 'pas trouvé',
+  sub: (v, c) => {
+    if (v >= 2000 && v < 10000) return 'caché';
+    const n = c && c.hids ? c.hids.length : 1;
+    if (n > 1) { const d = chDec(v, n).q.filter(x => x > 0).length; return `${d} trouvé${d > 1 ? 's' : ''} sur ${n}`; }
+    const S = chKey(v); return S >= 100 ? `trouvé en ${nf(Math.max(0, (CH_B1 - CH_B0) - (S - 100) / CH_PTS), 1)} s` : 'pas trouvé';
+  },
+  // les points des cachés : d'après chaque fouilleur (pas trouvé : 1000 ; trouvé tout de suite : 100), plus leurs coups de sifflet
   fix: (c, vals) => {
-    if (!c.hid || !c.ord || vals.length !== c.ord.length) return vals;
-    const h = c.ord.indexOf(c.hid); if (h < 0) return vals;
-    const sk = vals.filter((v, i) => i !== h); if (!sk.length) return vals;
-    const hidden = sk.reduce((s, v) => s + (v >= 100 && v < 2000 ? 1100 - Math.min(1000, v) : 1000), 0) / sk.length;
-    const out = vals.slice(); out[h] = 2000 + Math.min(1150, Math.round(hidden) + Math.max(0, Math.min(CH_WHMAX * CH_WH, vals[h] - 2000)));
+    const hs = c.hids || (c.hid ? [c.hid] : null); if (!hs || !c.ord || vals.length !== c.ord.length) return vals;
+    const idx = hs.map(n => c.ord.indexOf(n)); if (idx.some(i => i < 0)) return vals;
+    const sk = c.ord.map((n, i) => i).filter(i => !idx.includes(i)), out = vals.slice();
+    idx.forEach((h, j) => {
+      const hidden = sk.length ? sk.reduce((s, i) => { const v = vals[i], qj = c.hids ? chDec(v, hs.length).q[j] : (v >= 100 && v < 2000 ? Math.round(Math.min(1000, v) / 10) : 0); return s + (qj ? 1100 - Math.min(1000, qj * 10) : 1000); }, 0) / sk.length : 1000;
+      out[h] = 2000 + Math.min(1150, Math.round(hidden) + Math.max(0, Math.min(CH_WHMAX * CH_WH, vals[h] - 2000)));
+    });
     return out;
   },
   bot: (c, q) => {
-    if (c.hid && q && q.n === c.hid) return 2000 + chAuto(c.seed).wh.length * CH_WH;    // un bot caché : ses coups de sifflet (le reste vient des autres)
-    if (R() < .3) return 0;                                                            // il n'a pas trouvé
-    const tf = Math.min(CH_B1 - CH_B0 - .3, 1.5 + Math.pow(R(), 1.3) * 17);           // le temps qu'il a mis
-    return 100 + Math.round((CH_B1 - CH_B0 - tf) * CH_PTS);
+    const hs = c.hids || (c.hid ? [c.hid] : null), n = hs ? hs.length : 1;
+    if (hs && q && hs.includes(q.n)) return 2000 + chAutoAll(c.seed, n)[hs.indexOf(q.n)].wh.length * CH_WH;   // un bot caché : ses coups de sifflet (le reste vient des fouilleurs)
+    const ps = []; for (let j = 0; j < n; j++) { if (R() < .3) { ps.push(0); continue; } const tf = Math.min(CH_B1 - CH_B0 - .3, 1.5 + Math.pow(R(), 1.3) * 17); ps.push(100 + Math.round((CH_B1 - CH_B0 - tf) * CH_PTS)); }
+    return chSeekV(ps, !!c.hids);
   },
   sim: (v, c, t) => t >= PLACE_GAMES.cache.dur(v, c) ? {fin: v} : {v: 0},
-  dur: v => v >= 2000 ? (CH_B1 + .5) * 1000 : v >= 100 ? (CH_B1 - (v - 100) / CH_PTS + 1.6) * 1000 : CH_B1 * 1000,
+  dur: (v, c) => {
+    if (v >= 2000 && v < 10000) return (CH_B1 + .5) * 1000;
+    if (c && c.hids) { const qs = chDec(v, c.hids.length).q; if (!qs.every(x => x > 0)) return CH_B1 * 1000; return (Math.min(CH_B1, Math.max(...qs.map(x => CH_B1 - (x * 10 - 100) / CH_PTS))) + 1.6) * 1000; }
+    return v >= 100 ? (CH_B1 - (v - 100) / CH_PTS + 1.6) * 1000 : CH_B1 * 1000;
+  },
   viz: s => `<span class="mv-txt">${ic('eye')} ${s.fin !== undefined ? esc(PLACE_GAMES.cache.fmt(s.fin)) : '…'}</span>`,
   scene: cacheScene,
 };
-// (les tests : la salle, et un caché en ligne simulé)
-window.__chT = {chLayout, chFree, chAuto, chBox, CH_SPOTS, chLive: (n, o) => { if (o) LIVE[n] = o; else delete LIVE[n]; }, chCtx: c => { MG_CTX = c; }};
+// (les tests : la salle, et des cachés en ligne simulés)
+window.__chT = {chLayout, chFree, chAuto, chAutoAll, chPlace, chSeekV, chDec, chBox, CH_SPOTS, chLive: (n, o) => { if (o) LIVE[n] = o; else delete LIVE[n]; }, chCtx: c => { MG_CTX = c; }};
