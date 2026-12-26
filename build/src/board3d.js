@@ -1930,27 +1930,30 @@ const placeNight = [];                               // [matière, intensité la
 const PLACE_LIFT = {mercadial: .6};
 const PLACE_SOCLE = {quad: '#8d6d49', golf: '#5c9a44'}, PLACE_H = {};      // couleur du socle quand le lieu est posé sur une pente ; hauteur du sol de chaque lieu                // lieux posés sur une dalle (rien du dessin du plateau ne transparaît)
 const PLACE_SIGNS = {mairie: 'MAIRIE', piscine: 'PISCINE', vgym: 'VIEUX GYMNASE', ngym: 'NOUVEAU GYMNASE', lycee: 'LYCÉE JEAN LURÇAT',
-  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO', golf: 'GOLF DE MONTAL'};
+  college: 'COLLÈGE JEAN LURÇAT', shopi: 'SHOPI', spar: 'SPAR', stade: 'STADE MUNICIPAL', tennis: 'TENNIS CLUB', halle: 'MARCHÉ DU DIMANCHE', jardin: 'JARDIN PUBLIC', mercadial: 'PLACE DU MERCADIAL', quad: 'LE QUAD DE GARO', golf: 'GOLF DE MONTAL',
+  dyonisos: 'LE DYONISOS', dyonisos_t: 'DYONISOS', dyonisos_g: 'Galerie d’Art'};
+const SIGN_EXTRA = {dyonisos: ['dyonisos_t', 'dyonisos_g']};   // des enseignes en plus pour un même lieu (le totem, la façade)
 const SIGN_COL = {mairie: ['#f4ecd8', '#3b2a1c'], piscine: ['#1f8fd6', '#ffffff'], vgym: ['#2f6fb3', '#ffffff'], ngym: ['#f08a3c', '#ffffff'], lycee: ['#2d3a4a', '#ffd166'],
-  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff'], golf: ['#2f6b3a', '#ffffff']};
+  college: ['#7a2e3a', '#ffe8c2'], shopi: ['#7d3fb8', '#ffffff'], spar: ['#2f8f4e', '#ffffff'], stade: ['#c8343a', '#ffffff'], tennis: ['#2f7a4a', '#ffffff'], halle: ['#b8502f', '#fff3d6'], jardin: ['#2f5a3a', '#ffffff'], mercadial: ['#2a4c8c', '#ffffff'], quad: ['#c8322a', '#ffffff'], golf: ['#2f6b3a', '#ffffff'],
+  dyonisos: ['#5b1e3d', '#ffe7a8'], dyonisos_t: ['#26262b', '#ffffff'], dyonisos_g: ['#ece3cf', '#33302c']};
 const SIGN_IMG = {spar: ['img/spar_logo.webp?v=1', 1280 / 204]};   // enseignes faites d'une image plutôt que d'un texte
 function placeSignAtlas(keys) {
-  const RH = 64, rows = {};
-  const tex = canvasTex(1024, 1024, (g, w) => {
+  const RH = 64, TH = 2048, rows = {};      // la texture : 16 lignes de texte ne suffisaient plus (les enseignes en plus du Dyonisos)
+  const tex = canvasTex(1024, TH, (g, w) => {
     g.font = '400 40px "Lilita One", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
     keys.filter(k => !SIGN_IMG[k]).forEach((k, i) => {
       const t = PLACE_SIGNS[k], [bg, fg] = SIGN_COL[k] || ['#333', '#fff'], tw = Math.min(w - 8, g.measureText(t).width + 44), y = i * RH;
       g.fillStyle = bg; g.fillRect(0, y + 2, tw, RH - 4);
       g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(2, y + 4, tw - 4, RH - 8);
       g.fillStyle = fg; g.fillText(t, tw / 2, y + RH / 2 + 2, tw - 30);
-      rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y + RH) / 1024, v1: 1 - y / 1024, ar: tw / RH};
+      rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y + RH) / TH, v1: 1 - y / TH, ar: tw / RH};
     });
     // les enseignes en image (le logo fourni) : une bande deux fois plus haute sous les autres, remplie quand l'image arrive
     let y = keys.filter(k => !SIGN_IMG[k]).length * RH;
     keys.filter(k => SIGN_IMG[k]).forEach(k => {
       const [src, ar] = SIGN_IMG[k], h = RH * 2, tw = Math.min(w, Math.round(h * ar)), y0 = y; y += h;
       g.fillStyle = '#ffffff'; g.fillRect(0, y0, tw, h);
-      rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y0 + h) / 1024, v1: 1 - y0 / 1024, ar: tw / h};
+      rows[k] = {u0: 0, u1: tw / w, v0: 1 - (y0 + h) / TH, v1: 1 - y0 / TH, ar: tw / h};
       const img = new Image(); img.onload = () => { g.drawImage(img, 0, y0, tw, h); if (tex) tex.needsUpdate = true; }; img.src = src;
     });
   });
@@ -1961,7 +1964,7 @@ function buildPlaces() {
   const PL = RELIEF && RELIEF.places; if (!PL || !PL.length) return;
   const lists = {solid: [], glass: [], water: [], sign: [], fall: [], pool: [], metal: []};
   let here = null;                                   // le lieu en cours : {x, y, ar, h0}
-  const atlas = placeSignAtlas(PL.map(p => p[0]).filter(k => PLACE_SIGNS[k]));
+  const atlas = placeSignAtlas(PL.map(p => p[0]).flatMap(k => [k, ...(SIGN_EXTRA[k] || [])]).filter(k => PLACE_SIGNS[k]));
   const base = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Euler(), ONE = new THREE.Vector3(1, 1, 1);
   const paint = (g, color) => { const c = col3(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const put = (kind, g0, color, x, y, z, ry = 0, rx = 0, rz = 0) => {
@@ -2323,6 +2326,69 @@ function buildPlaces() {
       for (const [x, z, ry] of [[-.5, 15, 0], [5, 4, 1.4], [-4.5, -3, -.4], [2, -11, .3], [-8.5, -20, .8]]) { box(1.3, .1, .45, '#7a5230', x, H0 + .38, z, ry); box(1.3, .4, .08, '#7a5230', x, H0 + .48, z - .22, ry); for (const s of [-.5, .5]) box(.08, .38, .4, '#333', x + s * Math.cos(ry), H0, z - s * Math.sin(ry), ry); }
       for (const [x, z] of [[0, 18], [4.2, 9], [-3, 1], [3.5, -9], [-1, -19]]) { cyl(.06, .08, 2.1, 6, '#1f2328', x, H0, z); box(.28, .32, .28, null, x, H0 + 2.1, z, 0, 'glass'); box(.36, .06, .36, '#1f2328', x, H0 + 2.42, z); }
       for (let i = 0; i < 10; i++) ball(.42, ['#d989b0', '#e0a44a', '#c84a5a', '#f0d070'][i % 4], -13.6 + i * 1.3, H0 + .25, 24.2);
+    },
+    dyonisos() {
+      // la Confrérie de Dyonisos (l'ancien casino / Petit Opéra), rue Léon Moussinac : dans son vrai sens, façade au nord (vers -z).
+      // Devant, la terrasse couverte en L (piliers de pierre blonde, palissade de bois sombre, toit de tuiles), l'angle coupé avec son
+      // panneau d'affiches ; derrière, la grande maison crème « Galerie d'Art » (trois étages, débords de toit sur consoles, lucarne,
+      // cheminées) ; à l'est, l'ancienne salle de spectacle ; au coin, le totem.
+      const stone = '#c9a466', stone2 = '#b8935a', wood = '#4b3527', beam = '#5d4129', tile = '#a5553a', tile2 = '#8c4630', cream = '#ece3cf';
+      box(27, .5, 25, '#cdbf9f', 0, -.4, 0);
+      box(4, .14, 12, '#b9ac90', -14.2, 0, -6.5);                                              // l'allée dallée côté ouest
+      // la salle de spectacle, à l'est
+      box(10, 5, 14, '#ddd2bc', 8, 0, 3); roof(15, 11, 3, '#9a5235', 8, 5, 3, 'gable', Math.PI / 2);
+      for (const z of [-1, 3, 7]) { win(13.05, 2, z, 1.1, 1.8, Math.PI / 2); win(2.95, 2, z + .6, 1.1, 1.8, Math.PI / 2); }
+      for (const x of [5.5, 10.5]) win(x, 1.8, 10.05, 1.2, 2);
+      box(2, 2.8, .3, wood, 8, 0, 10.1);
+      // la maison « Galerie d'Art » : trois étages, crépi crème
+      box(12, 9.9, 10, cream, -3, 0, 1);
+      box(12.3, .35, 10.3, '#d9cfb8', -3, 3.2, 1); box(12.3, .35, 10.3, '#d9cfb8', -3, 6.5, 1);   // les bandeaux entre étages
+      roof(14, 12, 3.6, tile2, -3, 9.9, 1, 'hip');
+      for (let i = 0; i < 11; i++) for (const z of [-5.2, 7.2]) box(.28, .35, .9, '#6b4426', -8.4 + i * 1.08, 9.55, z);   // les consoles sous le débord
+      for (let i = 0; i < 9; i++) for (const x of [-9.2, 3.2]) box(.9, .35, .28, '#6b4426', x, 9.55, -3.4 + i * 1.1);
+      box(2.2, 1.7, 1.8, cream, -3, 10.2, -3.2); roof(2.2, 2.6, 1.3, tile2, -3, 11.9, -3.2, 'gable', Math.PI / 2); win(-3, 10.55, -4.15, 1.1, .9);  // la lucarne
+      box(.9, 2.6, .9, '#9a4a34', -7.6, 11, 3.2); box(.9, 2.8, .9, '#9a4a34', 1.6, 11, 4.4); box(1.1, .25, 1.1, '#7d3a28', -7.6, 13.6, 3.2); box(1.1, .25, 1.1, '#7d3a28', 1.6, 13.8, 4.4);
+      for (const x of [-7, -3, 1]) {                                                           // les fenêtres : volets blancs, petits balcons de fer
+        win(x, 7.4, -4.05, 1.3, 1.9); box(.55, 2, .2, '#f3f0e8', x - 1, 7.35, -4.1); box(.55, 2, .2, '#f3f0e8', x + 1, 7.35, -4.1);
+        box(1.6, .12, .45, '#2a2a2e', x, 7.4, -4.35); box(1.6, .6, .06, '#2a2a2e', x, 7.5, -4.55);
+        win(x, 4.4, -4.05, 1.3, 1.7);
+        for (const y of [1, 4.2, 7.4]) win(x, y, 6.05, 1.3, 1.8);                                 // et derrière
+      }
+      for (const z of [-1.5, 2, 5]) for (const y of [4.2, 7.4]) win(-9.05, y, z, 1.2, 1.8, Math.PI / 2);
+      sign('dyonisos_g', .62, -3, 6.85, -4.22, Math.PI);                                      // « Galerie d'Art »
+      // la terrasse couverte, devant la maison
+      box(20, .16, 8, '#b9a98a', -2, 0, -8.2);
+      for (const x of [-11.5, -7.6, -3.7, .2, 3.6]) box(1.1, 4, 1.1, stone, x, 0, -11.7);
+      for (const z of [-8.2, -5]) box(1.1, 4, 1.1, stone, -11.5, 0, z);
+      for (let i = 0; i < 4; i++) { const xa = [-11.5, -7.6, -3.7, .2, 3.6][i], xb = [-11.5, -7.6, -3.7, .2, 3.6][i + 1]; box(xb - xa - 1.1, 2.3, .25, wood, (xa + xb) / 2, 0, -11.65); }
+      for (const [za, zb] of [[-11.7, -8.2], [-8.2, -5]]) box(.25, 2.3, zb - za - 1.1, wood, -11.45, 0, (za + zb) / 2);
+      box(.9, 4, 3.9, stone2, 5.65, 0, -10.6, Math.PI / 4);                                      // l'angle coupé, en pierre
+      box(1.75, 2.4, .12, '#d8a637', 5.35, 1, -11.2, Math.PI / 4 + Math.PI); box(1.4, 2, .06, '#2b2233', 5.3, 1.2, -11.28, Math.PI / 4 + Math.PI);   // le panneau d'affiches
+      box(.6, .5, .05, '#d8343a', 5.26, 2.4, -11.33, Math.PI / 4 + Math.PI); box(1, .12, .05, '#ffd23f', 5.26, 1.6, -11.33, Math.PI / 4 + Math.PI);
+      box(1, 4, 6.7, stone, 7.3, 0, -6.2);                                                     // le mur de pierre côté rue Léon Moussinac
+      for (const z of [-7.6, -5]) box(.15, .9, .7, '#2b3846', 7.85, 1.8, z);
+      box(.8, .2, .55, '#6aa0d8', 7.88, 2.9, -8.6);                                            // la plaque de rue
+      box(19.6, .6, .7, beam, -3.8, 4, -11.7); box(.7, .6, 7.4, beam, -11.5, 4, -8.2);          // les poutres
+      roof(21.5, 9.2, 2.2, tile, -2.2, 4.55, -8.1, 'hip');
+      for (let i = 0; i < 17; i++) box(.26, .26, 1, beam, -12 + i * 1.25, 4.3, -12.35);          // les chevrons qui dépassent
+      for (let i = 0; i < 6; i++) box(1, .26, .26, beam, -12.35, 4.3, -11.5 + i * 1.3);
+      for (let i = 0; i < 10; i++) put('glass', new THREE.SphereGeometry(.17, 8, 6), null, -10.8 + i * 1.75, 3.75 - Math.sin(i * .9) * .12, -10.9);   // la guirlande d'ampoules
+      for (const [x, z] of [[-9, -8.4], [-4.8, -7.6], [-.6, -8.4]]) {                           // les tonneaux-tables et leurs tabourets
+        cyl(.72, .72, 1.4, 10, '#7a4a2a', x, .16, z); for (const y of [.45, 1.25]) cyl(.75, .75, .12, 10, '#3a3a3e', x, .16 + y, z);
+        for (const dx of [-1.2, 1.2]) { cyl(.3, .3, .85, 7, beam, x + dx, .16, z); cyl(.38, .38, .12, 7, '#2a1d14', x + dx, 1, z); }
+        cyl(.1, .13, .45, 6, '#7a1f3a', x + .2, 1.56, z); cyl(.08, .08, .3, 6, '#7a1f3a', x - .3, 1.56, z + .2);
+      }
+      sign('dyonisos', 1.05, -3.8, 5.15, -12.95, Math.PI);                                     // l'enseigne sur la terrasse
+      // la haie de laurier et les jardinières le long de l'avenue
+      for (let i = 0; i < 9; i++) ball(1.15 + (i % 3) * .12, ['#3f7d34', '#4a8a3c', '#3a7230'][i % 3], -10.6 + i * 1.55, .95, -13.8 + (i % 2) * .25);
+      for (const x of [4.2, 7]) { box(2.4, .85, 1, '#26262a', x, 0, -13.4); for (let k = 0; k < 4; k++) ball(.38, ['#3f8a3a', '#e8666a', '#3f8a3a', '#f0c43a'][k], x - .9 + k * .6, 1.05, -13.4); }
+      // le totem au coin, lisible des deux côtés
+      cyl(.17, .17, 9.6, 8, '#ececec', -13.4, 0, -13.6);
+      box(.9, .14, .14, '#ececec', -13.9, 9.2, -13.6); box(.9, .14, .14, '#ececec', -13.9, 3.9, -13.6);
+      box(1.45, 5.6, .32, '#2a2a2e', -14.6, 3.7, -13.6);
+      const vs = (k, h, x, y, z, ry) => { const R = atlas.rows[k]; if (!R) return; const g = new THREE.PlaneGeometry(h * R.ar, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) ? R.u1 : R.u0, uv.getY(i) ? R.v1 : R.v0); put('sign', g, null, x, y, z, ry, 0, Math.PI / 2); };
+      vs('dyonisos_t', 1.2, -14.6, 6.5, -13.78, Math.PI); vs('dyonisos_t', 1.2, -14.6, 6.5, -13.42, 0);
+      tree(-14.5, 6.5, .9, '#4f8a3a'); tree(13.5, -9, .8, '#5a9a44');
     },
     halle() {
       box(17, .5, 13, '#cdbf9f', 0, -.4, 0);
@@ -3464,7 +3530,7 @@ B3.init = async (o) => {
   fxLayer = document.createElement('div'); fxLayer.className = 'fx3layer'; host.appendChild(fxLayer);
   try { await Promise.race([document.fonts.load('80px "Lilita One"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) { /* police système */ }
   [BOARD, TILES, RELIEF] = await Promise.all([fetch('data/board.json?v=6').then(r => r.json()), fetch('data/tiles.json?v=6').then(r => r.json()).catch(() => ({})),
-    fetch('data/relief.json?v=20').then(r => r.json()).catch(() => null),
+    fetch('data/relief.json?v=21').then(r => r.json()).catch(() => null),
     fetch('data/terrain.bin?v=3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (!b) return; const u = new Uint16Array(b); TN = Math.round(Math.sqrt(u.length)); TER = new Float32Array(u.length); for (let i = 0; i < u.length; i++) TER[i] = u[i] / 10000; }).catch(() => null)]);
   const maxTex = renderer.capabilities.maxTextureSize;
   const big = maxTex >= 8192 && !lowEnd && !isTouch && Math.max(screen.width, screen.height) * (window.devicePixelRatio || 1) >= 1800;
