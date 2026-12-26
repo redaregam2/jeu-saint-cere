@@ -325,18 +325,90 @@ const glPts = f => f > 1 ? 0 : Math.round(100 * f * f * f);
 const glInv = p => { let f = Math.cbrt(p / 100); for (let i = 0; i < 4 && glPts(f) !== p; i++) f += (glPts(f) < p ? 1 : -1) * 1e-4; return Math.min(1, f); };
 const glPow = u => (1 - Math.cos(2 * Math.PI * u / GL_PER)) / 2;
 const glOpen = k => GL_GO + k * (GL_WIN + GL_GAP);
+// la chope glissée : verre épais, bière, mousse, anse à la couleur du pote (contour encre)
+function glMug(g, x, by, h, col, t) {
+  const w = h * .64, ink = DS.ink, lw = Math.max(1.4, h * .045);
+  g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x + w * .4, by - h * .74); g.bezierCurveTo(x + w * 1.02, by - h * .78, x + w * 1.02, by - h * .2, x + w * .4, by - h * .24);
+  g.strokeStyle = ink; g.lineWidth = h * .17; g.stroke(); g.strokeStyle = col; g.lineWidth = h * .1; g.stroke();
+  g.beginPath(); g.moveTo(x + w * .55, by - h * .66); g.bezierCurveTo(x + w * .86, by - h * .64, x + w * .88, by - h * .4, x + w * .78, by - h * .36); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = h * .03; g.stroke();
+  const body = () => rrect(g, x - w / 2, by - h, w, h, w * .14);
+  body(); g.fillStyle = 'rgba(234,245,252,.9)'; g.fill();
+  g.save(); body(); g.clip();
+  const yl = by - h * .86; g.fillStyle = vgrad(g, yl, by, ['#ffd65e', '#f3a71f', '#c9700c']); g.fillRect(x - w, yl, w * 2, h);
+  for (let i = 0; i < 4; i++) circ(g, x + (i - 1.5) * w * .2, by - h * .1 - h * .7 * ((i * .27 + t * .7) % 1), Math.max(1, h * .02), 'rgba(255,255,255,.6)');
+  g.fillStyle = '#fffaf0'; g.fillRect(x - w, yl - h * .04, w * 2, h * .15);
+  g.fillStyle = 'rgba(120,60,10,.25)'; g.fillRect(x - w, by - h * .13, w * 2, h * .13);
+  for (const k of [-.22, .22]) line(g, x + k * w, by - h * .7, x + k * w, by - h * .14, 'rgba(255,255,255,.28)', Math.max(1, h * .03));
+  g.restore();
+  body(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  line(g, x - w * .34, by - h * .8, x - w * .34, by - h * .2, 'rgba(255,255,255,.75)', Math.max(1.4, h * .05));
+  const ry = yl - h * .05, B = [[-.3, .2], [0, .26], [.3, .2]];
+  for (const [dx, r] of B) circ(g, x + dx * w, ry, w * r + lw, ink);
+  for (const [dx, r] of B) circ(g, x + dx * w, ry, w * r, '#fffaf0');
+  g.fillStyle = '#fffaf0'; g.fillRect(x - w * .5 + lw, ry, w - lw * 2, h * .08);
+  circ(g, x - w * .1, ry - w * .1, w * .07, '#ffffff');
+}
 function glissadeScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
+  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null, myX = 0; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
   const end = glOpen(GL_N - 1) + GL_WIN + GL_SLIDE + .8;
   const kAt = t => { for (let k = GL_N - 1; k >= 0; k--) if (t >= glOpen(k)) return k; return -1; };
+  // la perspective : on regarde le comptoir depuis son début ; f = 0 au sous-bock de départ, f = 1 au bout du comptoir
+  const sF = f => 1 / (1 + f * .6), yF = f => H * (-.64 + 1.44 * sF(f)), xF = (x0, f) => W / 2 + (x0 - W / 2) * sF(f), CW = () => W * .46, FN = -.25;
   function throwIt(k, t, f) {
     if (S.thrown[k] !== undefined) return;
     S.thrown[k] = f; S.relT = t; S.relK = k; S.rel[k] = t; S.pressT = -9; S.pts[k] = glPts(f); this_.urgent = true;   // les points comptent quand la pinte s'arrête
     if (!this_._ghost && !this_.mode) L.snd('whoosh');
   }
+  function paint(b) {                                         // le décor fixe : le fond du café, le sol, le comptoir verni en perspective, les zones de points
+    const ink = DS.ink, yE = yF(1), yW = H * .165, cw = CW();
+    b.fillStyle = vgrad(b, 0, yW, ['#2a170f', '#4a2a18']); b.fillRect(0, 0, W, yW);
+    for (let i = 0; i <= 10; i++) line(b, W * i / 10, 0, W * i / 10, yW, 'rgba(0,0,0,.25)', 2);
+    rr(b, W * .08 - 3, H * .045 - 3, W * .84 + 6, H * .085 + 6, 8, ink); rr(b, W * .08 - 1.5, H * .045 - 1.5, W * .84 + 3, H * .085 + 3, 7, '#d9a650'); rr(b, W * .08, H * .045, W * .84, H * .085, 6, vgrad(b, H * .045, H * .13, ['#6b584a', '#3e3129']));
+    const cols = ['#2e8a55', '#8a2424', '#d8ad2c', '#3f63a0', '#e9e2d0', '#6a3a80'];
+    for (let i = 0; i < 16; i++) { const x = W * (.11 + i * .051), h = H * (.03 + (i * 7 % 3) * .006), c = cols[i % cols.length]; rr(b, x - W * .011, H * .118 - h, W * .022, h, 3, c, ink, 1); rr(b, x - W * .004, H * .118 - h - H * .012, W * .008, H * .014, 1, c, ink, .8); }
+    rr(b, W * .1, H * .118, W * .8, H * .008, 2, '#a86a38', ink, 1);
+    for (const x of [.25, .5, .75]) { const gl = b.createRadialGradient(W * x, H * .03, 2, W * x, H * .06, W * .25); gl.addColorStop(0, 'rgba(255,214,140,.45)'); gl.addColorStop(1, 'rgba(255,214,140,0)'); b.fillStyle = gl; b.fillRect(W * x - W * .26, 0, W * .52, H * .26); line(b, W * x, 0, W * x, H * .012, ink, 2); b.beginPath(); b.moveTo(W * x - W * .035, H * .026); b.lineTo(W * x + W * .035, H * .026); b.lineTo(W * x + W * .016, H * .01); b.lineTo(W * x - W * .016, H * .01); b.closePath(); b.fillStyle = '#d9a650'; b.fill(); b.strokeStyle = ink; b.lineWidth = 1.4; b.stroke(); circ(b, W * x, H * .028, W * .01, '#fffbe8'); }
+    // le sol du café, en damier, qui file vers le fond
+    b.fillStyle = '#3b2a22'; b.fillRect(0, yW, W, H - yW);
+    const vy = H * -.64, rows = 14, rowY = i => yW + (H - yW) * Math.pow(i / rows, 1.6);
+    for (let i = 0; i < rows; i++) { const ya = rowY(i), yb = rowY(i + 1); for (let j = -12; j < 12; j++) { if ((i + j) % 2) continue; const xa = y => W / 2 + j * W * .09 * (y - vy) / (H - vy), xb = y => W / 2 + (j + 1) * W * .09 * (y - vy) / (H - vy); b.beginPath(); b.moveTo(xa(ya), ya); b.lineTo(xb(ya), ya); b.lineTo(xb(yb), yb); b.lineTo(xa(yb), yb); b.closePath(); b.fillStyle = '#cdbb9f'; b.fill(); } }
+    b.fillStyle = 'rgba(30,18,12,.45)'; b.fillRect(0, yW, W, H - yW);
+    b.fillStyle = vgrad(b, yW, yW + H * .03, ['rgba(0,0,0,.45)', 'rgba(0,0,0,0)']); b.fillRect(0, yW, W, H * .03);
+    // les tabourets de bar le long du comptoir (à gauche, et en bas à droite)
+    for (const [f, sd] of [[.85, -1], [.55, -1], [.28, -1], [.05, -1], [-.1, 1], [.12, 1]]) {
+      const s = sF(f), cx = W / 2 + sd * (cw * s + W * .075 * s), cy = yF(f) + H * .02 * s, r = W * .055 * s;
+      line(b, cx, cy, cx, cy + H * .09 * s, ink, Math.max(3, W * .016 * s)); line(b, cx, cy, cx, cy + H * .09 * s, '#b8bec6', Math.max(1.6, W * .009 * s));
+      ell(b, cx, cy + H * .09 * s, r * .8 + 1.5, r * .25 + 1.5, ink); ell(b, cx, cy + H * .09 * s, r * .8, r * .25, '#8d96a0');
+      ell(b, cx, cy + r * .2, r + 2, r * .42 + 2, ink); ell(b, cx, cy + r * .2, r, r * .42, '#7a1820'); ell(b, cx, cy, r, r * .42, '#c8323e'); ell(b, cx - r * .25, cy - r * .1, r * .4, r * .14, 'rgba(255,255,255,.3)');
+    }
+    // le comptoir : un long plateau verni qui s'enfonce vers le fond
+    const L0 = W / 2 - cw * sF(FN), R0 = W / 2 + cw * sF(FN), L1 = W / 2 - cw * sF(1), R1 = W / 2 + cw * sF(1), yN = yF(FN);
+    b.save(); b.shadowColor = 'rgba(0,0,0,.5)'; b.shadowBlur = 18; b.beginPath(); b.moveTo(L0, yN); b.lineTo(L1, yE); b.lineTo(R1, yE); b.lineTo(R0, yN); b.closePath(); b.fillStyle = '#5a3218'; b.fill(); b.restore();
+    const top = () => { b.beginPath(); b.moveTo(L0, yN); b.lineTo(L1, yE); b.lineTo(R1, yE); b.lineTo(R0, yN); b.closePath(); };
+    top(); b.fillStyle = vgrad(b, yE, yN, ['#b8763e', '#a3622f', '#8c5126']); b.fill();
+    b.save(); top(); b.clip();
+    for (let k = -9; k <= 9; k++) { const xn = W / 2 + k * cw / 9.5 * sF(FN), xf = W / 2 + k * cw / 9.5 * sF(1); line(b, xn, yN, xf, yE, 'rgba(60,28,10,.28)', 1.4); line(b, xn + 2, yN, xf + 1, yE, 'rgba(255,220,170,.08)', 1); }
+    for (let i = 0; i < 26; i++) { const r = mulberry(91 + i), f = FN + r() * 1.1, x = W / 2 + (r() - .5) * 1.8 * cw * sF(f), y = yF(f); b.beginPath(); b.ellipse(x, y, W * .05 * sF(f), H * .004 * sF(f), 0, 0, Math.PI * 2); b.strokeStyle = 'rgba(70,32,12,.18)'; b.lineWidth = 1; b.stroke(); }
+    const sh = b.createRadialGradient(W / 2, yF(.7), 4, W / 2, yF(.7), W * .5); sh.addColorStop(0, 'rgba(255,230,180,.28)'); sh.addColorStop(1, 'rgba(255,230,180,0)'); b.fillStyle = sh; b.fillRect(0, yE, W, yN - yE);
+    // la zone dorée tout au bout (les gros points), puis la bande rouge du bord
+    const band = (f0, f1, col) => { b.beginPath(); b.moveTo(W / 2 - cw * sF(f0), yF(f0)); b.lineTo(W / 2 - cw * sF(f1), yF(f1)); b.lineTo(W / 2 + cw * sF(f1), yF(f1)); b.lineTo(W / 2 + cw * sF(f0), yF(f0)); b.closePath(); b.fillStyle = col; b.fill(); };
+    band(.9, .97, 'rgba(255,210,63,.12)'); band(.97, .993, 'rgba(255,210,63,.28)'); band(.993, 1, 'rgba(230,57,70,.75)');
+    b.restore();
+    for (const [f, lab] of [[.79, '50'], [.9, '73'], [.97, '91']]) {
+      const y = yF(f), s = sF(f); b.setLineDash([7 * s, 6 * s]); line(b, W / 2 - cw * s + 4, y, W / 2 + cw * s - 4, y, 'rgba(255,240,200,.55)', 1.6); b.setLineDash([]);
+      const px = W / 2 + cw * s + W * .012, ph = H * .03 * Math.max(.8, s); b.font = `400 ${ph * .62}px ${DS.title}`; const pw = b.measureText(lab).width + ph * .7;
+      rr(b, px, y - ph / 2, pw, ph, ph / 2, '#f0c46a', ink, 1.6); dsText(b, lab, px + pw / 2, y + 1, ph * .62, ink, {sh: false});
+    }
+    // les bords du comptoir : baguette de laiton et contour encre ; le bout, en laiton épais
+    b.beginPath(); b.moveTo(L0, yN); b.lineTo(L1, yE); b.moveTo(R0, yN); b.lineTo(R1, yE); b.strokeStyle = ink; b.lineWidth = 7; b.stroke(); b.strokeStyle = '#e0b050'; b.lineWidth = 4; b.stroke(); b.strokeStyle = 'rgba(255,255,255,.45)'; b.lineWidth = 1.2; b.stroke();
+    rr(b, L1 - 3, yE - H * .009, R1 - L1 + 6, H * .012, 3, '#f0c46a', ink, 2);
+    b.font = `900 ${H * .017}px ${DS.body}`; const bw2 = b.measureText('le bout !').width + H * .022; rr(b, L1 - bw2 - W * .015, yE - H * .016, bw2, H * .028, H * .014, DS.bad, ink, 1.6); dsText(b, 'le bout !', L1 - bw2 / 2 - W * .015, yE - H * .002, H * .017, '#fff', {f: DS.body, w: 900, sh: false});
+    dsGrain(b, W, H, .045); dsVignette(b, W, H, .28);
+  }
   return {
-    dur: end, hint: 'Pose le doigt : la jauge monte. Lâche au bon moment pour approcher la pinte du bout… sans la faire tomber !',
-    init(w, h) { W = w; H = h; this_ = this; S = {thrown: [], pts: [], total: 0, pressT: -9, relT: -9, relK: -1, landed: [], rel: []}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, glissadeScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
+    dur: end, hint: 'Pose le doigt : la jauge monte. Lâche au bon moment pour approcher la pinte du bout… sans la faire tomber !', skin: 'ds',
+    init(w, h) { W = w; H = h; this_ = this; S = {thrown: [], pts: [], total: 0, pressT: -9, relT: -9, relK: -1, landed: [], rel: []}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, glissadeScene, cfg, W, H, 7); myOrd = mpMyOrd(q); dsFonts(); },
     down(x, y, t) { if (this.mode) return; S.finger = true; const k = kAt(t); if (k < 0 || S.thrown[k] !== undefined || t > glOpen(k) + GL_WIN) return; S.pressT = t; S.pk = k; L.snd('tok'); },
     up(x, y, t) { if (this.mode) return; S.finger = false; const k = kAt(t); if (k < 0 || S.pk !== k || S.pressT < 0 || S.thrown[k] !== undefined) return; throwIt(k, t, glPow(t - S.pressT) * GL_K); },
     step(dt, t) { mpStep(this, dt, t); },
@@ -350,62 +422,87 @@ function glissadeScene(cfg, q) {
       if (!this.mode && S.thrown[k] === undefined && t >= glOpen(k) + GL_WIN) throwIt(k, t, S.pressT > 0 ? glPow(t - S.pressT) * GL_K : .2);   // le temps est écoulé : elle part toute seule
       for (let j = 0; j <= k; j++) if (S.thrown[j] !== undefined && !S.landed[j] && t >= (S.rel[j] !== undefined ? S.rel[j] : glOpen(j)) + GL_SLIDE) {
         S.landed[j] = 1; S.total += S.pts[j];
-        if (!this._ghost && !this.mode) { const f = S.thrown[j]; if (f > 1) { L.snd('buzz'); ban.show('Elle est tombée !', MBAD, 'zéro pour cette pinte', 1); fx.burst(W / 2, H * .12, 16, ['#ffffff', '#f6b93b', '#cde9ff'], 200, .6, 300, 3); } else { const p = S.pts[j]; L.snd(p >= 90 ? 'cheer' : 'ding'); popTxt(W / 2, H * .3, p >= 95 ? `Au ras du bord ! +${p}` : `+${p}`, p >= 90 ? MGOLD : '#fff'); } }
+        if (!this._ghost && !this.mode) {
+          const f = S.thrown[j], x = myX || W / 2;
+          if (f > 1) { L.snd('buzz'); ban.show('Elle est tombée !', DS.bad, 'zéro pour cette pinte', 1.2); fx.burst(x, yF(1), 18, {kind: 'dot', cols: ['#fffaf0', '#f6b93b', '#ffd65e'], sp: 220, up: 120, life: .7, grav: 420, sz: 4}); }
+          else { const p = S.pts[j], s = sF(f); L.snd(p >= 90 ? 'cheer' : 'ding'); popTxt(x, yF(f) - H * .1 * s, p >= 95 ? `Au ras du bord ! +${p}` : `+${p}`, p >= 90 ? DS.gold : '#fff'); fx.ring(x, yF(f), p >= 90 ? DS.gold : '#fff6dc', W * .08 * s, .5, 3, .35); if (p >= 90) fx.burst(x, yF(f) - H * .04 * s, 14, {kind: 'star', cols: [DS.gold, '#fff6b0'], sp: 170, life: .8, grav: 160, sz: 5}); }
+        }
       }
     },
     draw(g, t) {
-      const dt = 1 / 60, k = Math.max(0, kAt(t));
-      // le comptoir du Maury, vu d'en haut : le bois, les sous-bocks, le bout du comptoir (et le vide)
-      bgLayer(g, W, H, BG, 'comptoir', b => {
-        b.fillStyle = '#2a1a10'; b.fillRect(0, 0, W, H);
-        b.fillStyle = vgrad(b, 0, H, ['#7a4a26', '#9a6236', '#8a5530']); b.fillRect(W * .04, H * .1, W * .92, H * .9);
-        b.strokeStyle = 'rgba(40,20,8,.25)'; for (let x = W * .06; x < W * .96; x += W * .05) { b.beginPath(); b.moveTo(x, H * .1); b.lineTo(x + 3, H); b.stroke(); }
-        b.fillStyle = 'rgba(255,255,255,.06)'; b.fillRect(W * .04, H * .1, W * .92, H * .02);
-        b.fillStyle = '#1a0f08'; b.fillRect(0, 0, W, H * .1);
-        const zy = f => H * (.8 - .68 * f);
-        for (const [f, lab] of [[.79, '50'], [.9, '73'], [.97, '91']]) { b.strokeStyle = 'rgba(255,230,160,.35)'; b.setLineDash([6, 6]); b.beginPath(); b.moveTo(W * .05, zy(f)); b.lineTo(W * .95, zy(f)); b.stroke(); b.setLineDash([]); txf(b, lab, W * .935, zy(f) - 8, H * .016, 'rgba(255,230,160,.6)', {w: 800, a: 'right'}); }
-        b.fillStyle = 'rgba(229,72,77,.35)'; b.fillRect(W * .04, H * .1, W * .92, H * .012);
-        txf(b, '▲ le bout du comptoir ▲', W / 2, H * .087, H * .016, '#e9c46a', {w: 800});
+      const dt = 1 / 60, k = Math.max(0, kAt(t)), ink = DS.ink, clean = !!window.__thumbClean;
+      const bk = 'gl2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, paint);
+      const line_ = mpLine(rivals, myOrd), n = line_.length, lw = W * .88 / Math.max(4, n), x0 = W / 2 - lw * n / 2, hN = Math.min(lw * .56, H * .085), yE = yF(1);
+      const states = line_.map(e => {
+        if (e.me) return {st: S, nm: me, col: mcol, alpha: 1};
+        const R = e.R, nm = R.n === 'Ton record' ? me : R.nm; let st;
+        if (R.sc) st = R.sc.state(); else if (R.a) { const [, tot, kk, rT, f, pT] = R.a; st = {total: tot, thrown: [], pts: [], relT: rT, relK: kk, pressT: pT}; if (f >= 0) st.thrown[kk] = f / 1000; } else st = {total: 0, thrown: [], pts: [], relT: -9, relK: -1, pressT: -9};
+        return {st, nm, col: R.col, alpha: R.rec ? .5 : 1};
       });
-      const line_ = mpLine(rivals, myOrd), n = line_.length, lw = W * .88 / Math.max(4, n), x0 = W / 2 - lw * n / 2;
-      const zy = f => H * (.8 - .68 * Math.min(f, 1.08));
-      const mug = (x, f, t2, rel, col, alpha, mine, fell) => {   // une pinte qui glisse (ou qui tombe au bout)
-        const u = rel === null ? 0 : clamp01((t2 - rel) / GL_SLIDE), pos = f === null ? 0 : f * (1 - (1 - u) * (1 - u));
-        let y = zy(pos), a = alpha, sc = 1;
-        if (fell && u >= 1) { const v = Math.min(1, (t2 - rel - GL_SLIDE) / .5); y = zy(1.06) - v * H * .05; a = alpha * (1 - v); sc = 1 - v * .5; }
-        const r2 = Math.min(lw * .28, H * .055) * sc; g.save(); g.globalAlpha = a;
-        circ(g, x, y + 3, r2 * 1.05, 'rgba(0,0,0,.35)'); circ(g, x, y, r2, 'rgba(255,255,255,.55)'); circ(g, x, y, r2 * .82, '#f6b93b'); circ(g, x, y, r2 * .55, '#fffdf2');
-        g.beginPath(); g.arc(x + r2 * .95, y, r2 * .35, -Math.PI / 2, Math.PI / 2); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.stroke();
-        circ(g, x - r2 * .7, y - r2 * .7, r2 * .22, col);
-        g.restore();
-      };
+      // les couloirs (le mien en doré), les sous-bocks de départ, les ronds mouillés des pintes d'avant
       line_.forEach((e, i) => {
-        const x = x0 + (i + .5) * lw; let st, nm, col, alpha = 1;
-        if (e.me) { st = S; nm = me; col = mcol; }
-        else { const R = e.R; nm = R.n === 'Ton record' ? me : R.nm; col = R.col; alpha = R.rec ? .5 : 1;
-          if (R.sc) st = R.sc.state(); else if (R.a) { const [, tot, kk, rT, f, pT] = R.a; st = {total: tot, thrown: [], pts: [], relT: rT, relK: kk, pressT: pT}; if (f >= 0) st.thrown[kk] = f / 1000; } else st = {total: 0, thrown: [], pts: [], relT: -9, relK: -1, pressT: -9}; }
-        g.fillStyle = e.me && n > 1 ? 'rgba(255,210,63,.09)' : i % 2 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.03)'; g.fillRect(x - lw / 2, H * .1, lw, H * .9);
-        circ(g, x, zy(0), Math.min(lw * .34, H * .065), 'rgba(240,230,210,.22)');    // le sous-bock de départ
-        const f = st.thrown[k], rel = f !== undefined ? (st.relK === k ? st.relT : glOpen(k)) : null;
-        if (f !== undefined) mug(x, f, t, rel, col, alpha, !!e.me, f > 1); else if (t < glOpen(k) + GL_WIN + .2) mug(x, null, t, null, col, alpha, !!e.me, false);
-        for (let j = 0; j < k; j++) { const fj = st.thrown[j]; if (fj !== undefined && fj <= 1) { g.save(); g.globalAlpha = .28 * alpha; circ(g, x, zy(fj), lw * .14, col); g.restore(); } }   // les pintes d'avant, en fantôme
-        face(g, nm, x, H * .935, Math.min(lw * .3, W * .055, H * .042), 2);
-        if (e.me && n > 1) { rr(g, x - lw * .42, H * .855, lw * .84, H * .04, H * .02, MGOLD, '#2a1a0c', 2); txf(g, `TOI · ${st.total}`, x, H * .875, H * .02, '#2a1a0c', {w: 900, mw: lw * .78}); }
-        else txf(g, `${st.total}`, x, H * .875, H * .024, '#fff', {w: 900, st: true, sw: 3});
+        const xa = x0 + i * lw, xb = xa + lw, cx = xa + lw / 2, {st, col, alpha} = states[i];
+        if (e.me && n > 1 || i % 2) { g.beginPath(); g.moveTo(xF(xa, FN), yF(FN)); g.lineTo(xF(xa, 1), yE); g.lineTo(xF(xb, 1), yE); g.lineTo(xF(xb, FN), yF(FN)); g.closePath(); g.fillStyle = e.me && n > 1 ? 'rgba(255,210,63,.13)' : 'rgba(40,18,6,.07)'; g.fill(); }
+        const cs = sF(0), sx = xF(cx, 0), sy = yF(0);
+        ell(g, sx, sy + 2, lw * .36 * cs + 2, lw * .12 * cs + 2, ink); ell(g, sx, sy + 2, lw * .36 * cs, lw * .12 * cs, col); ell(g, sx, sy + 1, lw * .27 * cs, lw * .085 * cs, 'rgba(255,250,235,.85)');
+        for (let j = 0; j < k; j++) { const fj = st.thrown[j]; if (fj !== undefined && fj <= 1) { const s = sF(fj); g.globalAlpha = .55 * alpha; g.beginPath(); g.ellipse(xF(cx, fj), yF(fj), lw * .2 * s, lw * .07 * s, 0, 0, Math.PI * 2); g.strokeStyle = col; g.lineWidth = Math.max(1.5, 3 * s); g.stroke(); g.globalAlpha = 1; } }
       });
-      // ma jauge de force
-      if (!this.mode) {
-        const gx = W * .9, gy0 = H * .2, gh = H * .5, open = t >= glOpen(k) && S.thrown[k] === undefined && t < glOpen(k) + GL_WIN;
-        rr(g, gx - W * .035, gy0 - 6, W * .07, gh + 12, 12, 'rgba(10,8,30,.7)', '#fff', 2);
-        const grad = g.createLinearGradient(0, gy0 + gh, 0, gy0); grad.addColorStop(0, '#2ec27e'); grad.addColorStop(.75, '#ffd23f'); grad.addColorStop(.88, '#ff8c42'); grad.addColorStop(1, '#e63946');
-        const pw = open && S.pressT > 0 ? glPow(t - S.pressT) : 0; g.fillStyle = grad; g.fillRect(gx - W * .022, gy0 + gh * (1 - pw), W * .044, gh * pw);
-        const edge = 1 / GL_K; line(g, gx - W * .04, gy0 + gh * (1 - edge), gx + W * .04, gy0 + gh * (1 - edge), '#fff', 2); txf(g, 'bord', gx, gy0 + gh * (1 - edge) - 10, H * .014, '#fff', {w: 800});
-        if (open) { const left = glOpen(k) + GL_WIN - t; txf(g, S.pressT > 0 ? 'lâche !' : 'pose le doigt', W / 2, H * .5, H * .03, '#fff', {w: 900, st: true, sw: 4}); rr(g, W * .2, H * .54, W * .6, H * .008, 3, 'rgba(255,255,255,.25)'); rr(g, W * .2, H * .54, W * .6 * clamp01(left / GL_WIN), H * .008, 3, left < 1 ? MBAD : MGOOD); }
+      // les chopes : celles qui glissent (de la plus loin à la plus proche), celles qui tombent au bout
+      const mugs = [];
+      line_.forEach((e, i) => {
+        const cx = x0 + (i + .5) * lw, {st, col, alpha} = states[i], f = st.thrown[k], rel = f !== undefined ? (st.relK === k ? st.relT : glOpen(k)) : null;
+        if (e.me) myX = xF(cx, f !== undefined ? Math.min(1, f) : 0);
+        if (f !== undefined) { const u = clamp01((t - rel) / GL_SLIDE), pos = f * (1 - (1 - u) * (1 - u)); mugs.push({cx, pos, u, f, rel, col, alpha, fell: f > 1}); }
+        else if (t < glOpen(k) + GL_WIN + .2) mugs.push({cx, pos: 0, u: 1, f: 0, rel: null, col, alpha, fell: false, wait: true, me: !!e.me, press: e.me && S.pressT > 0 && t < glOpen(k) + GL_WIN ? glPow(t - S.pressT) : 0});
+      });
+      mugs.sort((a, b) => b.pos - a.pos);
+      for (const m of mugs) {
+        const s = sF(m.pos), x = xF(m.cx, m.pos), by = yF(m.pos), h = hN * s;
+        g.save(); g.globalAlpha = m.alpha;
+        if (m.fell && m.u >= 1) {                              // passée par-dessus le bout : elle bascule et disparaît derrière le bord
+          const v = Math.min(1, (t - m.rel - GL_SLIDE) / .45); if (v >= 1) { g.restore(); continue; }
+          g.beginPath(); g.rect(0, 0, W, yE - 1); g.clip(); g.translate(x, by - h * .5 + v * h * 1.4); g.rotate(-v * 1.6); glMug(g, 0, h * .5, h, m.col, t); g.restore(); continue;
+        }
+        const moving = m.rel !== null && m.u < 1, sp = moving ? 2 * (1 - m.u) : 0;
+        if (moving && sp > .25) for (let j = 0; j < 3; j++) { const ox = (j - 1) * h * .2, len = h * (.35 + sp * .6); g.globalAlpha = m.alpha * .5 * Math.min(1, sp); line(g, x + ox, by + h * .08, x + ox, by + h * .08 + len, 'rgba(255,245,220,.8)', Math.max(1.5, h * .04)); }
+        g.globalAlpha = m.alpha;
+        dsShadow(g, x, by + 1, h * .5, h * .12, .38);
+        const wob = m.wait && m.press > 0 ? Math.sin(t * 30) * m.press * h * .02 : 0;
+        glMug(g, x + wob, by, h, m.col, t);
+        g.restore();
       }
-      txf(g, `pinte ${k + 1}/${GL_N}`, W * .06, H * .04, H * .022, '#e9c46a', {w: 800, a: 'left'});
-      rr(g, W * .66, H * .015, W * .3, H * .05, H * .025, 'rgba(255,255,255,.12)'); txf(g, `${S.total} pts`, W * .81, H * .04, H * .028, MGOLD, {w: 900});
-      if (t < GL_GO) tx(g, 'À vos pintes !', W / 2, H * .45, W * .09, '#fff');
-      fx.draw(g); ban.draw(g, W, H * .4, dt, W * .085); drawPops(g, dt);
+      // les potes en bas de leur couloir : photo, et leur total
+      line_.forEach((e, i) => {
+        const cx = x0 + (i + .5) * lw, {st, nm, col, alpha} = states[i], r = Math.min(lw * .27, W * .052, H * .036);
+        g.save(); g.globalAlpha = alpha; dsPortrait(g, nm, cx, H * .94, r, {col}); g.restore();
+        dsPill(g, cx, H * .885, H * .032, e.me && n > 1 ? `TOI · ${st.total}` : String(st.total), {fill: e.me ? DS.gold : DS.paper});
+      });
+      // ma jauge : une chope qui se remplit ; le trait rouge « bord » = la limite
+      if (!this.mode) {
+        const open = t >= glOpen(k) && S.thrown[k] === undefined && t < glOpen(k) + GL_WIN, pw = open && S.pressT > 0 ? glPow(t - S.pressT) : 0;
+        const gw = W * .06, gx = W * .945, gy0 = H * .4, gh = H * .25, edge = 1 / GL_K, ey = gy0 + gh * (1 - edge);
+        dsText(g, 'FORCE', gx, gy0 - H * .022, H * .018, '#ffe9a8', {f: DS.body, w: 900});
+        dsShadow(g, gx, gy0 + gh + 4, gw * .7, H * .008, .4);
+        rr(g, gx - gw / 2 - 2, gy0 - 2, gw + 4, gh + 4, gw * .22, DS.ink); rr(g, gx - gw / 2, gy0, gw, gh, gw * .2, 'rgba(220,236,246,.35)');
+        g.save(); rrect(g, gx - gw / 2, gy0, gw, gh, gw * .2); g.clip();
+        if (pw > 0) { const yl = gy0 + gh * (1 - pw), over = pw > edge; g.fillStyle = vgrad(g, yl, gy0 + gh, over ? ['#ff8a6a', '#e63946'] : ['#ffd65e', '#e9961a']); g.fillRect(gx - gw, yl, gw * 2, gh); g.fillStyle = over ? '#ffd9d2' : '#fffaf0'; g.fillRect(gx - gw, yl - H * .008, gw * 2, H * .012); }
+        line(g, gx - gw * .25, gy0 + gh * .08, gx - gw * .25, gy0 + gh * .92, 'rgba(255,255,255,.55)', 2);
+        g.restore();
+        g.setLineDash([5, 4]); line(g, gx - gw * .62, ey, gx + gw * .62, ey, DS.bad, 3); g.setLineDash([]);
+        g.font = `400 ${H * .016}px ${DS.title}`; const tw = g.measureText('BORD').width + H * .016; rr(g, gx - gw * .55 - tw, ey - H * .013, tw, H * .026, H * .013, DS.bad, DS.ink, 1.6); dsText(g, 'BORD', gx - gw * .55 - tw / 2, ey + 1, H * .016, '#fff', {sh: false});
+        if (open && !clean) {
+          const left = glOpen(k) + GL_WIN - t, on = S.pressT > 0, pu = on ? 1 + Math.sin(t * 12) * .05 : 1;
+          dsPill(g, W / 2, H * .6, H * .044, on ? 'Lâche au bon moment !' : 'Pose le doigt', {fill: on ? DS.gold : DS.paper, s: pu});
+          rr(g, W * .3 - 1.5, H * .633 - 1.5, W * .4 + 3, H * .012 + 3, H * .008, DS.ink); rr(g, W * .3, H * .633, W * .4, H * .012, H * .006, 'rgba(255,255,255,.3)'); rr(g, W * .3, H * .633, W * .4 * clamp01(left / GL_WIN), H * .012, H * .006, left < 1 ? DS.bad : DS.good);
+        }
+      }
+      if (!clean) {
+        dsPill(g, W * .04, H * .028, H * .036, `Pinte ${k + 1}/${GL_N}`, {a: 'left', icon: (gg, x, y, s, c) => glMug(gg, x - s * .1, y + s * .45, s * .95, mcol, 0)});
+        dsPill(g, W * .96, H * .028, H * .036, `${S.total} pts`, {a: 'right', fill: DS.gold, s: bump(S.total, t)});
+      }
+      if (t < GL_GO && !clean) { const k0 = Math.min(1, t / .3), sc = k0 < 1 ? .5 + .6 * easeOut(k0) : 1.1 - .1 * Math.min(1, (t - .3) / .2); g.save(); g.translate(W / 2, H * .47); g.scale(sc, sc); dsText(g, 'À vos pintes !', 0, 0, W * .1, DS.gold, {out: DS.ink, ow: W * .018, sh: 'rgba(20,14,50,.5)'}); g.restore(); }
+      fx.draw(g); ban.draw(g, W, H * .42, dt, W * .085); drawPops(g, dt);
     },
     value: () => S.total,
     live: () => S.total, scoreTxt: () => `${ic('beer-stein')} ${S.total} pts`,
