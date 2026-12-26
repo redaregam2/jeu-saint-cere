@@ -485,13 +485,13 @@ function capsDraw(g, x, y, s, it, t) {                          // une capsule (
   if (it.kind === 'w') {
     const fl = Math.sin(t * 60) * .4;
     g.save(); g.translate(x, y); ell(g, -s * .2, -s * .5, s * .45, s * (.25 + fl * .2), 'rgba(255,255,255,.75)'); ell(g, s * .25, -s * .5, s * .45, s * (.25 - fl * .2), 'rgba(255,255,255,.75)');
-    ell(g, 0, 0, s * .7, s * .48, '#ffd23f'); g.save(); g.beginPath(); g.ellipse(0, 0, s * .7, s * .48, 0, 0, Math.PI * 2); g.clip(); for (let i = -1; i <= 1; i++) g.fillRect(i * s * .3 - s * .08, -s, s * .16, s * 2); g.restore();
+    ell(g, 0, 0, s * .7 + 2, s * .48 + 2, DS.ink); ell(g, 0, 0, s * .7, s * .48, '#ffd23f'); g.save(); g.beginPath(); g.ellipse(0, 0, s * .7, s * .48, 0, 0, Math.PI * 2); g.clip(); for (let i = -1; i <= 1; i++) g.fillRect(i * s * .3 - s * .08, -s, s * .16, s * 2); g.restore();
     g.fillStyle = '#222'; for (let i = -1; i <= 1; i++) g.fillRect(i * s * .3 - s * .07, -s * .45, s * .14, s * .9);
     circ(g, -s * .62, 0, s * .22, '#222'); circ(g, -s * .68, -s * .06, s * .06, '#fff'); g.restore(); return;
   }
   const gold = it.kind === 'g', col = gold ? '#ffcc33' : ['#e63946', '#2a9d8f', '#3a86ff', '#7b2cbf'][it.hue];
   g.save(); g.translate(x, y); g.rotate(it.spin + t * 3);
-  g.beginPath(); for (let i = 0; i < 21; i++) { const a = i / 21 * Math.PI * 2, rr2 = i % 2 ? s * .82 : s; g.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } g.closePath(); g.fillStyle = shade(col, -.25); g.fill();
+  g.beginPath(); for (let i = 0; i < 21; i++) { const a = i / 21 * Math.PI * 2, rr2 = i % 2 ? s * .82 : s; g.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } g.closePath(); g.fillStyle = shade(col, -.25); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = Math.max(1.2, s * .09); g.stroke();
   circ(g, 0, 0, s * .72, col); circ(g, -s * .2, -s * .22, s * .2, 'rgba(255,255,255,.45)');
   tx(g, 'M', 0, s * .04, s * .8, gold ? '#8a5a00' : '#fff', {st: false});
   g.restore();
@@ -501,9 +501,9 @@ function capsKid(g, x, y, s, n, col, stun, alpha, t) {           // un pote qui 
   g.save(); g.globalAlpha = alpha;
   mpKid(g, x, y, s, n, col, stun ? 'fall' : 'jump', t * 3, 1);
   const my = y - s * 2.35, mw = s * .95, mh = s * .62;
-  rr(g, x - mw / 2, my - mh / 2, mw, mh, 5, 'rgba(255,255,255,.55)', '#fff', 2);
+  rr(g, x - mw / 2 - 1.5, my - mh / 2 - 1.5, mw + 3, mh + 3, 6, DS.ink); rr(g, x - mw / 2, my - mh / 2, mw, mh, 5, 'rgba(230,240,255,.85)', '#fff', 2);
   rr(g, x - mw / 2 + 3, my - mh / 2 + mh * .35, mw - 6, mh * .6, 3, '#f6b93b'); rr(g, x - mw / 2 + 2, my - mh / 2 - 2, mw - 4, mh * .28, 6, '#fffdf2');
-  g.beginPath(); g.arc(x + mw / 2, my, mh * .28, -Math.PI / 2, Math.PI / 2); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+  g.beginPath(); g.arc(x + mw / 2, my, mh * .28, -Math.PI / 2, Math.PI / 2); g.strokeStyle = DS.ink; g.lineWidth = 5; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
   g.restore();
 }
 function capsulesScene(cfg, q) {
@@ -518,7 +518,7 @@ function capsulesScene(cfg, q) {
   };
   return {
     skin: 'ds', dur: CP_DUR, hint: 'Glisse le doigt pour attraper les capsules dans ta pinte, évite les guêpes !',
-    init(w, h) { W = w; H = h; this_ = this; S = {x: .5, tx: .5, score: 0, stun: -9, next: 0, ci: 0, lastT: -9, lastW: 0, gold: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, capsulesScene, cfg, W, H, 7); myOrd = mpMyOrd(q); for (const R of rivals) { R.dx = .5; R.sc0 = 0; } },
+    init(w, h) { W = w; H = h; this_ = this; S = {x: .5, tx: .5, score: 0, stun: -9, next: 0, ci: 0, lastT: -9, lastW: 0, gold: 0}; fx = mkFx2(); ban = mkBanner(); this._bump = dsBump(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, capsulesScene, cfg, W, H, 7); myOrd = mpMyOrd(q); for (const R of rivals) { R.dx = .5; R.sc0 = 0; } },
     down(x, y, t) { if (!this.mode) S.tx = clamp01(x / W); },
     move(x, y, t) { if (!this.mode) S.tx = clamp01(x / W); },
     step(dt, t) { mpStep(this, dt, t); },
@@ -536,25 +536,37 @@ function capsulesScene(cfg, q) {
         const it = P.I[S.next++];
         if (Math.abs(it.x - S.x) > CP_R) continue;
         it._got = 1;
-        if (it.kind === 'w') { if (t > S.stun + CP_STUN) { S.stun = t; L.snd('buzz'); L.vib([70, 40, 70]); ban.show('Aïe, une guêpe !', MBAD, null, .8); fx.burst(W * S.x, H * CP_Y1, 10, ['#ffd23f', '#222'], 130, .5, 200, 3); } }
-        else { S.score += it.w; S.lastT = t; S.lastW = it.w; L.snd(it.kind === 'g' ? 'cheer' : 'tok', it.kind === 'g' ? 1 : 1 + Math.random() * .3); popTxt(W * it.x, H * CP_Y1 - H * .06, '+' + it.w, it.kind === 'g' ? MGOLD : '#fff'); fx.burst(W * it.x, H * CP_Y1, it.kind === 'g' ? 14 : 5, it.kind === 'g' ? ['#ffd23f', '#fff6c4'] : ['#ffffff', '#f6b93b'], 110, .45, 160, 3); this.urgent = true; }
+        if (it.kind === 'w') { if (t > S.stun + CP_STUN) { S.stun = t; L.snd('buzz'); L.vib([70, 40, 70]); ban.show('Aïe, une guêpe !', DS.bad, null, .8); fx.burst(W * S.x, H * CP_Y1, 10, {kind: 'dot', cols: ['#ffd23f', '#222'], sp: 130, life: .5, grav: 200, sz: 3}); } }
+        else { S.score += it.w; S.lastT = t; S.lastW = it.w; L.snd(it.kind === 'g' ? 'cheer' : 'tok', it.kind === 'g' ? 1 : 1 + Math.random() * .3); popTxt(W * it.x, H * CP_Y1 - H * .06, '+' + it.w, it.kind === 'g' ? DS.gold : '#fff'); fx.burst(W * it.x, H * CP_Y1, it.kind === 'g' ? 14 : 5, {kind: 'dot', cols: it.kind === 'g' ? ['#ffd23f', '#fff6c4'] : ['#ffffff', '#f6b93b'], sp: 110, life: .45, grav: 160, sz: 3}); this.urgent = true; }
       }
-      if (t >= CP_DUR - 5 && !S.gold) { S.gold = 1; if (!this._ghost) { ban.show('Pluie dorée !', MGOLD, 'les dernières secondes', 1.1); L.snd('fanfare'); } }
+      if (t >= CP_DUR - 5 && !S.gold) { S.gold = 1; if (!this._ghost) { ban.show('Pluie dorée !', DS.gold, 'les dernières secondes', 1.1); L.snd('fanfare'); } }
     },
     draw(g, t) {
       const dt = 1 / 60;
       // la Halle : le grand toit de tuiles, les piliers de pierre, les étals du marché, la place
-      bgLayer(g, W, H, BG, 'halle', b => {
-        b.fillStyle = vgrad(b, 0, H * .3, ['#8ccaff', '#dff1ff']); b.fillRect(0, 0, W, H * .3);
-        b.fillStyle = '#a8492c'; b.beginPath(); b.moveTo(-W * .05, H * .14); b.lineTo(W * .12, H * .02); b.lineTo(W * .88, H * .02); b.lineTo(W * 1.05, H * .14); b.closePath(); b.fill();
-        b.strokeStyle = 'rgba(80,25,10,.35)'; b.lineWidth = 1; for (let y = H * .035; y < H * .14; y += H * .014) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); }
-        b.fillStyle = '#5a3a22'; b.fillRect(0, H * .14, W, H * .02);
-        b.fillStyle = vgrad(b, H * .16, H * .5, ['#3a2a1c', '#5a4430']); b.fillRect(0, H * .16, W, H * .3);
-        for (let i = 0; i < 6; i++) { const x = W * (.03 + i * .188); rr(b, x, H * .16, W * .05, H * .32, 3, '#cdbfa3'); rr(b, x - 3, H * .46, W * .05 + 6, H * .02, 2, '#b3a487'); }
-        for (let i = 0; i < 4; i++) { const x = W * (.1 + i * .22), y = H * .34; rr(b, x, y, W * .16, H * .08, 3, '#8a6a42'); for (let k = 0; k < 6; k++) { b.fillStyle = k % 2 ? '#fff' : ['#e63946', '#2a9d8f', '#f4a261', '#3a86ff'][i]; b.fillRect(x + k * W * .16 / 6, y - H * .03, W * .16 / 6 + .5, H * .03); } for (let k = 0; k < 5; k++) circ(b, x + W * .02 + k * W * .03, y + H * .015, W * .012, ['#ff7f50', '#9acd32', '#ffd23f', '#e9b48c'][(k + i) % 4]); }
-        b.fillStyle = vgrad(b, H * .48, H, ['#c9bca5', '#a89a82']); b.fillRect(0, H * .48, W, H * .52);
-        b.strokeStyle = 'rgba(90,80,60,.25)'; for (let y = H * .5, i = 0; y < H; y += H * .028, i++) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); for (let x = (i % 2) * W * .035; x < W; x += W * .07) { b.beginPath(); b.moveTo(x, y); b.lineTo(x, y + H * .028); b.stroke(); } }
-        txf(b, 'LA HALLE', W / 2, H * .085, H * .03, '#f4e7c5', {w: 800});
+      const bk = 'halle2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, b => {
+        const ink = DS.ink;
+        b.fillStyle = vgrad(b, 0, H * .3, ['#6fb0e8', '#cfe9fb']); b.fillRect(0, 0, W, H * .3);
+        for (const [x, y, r] of [[.15, .05, .04], [.8, .04, .035]]) for (const [dx, dy, kk] of [[0, 0, 1], [.04, .008, .8], [-.035, .01, .7]]) ell(b, W * (x + dx), H * (y + dy), W * r * kk * 1.3, W * r * kk * .7, 'rgba(255,255,255,.85)');
+        // le grand toit de tuiles de la Halle, sa charpente, les piliers de pierre
+        b.beginPath(); b.moveTo(-W * .05, H * .15); b.lineTo(W * .1, H * .03); b.lineTo(W * .9, H * .03); b.lineTo(W * 1.05, H * .15); b.closePath(); b.fillStyle = vgrad(b, H * .03, H * .15, ['#c2573a', '#a8492c', '#8a3a22']); b.fill(); b.strokeStyle = ink; b.lineWidth = 2.4; b.stroke();
+        b.save(); b.clip(); b.strokeStyle = 'rgba(80,25,10,.35)'; b.lineWidth = 1.2; for (let y = H * .042; y < H * .15; y += H * .013) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); for (let x = ((y / (H * .013)) % 2) * W * .02; x < W; x += W * .04) { b.beginPath(); b.moveTo(x, y); b.lineTo(x, y + H * .013); b.stroke(); } } b.restore();
+        rr(b, -4, H * .148, W + 8, H * .022, 2, '#6b4426', ink, 2);
+        b.fillStyle = vgrad(b, H * .17, H * .48, ['#2e2116', '#4a3826']); b.fillRect(0, H * .17, W, H * .31);
+        for (let i = 0; i < 7; i++) { const x = W * (.04 + i * .155); line(b, x + W * .02, H * .17, x + W * .095, H * .21, '#5a4028', 4); line(b, x + W * .17, H * .17, x + W * .095, H * .21, '#5a4028', 4); }
+        for (let i = 0; i < 6; i++) { const x = W * (.03 + i * .188); rr(b, x, H * .17, W * .05, H * .31, 3, null); b.fillStyle = vgrad(b, 0, 0, ['#ddd0b4', '#ddd0b4']); b.fillStyle = (() => { const gr = b.createLinearGradient(x, 0, x + W * .05, 0); gr.addColorStop(0, '#e6dabf'); gr.addColorStop(1, '#bfb092'); return gr; })(); b.fill(); b.strokeStyle = ink; b.lineWidth = 1.8; b.stroke(); for (let k = 1; k < 6; k++) line(b, x + 2, H * (.17 + k * .052), x + W * .05 - 2, H * (.17 + k * .052), 'rgba(90,70,40,.3)', 1); rr(b, x - 3, H * .465, W * .05 + 6, H * .02, 2, '#b3a487', ink, 1.6); }
+        // les étals : auvents rayés, cagettes de fruits et légumes du Lot
+        for (let i = 0; i < 4; i++) { const x = W * (.1 + i * .22), y = H * .37, w = W * .16, cl = ['#e63946', '#2a9d8f', '#f4a261', '#3a86ff'][i];
+          rr(b, x, y, w, H * .08, 4, '#9a7448', ink, 1.8);
+          for (let k = 0; k < 6; k++) { b.fillStyle = k % 2 ? '#fff' : cl; b.beginPath(); b.moveTo(x + k * w / 6, y - H * .045); b.lineTo(x + (k + 1) * w / 6, y - H * .045); b.lineTo(x + (k + 1) * w / 6, y - H * .02); b.quadraticCurveTo(x + (k + .5) * w / 6, y - H * .008, x + k * w / 6, y - H * .02); b.closePath(); b.fill(); }
+          b.strokeStyle = ink; b.lineWidth = 1.6; b.strokeRect(x, y - H * .045, w, H * .025);
+          for (let k = 0; k < 5; k++) { const fx2 = x + W * .02 + k * W * .03, fy = y + H * .018, fc = ['#ff7f50', '#9acd32', '#ffd23f', '#c0392b', '#8e44ad'][(k + i) % 5]; circ(b, fx2, fy, W * .013 + 1, ink); circ(b, fx2, fy, W * .013, fc); circ(b, fx2 - 2, fy - 2, W * .004, 'rgba(255,255,255,.6)'); } }
+        dsPanel(b, W * .34, H * .07, W * .32, H * .045, {fill: '#f4e7c5', r: 8, lip: 3}); dsText(b, 'LA HALLE', W / 2, H * .092, H * .028, '#6b2a18', {sh: false});
+        // la place pavée
+        b.fillStyle = vgrad(b, H * .48, H, ['#d6c9b0', '#b8aa90']); b.fillRect(0, H * .48, W, H * .52); line(b, 0, H * .48, W, H * .48, ink, 2);
+        b.strokeStyle = 'rgba(90,80,60,.25)'; b.lineWidth = 1; for (let y = H * .5, i = 0; y < H; y += H * .028, i++) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); for (let x = (i % 2) * W * .035; x < W; x += W * .07) { b.beginPath(); b.moveTo(x, y); b.lineTo(x, y + H * .028); b.stroke(); } }
+        dsGrain(b, W, H, .05); dsVignette(b, W, H, .15);
       });
       const ghostItems = this.mode === 'tv';
       // les ombres au sol (là où ça va tomber), puis ce qui tombe
@@ -572,8 +584,8 @@ function capsulesScene(cfg, q) {
         else if (R.a) { R.dx += (R.a[2] / 1000 - R.dx) * Math.min(1, dt * 10); x = R.dx; st = {score: R.a[1], stun: R.a[3], lastT: R.a[4], lastW: R.a[5]}; }
         else { x = .5; st = {score: 0, stun: -9, lastT: -9, lastW: 0}; }
         capsKid(g, W * x, base, s * .86, R.n === 'Ton record' ? me : R.nm, R.col, t - st.stun < CP_STUN, R.rec ? .4 : .62, t + R.i);
-        if (t - st.lastT < .6 && st.lastW) txf(g, '+' + st.lastW, W * x, base - s * 3.1 - (t - st.lastT) * 30, s * .4, st.lastW > 1 ? MGOLD : '#fff', {w: 900, st: true, sw: 3});
-        txf(g, R.rec ? 'Ton record' : String(R.n).split(' ')[0], W * x, base + s * .32, s * .28, '#fff', {w: 800, st: true, sw: 3});
+        if (t - st.lastT < .6 && st.lastW) dsText(g, '+' + st.lastW, W * x, base - s * 3.1 - (t - st.lastT) * 30, s * .45, st.lastW > 1 ? DS.gold : '#fff', {out: DS.ink, ow: 3, sh: false});
+        dsText(g, R.rec ? 'Ton record' : String(R.n).split(' ')[0], W * x, base + s * .32, s * .3, '#fff', {out: DS.ink, ow: 3, sh: false});
       });
       {
         const stun = t - S.stun < CP_STUN;
@@ -582,7 +594,7 @@ function capsulesScene(cfg, q) {
         if (rivals.length) mpToi(g, W * S.x, base - s * 3.55, s, t);
       }
       // le score, la pluie dorée
-      rr(g, W * .62, H * .19, W * .34, H * .055, H * .027, 'rgba(10,8,30,.6)'); capsDraw(g, W * .67, H * .2175, W * .022, {kind: 'c', hue: 0, spin: 0}, 0); txf(g, `${S.score}`, W * .83, H * .2175, H * .034, MGOLD, {w: 900});
+      if (!window.__thumbClean) { const pw = dsPill(g, W * .96, H * .225, H * .046, `${S.score} capsule${S.score > 1 ? 's' : ''}`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.score, t) : 1}); }
       if (t < CP_GO) tx(g, 'Prêts ?', W / 2, H * .45, W * .1, '#fff');
       fx.draw(g); ban.draw(g, W, H * .42, dt, W * .085); drawPops(g, dt);
     },
