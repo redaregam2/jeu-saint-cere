@@ -1,5 +1,5 @@
 // ================================================================ 14. LE GOLF DE MONTAL (en vraie 3D)
-// Les 9 trous du golf de Montal (par 33, au pied du château Renaissance de Jeanne de Balsac, face aux falaises du Causse,
+// Les 9 trous du golf de Montal (par 33, au pied du château Renaissance de Jeanne de Balsac, face aux montagnes,
 // avec les Tours de Saint-Laurent et Castelnau à l'horizon). Une partie : 3 trous qui se suivent.
 // Glisse pour viser, maintiens le bouton : la jauge de puissance monte (et redescend). Lâche pour la puissance, puis touche
 // quand l'aiguille repasse sur la ligne : pile dessus, la balle part droit ; trop tôt ou trop tard, elle tourne (slice, hook).
@@ -126,33 +126,69 @@ function gf3Kit() {
     r.setPixelRatio(1); r.setSize(8, 8, false); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.08;
     r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
     const ctex = (w, h, paint, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-    // le ciel : un dégradé et des nuages doux
+    // le ciel : un bleu franc, plus pâle vers l'horizon, et des cumulus de dessin animé (dessous plat, ombré)
     const skyT = ctex(2048, 512, (x, w, h) => {
-      const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f7ccc'); gr.addColorStop(.45, '#7db9ea'); gr.addColorStop(.52, '#cfe7f8'); gr.addColorStop(1, '#e6f2fb'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      const rn = mulberry(77); for (let c = 0; c < 26; c++) { const cx = rn() * w, cy = h * (.18 + rn() * .3), s = 30 + rn() * 70; for (let i = 0; i < 9; i++) { const g2 = x.createRadialGradient(cx + (rn() - .5) * s * 2.4, cy + (rn() - .5) * s * .5, 0, cx, cy, s * (1 + rn())); g2.addColorStop(0, 'rgba(255,255,255,.55)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.beginPath(); x.ellipse(cx + (rn() - .5) * s * 2.4, cy + (rn() - .5) * s * .4, s * (1.2 + rn()), s * (.45 + rn() * .3), 0, 0, 7); x.fill(); } }
+      const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a78d0'); gr.addColorStop(.3, '#4f9be0'); gr.addColorStop(.46, '#9dcdf0'); gr.addColorStop(.52, '#d9eefa'); gr.addColorStop(1, '#e8f4fc'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      const rn = mulberry(77);
+      for (let c = 0; c < 22; c++) {
+        const cx = rn() * w, cy = h * (.36 + rn() * .11), s = 9 + rn() * 15, n = 4 + Math.floor(rn() * 4), shape = new Path2D();
+        let xl = 1e9, xr = -1e9;
+        for (let i = 0; i < n; i++) { const r = s * (.6 + rn() * .5), px = cx + (i - (n - 1) / 2) * s * .9 + (rn() - .5) * s * .4, py = cy - s * .2 - Math.sin((i + .5) / n * Math.PI) * s * (.45 + rn() * .35); shape.moveTo(px + r, py); shape.arc(px, py, r, 0, Math.PI * 2); xl = Math.min(xl, px - r * .7); xr = Math.max(xr, px + r * .7); }
+        shape.roundRect(xl, cy - s * .45, xr - xl, s * .6, s * .3);
+        for (const ox of [0, -w, w]) { x.save(); x.translate(ox, cy); x.scale(1, .5); x.translate(0, -cy);
+          x.save(); x.translate(0, s * .18); x.fillStyle = 'rgba(140,172,206,.5)'; x.fill(shape); x.restore();
+          x.fillStyle = '#ffffff'; x.fill(shape);
+          x.save(); x.clip(shape); const sh = x.createLinearGradient(0, cy - s * 1.2, 0, cy + s * .2); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(176,200,228,.6)'); x.fillStyle = sh; x.fillRect(xl - 4, cy - s * 2, xr - xl + 8, s * 2.4); x.restore();
+          x.restore(); }
+      }
     });
-    // l'horizon peint : les falaises du Causse, les Tours de Saint-Laurent, le château de Montal, Castelnau
+    // l'horizon peint, tout autour : les montagnes en couches (les lointaines bleutées, les boisées, les collines),
+    // les Tours de Saint-Laurent, le château de Montal, Castelnau
     const panoT = ctex(4096, 512, (x, w, h) => {
-      const HZ = 430, rnd = mulberry(4242), ridge = (y0, amp, col, f) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, h); for (let px = 0; px <= w; px += 16) x.lineTo(px, y0 - amp * (.5 + .5 * Math.sin(px * f) * Math.cos(px * f * .37 + 1.3))); x.lineTo(w, h); x.fill(); };
-      ridge(HZ - 40, 50, 'rgba(128,156,178,.7)', .004);
-      const ctop = px => 300 + 34 * Math.sin(px * .006) + 16 * Math.sin(px * .021 + 2) + 7 * Math.sin(px * .09) + (px < 2050 ? (2050 - px) * .9 : px > 3350 ? (px - 3350) * .9 : 0);
-      x.fillStyle = '#b8ae96'; x.beginPath(); x.moveTo(1880, HZ); for (let px = 1880; px <= 3520; px += 10) x.lineTo(px, Math.min(HZ, ctop(px))); x.lineTo(3520, HZ); x.fill();
-      for (let k = 0; k < 7; k++) { x.strokeStyle = `rgba(120,108,84,${.22 + rnd() * .2})`; x.lineWidth = 2 + rnd() * 3; x.beginPath(); for (let px = 1880; px <= 3520; px += 12) { const y = ctop(px) + 18 + k * 15 + 4 * Math.sin(px * .03 + k); if (y < HZ - 4) x.lineTo(px, y); else x.moveTo(px, HZ); } x.stroke(); }
-      for (let i = 0; i < 520; i++) { const px = 1880 + rnd() * 1640, y = ctop(px) + rnd() * 14 - 6; x.fillStyle = ['#5f8545', '#6c8f4c', '#4f763b'][i % 3]; x.beginPath(); x.arc(px, y, 3 + rnd() * 6, 0, 7); x.fill(); }
-      ridge(HZ - 6, 26, '#5f8f4a', .006);
-      x.fillStyle = '#6f9a52'; x.beginPath(); x.ellipse(700, HZ, 230, 120, 0, Math.PI, 0); x.fill();                     // les Tours de Saint-Laurent
+      const HZ = 430, rnd = mulberry(4242), TAU = Math.PI * 2;
+      const wave = (px, terms) => terms.reduce((a, [k, amp, ph, sharp]) => a + amp * (sharp ? 1 - Math.abs(Math.sin(Math.PI * k * px / w + ph)) : .5 + .5 * Math.sin(TAU * k * px / w + ph)), 0);
+      const near = (px, c, wd) => { let d = Math.abs(px - c) % w; d = Math.min(d, w - d); return Math.exp(-(d * d) / (2 * wd * wd)); };
+      const layer = (top, cols, edge, base = h) => {
+        const gr = x.createLinearGradient(0, 160, 0, HZ); cols.forEach((c, i) => gr.addColorStop(i / (cols.length - 1), c));
+        x.fillStyle = gr; x.beginPath(); x.moveTo(0, base); for (let px = 0; px <= w; px += 8) x.lineTo(px, top(px)); x.lineTo(w, base); x.closePath(); x.fill();
+        if (edge) { x.strokeStyle = edge; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); for (let px = 0; px <= w; px += 8) px ? x.lineTo(px, top(px)) : x.moveTo(px, top(px)); x.stroke(); }
+      };
+      // les montagnes lointaines : de vrais sommets, surtout du côté où l'on voyait les falaises
+      const far = px => 358 - (98 + 125 * near(px, 2700, 950) + 50 * near(px, 600, 500)) * (.4 + wave(px, [[3, .22, 1.1], [7, .22, .4], [13, .18, 2.3, 1], [23, .1, .9, 1], [41, .05, 1.7, 1]]));
+      layer(far, ['#b3c8dc', '#93adc6', '#7f9bb6'], 'rgba(55,80,115,.45)');
+      // un peu de lumière sur les faces des sommets lointains
+      x.save(); x.globalAlpha = .35; x.strokeStyle = '#e6eef6'; x.lineWidth = 3;
+      for (let px = 0; px < w; px += 8) { const y0 = far(px), y1 = far(px + 8); if (y1 > y0 + 1.5) { x.beginPath(); x.moveTo(px, y0 + 3); x.lineTo(px + 8, y1 + 3); x.stroke(); } } x.restore();
+      { const hz = x.createLinearGradient(0, 250, 0, HZ); hz.addColorStop(0, 'rgba(214,230,244,0)'); hz.addColorStop(1, 'rgba(214,230,244,.35)'); x.fillStyle = hz; x.fillRect(0, 250, w, HZ - 250); }
+      // les montagnes boisées
+      const mid = px => 394 - (36 + 105 * near(px, 2550, 800) + 40 * near(px, 3500, 420) + 30 * near(px, 1000, 380)) * (.4 + wave(px, [[4, .3, 2.2], [9, .2, .3, 1], [17, .14, 1.4, 1], [31, .08, .2]]));
+      layer(mid, ['#74978a', '#62876f', '#557c5f'], 'rgba(30,60,45,.45)');
+      for (let i = 0; i < 1300; i++) { const px = rnd() * w, y = mid(px) + 4 + rnd() * (HZ - mid(px) - 4); if (y > HZ - 2) continue; x.fillStyle = ['rgba(70,105,80,.45)', 'rgba(95,130,100,.4)', 'rgba(60,95,72,.5)'][i % 3]; x.beginPath(); x.arc(px, y, 3 + rnd() * 5, 0, TAU); x.fill(); }
+      { const hz = x.createLinearGradient(0, 330, 0, HZ); hz.addColorStop(0, 'rgba(214,230,244,0)'); hz.addColorStop(1, 'rgba(214,230,244,.35)'); x.fillStyle = hz; x.fillRect(0, 330, w, HZ - 330); }
+      // les collines proches, couvertes de chênes
+      const hill = px => 420 - (10 + 36 * near(px, 2300, 500) + 28 * near(px, 3200, 380) + 22 * near(px, 1800, 300)) * (.5 + wave(px, [[5, .3, .7], [11, .2, 1.9], [27, .1, .5]]));
+      layer(hill, ['#6d9a52', '#5c8b47', '#4e7c3c'], 'rgba(25,55,25,.35)');
+      for (let px = 0; px < w; px += 9) { const y = hill(px); x.fillStyle = ['#557f40', '#4a7537', '#60894a'][Math.floor(rnd() * 3)]; x.beginPath(); x.arc(px, y + 3, 5 + rnd() * 7, 0, TAU); x.fill(); }
+      // les Tours de Saint-Laurent, sur leur colline
+      x.fillStyle = '#6f9a52'; x.beginPath(); x.ellipse(700, HZ, 230, 120, 0, Math.PI, 0); x.fill(); x.strokeStyle = 'rgba(25,55,25,.35)'; x.lineWidth = 2; x.stroke();
+      for (let i = 0; i < 60; i++) { const a = Math.PI + rnd() * Math.PI, r0 = .55 + rnd() * .42; x.fillStyle = ['#5f8a47', '#557f40'][i % 2]; x.beginPath(); x.arc(700 + Math.cos(a) * 230 * r0, HZ + Math.sin(a) * 120 * r0, 6 + rnd() * 6, 0, TAU); x.fill(); }
       x.fillStyle = '#d9c9a6'; x.fillRect(672, 262, 26, 64); x.fillRect(716, 280, 30, 46); x.fillRect(650, 300, 120, 30);
+      x.fillStyle = 'rgba(120,100,70,.35)'; x.fillRect(690, 262, 8, 64); x.fillRect(738, 280, 8, 46);
       x.fillStyle = '#8a7c63'; for (let i = 0; i < 4; i++) { x.fillRect(672 + i * 7, 256, 4, 6); x.fillRect(716 + i * 8, 274, 4, 6); }
-      x.fillStyle = '#e3d3b0'; x.fillRect(160, 352, 120, 50); x.fillStyle = '#4b555f'; x.beginPath(); x.moveTo(154, 352); x.lineTo(220, 322); x.lineTo(286, 352); x.fill();   // Montal
+      x.strokeStyle = 'rgba(60,50,35,.5)'; x.lineWidth = 1.5; x.strokeRect(672, 262, 26, 64); x.strokeRect(716, 280, 30, 46);
+      // le château de Montal
+      x.fillStyle = '#e3d3b0'; x.fillRect(160, 352, 120, 50); x.fillStyle = '#4b555f'; x.beginPath(); x.moveTo(154, 352); x.lineTo(220, 322); x.lineTo(286, 352); x.fill();
       for (const tx of [150, 284]) { x.fillStyle = '#ddc9a2'; x.fillRect(tx - 12, 340, 24, 62); x.fillStyle = '#4b555f'; x.beginPath(); x.moveTo(tx - 15, 340); x.lineTo(tx, 312); x.lineTo(tx + 15, 340); x.fill(); }
-      x.fillStyle = '#6a9150'; x.beginPath(); x.ellipse(1400, HZ, 210, 90, 0, Math.PI, 0); x.fill();                    // Castelnau : la forteresse rouge sur sa colline
-      { const st = '#a8735a', dk = '#8a5a45', rf = '#6b4a3e', b = (x0, y0, w, h, c) => { x.fillStyle = c; x.fillRect(x0, y0, w, h); };
+      x.fillStyle = 'rgba(40,40,50,.45)'; for (let i = 0; i < 5; i++) x.fillRect(172 + i * 22, 366, 6, 9);
+      // Castelnau : la forteresse rouge sur sa colline
+      x.fillStyle = '#6a9150'; x.beginPath(); x.ellipse(1400, HZ, 210, 90, 0, Math.PI, 0); x.fill(); x.strokeStyle = 'rgba(25,55,25,.35)'; x.lineWidth = 2; x.stroke();
+      { const st = '#a8735a', dk = '#8a5a45', rf = '#6b4a3e', b = (x0, y0, w2, h2, c) => { x.fillStyle = c; x.fillRect(x0, y0, w2, h2); };
         b(1330, 322, 150, 22, st); b(1352, 306, 104, 18, st); b(1392, 284, 22, 24, dk);
         for (const [tx, ty, tw] of [[1326, 300, 14], [1470, 302, 14], [1350, 296, 10], [1446, 294, 10]]) { b(tx, ty, tw, 340 - ty, st); x.fillStyle = rf; x.beginPath(); x.moveTo(tx - 2, ty); x.lineTo(tx + tw / 2, ty - 10); x.lineTo(tx + tw + 2, ty); x.fill(); }
         for (let i = 0; i < 8; i++) b(1394 + (i % 4) * 5, 280, 3, 4, dk);
         x.fillStyle = 'rgba(60,40,30,.5)'; for (let i = 0; i < 9; i++) x.fillRect(1338 + i * 15, 328, 3, 5); }
-      x.fillStyle = 'rgba(200,222,240,.33)'; x.fillRect(1180, 260, 440, 120);                                      // la brume du lointain
-      for (let px = 0; px < w; px += 7) { x.fillStyle = ['#3f6f33', '#4b7d3a', '#355f2c'][Math.floor(rnd() * 3)]; x.beginPath(); x.arc(px, HZ + 8 - rnd() * 22, 7 + rnd() * 12, 0, 7); x.fill(); }
+      // la lisière d'arbres, juste derrière le parcours
+      for (let px = 0; px < w; px += 7) { x.fillStyle = ['#3f6f33', '#4b7d3a', '#355f2c'][Math.floor(rnd() * 3)]; x.beginPath(); x.arc(px, HZ + 8 - rnd() * 22, 7 + rnd() * 12, 0, TAU); x.fill(); }
       x.fillStyle = '#3f7a33'; x.fillRect(0, HZ + 6, w, h - HZ - 6);
     });
     panoT.wrapS = T.RepeatWrapping;
@@ -166,7 +202,7 @@ function gf3Kit() {
   return GF3;
 }
 function gf3Golfer(T, col) {                                    // le golfeur, à la couleur du joueur : jambes écartées, buste penché, bras et club qui tournent pour le swing
-  const g = new T.Group(), M = c => new T.MeshStandardMaterial({color: c, roughness: .65}), skin = M('#eab48c'), pants = M('#f1eee6'), top = M(col), cap = M('#1f2d3d'), shoe = M('#ffffff');
+  const g = new T.Group(), M = c => new T.MeshStandardMaterial({color: c, roughness: .65}), skin = M('#eab48c'), pants = M('#f1eee6'), top = M(col), cap = M(shade(col, -.25)), shoe = M('#ffffff');
   const cap3 = (r, l, m) => new T.Mesh(new T.CapsuleGeometry(r, l, 4, 10), m);
   for (const x of [-.16, .16]) { const l = cap3(.085, .62, pants); l.position.set(x, .48, 0); l.rotation.z = x > 0 ? -.08 : .08; g.add(l); const s = new T.Mesh(new T.BoxGeometry(.12, .08, .27), shoe); s.position.set(x * 1.15, .04, .05); g.add(s); }
   const hips = new T.Group(); hips.position.y = .9; g.add(hips);
@@ -242,12 +278,21 @@ function gf3Hole(K, geo, col) {
   // la balle (avec son ombre), son halo de loin, la cible et la trajectoire prévue
   const ball = new T.Mesh(keep(new T.SphereGeometry(1, 20, 14)), keep(new T.MeshStandardMaterial({color: '#ffffff', roughness: .3, emissive: '#2a2a2a'}))); ball.castShadow = true; sc.add(ball);
   const halo = new T.Sprite(keep(new T.SpriteMaterial({map: K.glowT, color: '#fff7c8', transparent: true, depthWrite: false, depthTest: false, opacity: .9}))); halo.renderOrder = 9; sc.add(halo);
-  const ring = new T.Mesh(keep(new T.RingGeometry(.8, 1, 48)), keep(new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide}))); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 6; sc.add(ring);
-  const ring2 = new T.Mesh(keep(new T.CircleGeometry(1, 48)), keep(new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .18, depthWrite: false}))); ring2.rotation.x = -Math.PI / 2; ring2.renderOrder = 6; sc.add(ring2);
+  const ring = new T.Mesh(keep(new T.RingGeometry(.8, 1, 48)), keep(new T.MeshBasicMaterial({color: '#ffd23f', transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide}))); ring.rotation.x = -Math.PI / 2; ring.renderOrder = 6; sc.add(ring);
+  const ring2 = new T.Mesh(keep(new T.CircleGeometry(1, 48)), keep(new T.MeshBasicMaterial({color: '#ffd23f', transparent: true, opacity: .22, depthWrite: false}))); ring2.rotation.x = -Math.PI / 2; ring2.renderOrder = 6; sc.add(ring2);
   const dotM = keep(new T.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .9, depthWrite: false})), dotG = keep(new T.SphereGeometry(1, 8, 6)), dots = [];
   for (let i = 0; i < 34; i++) { const d = new T.Mesh(dotG, dotM); d.renderOrder = 7; sc.add(d); dots.push(d); }
+  const trail = []; for (let i = 0; i < 40; i++) { const sp = new T.Sprite(keep(new T.SpriteMaterial({map: K.glowT, color: '#ffc43a', transparent: true, depthWrite: false, opacity: 0}))); sp.visible = false; sp.renderOrder = 8; sc.add(sp); trail.push(sp); }
+  { const sT = keep(K.ctex(512, 256, (x, w, h) => {                  // le panneau du départ : n° du trou, par, distance, nom
+      x.fillStyle = '#8a5a32'; x.fillRect(0, 0, w, h); x.fillStyle = '#f7efdc'; x.fillRect(14, 14, w - 28, h - 28); x.strokeStyle = '#1c1b3a'; x.lineWidth = 8; x.strokeRect(14, 14, w - 28, h - 28);
+      x.fillStyle = '#2f8a4a'; x.fillRect(18, 18, 150, h - 36); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '400 120px "Lilita One", sans-serif'; x.fillText(String(geo.i + 1), 93, h / 2 + 6);
+      x.fillStyle = '#1c1b3a'; x.textAlign = 'left'; x.font = '400 54px "Lilita One", sans-serif'; x.fillText(`Par ${D.par} · ${D.L} m`, 192, h * .36); x.font = '800 38px Nunito, sans-serif'; x.fillText(D.name, 192, h * .68); }));
+    const sg = new T.Group(), wood = keep(new T.MeshStandardMaterial({color: '#6b4426', roughness: .9}));
+    for (const px of [-.8, .8]) { const post = new T.Mesh(keep(new T.BoxGeometry(.12, 1.4, .12)), wood); post.position.set(px, .7, 0); post.castShadow = true; sg.add(post); }
+    const board = new T.Mesh(keep(new T.BoxGeometry(2.1, 1.05, .08)), [wood, wood, wood, wood, keep(new T.MeshStandardMaterial({map: sT, roughness: .8})), wood]); board.position.y = 1.45; board.castShadow = true; sg.add(board);
+    sg.position.set(-3.4, 0, -5.5); sg.rotation.y = .3; sc.add(sg); }
   const golfer = gf3Golfer(T, col); sc.add(golfer); golfer.traverse(m => { if (m.isMesh) { dispose.push(m.geometry); dispose.push(m.material); } });
-  return {sc, cam, sun, ball, halo, ring, ring2, dots, golfer, cloth, clothG, clothP, i: geo.i, cp: new T.Vector3(0, 30, 40), ct: new T.Vector3(0, 0, -60), fov: 52,
+  return {sc, cam, sun, ball, halo, ring, ring2, dots, golfer, trail, tr: [], cloth, clothG, clothP, i: geo.i, cp: new T.Vector3(0, 30, 40), ct: new T.Vector3(0, 0, -60), fov: 52,
     dispose() { for (const o of dispose) { try { o.dispose(); } catch (e) { /* rien */ } } }};
 }
 // la 3D à l'écran : posée sous le canvas du jeu quand on joue (pas de copie à chaque image), sinon recopiée dans le canvas
@@ -363,7 +408,8 @@ const GF_PH = ['intro', 'aim', 'drag', 'move', 'rest', 'holed', 'end'];
 function golfScene(cfg, q) {
   const PL = gfPlan(cfg), geos = PL.map(h => gfGeo(h.i, h.cup)), parTot = PL.reduce((a, h) => a + GF_HOLES[h.i].par, 0);
   let W, H, S, fx, ban, K = null, V = null, plan = null, this_ = null, lastT = 0, fdt = 1 / 60; const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
-  const clubBox = () => [W * .03, H * .905, W * .5, H * .068];
+  const clubBox = () => [W * .03, H * .905, W * .5, H * .068], cy0 = (by, bh) => by + bh / 2, pp = [];
+  const pop = (x, y, txt, col) => pp.push({x, y, txt, col, t: 0});
   const inClub = (x, y) => { const [bx, by, bw, bh] = clubBox(); return x > bx - 6 && x < bx + bw + 6 && y > by - 8 && y < by + bh + 8; };
   const geo = () => geos[Math.min(S.hi, GF_N - 1)], hole = () => GF_HOLES[PL[Math.min(S.hi, GF_N - 1)].i], wind = () => PL[Math.min(S.hi, GF_N - 1)].wind;
   const club = () => GF_CLUBS[S.ci];
@@ -373,7 +419,7 @@ function golfScene(cfg, q) {
   function startHole(t) {
     S.ball = [0, 0]; S.lie = 'tee'; S.strokes = 0; S.ph = 'intro'; S.phT = t; S.pts = null; S.bi = 0; S.pull = 0;
     const a = gfAuto(geo(), S.ball, 'tee'); S.ci = a.ci; S.aim = a.th; S.pmax = gfPmax(geo(), S.ball);
-    if (loud()) { const D = hole(); ban.show(`Trou ${S.hi + 1}/${GF_N} · Par ${D.par}`, MGOLD, `« ${D.name} » · ${D.L} m`, 2.2); L.snd('whistle'); }
+    if (loud()) { const D = hole(); ban.show(`Trou ${S.hi + 1}/${GF_N} · Par ${D.par}`, DS.gold, `« ${D.name} » · ${D.L} m`, 2.2); L.snd('whistle'); }
   }
   function toAim(t) { const a = gfAuto(geo(), S.ball, S.lie); S.ci = a.ci; S.aim = a.th; S.pmax = gfPmax(geo(), S.ball); S.ph = 'aim'; S.phT = t; S.pull = 0; }
   function shoot(t, power) {
@@ -382,27 +428,27 @@ function golfScene(cfg, q) {
     const forced = !club().putt && power > 1, err = forced ? (rnd() < .5 ? -1 : 1) * (.04 + (power - 1) / .15 * .12) : 0;
     const r = gfShot(geo(), S.ball, S.aim, club(), power, err, S.lie, wind(), rnd, S.pmax);
     S.shot = r; S.pts = r.pts; S.mvT = t + (club().putt ? .12 : .2); S.ph = 'move';
-    if (loud()) { L.snd(club().putt ? 'tok' : 'swish'); if (forced) popTxt(W / 2, H * .62, 'Forcé !', '#ffb4b4'); }
+    if (loud()) { L.snd(club().putt ? 'tok' : 'swish'); if (forced) pop(W / 2, H * .62, 'Forcé !', DS.bad); }
   }
   function endShot(t) {
     const r = S.shot, D = hole();
     if (r.holed) {
       S.ball = [...geo().cup]; S.ph = 'holed'; S.phT = t; const d = S.strokes - D.par;
-      if (loud()) { ban.show(S.strokes === 1 ? 'TROU EN UN !' : gfTerm(d), d < 0 ? MGOOD : d === 0 ? '#fff' : '#ffb4b4', `${S.strokes} coup${S.strokes > 1 ? 's' : ''}`, 2); L.snd(d <= 0 ? 'cheer' : 'ding'); if (d < 0) L.snd('fanfare'); fx.burst(W / 2, H * .45, 30, ['#ffd23f', '#ffffff', '#7cf08a'], 260, .9, 120, 5); }
+      if (loud()) { ban.show(S.strokes === 1 ? 'TROU EN UN !' : gfTerm(d), d < 0 ? DS.good : d === 0 ? '#fff' : DS.bad, `${S.strokes} coup${S.strokes > 1 ? 's' : ''}`, 2); L.snd(d <= 0 ? 'cheer' : 'ding'); if (d < 0) L.snd('fanfare'); fx.burst(W / 2, H * .45, d < 0 ? 46 : 28, {kind: 'confetti', cols: [DS.gold, '#ffffff', DS.good, mcol], sp: 280, life: 1.2, grav: 260}); if (d < 0) fx.burst(W / 2, H * .45, 16, {kind: 'star', cols: [DS.gold, '#fff'], sp: 200, life: .9, grav: 120, sz: 7}); }
       return;
     }
-    if (r.pen) { S.strokes++; S.ball = r.back; S.lie = geo().surf(S.ball[0], S.ball[1]); if (loud()) { ban.show(r.msg === 'water' ? 'Plouf !' : 'Hors limites !', MBAD, '+1 coup de pénalité', 1.6); L.snd(r.msg === 'water' ? 'splash' : 'buzz'); } }
-    else { S.ball = [...r.rest]; S.lie = geo().surf(S.ball[0], S.ball[1]); if (loud()) { const m = r.lip ? 'Il ressort !' : r.msg === 'tree' ? 'Dans les arbres !' : S.lie === 'sand' ? 'Bunker…' : S.lie === 'green' ? (club().putt ? '' : 'Sur le green !') : S.lie === 'fairway' ? 'Fairway' : S.lie === 'rough' ? 'Rough' : S.lie === 'deep' ? 'Sous les arbres' : ''; if (m) popTxt(W / 2, H * .36, m, S.lie === 'green' || S.lie === 'fairway' ? '#8ff0b0' : '#ffd2a0'); } }
-    if (S.strokes >= D.par + GF_CAP) { S.ph = 'holed'; S.phT = t; S.strokes = D.par + GF_CAP; if (loud()) ban.show('Balle ramassée', MBAD, `${S.strokes} coups`, 1.6); return; }
+    if (r.pen) { S.strokes++; S.ball = r.back; S.lie = geo().surf(S.ball[0], S.ball[1]); if (loud()) { ban.show(r.msg === 'water' ? 'Plouf !' : 'Hors limites !', DS.bad, '+1 coup de pénalité', 1.6); L.snd(r.msg === 'water' ? 'splash' : 'buzz'); } }
+    else { S.ball = [...r.rest]; S.lie = geo().surf(S.ball[0], S.ball[1]); if (loud()) { const m = r.lip ? 'Il ressort !' : r.msg === 'tree' ? 'Dans les arbres !' : S.lie === 'sand' ? 'Bunker…' : S.lie === 'green' ? (club().putt ? '' : 'Sur le green !') : S.lie === 'fairway' ? 'Fairway' : S.lie === 'rough' ? 'Rough' : S.lie === 'deep' ? 'Sous les arbres' : ''; if (m) pop(W / 2, H * .36, m, S.lie === 'green' || S.lie === 'fairway' ? DS.good : '#ffb35a'); } }
+    if (S.strokes >= D.par + GF_CAP) { S.ph = 'holed'; S.phT = t; S.strokes = D.par + GF_CAP; if (loud()) ban.show('Balle ramassée', DS.bad, `${S.strokes} coups`, 1.6); return; }
     S.ph = 'rest'; S.phT = t;
   }
   function nextHole(t) { S.card.push(S.strokes); S.shots++; S.hi++; if (S.hi >= GF_N) { S.ph = 'end'; S.phT = t; if (loud()) L.snd('fanfare'); } else startHole(t); }
   const total = () => S.card.reduce((a, b) => a + b, 0);
   const value = () => { if (S.card.length >= GF_N) return total(); let v = total(); for (let k = S.card.length; k < GF_N; k++) v += GF_HOLES[PL[k].i].par + GF_CAP; return v; };
   return {
-    dur: 600, hint: 'Tire vers le bas pour armer (comme un lance-pierre), lâche pour frapper · glisse sur le côté pour viser',
+    dur: 600, skin: 'ds', hint: 'Tire vers le bas pour armer (comme un lance-pierre), lâche pour frapper · glisse sur le côté pour viser',
     bar: () => 1 - Math.min(GF_N, S.hi) / GF_N,
-    init(w, h) { W = w; H = h; this_ = this; S = {hi: 0, card: [], ci: 0, aim: 0, ph: 'intro', phT: 0, ball: [0, 0], lie: 'tee', strokes: 0, drag: null, swingT: -9, pull: 0, pmax: 10, shots: 0, firstDone: false}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; startHole(0); },
+    init(w, h) { W = w; H = h; this_ = this; S = {hi: 0, card: [], ci: 0, aim: 0, ph: 'intro', phT: 0, ball: [0, 0], lie: 'tee', strokes: 0, drag: null, swingT: -9, pull: 0, pmax: 10, shots: 0, firstDone: false}; fx = mkFx2(); ban = dsBanner(); pp.length = 0; this._bump = dsBump(); if (!this._ghost) pops.length = 0; startHole(0); },
     down(x, y, t) {
       if (this.mode) return;
       if (S.ph === 'intro') { if (t - S.phT > .3) toAim(t); return; }
@@ -471,7 +517,9 @@ function golfScene(cfg, q) {
       }
       if (!K) this.draw2(g, t, G, D, bp);
       this.hud(g, t, G, D, bp);
-      fx.draw(g); ban.draw(g, W, H * .4, fdt, W * .078); drawPops(g, fdt);
+      fx.draw(g);
+      for (let i = pp.length - 1; i >= 0; i--) { const p = pp[i]; p.t += fdt; if (p.t > 1.1 || window.__thumbClean) { pp.splice(i, 1); continue; } g.globalAlpha = p.t > .8 ? (1.1 - p.t) / .3 : 1; dsText(g, p.txt, p.x, p.y - p.t * 30, W * .065 * (p.t < .12 ? .6 + p.t / .12 * .4 : 1), p.col, {out: DS.ink, ow: 4.5, sh: false}); g.globalAlpha = 1; }
+      ban.draw(g, W, H * .4, fdt, W * .08);
     },
     draw3(t, G, D, bp) {
       const dt = V.lt === undefined ? 1 / 60 : Math.max(0, Math.min(.6, t - V.lt)); V.lt = t;
@@ -488,7 +536,8 @@ function golfScene(cfg, q) {
         gp = O.clone().addScaledVector(dir, -6.6).addScaledVector(rv, 1.5); gp.y = 3.1; gt = B.clone().lerp(O, .3); fov = 46; kk = 3;
       } else if (S.ph === 'move') {
         const fd = new T.Vector3(Math.sin(S.aim), 0, -Math.cos(S.aim)), end = S.botShot ? S.botShot.to : S.shot && S.shot.rest ? S.shot.rest : S.ball, Ld = new T.Vector3(end[0], 0, -end[1]);
-        gp = B.clone().addScaledVector(fd, -18); gp.y = Math.max(6, bp[2] * .55 + 7); gt = B.clone().lerp(Ld, .35); gt.y = bp[2] * .6; kk = 4;
+        const fr = new T.Vector3(Math.cos(S.aim), 0, Math.sin(S.aim));
+        gp = B.clone().addScaledVector(fd, -18).addScaledVector(fr, 5.5); gp.y = Math.max(6, bp[2] * .55 + 7); gt = B.clone().lerp(Ld, .35); gt.y = bp[2] * .6; kk = 4;
       } else if (S.ph === 'holed' || S.ph === 'end') {
         const a = t * .35; gp = new T.Vector3(G.cup[0] + Math.sin(a) * 7.5, 3, -G.cup[1] + Math.cos(a) * 7.5); gt = new T.Vector3(G.cup[0], .4, -G.cup[1]); kk = 2.2;
       } else if (puttNow) {
@@ -513,6 +562,12 @@ function golfScene(cfg, q) {
       V.ball.position.set(B.x, B.y + br, B.z); V.ball.scale.setScalar(br);
       const vis = !(S.ph === 'holed' || S.ph === 'end'); V.ball.visible = vis; V.halo.visible = vis;
       V.halo.position.copy(V.ball.position); V.halo.scale.setScalar(Math.max(.4, dc * .026)); V.halo.material.opacity = clamp01((dc - 16) / 30) * .8;
+      // la traînée de la balle en vol, et l'impact quand elle retombe (herbe, sable, eau)
+      const flying = S.ph === 'move' && !puttMove && bp[2] > .05;
+      if (flying) { V.tr.push(V.ball.position.clone()); if (V.tr.length > V.trail.length) V.tr.shift(); } else if (S.ph !== 'move') V.tr.length = 0;
+      V.trail.forEach((sp, i) => { const p = V.tr[V.tr.length - 1 - i]; if (!p || !flying || window.__thumbClean) { sp.visible = false; return; } sp.visible = true; sp.position.copy(p); const k = 1 - i / V.trail.length, d2 = V.cam.position.distanceTo(p); sp.scale.setScalar(Math.max(.35, d2 * .016) * (.35 + k * .65)); sp.material.opacity = .9 * k; });
+      if (S.ph === 'move' && V.pz > .5 && bp[2] <= .05 && !puttMove) V.landing = G.surf(bp[0], bp[1]);
+      V.pz = S.ph === 'move' ? bp[2] : 0;
       // le golfeur et son swing
       const swingU = (t - S.swingT) / .2, showG = aiming || (S.ph === 'move' && t - S.swingT < 1.3) || (S.ph === 'intro' && t - S.phT > 2.1), gol = V.golfer; gol.visible = showG;
       if (showG) {
@@ -544,6 +599,12 @@ function golfScene(cfg, q) {
       P.needsUpdate = true; const fa = ws > .3 ? Math.atan2(wv[1], wv[0]) : 0; V.cloth.rotation.y = fa; V.cloth.position.set(G.cup[0] + Math.cos(fa) * .38, 2.15, -G.cup[1] - Math.sin(fa) * .38);
       // où est la balle à l'écran (pour la repérer de loin)
       const sp = V.ball.position.clone().project(V.cam); V.bscr = [(sp.x * .5 + .5) * W, (-sp.y * .5 + .5) * H, sp.z < 1];
+      if (V.landing && loud()) { const [sx, sy, ok] = V.bscr, sf = V.landing; V.landing = null;
+        if (ok && sx > -20 && sx < W + 20 && sy > 0 && sy < H) {
+          if (sf === 'water') { fx.burst(sx, sy, 22, {kind: 'dot', cols: ['#bfe6ff', '#ffffff', '#6fc0f0'], sp: 170, life: .7, grav: 420, up: 120, sz: 3.5}); fx.ring(sx, sy, '#ffffff', 26, .6, 3, .35); }
+          else if (sf === 'sand') fx.puff(sx, sy, 9, 'rgba(240,214,160,.9)', 6);
+          else { fx.burst(sx, sy, 10, {kind: 'dot', cols: ['#8fdc6a', '#5fae45', '#d8f0b0'], sp: 90, life: .5, grav: 300, up: 60, sz: 2.5}); fx.ring(sx, sy, 'rgba(255,255,255,.8)', 18, .45, 2, .35); }
+        } }
     },
     draw2(g, t, G, D, bp) {                                      // sans WebGL : le même parcours vu de dessus, tourné dans l'axe du tir
       const cv = gfPaint(G, 1024), [x0, , , z1] = G.ext, k = cv.width / (G.ext[1] - x0), putt = club().putt;
@@ -558,79 +619,116 @@ function golfScene(cfg, q) {
     },
     hud(g, t, G, D, bp) {
       if (window.__thumbClean) return;                            // la vignette de la salle d'arcade : la 3D seule
-      const pane = (x, y, w, h, a = .62) => rr(g, x, y, w, h, Math.min(h * .4, 14), `rgba(10,24,14,${a})`);
-      // en haut : le trou, le coup, le score
-      pane(W * .03, H * .012, W * .62, H * .082);
-      txf(g, `TROU ${Math.min(S.hi + 1, GF_N)}/${GF_N} · PAR ${D.par}`, W * .06, H * .037, H * .024, '#fff', {w: 900, a: 'left'});
-      txf(g, `« ${D.name} » · ${D.L} m · n° ${PL[Math.min(S.hi, 2)].i + 1} à Montal`, W * .06, H * .071, H * .016, '#bfe6c4', {w: 800, a: 'left', mw: W * .56});
-      pane(W * .67, H * .012, W * .3, H * .082);
-      const rel = S.card.reduce((a, b, i) => a + b - GF_HOLES[PL[i].i].par, 0);
-      txf(g, `${S.ph === 'end' ? total() : S.strokes}`, W * .76, H * .045, H * .036, '#fff', {w: 900}); txf(g, S.ph === 'end' ? 'total' : 'coups', W * .76, H * .078, H * .014, '#bfe6c4', {w: 800});
-      txf(g, rel === 0 ? 'par' : (rel > 0 ? '+' : '') + rel, W * .9, H * .045, H * .026, rel < 0 ? '#8ff0b0' : rel > 0 ? '#ffb4b4' : '#fff', {w: 900}); txf(g, 'score', W * .9, H * .078, H * .014, '#bfe6c4', {w: 800});
+      const ink = DS.ink, f = DS.body;
+      // en haut à gauche : moi, le trou, son nom
+      { const x = W * .03, y = H * .014, w = W * .62, h = H * .08, r = h * .3;
+        dsPanel(g, x, y, w, h, {fill: DS.paper, r: 14, lip: 3});
+        dsPortrait(g, me, x + r + 9, y + h / 2, r, {col: mcol});
+        dsText(g, `Trou ${Math.min(S.hi + 1, GF_N)}/${GF_N} · Par ${D.par}`, x + r * 2 + 18, y + h * .36, H * .026, ink, {a: 'left', sh: false, mw: w - r * 2 - 26});
+        dsText(g, `« ${D.name} » · ${D.L} m · n° ${PL[Math.min(S.hi, 2)].i + 1} à Montal`, x + r * 2 + 18, y + h * .72, H * .0155, DS.ink2, {f, a: 'left', sh: false, mw: w - r * 2 - 26}); }
+      // en haut à droite : les coups et le score sur le par
+      { const x = W * .67, y = H * .014, w = W * .3, h = H * .08, rel = S.card.reduce((a, b, i) => a + b - GF_HOLES[PL[i].i].par, 0);
+        dsPanel(g, x, y, w, h, {fill: DS.paper, r: 14, lip: 3});
+        const n = S.ph === 'end' ? total() : S.strokes, bs = this._bump ? this._bump(n, t) : 1; g.save(); g.translate(x + w * .27, y + h * .43); g.scale(bs, bs); dsText(g, String(n), 0, 0, H * .036, ink, {sh: false}); g.restore();
+        dsText(g, S.ph === 'end' ? 'total' : 'coups', x + w * .27, y + h * .8, H * .0135, DS.ink2, {f, sh: false});
+        const rc = rel < 0 ? DS.good : rel > 0 ? DS.bad : '#e9e4d6', rw = w * .38, rh = h * .5;
+        dsPanel(g, x + w * .56, y + h * .18, rw, rh, {fill: rc, r: rh / 2, lip: 2, ew: 1.8});
+        dsText(g, rel === 0 ? 'par' : (rel > 0 ? '+' : '') + rel, x + w * .56 + rw / 2, y + h * .18 + rh / 2 + 1, rh * .55, rel === 0 ? ink : '#fff', {sh: false});
+        dsText(g, 'score', x + w * .56 + rw / 2, y + h * .82, H * .0135, DS.ink2, {f, sh: false}); }
       if (S.ph === 'end') { this.card(g, true); return; }
       if (S.ph === 'holed' && t - S.phT > 1.3) { this.card(g, false); return; }
-      if (S.ph === 'intro') { txf(g, 'touche pour jouer', W / 2, H * .94, H * .022, '#fff', {w: 900, st: 'rgba(6,20,10,.8)', sw: 4}); return; }
+      if (S.ph === 'intro') { dsPill(g, W / 2, H * .94, H * .045, 'Touche pour jouer', {fill: DS.gold, s: 1 + Math.sin(t * 5) * .03}); return; }
       // la balle, repérée de loin
-      if (K && V && V.bscr && (S.ph === 'move' || S.ph === 'rest')) { const [sx, sy, ok] = V.bscr; if (ok && sx > 0 && sx < W && sy > 0 && sy < H) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(sx, sy, 9 + Math.sin(t * 8) * 1.5, 0, 7); g.stroke(); } }
-      // le vent
-      const wv = wind(), ws = Math.hypot(wv[0], wv[1]), wa = Math.atan2(wv[0], wv[1]) - S.aim, wx = W * .9, wy = H * .155, wr = W * .062;
-      circ(g, wx, wy, wr + 6, 'rgba(10,24,14,.62)'); g.save(); g.translate(wx, wy); g.rotate(wa); g.fillStyle = ws < .4 ? 'rgba(255,255,255,.35)' : '#7fd3ff';
-      g.beginPath(); g.moveTo(0, -wr * .85); g.lineTo(wr * .45, wr * .15); g.lineTo(wr * .14, wr * .05); g.lineTo(wr * .14, wr * .7); g.lineTo(-wr * .14, wr * .7); g.lineTo(-wr * .14, wr * .05); g.lineTo(-wr * .45, wr * .15); g.closePath(); g.fill(); g.restore();
-      txf(g, `vent ${Math.round(ws * 3.6)} km/h`, wx, wy + wr + 13, H * .015, '#fff', {w: 900, st: 'rgba(6,20,10,.8)', sw: 3});
+      if (K && V && V.bscr && (S.ph === 'move' || S.ph === 'rest')) { const [sx, sy, ok] = V.bscr; if (ok && sx > 0 && sx < W && sy > 0 && sy < H) { const rr0 = 10 + Math.sin(t * 8) * 1.5; g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.arc(sx, sy, rr0, 0, 7); g.stroke(); g.strokeStyle = DS.gold; g.lineWidth = 2.2; g.beginPath(); g.arc(sx, sy, rr0, 0, 7); g.stroke(); } }
       // la distance au trou et le terrain
-      const dist = Math.hypot(G.cup[0] - bp[0], G.cup[1] - bp[1]);
-      pane(W * .03, H * .108, W * .42, H * .066);
-      txf(g, `${dist < 30 ? nf(dist, 1) : Math.round(dist)} m`, W * .06, H * .132, H * .03, '#fff', {w: 900, a: 'left'});
-      txf(g, `du trou · ${GF_LIEN[S.lie] || ''}`, W * .06, H * .162, H * .015, S.lie === 'sand' || S.lie === 'deep' || S.lie === 'rough' ? '#ffd2a0' : '#bfe6c4', {w: 800, a: 'left'});
-      if (S.lie === 'green' || club().putt) { const sl = D.sl, sa = Math.atan2(sl[0], sl[1]) - S.aim; pane(W * .03, H * .182, W * .3, H * .045); g.save(); g.translate(W * .075, H * .2045); g.rotate(sa); line(g, 0, 7, 0, -7, '#ffe28a', 3); g.beginPath(); g.moveTo(0, -11); g.lineTo(5, -4); g.lineTo(-5, -4); g.fillStyle = '#ffe28a'; g.fill(); g.restore(); txf(g, 'la pente', W * .2, H * .2045, H * .016, '#ffe28a', {w: 800}); }
+      { const dist = Math.hypot(G.cup[0] - bp[0], G.cup[1] - bp[1]), x = W * .03, y = H * .108, h = H * .058;
+        const ds = `${dist < 30 ? nf(dist, 1) : Math.round(dist)} m`; g.font = `400 ${h * .52}px ${DS.title}`; const tw = g.measureText(ds).width;
+        const lieC = {tee: '#ffffff', fairway: '#8fdc6a', fringe: '#b6e88f', green: '#7fe0a0', rough: '#c9d77a', deep: '#c79a6a', sand: '#f0d49a', water: '#8fc9f0', ob: '#ff9b8f'}[S.lie] || '#fff', lt = GF_LIEN[S.lie] || '';
+        g.font = `800 ${h * .3}px ${f}`; const lw = g.measureText(lt).width + h * .6, w = tw + h * .5 + 8 + Math.max(lw, h * 1.6) + h * .3;
+        dsPanel(g, x, y, w, h, {fill: DS.paper, r: h / 2, lip: 3});
+        dsText(g, ds, x + h * .32, y + h * .4, h * .5, ink, {a: 'left', sh: false}); dsText(g, 'du trou', x + h * .32, y + h * .8, h * .22, DS.ink2, {f, a: 'left', sh: false});
+        const lx = x + tw + h * .5 + 6, lh = h * .5; dsPanel(g, lx, y + (h - lh) / 2 - 1, lw, lh, {fill: lieC, r: lh / 2, lip: 2, ew: 1.6, gloss: false}); dsText(g, lt, lx + lw / 2, y + h / 2, h * .3, ink, {f, sh: false}); }
+      // la pente (sur le green)
+      if (S.lie === 'green' || club().putt) { const sl = D.sl, sa = Math.atan2(sl[0], sl[1]) - S.aim, x = W * .03, y = H * .178, h = H * .044;
+        dsPanel(g, x, y, W * .3, h, {fill: DS.paper, r: h / 2, lip: 2.5}); circ(g, x + h * .55, y + h / 2, h * .34, '#ffe9a8');
+        g.save(); g.translate(x + h * .55, y + h / 2); g.rotate(sa); g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = 3.5; g.beginPath(); g.moveTo(0, h * .26); g.lineTo(0, -h * .1); g.stroke(); g.fillStyle = ink; g.beginPath(); g.moveTo(0, -h * .32); g.lineTo(h * .17, -h * .06); g.lineTo(-h * .17, -h * .06); g.closePath(); g.fill(); g.restore();
+        dsText(g, 'la pente du green', x + h * 1.05, y + h / 2 + 1, h * .36, ink, {f, a: 'left', sh: false, mw: W * .3 - h * 1.2}); }
+      // le vent : une boussole, la flèche dans le sens du coup
+      { const wv = wind(), ws = Math.hypot(wv[0], wv[1]), wa = Math.atan2(wv[0], wv[1]) - S.aim, wx = W * .895, wy = H * .155, wr = W * .058;
+        dsShadow(g, wx, wy + wr + 3, wr, 4, .25); circ(g, wx, wy, wr + 2.5, ink); circ(g, wx, wy, wr, DS.paper); circ(g, wx, wy, wr * .78, '#e6f3fb');
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; line(g, wx + Math.sin(a) * wr * .8, wy - Math.cos(a) * wr * .8, wx + Math.sin(a) * wr * .92, wy - Math.cos(a) * wr * .92, 'rgba(28,27,58,.35)', 1.4); }
+        g.save(); g.translate(wx, wy); g.rotate(wa); const ac = ws < .4 ? '#c9d2dc' : ws < 2.5 ? DS.blue : '#ff8a3d';
+        const arrow = () => { g.beginPath(); g.moveTo(0, -wr * .72); g.lineTo(wr * .42, wr * .05); g.lineTo(wr * .14, wr * .02); g.lineTo(wr * .14, wr * .62); g.lineTo(-wr * .14, wr * .62); g.lineTo(-wr * .14, wr * .02); g.lineTo(-wr * .42, wr * .05); g.closePath(); };
+        arrow(); g.fillStyle = ac; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke(); g.restore();
+        dsPill(g, wx, wy + wr + 13, H * .03, `${Math.round(ws * 3.6)} km/h`, {fill: DS.paper}); }
       // la mini-carte (coups longs)
       if (!club().putt && (S.ph === 'aim' || S.ph === 'drag' || S.ph === 'rest')) {
-        const cv = gfPaint(G, 1024), mw = W * .17, mh = H * .19, mx = W * .8, my = H * .24, [x0, x1, z0, z1] = G.ext, s = Math.min(mw / (x1 - x0), mh / (z1 - z0));
-        pane(mx - 4, my - 4, mw + 8, mh + 8, .5); g.save(); g.beginPath(); g.rect(mx, my, mw, mh); g.clip();
+        const cv = gfPaint(G, 1024), mw = W * .17, mh = H * .19, mx = W * .805, my = H * .245, [x0, x1, z0, z1] = G.ext, s = Math.min(mw / (x1 - x0), mh / (z1 - z0));
+        dsPanel(g, mx - 5, my - 5, mw + 10, mh + 10, {fill: DS.paper, r: 10, lip: 3});
+        g.save(); rrect(g, mx, my, mw, mh, 6); g.clip(); g.fillStyle = '#3a7230'; g.fillRect(mx, my, mw, mh);
         const ox = mx + (mw - (x1 - x0) * s) / 2, oy = my + (mh - (z1 - z0) * s) / 2; g.drawImage(cv, ox, oy, (x1 - x0) * s, (z1 - z0) * s);
         const P2 = (x, z) => [ox + (x - x0) * s, oy + (z1 - z) * s], [bxm, bym] = P2(S.ball[0], S.ball[1]), [cxm, cym] = P2(G.cup[0], G.cup[1]), pv = this.preview(), [lx, ly] = P2(pv.land[0], pv.land[1]);
-        line(g, bxm, bym, lx, ly, 'rgba(255,255,255,.85)', 1.5); circ(g, lx, ly, 2.5, '#fff'); circ(g, cxm, cym, 3, '#e63946'); circ(g, bxm, bym, 3.2, '#fff'); g.restore();
+        g.setLineDash([3, 3]); line(g, bxm, bym, lx, ly, '#ffffff', 1.6); g.setLineDash([]);
+        circ(g, lx, ly, 3.6, ink); circ(g, lx, ly, 2.5, DS.gold);
+        line(g, cxm, cym, cxm, cym - 9, ink, 1.6); g.fillStyle = '#e63946'; g.beginPath(); g.moveTo(cxm, cym - 9); g.lineTo(cxm + 6, cym - 7); g.lineTo(cxm, cym - 5); g.closePath(); g.fill(); circ(g, cxm, cym, 1.6, ink);
+        circ(g, bxm, bym, 4, ink); circ(g, bxm, bym, 2.8, '#fff'); g.restore();
+        rrect(g, mx, my, mw, mh, 6); g.strokeStyle = 'rgba(28,27,58,.5)'; g.lineWidth = 1.5; g.stroke();
       }
-      if (this.mode) { txf(g, me, W / 2, H * .955, H * .022, '#fff', {w: 900, st: 'rgba(6,20,10,.8)', sw: 3}); return; }
+      if (this.mode) { dsPill(g, W / 2, H * .955, H * .042, me, {fill: DS.paper}); return; }
       // le club (◀ ▶ pour en changer)
       const [bx, by, bw, bh] = clubBox(), cl = club(), aim = S.ph === 'aim' || S.ph === 'drag';
       if (aim) {
-        rr(g, bx, by, bw, bh, bh / 2, 'rgba(255,255,255,.94)', '#1d3b24', 2);
-        txf(g, '◀', bx + bw * .1, by + bh / 2, bh * .42, '#1d3b24', {w: 900}); txf(g, '▶', bx + bw * .9, by + bh / 2, bh * .42, '#1d3b24', {w: 900});
-        txf(g, cl.n, bx + bw * .5, by + bh * .36, bh * .34, '#1d3b24', {w: 900}); txf(g, cl.putt ? `jusqu’à ${S.pmax} m` : `${Math.round(carryOf(1))} m`, bx + bw * .5, by + bh * .72, bh * .25, '#4b6b52', {w: 800});
+        dsPanel(g, bx, by, bw, bh, {fill: DS.paper, r: bh / 2, lip: 4});
+        for (const [cx0, dir] of [[bx + bh * .52, -1], [bx + bw - bh * .52, 1]]) { const rr0 = bh * .34; circ(g, cx0, cy0(by, bh) + 2, rr0 + 1.5, ink); circ(g, cx0, cy0(by, bh), rr0 + 1.5, ink); circ(g, cx0, cy0(by, bh), rr0, DS.gold);
+          g.fillStyle = ink; g.beginPath(); g.moveTo(cx0 + dir * rr0 * .5, cy0(by, bh)); g.lineTo(cx0 - dir * rr0 * .3, cy0(by, bh) - rr0 * .45); g.lineTo(cx0 - dir * rr0 * .3, cy0(by, bh) + rr0 * .45); g.closePath(); g.fill(); }
+        dsText(g, cl.n, bx + bw / 2, by + bh * .38, bh * .36, ink, {sh: false, mw: bw - bh * 1.8});
+        dsText(g, cl.putt ? `jusqu’à ${S.pmax} m` : `${Math.round(carryOf(1))} m`, bx + bw / 2, by + bh * .74, bh * .25, DS.ink2, {f, sh: false});
       }
-      // le geste : l'élastique, la jauge, et le petit tuto au début
+      // le geste : l'élastique
       if (S.ph === 'drag' && S.drag) {
-        const d = S.drag; circ(g, d.x0, d.y0, 12, 'rgba(255,255,255,.35)'); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(d.x0, d.y0); g.lineTo(d.x, d.y); g.stroke(); g.setLineDash([]); circ(g, d.x, d.y, 15, S.pull > 1 ? 'rgba(255,107,60,.8)' : 'rgba(255,210,63,.85)');
+        const d = S.drag, hot = S.pull > 1; circ(g, d.x0, d.y0, 13, ink); circ(g, d.x0, d.y0, 11, DS.paper);
+        g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = 6; g.beginPath(); g.moveTo(d.x0, d.y0); g.lineTo(d.x, d.y); g.stroke();
+        g.setLineDash([7, 7]); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(d.x0, d.y0); g.lineTo(d.x, d.y); g.stroke(); g.setLineDash([]);
+        circ(g, d.x, d.y + 2, 17.5, 'rgba(20,14,50,.25)'); circ(g, d.x, d.y, 17.5, ink); circ(g, d.x, d.y, 15, hot ? '#ff7a4d' : DS.gold); circ(g, d.x - 4, d.y - 5, 4.5, 'rgba(255,255,255,.6)');
       }
+      // la jauge de puissance
       if (aim) {
-        const mx = W * .9, mh = H * .3, my0 = H * .84, mw = W * .07, cap = cl.putt ? 1 : 1.15, Y = v => my0 - v / cap * mh, pw = S.ph === 'drag' ? S.pull : 0;
-        rr(g, mx - mw / 2 - 4, Y(cap) - 4, mw + 8, mh + 8, 10, 'rgba(10,24,14,.62)');
-        const gr = g.createLinearGradient(0, Y(0), 0, Y(1)); gr.addColorStop(0, '#2ec27e'); gr.addColorStop(.75, '#ffd23f'); gr.addColorStop(1, '#ffb13c');
+        const mx = W * .9, mh = H * .3, my0 = H * .845, mw = W * .075, cap = cl.putt ? 1 : 1.15, Y = v => my0 - v / cap * mh, pw = S.ph === 'drag' ? S.pull : 0;
+        rrect(g, mx - mw / 2 - 3, Y(cap) - 3, mw + 6, mh + 6, mw / 2 + 3); g.fillStyle = 'rgba(20,14,50,.22)'; g.fill();
+        rrect(g, mx - mw / 2, Y(cap), mw, mh, mw / 2); g.fillStyle = DS.paper; g.fill();
+        g.save(); rrect(g, mx - mw / 2, Y(cap), mw, mh, mw / 2); g.clip();
+        if (!cl.putt) { g.fillStyle = 'rgba(255,90,78,.25)'; g.fillRect(mx - mw / 2, Y(cap), mw, Y(1) - Y(cap)); g.strokeStyle = 'rgba(255,90,78,.45)'; g.lineWidth = 3; for (let k = -2; k < 6; k++) { g.beginPath(); g.moveTo(mx - mw / 2 + k * 8, Y(1)); g.lineTo(mx - mw / 2 + k * 8 + 14, Y(cap)); g.stroke(); } }
+        const gr = g.createLinearGradient(0, Y(0), 0, Y(1)); gr.addColorStop(0, '#2ec27e'); gr.addColorStop(.7, '#ffd23f'); gr.addColorStop(1, '#ffb13c');
         g.fillStyle = gr; g.fillRect(mx - mw / 2, Y(Math.min(pw, 1)), mw, Y(0) - Y(Math.min(pw, 1)));
-        if (!cl.putt) { g.fillStyle = 'rgba(229,72,77,.35)'; g.fillRect(mx - mw / 2, Y(cap), mw, Y(1) - Y(cap)); if (pw > 1) { g.fillStyle = '#ff6b3c'; g.fillRect(mx - mw / 2, Y(pw), mw, Y(1) - Y(pw)); } line(g, mx - mw / 2 - 4, Y(1), mx + mw / 2 + 4, Y(1), '#fff', 2); txf(g, 'forcé', mx, Y(cap) - 10, H * .013, '#ffb4b4', {w: 800}); }
-        txf(g, pw ? `${cl.putt ? nf(pw * S.pmax, 1) : Math.round(carryOf(pw))} m` : '', mx, Y(Math.min(pw, cap)) - 14, H * .02, '#fff', {w: 900, st: 'rgba(6,20,10,.8)', sw: 3});
+        if (pw > 1) { g.fillStyle = '#ff6b3c'; g.fillRect(mx - mw / 2, Y(pw), mw, Y(1) - Y(pw)); }
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(mx - mw * .32, Y(cap), mw * .14, mh); g.restore();
+        rrect(g, mx - mw / 2, Y(cap), mw, mh, mw / 2); g.strokeStyle = ink; g.lineWidth = 2.4; g.stroke();
+        if (!cl.putt) { line(g, mx - mw / 2 - 5, Y(1), mx + mw / 2 + 5, Y(1), ink, 3); dsText(g, 'forcé', mx, Y(cap) - 10, H * .014, DS.bad, {f, sh: false, out: '#fff', ow: 3}); }
+        if (pw) dsPill(g, mx - mw / 2 - 6, Y(Math.min(pw, cap)), H * .034, `${cl.putt ? nf(pw * S.pmax, 1) : Math.round(carryOf(pw))} m`, {a: 'right', fill: pw > 1 ? '#ffd0c0' : DS.paper});
         if (!S.firstDone || (S.ph === 'aim' && total() + S.strokes < 4)) {
           const u = (t * .9) % 1, hx = W * .5, hy = H * .66 + easeIO(Math.min(1, u * 1.4)) * H * .12;
-          if (!S.firstDone) { g.save(); g.globalAlpha = u < .8 ? 1 : (1 - u) * 5; circ(g, hx, hy, 14, 'rgba(255,255,255,.85)'); g.setLineDash([5, 6]); line(g, hx, H * .66, hx, hy, 'rgba(255,255,255,.7)', 2.5); g.setLineDash([]); g.restore(); }
-          txf(g, cl.putt ? 'tire vers le bas pour doser, lâche pour putter' : 'tire vers le bas pour armer, lâche pour frapper', W / 2, H * .6, H * .019, '#fff', {w: 900, st: 'rgba(6,20,10,.8)', sw: 4, mw: W * .92});
-          txf(g, 'glisse sur le côté pour viser', W / 2, H * .628, H * .016, 'rgba(255,255,255,.85)', {w: 800, st: 'rgba(6,20,10,.8)', sw: 3});
+          if (!S.firstDone) { g.save(); g.globalAlpha = u < .8 ? 1 : (1 - u) * 5; g.setLineDash([5, 6]); line(g, hx, H * .66, hx, hy, '#fff', 3); g.setLineDash([]); circ(g, hx, hy, 15, ink); circ(g, hx, hy, 13, '#fff'); g.restore(); }
+          dsPill(g, W / 2, H * .595, H * .038, cl.putt ? 'Tire vers le bas pour doser, lâche pour putter' : 'Tire vers le bas pour armer, lâche pour frapper', {fill: DS.paper});
+          dsPill(g, W / 2, H * .638, H * .03, 'Glisse sur le côté pour viser', {fill: '#e6f3fb'});
         }
       }
     },
     card(g, fin) {                                               // la carte de score
-      const w = W * .86, h = H * (fin ? .38 : .32), x = W * .07, y = H * .33;
-      rr(g, x, y, w, h, 18, 'rgba(250,247,238,.97)', '#1d3b24', 3);
-      txf(g, fin ? 'Golf de Montal · carte de score' : 'Carte de score', W / 2, y + h * .11, H * .022, '#1d3b24', {w: 900});
-      const cols = [W * .2, W * .38, W * .55, W * .76];
-      ['Trou', 'Par', 'Coups', ''].forEach((s, i) => txf(g, s, cols[i], y + h * .26, H * .016, '#6b7a6e', {w: 800}));
+      const ink = DS.ink, w = W * .86, h = H * (fin ? .4 : .34), x = W * .07, y = H * .31;
+      dsPanel(g, x, y, w, h, {fill: DS.paper, r: 20, lip: 6});
+      rrect(g, x, y, w, h * .17, [20, 20, 0, 0]); g.fillStyle = '#2f8a4a'; g.fill(); line(g, x, y + h * .17, x + w, y + h * .17, ink, 2);
+      dsText(g, fin ? 'Golf de Montal · carte de score' : 'Carte de score', W / 2, y + h * .088, H * .025, '#fff', {mw: w * .9});
+      const cols = [W * .22, W * .4, W * .56, W * .76];
+      ['Trou', 'Par', 'Coups', ''].forEach((s, i) => dsText(g, s, cols[i], y + h * .26, H * .016, DS.ink2, {f: DS.body, sh: false}));
       PL.forEach((pl, k) => {
-        const yy = y + h * (.39 + k * .15), D = GF_HOLES[pl.i], sc2 = S.card[k] != null ? S.card[k] : (k === S.hi ? S.strokes : null);
-        txf(g, `${k + 1} · n° ${pl.i + 1}`, cols[0], yy, H * .018, '#1d3b24', {w: 900}); txf(g, String(D.par), cols[1], yy, H * .02, '#1d3b24', {w: 800});
-        if (sc2 != null) { const d = sc2 - D.par; circ(g, cols[2], yy, H * .019, d < 0 ? '#22b35e' : d === 0 ? '#e9e4d6' : '#e5484d'); txf(g, String(sc2), cols[2], yy, H * .02, d === 0 ? '#1d3b24' : '#fff', {w: 900}); txf(g, gfTerm(d).replace(' !', ''), cols[3], yy, H * .016, '#1d3b24', {w: 800}); }
+        const yy = y + h * (.4 + k * .15), D = GF_HOLES[pl.i], sc2 = S.card[k] != null ? S.card[k] : (k === S.hi ? S.strokes : null);
+        if (k % 2 === 0) { rrect(g, x + 10, yy - h * .065, w - 20, h * .13, 8); g.fillStyle = 'rgba(28,27,58,.05)'; g.fill(); }
+        dsText(g, `${k + 1} · n° ${pl.i + 1}`, cols[0], yy, H * .019, ink, {sh: false}); dsText(g, String(D.par), cols[1], yy, H * .021, ink, {sh: false});
+        if (sc2 != null) { const d = sc2 - D.par, rr0 = H * .022; circ(g, cols[2], yy, rr0 + 1.8, ink); circ(g, cols[2], yy, rr0, d < 0 ? DS.good : d === 0 ? '#ece6d6' : DS.bad); if (d < 0) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(cols[2], yy, rr0 - 3, 0, 7); g.stroke(); }
+          dsText(g, String(sc2), cols[2], yy + 1, H * .021, d === 0 ? ink : '#fff', {sh: false}); dsText(g, gfTerm(d).replace(' !', ''), cols[3], yy, H * .017, ink, {f: DS.body, sh: false}); }
       });
-      if (fin) { const v = total(), d = v - parTot; txf(g, `${v} coups · ${d === 0 ? 'dans le par' : (d > 0 ? '+' : '') + d}`, W / 2, y + h * .9, H * .028, d <= 0 ? '#178a47' : '#a02c2c', {w: 900}); }
-      else txf(g, 'touche pour continuer', W / 2, y + h * .9, H * .016, '#6b7a6e', {w: 800});
+      if (fin) { const v = total(), d = v - parTot; dsText(g, `${v} coups · ${d === 0 ? 'dans le par' : (d > 0 ? '+' : '') + d}`, W / 2, y + h * .9, H * .03, d <= 0 ? DS.good : DS.bad, {out: ink, ow: 3}); }
+      else dsPill(g, W / 2, y + h + H * .03, H * .036, 'Touche pour continuer', {fill: DS.gold});
     },
     value,
     live: () => total() + (S.ph === 'end' ? 0 : S.strokes), scoreTxt: () => `${ic('golf')} ${total() + (S.ph === 'end' ? 0 : S.strokes)} coups`,
@@ -651,7 +749,7 @@ function golfScene(cfg, q) {
 }
 PLACE_GAMES.golf = {
   ghostRec: r => -r.k,
-  name: 'Le golf de Montal', rule: 'Trois trous du golf de Montal, au pied du château Renaissance, face aux falaises du Causse. Pour taper, pose le doigt n’importe où et tire vers le bas, comme un lance-pierre : plus tu tires, plus ça part loin (les pointillés et le cercle montrent où la balle retombe, sans le vent). Glisse en même temps sur le côté pour viser, et lâche pour frapper. Au-delà de 100 %, c’est « forcé » : un peu plus loin, mais la balle tourne. Le club est choisi pour toi (les flèches ◀ ▶ pour en changer). Attention au vent, aux arbres, aux bunkers, à l’eau et au hors-limites (+1 coup). Sur le green, le même geste dose le putt, et la flèche montre la pente. Le moins de coups gagne.',
+  name: 'Le golf de Montal', rule: 'Trois trous du golf de Montal, au pied du château Renaissance, face aux montagnes. Pour taper, pose le doigt n’importe où et tire vers le bas, comme un lance-pierre : plus tu tires, plus ça part loin (les pointillés et le cercle montrent où la balle retombe, sans le vent). Glisse en même temps sur le côté pour viser, et lâche pour frapper. Au-delà de 100 %, c’est « forcé » : un peu plus loin, mais la balle tourne. Le club est choisi pour toi (les flèches ◀ ▶ pour en changer). Attention au vent, aux arbres, aux bunkers, à l’eau et au hors-limites (+1 coup). Sur le green, le même geste dose le putt, et la flèche montre la pente. Le moins de coups gagne.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 3, 40, 40)), key: v => -v,
   fmt: v => `${v} coups`, sub: (v, c) => { const p = gfCfgHoles(c || {seed: 0}).reduce((a, i) => a + GF_HOLES[i].par, 0), d = v - p; return d === 0 ? 'dans le par' : `${d > 0 ? '+' : ''}${d} sur le par`; },
   bot: c => { let v = 0; for (const i of gfCfgHoles(c)) { const p = GF_HOLES[i].par, u = R(); v += p + (u < .02 && p === 3 ? -2 : u < .14 ? -1 : u < .52 ? 0 : u < .82 ? 1 : u < .95 ? 2 : 3); } return v; },
