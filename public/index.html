@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-kit-petard">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-pyramide">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['couvent', 'chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {petard: 2, salto: 2, basket: 2, tampon: 2, memo: 2, peche: 2, couvent: 2, cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {pyramide: 2, petard: 2, salto: 2, basket: 2, tampon: 2, memo: 2, peche: 2, couvent: 2, cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['couvent', 'moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['couvent', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -12976,7 +12976,7 @@ function pyBot(cfg, v) {                                        // les décalage
   return offs;
 }
 function pyramideScene(cfg, q) {
-  let W, H, S, fx, ban, plan = null; const L = mkLoud(), BG = {};
+  let W, H, S, fx, ban, plan = null, shake = 0; const L = mkLoud(), BG = {};
   const FH = () => H * .058, BASE = () => H * .86;
   const spd = n => .38 + n * .045;                               // la vitesse du plateau (en largeurs d'écran par seconde)
   function spawn(t) { const top = S.stack[S.stack.length - 1]; S.cur = {w: top.w, x: S.stack.length % 2 ? -.05 : 1.05, dir: S.stack.length % 2 ? 1 : -1, t0: t}; }
@@ -12984,20 +12984,20 @@ function pyramideScene(cfg, q) {
     const c = S.cur, top = S.stack[S.stack.length - 1]; if (xForced !== undefined) c.x = xForced;
     let off = c.x - top.x;
     if (Math.abs(off) < PY_TOL) { off = 0; c.x = top.x; S.perf++; S.streak++; let grow = false; if (S.streak % 3 === 0 && c.w < PY_W0) { c.w = Math.min(PY_W0, c.w + PY_GROW); grow = true; }
-      ban.show(grow ? 'Ça regrandit !' : 'Parfait !', MGOLD, S.streak > 1 ? `${S.streak} d’affilée` : null, .8); L.snd(grow ? 'scale' : 'ding'); fx.burst(W * c.x, S.yTop - FH(), 14, ['#ffd84d', '#ffffff'], 180, .5, 300, 3); }
+      ban.show(grow ? 'Ça regrandit !' : 'Parfait !', DS.gold, S.streak > 1 ? `${S.streak} d’affilée` : null, .8); L.snd(grow ? 'scale' : 'ding'); fx.burst(W * c.x, S.yTop - FH(), 16, {kind: 'star', cols: [DS.gold, '#ffffff'], sp: 190, life: .6, grav: 260, sz: 5}); fx.ring(W * c.x, S.yTop - FH() * .5, DS.gold, W * c.w * .6, .45, 3, .3); }
     else {
       S.streak = 0; const nw = c.w - Math.abs(off);
-      if (nw <= 0) { S.falls.push({x: c.x, w: c.w, y: S.stack.length, t}); S.dead = t; S.cur = null; ban.show('Raté !', MBAD, `${S.stack.length - 1} étage${S.stack.length - 1 > 1 ? 's' : ''}`, 1.2); L.snd('crash'); L.vib(120); return; }
+      if (nw <= 0) { S.falls.push({x: c.x, w: c.w, y: S.stack.length, t}); S.dead = t; S.cur = null; ban.show('Raté !', DS.bad, `${S.stack.length - 1} étage${S.stack.length - 1 > 1 ? 's' : ''}`, 1.2); L.snd('crash'); L.vib(120); shake = 1; return; }
       const nx = top.x + off / 2, cut = off > 0 ? {x: nx + nw / 2 + Math.abs(off) / 2, w: Math.abs(off)} : {x: nx - nw / 2 - Math.abs(off) / 2, w: Math.abs(off)};
-      S.falls.push({...cut, y: S.stack.length, t}); c.x = nx; c.w = nw; L.snd('thump'); L.vib(15);
+      S.falls.push({...cut, y: S.stack.length, t}); c.x = nx; c.w = nw; L.snd('thump'); L.vib(15); shake = .3;
     }
     S.stack.push({x: c.x, w: c.w}); S.cur = null; S.lastDrop = t;
-    if (S.stack.length - 1 >= PY_MAX) { S.dead = t; ban.show('Jusqu’au plafond !', MGOLD, '15 étages', 1.4); L.snd('fanfare'); fx.burst(W / 2, H * .3, 30, ['#ffd84d', '#ffffff', '#ff7a1a'], 260, 1, 260, 4); }
+    if (S.stack.length - 1 >= PY_MAX) { S.dead = t; ban.show('Jusqu’au plafond !', DS.gold, '15 étages', 1.4); L.snd('fanfare'); fx.burst(W / 2, H * .3, 40, {kind: 'confetti', cols: [DS.gold, '#ffffff', '#ff7a1a'], sp: 280, life: 1.2, grav: 300}); }
   }
   return {
     skin: 'ds', dur: 60, hint: 'Touche pour lâcher le plateau pile sur la pile',
     bar: () => 1 - (S.stack.length - 1) / PY_MAX,
-    init(w, h) { W = w; H = h; S = {stack: [{x: .5, w: PY_W0}], cur: null, falls: [], perf: 0, streak: 0, dead: -1, lastDrop: 0, cam: 0, yTop: 0}; spawn(.6); fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; S = {stack: [{x: .5, w: PY_W0}], cur: null, falls: [], perf: 0, streak: 0, dead: -1, lastDrop: 0, cam: 0, yTop: 0}; spawn(.6); fx = mkFx2(); ban = dsBanner(); pops.length = 0; this._bump = dsBump(); },
     down(x, y, t) { if (this.mode || S.dead >= 0 || !S.cur || t - S.cur.t0 < .15) return; drop(t); },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode; S.cam += (Math.max(0, (S.stack.length - 8) * FH()) - S.cam) * Math.min(1, dt * 4);
@@ -13009,28 +13009,60 @@ function pyramideScene(cfg, q) {
       if (this.mode === 'ai' && plan) { const top = S.stack[S.stack.length - 1], tg = top.x + plan[S.stack.length - 1]; if (t - c.t0 > .6 && Math.abs(c.x - tg) < spd(S.stack.length) * dt * 1.5 + .002) drop(t, tg); }
     },
     draw(g, t) {
-      const dt = 1 / 60, fh = FH(), n = S.stack.length;
+      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, fh = FH(), n = S.stack.length;
       const Y = i => BASE() - i * fh + S.cam;                     // le haut du plateau de l'étage i (0 = le comptoir)
-      g.fillStyle = vgrad(g, 0, H, ['#2a1710', '#4a2a18', '#5a3420']); g.fillRect(0, 0, W, H);
-      const wall = S.cam * .5;
-      for (let i = -1; i < 8; i++) { const y = ((i * H * .2 + wall) % (H * 1.4)) - H * .1; rr(g, W * .08, y, W * .84, H * .14, 8, null, 'rgba(255,220,160,.08)', 2); }
-      // le plafond et ses lampes, qu'on découvre en montant
-      const ceil = Y(PY_MAX + 1.2); if (ceil > -H * .2) { g.fillStyle = '#1d100a'; g.fillRect(0, 0, W, Math.max(0, ceil)); rr(g, 0, ceil - 6, W, 10, 0, '#7a4a26'); for (const x of [.25, .75]) { line(g, W * x, ceil, W * x, ceil + H * .03, '#111', 2); circ(g, W * x, ceil + H * .04, W * .03, '#fff1c8'); } }
+      g.save(); if (shake > 0) { g.translate((Math.random() - .5) * 6 * shake, (Math.random() - .5) * 5 * shake); shake = Math.max(0, shake - .05); }
+      // le mur derrière le bar : boiseries chaudes, le miroir « CAFÉ MAURY », les étagères de bouteilles qui défilent en montant
+      const bk = 'pyr2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
+      bgLayer(g, W, H, BG, bk, b => {
+        b.fillStyle = vgrad(b, 0, H, ['#3d2416', '#5a3420', '#4a2a18']); b.fillRect(0, 0, W, H);
+        for (let i = 0; i < 10; i++) { b.fillStyle = i % 2 ? 'rgba(255,220,170,.04)' : 'rgba(0,0,0,.08)'; b.fillRect(W * i / 10, 0, W / 10, H); line(b, W * i / 10, 0, W * i / 10, H, 'rgba(20,10,4,.25)', 1.5); }
+        dsGrain(b, W, H, .07);
+      });
+      const par = S.cam * .55;
+      for (let k = 0; k < 7; k++) {
+        const yy = H * .64 - k * H * .36 + par; if (yy < -H * .3 || yy > H * 1.1) continue;
+        if (k % 2 === 0) {                                        // une étagère de bouteilles
+          rr(g, W * .04, yy, W * .92, H * .016, 3, '#a8703f', ink, 2); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(W * .04, yy + H * .016, W * .92, H * .008);
+          for (let j = 0; j < 9; j++) { const bx = W * (.09 + j * .102), bh = H * (.07 + ((j * 7 + k) % 3) * .012), cl = ['#2f6b3a', '#7a2a22', '#c8902a', '#3a4a7a', '#e8e0c8'][(j + k) % 5];
+            g.beginPath(); g.moveTo(bx - W * .022, yy); g.lineTo(bx - W * .022, yy - bh * .62); g.quadraticCurveTo(bx - W * .022, yy - bh * .72, bx - W * .008, yy - bh * .78); g.lineTo(bx - W * .008, yy - bh); g.lineTo(bx + W * .008, yy - bh); g.lineTo(bx + W * .008, yy - bh * .78); g.quadraticCurveTo(bx + W * .022, yy - bh * .72, bx + W * .022, yy - bh * .62); g.lineTo(bx + W * .022, yy); g.closePath();
+            g.fillStyle = cl; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); rr(g, bx - W * .016, yy - bh * .45, W * .032, bh * .2, 2, '#f4ead2'); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(bx - W * .016, yy - bh * .6, W * .006, bh * .5); }
+        } else {                                                  // le miroir du bar, ou un cadre (les tours de Saint-Laurent)
+          if (k === 1) { rr(g, W * .14, yy - H * .2, W * .72, H * .16, 10, null); g.fillStyle = vgrad(g, yy - H * .2, yy - H * .04, ['#8fa6b8', '#5d7487']); g.fill(); g.strokeStyle = '#c9a24a'; g.lineWidth = 5; g.stroke(); g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
+            g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(W * .2, yy - H * .19); g.lineTo(W * .36, yy - H * .19); g.lineTo(W * .24, yy - H * .05); g.lineTo(W * .16, yy - H * .05); g.closePath(); g.fill();
+            dsText(g, 'CAFÉ MAURY', W / 2, yy - H * .12, W * .085, '#ffe3a0', {sh: 'rgba(0,0,0,.25)'}); }
+          else { const fx0 = k % 4 === 3 ? W * .2 : W * .58, fw = W * .22, fh2 = H * .12; rr(g, fx0, yy - fh2 - H * .05, fw, fh2, 4, '#f4ead2', '#8a5a2a', 5); rr(g, fx0, yy - fh2 - H * .05, fw, fh2, 4, null, ink, 1.5);
+            g.fillStyle = '#7a9a5a'; g.beginPath(); g.moveTo(fx0 + 4, yy - H * .055); g.quadraticCurveTo(fx0 + fw * .5, yy - fh2 * .85 - H * .05, fx0 + fw - 4, yy - H * .055); g.closePath(); g.fill();
+            for (const [dx, h] of [[.44, .35], [.6, .22]]) { g.fillStyle = '#d8c69c'; g.fillRect(fx0 + fw * dx, yy - H * .055 - fh2 * (.45 + h), fw * .07, fh2 * h); } }
+        }
+      }
+      // les lampes suspendues : la lumière chaude du bar
+      { const gl = g.createRadialGradient(W / 2, H * .25, 10, W / 2, H * .35, W * .9); gl.addColorStop(0, 'rgba(255,200,120,.16)'); gl.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = gl; g.fillRect(0, 0, W, H); }
+      // le plafond et ses poutres, qu'on découvre en montant
+      const ceil = Y(PY_MAX + 1.2); if (ceil > -H * .2) { g.fillStyle = vgrad(g, ceil - H * .3, ceil, ['#1d100a', '#2e1a0e']); g.fillRect(0, 0, W, Math.max(0, ceil)); rr(g, -4, ceil - H * .02, W + 8, H * .025, 2, '#7a4a26', ink, 2);
+        for (const x of [.25, .75]) { line(g, W * x, ceil, W * x, ceil + H * .035, ink, 2); const lg = g.createRadialGradient(W * x, ceil + H * .05, 2, W * x, ceil + H * .05, W * .15); lg.addColorStop(0, 'rgba(255,230,160,.6)'); lg.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = lg; g.fillRect(W * x - W * .15, ceil, W * .3, W * .3); circ(g, W * x, ceil + H * .045, W * .03 + 1.5, ink); circ(g, W * x, ceil + H * .045, W * .03, '#fff1c8'); }
+        if (!clean) dsPill(g, W / 2, ceil + H * .03, H * .034, 'Le plafond !', {fill: DS.gold}); }
       // le comptoir en bas
-      const cy = Y(0); if (cy < H) { g.fillStyle = vgrad(g, cy, H + S.cam, ['#c98a4a', '#6b3d1e', '#4a2914']); g.fillRect(0, cy, W, H - cy + 2); line(g, 0, cy, W, cy, 'rgba(255,240,210,.5)', 2); }
-      for (let i = 1; i <= PY_MAX; i++) { const y = Y(i); if (y < -fh || y > H) continue; if (i % 5 === 0 || i === PY_MAX) { g.setLineDash([5, 6]); line(g, W * .02, y, W * .1, y, 'rgba(255,255,255,.35)', 2); g.setLineDash([]); txf(g, String(i), W * .06, y - H * .015, W * .03, 'rgba(255,255,255,.6)', {w: 700}); } }
+      const cy = Y(0); if (cy < H + H * .05) { g.save(); g.translate(0, 0); drawMauryCounter(g, W, H + S.cam * 0 + Math.max(0, H - cy) * 0 + H * .0, cy); g.restore(); line(g, 0, cy - H * .022, W, cy - H * .022, ink, 2); }
+      // la toise sur le côté : un trait par étage, les numéros tous les cinq
+      for (let i = 1; i <= PY_MAX; i++) { const y = Y(i); if (y < -fh || y > H) continue; const big = i % 5 === 0 || i === PY_MAX;
+        line(g, W * .015, y, W * (big ? .085 : .05), y, ink, big ? 4 : 3); line(g, W * .015, y, W * (big ? .085 : .05), y, big ? DS.gold : 'rgba(255,240,210,.6)', big ? 2.4 : 1.6);
+        if (big) dsText(g, String(i), W * .055, y - H * .017, W * .04, DS.gold, {out: ink, ow: 3, sh: false}); }
       const tray = (x, w, y, a = 1) => {
         g.globalAlpha = a; const px = W * (x - w / 2), pw = W * w, np = Math.max(1, Math.round(w / .07));
         for (let k = 0; k < np; k++) drawDrink(g, k % 3 === 1 ? 'peche' : 'pinte', px + pw * (k + .5) / np, y - fh * .12, fh * .78, t);
-        rr(g, px, y - fh * .14, pw, fh * .14, 4, vgrad(g, y - fh * .14, y, ['#e3e7eb', '#9aa1a9']), '#6b7178', 1); g.globalAlpha = 1;
+        rr(g, px - 1.5, y - fh * .14 - 1.5, pw + 3, fh * .14 + 3, 5, ink); rr(g, px, y - fh * .14, pw, fh * .14, 4, vgrad(g, y - fh * .14, y, ['#f2f4f6', '#a9b0b8'])); line(g, px + 3, y - fh * .12, px + pw - 3, y - fh * .12, 'rgba(255,255,255,.8)', 1.2); g.globalAlpha = 1;
       };
       for (let i = 1; i < n; i++) { const y = Y(i); if (y > -fh && y < H + fh) tray(S.stack[i].x, S.stack[i].w, y); }
       S.yTop = Y(n - 1);
       for (const f of S.falls) { const k = t - f.t; if (k > 1.5) continue; g.save(); const y = Y(f.y) + k * k * H * .9; g.translate(W * f.x, y); g.rotate(k * (f.x > .5 ? 1.5 : -1.5)); g.translate(-W * f.x, -y); tray(f.x, f.w, y, 1 - k / 1.5); g.restore(); }
-      if (S.cur) { const y = Y(n); tray(S.cur.x, S.cur.w, y); const top = S.stack[n - 1]; g.setLineDash([4, 5]); for (const e of [-1, 1]) line(g, W * (top.x + e * top.w / 2), y + 2, W * (top.x + e * top.w / 2), y - fh * .9, 'rgba(255,255,255,.25)', 1.5); g.setLineDash([]); }
-      tx(g, String(n - 1), W * .88, H * .06, W * .08, MGOLD); txf(g, `étage${n - 1 > 1 ? 's' : ''} / ${PY_MAX}`, W * .88, H * .095, W * .028, '#fff', {w: 700});
-      if (S.streak >= 2) txf(g, `${S.streak} parfaits d’affilée`, W * .3, H * .06, W * .035, '#ffd98a', {w: 800});
-      if (!this.mode && n === 1 && S.cur) { const k = (t * 1.2) % 1; g.globalAlpha = 1 - k; tx(g, 'Touche pour lâcher !', W / 2, H * .5, W * .055, '#fff'); g.globalAlpha = 1; }
+      if (S.cur) { const y = Y(n); tray(S.cur.x, S.cur.w, y); const top = S.stack[n - 1]; g.save(); g.setLineDash([5, 6]); for (const e of [-1, 1]) line(g, W * (top.x + e * top.w / 2), y + 2, W * (top.x + e * top.w / 2), y - fh * .9, 'rgba(255,230,160,.5)', 2); g.restore(); }
+      g.restore();
+      if (!clean) {
+        dsPill(g, W * .96, H * .045, H * .044, `${n - 1} / ${PY_MAX} étages`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(n, t) : 1});
+        if (S.streak >= 2) dsPill(g, W * .04, H * .045, H * .038, `${S.streak} parfaits d’affilée`, {a: 'left', fill: DS.paper});
+        if (!this.mode && n === 1 && S.cur) dsPill(g, W / 2, H * .5, H * .042, 'Touche pour lâcher le plateau !', {fill: DS.paper});
+      }
       fx.draw(g); ban.draw(g, W, H * .2, dt, W * .08); drawPops(g, dt);
     },
     value: () => (S.stack.length - 1) * 100 + Math.min(99, S.perf),
@@ -17912,7 +17944,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-kit-petard';
+const BUILD = 'maury3d-2026-12-26-pyramide';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
