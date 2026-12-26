@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-beerpong2">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-chaises">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>
 <meta property="og:type" content="website">
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {quad: 2, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -6596,10 +6596,9 @@ function keypad(W, y0, h) {
     draw(g, dt, okOn) {
       for (const b of keys) {
         b.p = Math.max(0, b.p - dt * 6);
-        const d = 5 * (1 - b.p), ok = b.k === 'OK', del = b.k === '⌫';
-        rr(g, b.x, b.y + 5, b.w, b.h, 14, ok ? (okOn ? '#1f8a45' : '#566078') : '#1b2763');
-        rr(g, b.x, b.y + 5 - d, b.w, b.h, 14, ok ? (okOn ? '#36c46a' : '#7c86a0') : del ? '#e9edf7' : '#ffffff');
-        tx(g, del ? '←' : b.k, b.x + b.w / 2, b.y + 5 - d + b.h / 2 + 1, b.h * (ok ? .42 : .5), ok ? '#fff' : MINK, {st: false});
+        const ok = b.k === 'OK', del = b.k === '⌫', bb = {x: b.x + b.w / 2, y: b.y + b.h / 2, w: b.w, h: b.h};
+        if (ok) dsButton(g, bb, 'OK', {kind: 'main', on: okOn, down: b.p > .3, size: b.h * .44});
+        else dsButton(g, bb, del ? '' : b.k, {kind: del ? 'alt' : 'sec', down: b.p > .3, size: b.h * .5, icon: del ? DS_ICO.undo : null});
       }
     },
   };
@@ -6610,16 +6609,19 @@ const phOf = (S, t) => t - S.phT;
 function mkLoud() { const L = {quiet: false, snd(f, ...a) { if (!L.quiet && SND[f]) SND[f](...a); }, vib(p) { if (!L.quiet) vib(p); }}; return L; }
 
 // ================================================================ 1. CAFÉ MAURY : « Les chaises de la terrasse »
-// La terrasse s'affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ? 3 manches, de plus en plus dur.
-const CH_SHOW = 3.4, CH_ASK = 7, CH_IN = .9, CH_REV = 2.1, CH_N = [[5, 8], [9, 13], [13, 18]];
+// La terrasse s'affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ? 5 manches, de plus en plus dur
+// (plus de chaises, et aux deux dernières, moins de temps pour les voir).
+const CH_SHOW = 3.4, CH_ASK = 7, CH_IN = .9, CH_REV = 2.1, CH_N = [[5, 8], [9, 13], [13, 18], [17, 22], [21, 26]], CH_SHOWS = [3.4, 3.4, 3.4, 3, 2.7], CH_R = 5;
+const chShow = r => CH_SHOWS[Math.min(CH_R - 1, r)];
 const CH_YAW = {L: Math.PI / 2, R: -Math.PI / 2, B: 0, F: Math.PI};       // assise tournée vers la table
 const chKd = y => .62 + .72 * (y - .45) / .5;              // la taille selon la profondeur (loin = petit)
-function chaisesPlan(seed) {                    // les 3 terrasses : des rangées de tables, 0 à 3 chaises autour (coordonnées 0..1)
+function chaisesPlan(seed) {                    // les 5 terrasses : des rangées de tables, 0 à 3 chaises autour (coordonnées 0..1)
   const r = mulberry(seed);
   return CH_N.map(([a, b], ri) => {
     const n = a + Math.floor(r() * (b - a + 1)), objs = [], chairs = [], slots = [];
     [[.5, 3], [.6, 3], [.705, 2], [.8, 2], [.905, 2]].forEach(([y, nc], row) => {
-      const xs = nc === 3 ? [.2, .5, .8] : row % 2 ? [.3, .72] : [.28, .7];
+      if (ri >= 3) nc = 3;                                                      // les deux dernières : 3 tables par rangée, pour que tout reste visible
+      const xs = nc === 3 ? (ri >= 3 && row > 1 ? [.22, .5, .78] : [.2, .5, .8]) : row % 2 ? [.3, .72] : [.28, .7];
       xs.forEach(x => slots.push({x: x + (r() - .5) * .05 + (row % 2 ? .03 : -.03), y: y + (r() - .5) * .016}));
     });
     slots.sort(() => r() - .5);
@@ -6642,7 +6644,7 @@ function chaisesPlan(seed) {                    // les 3 terrasses : des rangée
         const c = {k: 'chair', v, x, y, yaw: CH_YAW[v] + (r() - .5) * .8}; objs.push(c); chairs.push(c); left--;
       }
     }
-    for (let i = 0; i < 2 + ri; i++) objs.push({k: 'plant', x: i % 2 ? .94 + r() * .02 : .04 + r() * .02, y: .52 + (i * .37 + r() * .1) % .4, s: r()});
+    for (let i = 0; i < Math.min(4, 2 + ri); i++) objs.push({k: 'plant', x: i % 2 ? .94 + r() * .02 : .04 + r() * .02, y: .52 + (i * .37 + r() * .1) % .4, s: r()});
     objs.sort((p, q) => p.y - q.y);
     chairs.sort((p, q) => p.y - q.y || p.x - q.x);
     return {n: chairs.length, objs, chairs};
@@ -6667,11 +6669,11 @@ const MCH = (() => {
   const backClip = arch(.035, .004).slice(1, -1);
   return {tubes, rings, back, seat, backClip};
 })();
-function drawMauryChair(g, x, y, s, yaw, pitch = .36) {
+function drawMauryChair(g, x, y, s, yaw, pitch = .36, noSh) {
   const c = Math.cos(yaw), sn = Math.sin(yaw), PC = Math.cos(pitch), PS = Math.sin(pitch);
   const P = ([px, py, pz]) => { px *= 1.14; const X = px * c + pz * sn, Z = -px * sn + pz * c; return [x + X * s, y - py * s * PC + Z * s * PS, Z]; };      // un peu plus large que haut, comme le vrai
   const lw = Math.max(1.3, s * .05);
-  ell(g, x, y + s * .02, s * .34, s * .1, '#0000002e');
+  if (!noSh) ell(g, x, y + s * .02, s * .34, s * .1, '#0000002e');
   const ops = [];
   for (const t of MCH.tubes) for (let i = 0; i < t.length - 1; i++) { const a = P(t[i]), b = P(t[i + 1]); ops.push({d: (a[2] + b[2]) / 2 + .02, f: () => { line(g, a[0], a[1], b[0], b[1], '#141414', lw); line(g, a[0] - lw * .2, a[1] - lw * .22, b[0] - lw * .2, b[1] - lw * .22, '#4b4b4b', lw * .32); }}); }
   const weave = (fn, nu, nv, clipPts) => () => {
@@ -6693,117 +6695,222 @@ function drawMauryChair(g, x, y, s, yaw, pitch = .36) {
   for (const r of MCH.rings) { const a = P(r); ops.push({d: a[2] + .03, f: () => rr(g, a[0] - lw * .75, a[1] - lw * .55, lw * 1.5, lw * 1.1, lw * .4, '#efeee8')}); }
   ops.sort((a, b) => a.d - b.d).forEach(o => o.f());
 }
+// la chaise en « autocollant » pour le décor (dessinée une fois par manche, en cache) : liseré crème puis contour encre autour de la silhouette
+function chSticker(g, x, y, s, yaw) {
+  const k = dsK(g), r1 = Math.max(2.4, s * .05), r2 = r1 * .5, pad = Math.ceil(r1 + 2), w = s * 1.0, top = s * 1.1, bot = s * .22;
+  const cw = Math.ceil((w + pad * 2) * k), ch = Math.ceil((top + bot + pad * 2) * k), mk = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
+  const a = mk(), ax = a.getContext('2d'); ax.scale(k, k); drawMauryChair(ax, pad + w / 2, pad + top, s, yaw, .36, true);
+  const out = mk(), o = out.getContext('2d');
+  const ring = (r, col) => { const c = mk(), cx = c.getContext('2d'); for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; cx.drawImage(a, Math.cos(an) * r * k, Math.sin(an) * r * k); } cx.globalCompositeOperation = 'source-in'; cx.fillStyle = col; cx.fillRect(0, 0, cw, ch); o.drawImage(c, 0, 0); };
+  ring(r1, DS.ink); ring(r2, '#fff6e6'); o.drawImage(a, 0, 0);
+  dsShadow(g, x + s * .03, y + s * .03, s * .42, s * .12, .36);
+  g.drawImage(out, x - pad - w / 2, y - pad - top, cw / k, ch / k);
+}
+// le garçon du Café Maury (gilet sombre, chemise blanche, nœud papillon rouge) : c'est lui qui pose la question
+const CH_GARCON = {skin: '#f0c49e', hair: '#2b2420', style: 'short', top: '#2a2946', mus: '#2b2420', ph: .4};
+function chBowTie(g, x, y, s, t, mood) {
+  const hop = mood === 'happy' ? Math.abs(Math.sin(t * 7)) * s * .18 : 0, sh = mood === 'angry' ? Math.sin(t * 38) * s * .05 : mood === 'wait' ? Math.sin(t * 9) * s * .03 : 0;
+  const bh = s * 1.25, cx = x + sh, by = y - hop, ink = DS.ink, lw = Math.max(1.4, s * .06);
+  g.beginPath(); g.moveTo(cx - s * .46, by - bh * .99); g.lineTo(cx, by - bh * .3); g.lineTo(cx + s * .46, by - bh * .99); g.closePath(); g.fillStyle = '#fbfaf4'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  for (const k of [.55, .78]) circ(g, cx + s * .2, by - bh * k + s * .02, s * .055, '#c9b45a');
+  const cy = by - bh * .9;
+  for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + sd * s * .4, cy - s * .17); g.lineTo(cx + sd * s * .4, cy + s * .17); g.closePath(); g.fillStyle = '#d23a44'; g.fill(); g.strokeStyle = ink; g.lineWidth = lw * .9; g.stroke(); }
+  circ(g, cx, cy, s * .1 + lw * .5, ink); circ(g, cx, cy, s * .1, '#e8505a');
+}
+const chEye = (g, x, y, s, c) => { g.save(); g.strokeStyle = c; g.lineWidth = s * .15; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - s * .52, y); g.quadraticCurveTo(x, y - s * .6, x + s * .52, y); g.quadraticCurveTo(x, y + s * .6, x - s * .52, y); g.closePath(); g.stroke(); circ(g, x, y, s * .19, c); g.restore(); };
 function chaisesScene(cfg, q) {
-  let W, H, plan, S, kp, fx, ban, plan2 = null, typedAt = 0; const L = mkLoud(), BG = {};
+  let W, H, plan, S, kp, fx, ban, plan2 = null, typedAt = 0; const L = mkLoud(), BG = {}, BLC = {}, me = (q && q.n) || 'Reda';
   const sc = y => chKd(y) * W * .135;                          // la taille d'un objet selon sa profondeur
-  function drawChair(g, c, hi) {
-    const s = sc(c.y), x = c.x * W, y = c.y * H;
-    if (!hi) drawMauryChair(g, x, y, s * 1.05, c.yaw);
-    else { const k = clamp01(hi.k); circ(g, x, y - s * 1.12, s * .3 * (k < .3 ? k / .3 * 1.2 : 1), MGOLD); tx(g, String(hi.i), x, y - s * 1.12 + 1, s * .32, MINK, {st: false}); }
+  const RI = () => Math.min(CH_R - 1, S.r);
+  function badge(g, c, i, k) {                                // la pastille numérotée qui saute sur chaque chaise à la correction
+    const s = sc(c.y), x = c.x * W, y = c.y * H - s * 1.12, r = Math.max(9, s * .21), p = k < .5 ? easeOut(k / .5) * 1.2 : 1.2 - .2 * clamp01((k - .5) / .5);
+    g.save(); g.translate(x, y); g.scale(p, p);
+    circ(g, 0, 3, r + 2, 'rgba(20,14,50,.3)'); circ(g, 0, 0, r + 2.2, DS.ink); circ(g, 0, 0, r, DS.gold);
+    g.beginPath(); g.ellipse(-r * .22, -r * .38, r * .52, r * .26, -.35, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
+    dsText(g, String(i), 0, 1, r * (i > 9 ? .98 : 1.12), DS.ink, {sh: false});
+    g.restore();
   }
   function drawTable(g, o) {                                  // les petites tables rondes noires du Maury
-    const s = sc(o.y), x = o.x * W, y = o.y * H, top = y - s * .56;
-    ell(g, x, y + 1, s * .28, s * .08, '#00000033');
-    line(g, x, top, x, y - s * .04, '#1c1c20', Math.max(2, s * .07));
-    g.beginPath(); g.moveTo(x - s * .18, y); g.lineTo(x, y - s * .09); g.lineTo(x + s * .18, y); g.strokeStyle = '#1c1c20'; g.lineWidth = Math.max(1.5, s * .045); g.stroke();
-    ell(g, x, top + s * .025, s * .33, s * .1, '#121214'); ell(g, x, top, s * .33, s * .1, '#34343b'); ell(g, x - s * .07, top - s * .02, s * .14, s * .035, '#ffffff14');
-    if (o.it === 'pinte') { rr(g, x + s * .04, top - s * .28, s * .13, s * .27, s * .03, '#f0b429'); rr(g, x + s * .04, top - s * .32, s * .13, s * .07, s * .03, '#fffaf2'); }
-    else if (o.it === 'cafe') { ell(g, x - s * .1, top - s * .01, s * .09, s * .03, '#ffffff'); rr(g, x - s * .15, top - s * .12, s * .1, s * .1, s * .03, '#ffffff'); }
+    const s = sc(o.y), x = o.x * W, y = o.y * H, top = y - s * .56, ink = DS.ink, lw = Math.max(1.4, s * .028);
+    dsShadow(g, x, y + 1, s * .36, s * .1, .34);
+    line(g, x, top, x, y - s * .04, ink, Math.max(3.2, s * .1)); line(g, x, top, x, y - s * .04, '#2c2c33', Math.max(2, s * .062)); line(g, x - s * .012, top + s * .06, x - s * .012, y - s * .09, '#62626e', Math.max(1, s * .016));
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x - s * .19, y + s * .004); g.lineTo(x, y - s * .09); g.lineTo(x + s * .19, y + s * .004); g.strokeStyle = ink; g.lineWidth = Math.max(2.6, s * .075); g.stroke(); g.strokeStyle = '#2c2c33'; g.lineWidth = Math.max(1.4, s * .042); g.stroke();
+    ell(g, x, top + s * .032, s * .34 + lw, s * .102 + lw, ink); ell(g, x, top + s * .03, s * .34, s * .1, '#17171b');
+    const tg = g.createRadialGradient(x - s * .12, top - s * .05, s * .02, x, top, s * .36); tg.addColorStop(0, '#5d5d68'); tg.addColorStop(1, '#2a2a31');
+    g.beginPath(); g.ellipse(x, top, s * .34, s * .1, 0, 0, Math.PI * 2); g.fillStyle = tg; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+    g.beginPath(); g.ellipse(x, top, s * .315, s * .088, 0, Math.PI * 1.08, Math.PI * 1.62); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = Math.max(1, s * .012); g.stroke();
+    const it = o.it || ((Math.round(o.x * 97 + o.y * 31) % 3) ? '' : 'menthe');
+    if (it === 'pinte') {
+      const gx = x + s * .1, gw = s * .14, gh = s * .27, gb = top - s * .005;
+      g.beginPath(); g.moveTo(gx - gw * .5, gb - gh); g.lineTo(gx + gw * .5, gb - gh); g.lineTo(gx + gw * .4, gb); g.lineTo(gx - gw * .4, gb); g.closePath(); g.fillStyle = vgrad(g, gb - gh, gb, ['#ffd25a', '#f0a020']); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+      line(g, gx - gw * .22, gb - gh * .8, gx - gw * .18, gb - gh * .15, 'rgba(255,255,255,.55)', Math.max(1, s * .018));
+      for (const [dx, r] of [[-.3, .16], [0, .2], [.3, .16]]) { circ(g, gx + gw * dx, gb - gh, gw * r * 1.6 + lw * .6, ink); }
+      for (const [dx, r] of [[-.3, .16], [0, .2], [.3, .16]]) circ(g, gx + gw * dx, gb - gh, gw * r * 1.6, '#ffffff');
+    } else if (it === 'cafe') {
+      const cx = x - s * .1;
+      ell(g, cx, top - s * .005, s * .1 + lw * .6, s * .032 + lw * .6, ink); ell(g, cx, top - s * .005, s * .1, s * .032, '#ffffff');
+      g.beginPath(); g.arc(cx + s * .06, top - s * .06, s * .03, -Math.PI / 2, Math.PI / 2); g.strokeStyle = ink; g.lineWidth = Math.max(2, s * .03); g.stroke();
+      rr(g, cx - s * .055, top - s * .11, s * .11, s * .1, s * .03, '#ffffff', ink, lw); ell(g, cx, top - s * .105, s * .045, s * .012, '#5b3420');
+    } else if (it === 'menthe') {
+      const gx = x - s * .02, gw = s * .1, gh = s * .3, gb = top - s * .005;
+      line(g, gx + gw * .1, gb - gh * .95, gx + gw * .55, gb - gh * 1.35, ink, Math.max(2.4, s * .04)); line(g, gx + gw * .1, gb - gh * .95, gx + gw * .55, gb - gh * 1.35, '#ff5a6e', Math.max(1.2, s * .022));
+      rr(g, gx - gw / 2, gb - gh, gw, gh, s * .02, '#6fe0a0', ink, lw); rr(g, gx - gw / 2 + 1, gb - gh + 1, gw - 2, gh * .18, s * .015, 'rgba(255,255,255,.55)');
+      line(g, gx - gw * .22, gb - gh * .7, gx - gw * .22, gb - gh * .15, 'rgba(255,255,255,.6)', Math.max(1, s * .016));
+    }
   }
-  function drawPlant(g, o) {                                  // les jardinières grises, fleurs rouges ou petit arbre
-    const s = sc(o.y) * 1.1, x = o.x * W, y = o.y * H;
-    ell(g, x, y + 1, s * .3, s * .07, '#00000033');
-    rr(g, x - s * .24, y - s * .42, s * .48, s * .42, s * .04, '#8d8a84'); rr(g, x - s * .27, y - s * .47, s * .54, s * .08, s * .03, '#a4a19a');
-    if (o.s < .5) { for (const [dx, dy, r] of [[-.15, -.62, .2], [.13, -.66, .21], [0, -.8, .23], [-.04, -.55, .17], [.18, -.52, .14]]) circ(g, x + dx * s, y + dy * s, r * s, '#2f6f34'); for (const [dx, dy] of [[-.12, -.7], [.1, -.6], [0, -.9], [.2, -.75], [-.2, -.55], [.05, -.68]]) circ(g, x + dx * s, y + dy * s, s * .07, '#d81e3a'); }
-    else { line(g, x, y - s * .45, x, y - s * .95, '#6b4a2b', s * .06); for (const [dx, dy, r] of [[0, -1.15, .3], [-.18, -1.02, .2], [.2, -1.0, .22], [0, -.9, .2]]) circ(g, x + dx * s, y + dy * s, r * s, '#4f8a3c'); }
+  function drawPlant(g, o) {                                  // les jardinières de pierre, fleurs rouges ou petit arbre
+    const s = sc(o.y) * 1.1, x = o.x * W, y = o.y * H, ink = DS.ink, lw = Math.max(1.4, s * .03);
+    dsShadow(g, x, y + 1, s * .34, s * .08, .34);
+    g.beginPath(); g.moveTo(x - s * .25, y - s * .44); g.lineTo(x + s * .25, y - s * .44); g.lineTo(x + s * .21, y); g.lineTo(x - s * .21, y); g.closePath(); g.fillStyle = vgrad(g, y - s * .44, y, ['#b4afa6', '#8c877e']); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+    rr(g, x - s * .28, y - s * .49, s * .56, s * .09, s * .03, '#c9c4ba', ink, lw); line(g, x - s * .18, y - s * .36, x - s * .16, y - s * .08, 'rgba(255,255,255,.3)', Math.max(1, s * .02));
+    const blob = pts => { for (const [dx, dy, r] of pts) circ(g, x + dx * s, y + dy * s, r * s + lw, ink); for (const [dx, dy, r, c] of pts) circ(g, x + dx * s, y + dy * s, r * s, c); };
+    if (o.s < .5) {
+      blob([[-.15, -.62, .2, '#2f7a38'], [.13, -.66, .21, '#358540'], [0, -.8, .23, '#3d9147'], [-.04, -.55, .17, '#2c7034'], [.18, -.52, .14, '#2f7a38']]);
+      for (const [dx, dy] of [[-.12, -.7], [.1, -.6], [0, -.9], [.2, -.75], [-.2, -.55], [.05, -.68]]) { circ(g, x + dx * s, y + dy * s, s * .075 + 1, ink); circ(g, x + dx * s, y + dy * s, s * .07, '#e8283f'); circ(g, x + dx * s - s * .02, y + dy * s - s * .02, s * .025, '#ff9aa6'); }
+    } else {
+      line(g, x, y - s * .45, x, y - s * .95, ink, s * .09); line(g, x, y - s * .45, x, y - s * .95, '#7a5434', s * .055);
+      blob([[0, -1.15, .3, '#4f8f3e'], [-.18, -1.02, .2, '#478636'], [.2, -1.0, .22, '#559a44'], [0, -.9, .2, '#467f36']]);
+      circ(g, x - s * .1, y - s * 1.25, s * .09, 'rgba(255,255,255,.18)');
+    }
   }
   function parasol(g, cx, groundY, w) {                       // les grands parasols carrés taupe
-    const top = H * .325, valB = H * .375, poleW = Math.max(2, W * .008);
-    line(g, cx, valB, cx, groundY, '#3b3833', poleW);
-    ell(g, cx, groundY, W * .03, H * .008, '#2c2a27');
-    g.beginPath(); g.moveTo(cx - w / 2, valB - H * .025); g.lineTo(cx, top); g.lineTo(cx + w / 2, valB - H * .025); g.closePath(); g.fillStyle = '#a2968a'; g.fill();
-    g.beginPath(); g.moveTo(cx - w / 2, valB - H * .025); g.lineTo(cx, top); g.lineTo(cx, valB - H * .025); g.closePath(); g.fillStyle = '#b3a89c'; g.fill();
-    g.fillStyle = '#8f8478'; g.fillRect(cx - w / 2, valB - H * .025, w, H * .025);
-    for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(cx - w / 2 + (i + .5) * w / 8, valB, w / 16, 0, Math.PI); g.fill(); }
-    line(g, cx, top - H * .012, cx, top, '#3b3833', poleW);
+    const top = H * .325, valB = H * .375, poleW = Math.max(2, W * .008), ink = DS.ink;
+    dsShadow(g, cx, groundY + 2, w * .42, H * .016, .3);
+    line(g, cx, valB, cx, groundY, ink, poleW + 2.4); line(g, cx, valB, cx, groundY, '#4a463f', poleW);
+    ell(g, cx, groundY, W * .03 + 1.4, H * .008 + 1.4, ink); ell(g, cx, groundY, W * .03, H * .008, '#3a3733');
+    const y1 = valB - H * .025;
+    g.beginPath(); g.moveTo(cx - w / 2, y1); g.lineTo(cx, top); g.lineTo(cx + w / 2, y1); g.closePath(); g.fillStyle = '#a2968a'; g.fill();
+    g.beginPath(); g.moveTo(cx - w / 2, y1); g.lineTo(cx, top); g.lineTo(cx, y1); g.closePath(); g.fillStyle = '#b8ada1'; g.fill();
+    for (const k of [-.25, .25]) line(g, cx, top + 2, cx + k * w, y1, 'rgba(60,50,40,.25)', 1.2);
+    g.fillStyle = '#8f8478'; g.fillRect(cx - w / 2, y1, w, H * .025);
+    g.beginPath(); g.moveTo(cx - w / 2, y1); g.lineTo(cx, top); g.lineTo(cx + w / 2, y1); g.strokeStyle = ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+    g.beginPath(); g.moveTo(cx - w / 2, y1); g.lineTo(cx - w / 2, valB);
+    for (let i = 0; i < 8; i++) g.arc(cx - w / 2 + (i + .5) * w / 8, valB, w / 16, Math.PI, 0, true);
+    g.lineTo(cx + w / 2, y1); g.closePath(); g.fillStyle = '#8f8478'; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(255,240,220,.22)'; g.fillRect(cx - w / 2 + 2, y1 + 2, w - 4, 2);
+    line(g, cx, top - H * .014, cx, top, ink, poleW + 2); circ(g, cx, top - H * .015, poleW * .9, '#c9b45a');
   }
   function drawCafe(g) {                                      // la façade du Grand Hôtel Maury (d'après les photos de face) et la terrasse
-    const F = H * .46, fy = k => F * k, BX = i => W * (.1 + i * .18);      // 5 travées ; l'enseigne verticale à l'angle droit
-    // un texte qui tient toujours dans sa largeur (jamais de lettres qui débordent)
+    const F = H * .46, fy = k => F * k, BX = i => W * (.1 + i * .18), ink = DS.ink;      // 5 travées ; l'enseigne verticale à l'angle droit
     const fit = (txt, x, y, maxW, size, font, col) => { g.font = `${font} ${size}px Georgia, "Times New Roman", serif`; const w0 = g.measureText(txt).width; if (w0 > maxW) { size *= maxW / w0; g.font = `${font} ${size}px Georgia, "Times New Roman", serif`; } g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y); };
-    // la pierre claire, avec ses bandeaux
-    g.fillStyle = vgrad(g, 0, F, ['#dcd6ca', '#cec7b9']); g.fillRect(0, 0, W, F);
+    g.fillStyle = vgrad(g, 0, F, ['#e6dccb', '#d3c8b5']); g.fillRect(0, 0, W, F);
     g.fillStyle = '#00000010'; for (let y = fy(.03); y < fy(.6); y += fy(.045)) g.fillRect(0, y, W, 1);
-    // une fenêtre : encadrement de pierre, store crème baissé à moitié, jardinière de géraniums
     const win = (x, y0, h0, ww) => {
-      rr(g, x - ww / 2 - 3, y0 - 3, ww + 6, h0 + 6, 2, '#c3b9a4'); rr(g, x - ww / 2, y0, ww, h0, 1, '#3a434d');
-      rr(g, x - ww / 2, y0, ww, h0 * .45, 1, '#ece4d2'); g.fillStyle = '#00000014'; g.fillRect(x - ww / 2, y0 + h0 * .45 - 2, ww, 2);
+      rr(g, x - ww / 2 - 3, y0 - 3, ww + 6, h0 + 6, 2, '#c3b9a4', ink, 1.3); rr(g, x - ww / 2, y0, ww, h0, 1, '#3a4652');
+      g.save(); rrect(g, x - ww / 2, y0, ww, h0, 1); g.clip(); g.fillStyle = 'rgba(190,220,240,.22)'; g.beginPath(); g.moveTo(x - ww / 2, y0 + h0); g.lineTo(x - ww * .05, y0); g.lineTo(x + ww * .2, y0); g.lineTo(x - ww / 2 + ww * .25, y0 + h0); g.closePath(); g.fill(); g.restore();
+      rr(g, x - ww / 2, y0, ww, h0 * .45, 1, '#efe6d2'); g.fillStyle = '#00000018'; g.fillRect(x - ww / 2, y0 + h0 * .45 - 2, ww, 2);
       line(g, x, y0 + h0 * .45, x, y0 + h0, '#c9c2b4', 1.4);
-      rr(g, x - ww / 2 - 2, y0 + h0 - 4, ww + 4, 6, 2, '#3b3631');
-      for (let k = 0; k < 7; k++) circ(g, x - ww / 2 + 2 + k * (ww - 4) / 6, y0 + h0 - 6 + (k % 2) * 2, Math.max(2, ww * .1), ['#d81e3a', '#3c8a39', '#e9435d', '#2f7a33'][k % 4]);
+      rr(g, x - ww / 2 - 2, y0 + h0 - 4, ww + 4, 6, 2, '#3b3631', ink, 1);
+      for (let k = 0; k < 7; k++) { const fx0 = x - ww / 2 + 2 + k * (ww - 4) / 6, fy0 = y0 + h0 - 6 + (k % 2) * 2, r = Math.max(2, ww * .1); circ(g, fx0, fy0, r + 1, ink); circ(g, fx0, fy0, r, ['#e8283f', '#3c8a39', '#f04a64', '#2f7a33'][k % 4]); }
     };
-    // 2e étage (coupé par le haut du cadre)
     for (let i = 0; i < 5; i++) win(BX(i), -fy(.06), fy(.2), W * .085);
-    // le bandeau et le nom en lettres de métal (une seule fois, bien lisible)
-    rr(g, 0, fy(.2), W, fy(.1), 0, '#e3ddd1'); g.fillStyle = '#00000016'; g.fillRect(0, fy(.3), W, 3);
+    rr(g, -2, fy(.2), W + 4, fy(.1), 0, '#ebe4d6', ink, 1.5); g.fillStyle = '#00000018'; g.fillRect(0, fy(.3), W, 3);
     g.save(); g.shadowColor = '#00000055'; g.shadowOffsetX = 1; g.shadowOffsetY = 1.5; g.shadowBlur = 1;
     fit('GRAND HOTEL MAURY', W * .45, fy(.252), W * .74, fy(.075), '700', '#6e6455'); g.restore();
-    // 1er étage
     for (let i = 0; i < 5; i++) win(BX(i), fy(.33), fy(.19), W * .085);
-    // la marquise vitrée (plantes et géraniums dessus)
     g.fillStyle = '#6b7178'; g.fillRect(0, fy(.535), W, fy(.07));
-    g.fillStyle = '#a8bac699'; for (let i = 0; i < 12; i++) g.fillRect(i * W / 12 + 2, fy(.54), W / 12 - 4, fy(.06));
-    for (let i = 0; i < 9; i++) { const x = W * (.05 + i * .1125); for (const [dx, dy, r] of [[0, -.02, .028], [-.022, 0, .022], [.022, 0, .022]]) circ(g, x + dx * W, fy(.535) + dy * F, r * W, i % 2 ? '#3d7f3a' : '#4c8c3c'); circ(g, x + W * .01, fy(.522), W * .009, '#d81e3a'); circ(g, x - W * .012, fy(.53), W * .008, '#e9435d'); }
-    // le bandeau sombre de la marquise, et ses enseignes mauves
-    rr(g, -2, fy(.6), W + 4, fy(.075), 0, '#2b2f34');
-    const sign = (cx, w, y0, h) => { rr(g, cx - w / 2, y0, w, h, 3, '#6b5876'); rr(g, cx - w / 2 + 2, y0 + 2, w - 4, h - 4, 2, null, '#d8d0de', 1); };
+    g.fillStyle = '#b4c6d299'; for (let i = 0; i < 12; i++) g.fillRect(i * W / 12 + 2, fy(.54), W / 12 - 4, fy(.06));
+    line(g, 0, fy(.535), W, fy(.535), ink, 1.6);
+    for (let i = 0; i < 9; i++) { const x = W * (.05 + i * .1125); for (const [dx, dy, r] of [[0, -.02, .028], [-.022, 0, .022], [.022, 0, .022]]) circ(g, x + dx * W, fy(.535) + dy * F, r * W + 1.2, ink); for (const [dx, dy, r] of [[0, -.02, .028], [-.022, 0, .022], [.022, 0, .022]]) circ(g, x + dx * W, fy(.535) + dy * F, r * W, i % 2 ? '#3d7f3a' : '#4c8c3c'); circ(g, x + W * .01, fy(.522), W * .009, '#e8283f'); circ(g, x - W * .012, fy(.53), W * .008, '#f04a64'); }
+    rr(g, -2, fy(.6), W + 4, fy(.075), 0, '#2b2f34', ink, 1.6);
+    const sign = (cx, w, y0, h) => { rr(g, cx - w / 2, y0, w, h, 3, '#6b5876', ink, 1.6); rr(g, cx - w / 2 + 3, y0 + 3, w - 6, h - 6, 2, null, '#d8d0de', 1); rr(g, cx - w / 2 + 3, y0 + 3, w - 6, h * .28, 2, 'rgba(255,255,255,.12)'); };
     for (const cx of [.18, .72]) { sign(W * cx, W * .25, fy(.608), fy(.058)); fit('Grand Café', W * cx, fy(.638), W * .21, fy(.042), 'italic 700', '#ffffff'); }
     sign(W * .45, W * .2, fy(.585), fy(.105)); fit('GRAND HOTEL', W * .45, fy(.612), W * .16, fy(.024), '700', '#f1ecf4'); fit('MAURY', W * .45, fy(.655), W * .16, fy(.045), '700', '#ffffff');
-    // l'enseigne verticale « GRAND HOTEL », en drapeau sur l'angle droit
     const vx = W * .935, vw = W * .06, v0 = fy(.03), v1 = fy(.58);
     line(g, vx - vw / 2 - 3, v0 + 6, vx - vw / 2 - 3, v1 - 6, '#2b2f34', 2);
-    rr(g, vx - vw / 2, v0, vw, v1 - v0, 3, '#232b27', '#c9b45a', 1.5);
+    rr(g, vx - vw / 2 - 1.5, v0 - 1.5, vw + 3, v1 - v0 + 3, 4, ink); rr(g, vx - vw / 2, v0, vw, v1 - v0, 3, '#232b27', '#c9b45a', 1.5);
     const letters = [...'GRAND', ' ', ...'HOTEL'], lh = (v1 - v0 - 8) / letters.length;
-    g.font = `700 ${Math.min(vw * .62, lh * .86)}px Georgia, serif`; g.fillStyle = '#f2d24a'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    letters.forEach((ch, i) => g.fillText(ch, vx, v0 + 4 + lh * (i + .5)));
+    g.save(); g.shadowColor = 'rgba(255,210,80,.7)'; g.shadowBlur = 6;
+    g.font = `700 ${Math.min(vw * .62, lh * .86)}px Georgia, serif`; g.fillStyle = '#ffd95a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    letters.forEach((ch, i) => g.fillText(ch, vx, v0 + 4 + lh * (i + .5))); g.restore();
     // le rez-de-chaussée sous la marquise : vitrines, lumière chaude et rouge du café, ardoises
     g.fillStyle = vgrad(g, fy(.675), F, ['#1b1a1a', '#2a2826']); g.fillRect(0, fy(.675), W, F - fy(.675));
     for (const [x0, x1] of [[.03, .2], [.24, .39], [.51, .66], [.7, .87]]) {
-      const gl = g.createLinearGradient(0, fy(.7), 0, F); gl.addColorStop(0, '#b8402a'); gl.addColorStop(.55, '#ee8a3e'); gl.addColorStop(1, '#6a2b1b');
+      const gl = g.createLinearGradient(0, fy(.7), 0, F); gl.addColorStop(0, '#c0482c'); gl.addColorStop(.55, '#f59a48'); gl.addColorStop(1, '#6a2b1b');
       g.fillStyle = gl; g.fillRect(W * x0, fy(.705), W * (x1 - x0), F - fy(.715)); line(g, W * (x0 + x1) / 2, fy(.705), W * (x0 + x1) / 2, F, '#1b1a1a', 2);
+      for (const k of [.3, .75]) { circ(g, W * lerp(x0, x1, k), fy(.79), W * .012, 'rgba(255,236,170,.9)'); circ(g, W * lerp(x0, x1, k), fy(.79), W * .03, 'rgba(255,200,110,.25)'); }
     }
-    rr(g, W * .41, fy(.695), W * .08, F - fy(.695), 1, '#121111'); circ(g, W * .475, fy(.85), 1.6, '#c9b45a');
+    rr(g, W * .41, fy(.695), W * .08, F - fy(.695), 1, '#121111', ink, 1.2); circ(g, W * .475, fy(.85), 1.6, '#c9b45a');
     rr(g, W * .885, fy(.675), W * .115, F - fy(.675), 0, '#24221f');
     for (const x of [.22, .685]) { rr(g, W * x - W * .022, fy(.77), W * .044, fy(.12), 2, '#222b26', '#6b5a43', 1.2); for (let k = 0; k < 4; k++) line(g, W * x - W * .013, fy(.795) + k * fy(.022), W * x + W * (.01 - (k % 2) * .007), fy(.795) + k * fy(.022), '#dedbd0', 1); }
-    // la terrasse : dalles grises en perspective
-    g.fillStyle = vgrad(g, F, H, ['#9e9a92', '#bdb8ae']); g.fillRect(0, F, W, H - F);
-    g.strokeStyle = '#8e8a82'; g.lineWidth = 1;
-    for (let i = 0; i < 10; i++) { const y = F + (H - F) * Math.pow(i / 10, 1.35); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    // la lumière d'une fin d'après-midi : chaude en haut à gauche
+    const sun = g.createLinearGradient(0, 0, W, F); sun.addColorStop(0, 'rgba(255,206,120,.26)'); sun.addColorStop(.55, 'rgba(255,206,120,.05)'); sun.addColorStop(1, 'rgba(60,30,70,.12)'); g.fillStyle = sun; g.fillRect(0, 0, W, F);
+    // la terrasse : dalles de pierre chaude en perspective, chacune un peu différente
+    g.fillStyle = vgrad(g, F, H, ['#b7a88f', '#d6c8ae', '#e4d8c1']); g.fillRect(0, F, W, H - F);
+    const ry = i => F + (H - F) * Math.pow(i / 10, 1.35), cxAt = (j, y) => W / 2 + j * W * lerp(.06, .2, (y - F) / (H - F)), rnd = mulberry(77);
+    for (let i = 0; i < 10; i++) for (let j = -9; j < 9; j++) { const a = rnd(); if (a < .35) continue; const y0 = ry(i), y1 = ry(i + 1); g.beginPath(); g.moveTo(cxAt(j, y0), y0); g.lineTo(cxAt(j + 1, y0), y0); g.lineTo(cxAt(j + 1, y1), y1); g.lineTo(cxAt(j, y1), y1); g.closePath(); g.fillStyle = a < .7 ? 'rgba(255,250,235,.12)' : 'rgba(90,70,50,.07)'; g.fill(); }
+    g.strokeStyle = '#a29079'; g.lineWidth = 1.2;
+    for (let i = 1; i < 10; i++) { const y = ry(i); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     for (let i = -8; i <= 8; i++) { g.beginPath(); g.moveTo(W / 2 + i * W * .06, F); g.lineTo(W / 2 + i * W * .2, H); g.stroke(); }
-    g.fillStyle = '#00000030'; g.fillRect(0, F, W, 5);
-    // les parasols taupe, au fond de la terrasse, sous les enseignes
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; for (let i = 1; i < 10; i++) { const y = ry(i) + 1.2; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.fillStyle = vgrad(g, F, F + H * .06, ['rgba(50,30,40,.38)', 'rgba(50,30,40,0)']); g.fillRect(0, F, W, H * .06);
+    const pool = g.createRadialGradient(W * .3, H * .7, 0, W * .3, H * .7, W * .75); pool.addColorStop(0, 'rgba(255,230,170,.16)'); pool.addColorStop(1, 'rgba(255,230,170,0)'); g.fillStyle = pool; g.fillRect(0, F, W, H - F);
     for (const x of [.17, .5, .83]) parasol(g, W * x, H * .49, W * .31);
+    // la guirlande de guinguette entre les parasols
+    const pts = [[-.02, .37], [.17, .335], [.5, .335], [.83, .335], [1.02, .37]];
+    for (let s = 0; s < pts.length - 1; s++) {
+      const [ax, ay] = pts[s], [bx, by] = pts[s + 1], sag = H * .03, P2 = k => [lerp(ax, bx, k) * W, lerp(ay, by, k) * H + Math.sin(k * Math.PI) * sag];
+      g.beginPath(); for (let i = 0; i <= 16; i++) { const [x, y] = P2(i / 16); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke();
+      for (let i = 1; i < 6; i++) { const [x, y] = P2(i / 6), r = W * .009; const gl = g.createRadialGradient(x, y + r, 0, x, y + r, r * 4); gl.addColorStop(0, 'rgba(255,220,130,.5)'); gl.addColorStop(1, 'rgba(255,220,130,0)'); g.fillStyle = gl; g.fillRect(x - r * 4, y - r * 3, r * 8, r * 8); circ(g, x, y + r, r + 1, ink); circ(g, x, y + r, r, (i + s) % 3 ? '#ffe58a' : '#fff3c9'); circ(g, x - r * .3, y + r * .6, r * .3, '#fff'); }
+    }
   }
-  function blind(g, k) {                                      // le rideau du café qui tombe sur la terrasse (mauve, comme les enseignes)
+  function blindCanvas(g) {                                   // le store de la terrasse (toile rayée mauve, comme les enseignes), dessiné une fois
+    const k = dsK(g); let c = BLC.c;
+    if (c && c._k === k && c._w === W) return c;
+    c = BLC.c = document.createElement('canvas'); c.width = Math.ceil(W * k); c.height = Math.ceil(H * k); c._k = k; c._w = W;
+    const x = c.getContext('2d'); x.scale(k, k);
+    const n = 9, sw = W / n;
+    for (let i = 0; i < n; i++) { const x0 = i * sw, col = i % 2 ? '#5d4769' : '#4c3958', gr = x.createLinearGradient(x0, 0, x0 + sw, 0); gr.addColorStop(0, shade(col, .1)); gr.addColorStop(.45, col); gr.addColorStop(1, shade(col, -.14)); x.fillStyle = gr; x.fillRect(x0, 0, sw + 1, H); }
+    x.fillStyle = 'rgba(255,236,210,.2)'; for (let i = 1; i < n; i++) x.fillRect(i * sw - 1, 0, 2, H);
+    x.fillStyle = 'rgba(255,255,255,.035)'; for (let y = 0; y < H; y += 7) x.fillRect(0, y, W, 1);
+    const ey = H * .915, er = W * .085;                       // le médaillon « Grand Café Maury », en bas de la toile
+    x.globalAlpha = .55; circ(x, W / 2, ey, er + 3, 'rgba(20,10,30,.35)'); x.globalAlpha = 1;
+    x.beginPath(); x.arc(W / 2, ey, er, 0, Math.PI * 2); x.strokeStyle = 'rgba(255,236,210,.45)'; x.lineWidth = 2.5; x.stroke();
+    x.beginPath(); x.arc(W / 2, ey, er * .82, 0, Math.PI * 2); x.strokeStyle = 'rgba(255,236,210,.25)'; x.lineWidth = 1.2; x.stroke();
+    x.font = `italic 700 ${er * .42}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = 'rgba(255,236,210,.6)'; x.fillText('Grand Café', W / 2, ey - er * .12);
+    x.font = `700 ${er * .26}px Georgia, serif`; x.fillText('M A U R Y', W / 2, ey + er * .34);
+    dsGrain(x, W, H, .05);
+    return c;
+  }
+  function blind(g, k) {
     if (k <= 0) return;
-    const h = H * k;
-    g.fillStyle = vgrad(g, 0, h, ['#5b4766', '#45344f']); g.fillRect(0, 0, W, h);
-    g.fillStyle = '#ffffff10'; for (let y = h % 16 - 16; y < h; y += 16) g.fillRect(0, y, W, 2);
-    if (h > H * .9) { g.font = `italic 700 ${W * .07}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff30'; g.fillText('Grand Café', W / 2, h - H * .07); }
-    g.fillStyle = '#2e2236'; g.fillRect(0, h - 8, W, 8);
+    const h = H * k, ink = DS.ink;
+    g.drawImage(blindCanvas(g), 0, h - H, W, H);
+    g.fillStyle = vgrad(g, 0, H * .02, ['rgba(10,5,20,.45)', 'rgba(10,5,20,0)']); g.fillRect(0, 0, W, H * .02);
+    if (h > H - 2) return;
+    const n = 18, sr = W / n / 2;                             // les festons crème qui pendent sous la barre
+    g.beginPath(); g.moveTo(0, h); for (let i = 0; i < n; i++) g.arc((i + .5) * W / n, h, sr, Math.PI, 0, true); g.lineTo(W, h - 2); g.lineTo(0, h - 2); g.closePath();
+    g.fillStyle = '#efe2c6'; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(20,14,50,.2)'; g.fillRect(0, h + sr, W, 3);
+    rr(g, -4, h - H * .016, W + 8, H * .02, H * .01, '#d9b25a', ink, 2); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(0, h - H * .013, W, 2);
   }
-  const ROUND = () => plan[Math.min(2, S.r)];
+  function pigeons(g, t) {                                    // deux pigeons qui se baladent au bord de la terrasse
+    for (let i = 0; i < 2; i++) {
+      const u = ((t * (.05 + i * .013) + i * .55) % 1.3) - .15, dir = i ? -1 : 1, x = (dir > 0 ? u : 1 - u) * W, sz = W * .022, gy = H * (.975 - i * .013), st = Math.sin(t * 9 + i * 2), y = gy - sz * .8 - Math.abs(st) * sz * .2;
+      dsShadow(g, x, gy, sz * 1.4, sz * .32, .28);
+      line(g, x - sz * .15, y + sz * .3, x - sz * .2 + st * sz * .25, gy, '#e0805e', Math.max(1.2, sz * .14)); line(g, x + sz * .15, y + sz * .3, x + sz * .2 - st * sz * .25, gy, '#e0805e', Math.max(1.2, sz * .14));
+      atPigeon(g, x, y, sz, dir, -.0056);
+    }
+  }
+  const ROUND = () => plan[RI()];
   function go(ph, t) { S.ph = ph; S.phT = t; }
+  function verdict(p, n, val) {
+    if (p === 3) ban.show('Pile juste !', DS.good, '+3'); else if (p === 1) ban.show('À 1 près !', DS.gold, '+1'); else ban.show(val == null ? 'Trop tard…' : 'Raté !', DS.bad, `il y en avait ${n}`);
+  }
   function answer(t, val) {
     if (S.ph !== 'ask') return;
     const n = ROUND().n, d = val == null ? 99 : Math.abs(val - n), p = d === 0 ? 3 : d === 1 ? 1 : 0;
     S.ans[S.r] = val == null ? -1 : val; S.pts += p; S.ms += Math.round(Math.min(CH_ASK, t - S.phT) * 1000);
-    go('rev', t);
-    if (p === 3) { ban.show('Pile juste !', MGOOD, '+3'); L.snd('quizOk'); L.vib(30); } else if (p === 1) { ban.show('À 1 près !', MGOLD, '+1'); L.snd('ding'); } else { ban.show(val == null ? 'Trop tard…' : 'Raté !', MBAD, `il y en avait ${n}`); L.snd('quizKo'); L.vib(80); }
+    go('rev', t); verdict(p, n, val);
+    if (p === 3) { L.snd('quizOk'); L.vib(30); fx.burst(W / 2, H * .3, 26, {kind: 'confetti', cols: [DS.gold, DS.good, '#fff', '#ff7aa8'], sp: 260, up: 160, life: 1.2}); }
+    else if (p === 1) { L.snd('ding'); fx.burst(W / 2, H * .3, 10, {kind: 'star', cols: [DS.gold, '#fff6b0'], sp: 170, life: .8, grav: 160, sz: 6}); }
+    else { L.snd('quizKo'); L.vib(80); }
   }
+  const FIX = CH_SHOWS.reduce((a, b) => a + b, 0) + CH_R * (CH_IN + CH_REV);
   return {
-    dur: 3 * (CH_IN + CH_SHOW + CH_ASK + CH_REV) + .5, hint: 'Compte les chaises, puis tape le nombre',
-    init(w, h) { W = w; H = h; plan = chaisesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, typed: '', ans: [], pts: 0, ms: 0}; kp = keypad(W, H * .4, H * .52); fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    dur: FIX + CH_R * CH_ASK + .5, hint: 'Compte les chaises, puis tape le nombre', skin: 'ds',
+    init(w, h) { W = w; H = h; plan = chaisesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, typed: '', ans: [], pts: 0, ms: 0}; kp = keypad(W, H * .4, H * .52); fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode || S.ph !== 'ask') return;
       const b = kp.hit(x, y); if (!b) return;
@@ -6815,7 +6922,7 @@ function chaisesScene(cfg, q) {
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
       if (this.mode === 'tv') return;
-      const e = phOf(S, t);
+      const e = phOf(S, t), shw = chShow(S.r);
       if (this.mode === 'ai' && S.ph === 'ask' && plan2) {
         const want = plan2[S.r];
         if (e > want.t * .45 && !S.typed) S.typed = String(want.v).slice(0, 1);
@@ -6823,58 +6930,88 @@ function chaisesScene(cfg, q) {
         if (e >= want.t) answer(S.phT + want.t, want.v);          // à l'instant prévu, pas à l'image d'après
       }
       if (S.ph === 'in' && e >= CH_IN) go('show', S.phT + CH_IN);
-      else if (S.ph === 'show' && e >= CH_SHOW) { go('ask', S.phT + CH_SHOW); S.typed = ''; }
+      else if (S.ph === 'show' && e >= shw) { go('ask', S.phT + shw); S.typed = ''; }
       else if (S.ph === 'ask' && e >= CH_ASK) answer(t, S.typed ? +S.typed : null);
-      else if (S.ph === 'rev' && e >= CH_REV) { if (S.r >= 2) { this.over = true; S.ph = 'end'; } else { S.r++; S.typed = ''; go('in', S.phT + CH_REV); } }
+      else if (S.ph === 'rev' && e >= CH_REV) { if (S.r >= CH_R - 1) { this.over = true; S.ph = 'end'; } else { S.r++; S.typed = ''; go('in', S.phT + CH_REV); } }
     },
-    bar(t) { const e = phOf(S, t); return S.ph === 'show' ? 1 - e / CH_SHOW : S.ph === 'ask' ? 1 - e / CH_ASK : S.ph === 'in' ? 1 : 0; },
+    bar(t) { const e = phOf(S, t), shw = chShow(S.r); return S.ph === 'show' ? 1 - e / shw : S.ph === 'ask' ? 1 - e / CH_ASK : S.ph === 'in' ? 1 : 0; },
     draw(g, t) {
-      const dt = 1 / 60, e = phOf(S, t), P = ROUND();
-      bgLayer(g, W, H, BG, 'manche' + Math.min(2, S.r), x => { drawCafe(x); for (const o of P.objs) { if (o.k === 'table') drawTable(x, o); else if (o.k === 'plant') drawPlant(x, o); else drawChair(x, o, null); } });
+      const dt = 1 / 60, e = phOf(S, t), ri = RI(), P = ROUND(), shw = chShow(ri), key = 'm' + ri, clean = !!window.__thumbClean;
+      for (const kk in BG) if (kk !== key) delete BG[kk];       // une seule terrasse en mémoire à la fois
+      bgLayer(g, W, H, BG, key, x => { drawCafe(x); for (const o of P.objs) { if (o.k === 'table') drawTable(x, o); else if (o.k === 'plant') drawPlant(x, o); else chSticker(x, o.x * W, o.y * H, sc(o.y) * 1.05, o.yaw); } dsGrain(x, W, H, .045); dsVignette(x, W, H, .24); });
       const rev = S.ph === 'rev' || S.ph === 'end';
+      pigeons(g, t);
       let hiN = 0;
-      if (rev) P.chairs.forEach((o, i) => { const at = .3 + i * Math.min(.09, 1.1 / P.n); if (e >= at) { drawChair(g, o, {i: i + 1, k: (e - at) / .25}); hiN = i + 1; } });
-      // le rideau : baissé à l'annonce, il monte, redescend à la fin du temps, remonte pour la correction
+      if (rev) P.chairs.forEach((o, i) => { const at = .3 + i * Math.min(.09, 1.1 / P.n); if (e >= at) { badge(g, o, i + 1, clamp01((e - at) / .25)); hiN = i + 1; } });
+      // le store : baissé à l'annonce, il remonte, redescend à la fin du temps, remonte pour la correction
       let k = 0;
-      if (S.ph === 'in') k = 1; else if (S.ph === 'show') k = e < .22 ? 1 - easeOut(e / .22) : e > CH_SHOW - .22 ? easeIO((e - CH_SHOW + .22) / .22) : 0;
+      if (S.ph === 'in') k = 1; else if (S.ph === 'show') k = e < .22 ? 1 - easeOut(e / .22) : e > shw - .22 ? easeIO((e - shw + .22) / .22) : 0;
       else if (S.ph === 'ask') k = 1; else if (rev) k = 1 - easeOut(e / .3);
       blind(g, k);
       if (S.ph === 'in') {
-        tx(g, `Manche ${S.r + 1}/3`, W / 2, H * .36, W * .1, MGOLD, {sw: 7});
-        txf(g, 'Compte les chaises de la terrasse !', W / 2, H * .45, W * .05, '#fff');
-        for (let i = 0; i < 3; i++) circ(g, W / 2 + (i - 1) * 26, H * .53, 7, i <= S.r ? MGOLD : '#ffffff33');
+        const pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), cy = H * .4, pw = W * .78, ph = H * .2;
+        g.save(); g.translate(W / 2, cy); g.scale(pk, pk);
+        dsPanel(g, -pw / 2, -ph / 2, pw, ph, {fill: DS.paper, r: 24, lip: 7});
+        dsText(g, `MANCHE ${ri + 1}/${CH_R}`, 0, -ph * .24, W * .1, DS.gold, {out: DS.ink, ow: W * .018, sh: 'rgba(20,14,50,.45)'});
+        dsText(g, ri < 3 ? 'Compte les chaises de la terrasse !' : ri === 3 ? 'Encore plus de chaises… et moins de temps !' : 'Dernière manche : ça va très vite !', 0, ph * .04, W * .042, DS.ink, {f: DS.body, w: 800, sh: false, mw: pw * .9});
+        for (let i = 0; i < CH_R; i++) {                          // les 5 manches : les points déjà gagnés, celle en cours qui pulse
+          const x = (i - (CH_R - 1) / 2) * W * .12, y = ph * .3, a = S.ans[i], done = i < ri, p = done ? (Math.abs((a == null ? -99 : a) - plan[i].n) === 0 ? 3 : Math.abs((a == null ? -99 : a) - plan[i].n) === 1 ? 1 : 0) : 0, r = W * .04 * (i === ri ? 1 + Math.sin(t * 8) * .08 : 1);
+          circ(g, x, y + 3, r + 2, 'rgba(20,14,50,.25)'); circ(g, x, y, r + 2.2, DS.ink); circ(g, x, y, r, done ? (p === 3 ? DS.good : p ? DS.gold : DS.bad) : i === ri ? '#fff3c0' : '#e6dfd0');
+          dsText(g, done ? (p ? '+' + p : '0') : String(i + 1), x, y + 1, r * (done ? .9 : 1), done && p !== 1 ? '#fff' : DS.ink, {sh: false});
+        }
+        g.restore();
+        if (ri >= 3) { const s2 = shw.toFixed(1).replace('.0', '').replace('.', ','); dsPill(g, W / 2, cy + ph * .5 + H * .045, H * .042, `${s2} s pour regarder · jusqu’à ${CH_N[ri][1]} chaises`, {fill: DS.bad, col: '#fff', s: pk}); }
+      } else if (S.ph === 'show' && !clean) {
+        const left = Math.max(0, shw - e);
+        dsPill(g, W / 2, H * .042, H * .048, `Manche ${ri + 1}/${CH_R} · regarde bien ! ${Math.ceil(left)} s`, {icon: chEye, col: left < 1.2 ? '#d8323e' : DS.ink});
       } else if (S.ph === 'ask') {
-        tx(g, 'Combien de chaises ?', W / 2, H * .1, W * .075, '#fff', {sw: 6});
-        rr(g, W * .3, H * .16, W * .4, H * .16, 18, '#ffffff', MINK, 4);
-        const blink = !S.typed && Math.floor(t * 2.5) % 2 === 0;
-        tx(g, S.typed || (blink ? '?' : ''), W / 2, H * .245, H * .1, S.typed ? MINK : '#98a0b8', {st: false});
-        const left = Math.max(0, CH_ASK - e); txf(g, `${Math.ceil(left)} s`, W * .82, H * .245, W * .05, left < 2.5 ? MBAD : '#cfe3d6');
+        const left = Math.max(0, CH_ASK - e), mood = S.typed ? 'ok' : left < 2.5 ? 'wait' : e < 1.3 ? 'talk' : 'idle';
+        const bs = W * .062, bx = W * .15, by = H * .335;
+        dsBust(g, bx, by, bs, CH_GARCON, t, mood); chBowTie(g, bx, by, bs, t, mood);
+        dsBubble(g, W * .3, H * .028, W * .64, H * .078, [W * .21, H * .2]);
+        dsText(g, 'Combien de chaises ?', W * .62, H * .067, W * .064, DS.ink, {sh: false, mw: W * .58});
+        // l'ardoise du café : le nombre tapé, à la craie
+        const sx = W * .31, sy = H * .135, sw = W * .38, sh = H * .2, fr = W * .022;
+        dsShadow(g, sx + sw / 2, sy + sh + H * .012, sw * .55, H * .012, .35);
+        rr(g, sx - 1.5, sy - 1.5, sw + 3, sh + 3, 12, DS.ink); rr(g, sx, sy, sw, sh, 11, '#a8703f'); rr(g, sx + 2, sy + 2, sw - 4, sh * .12, 8, 'rgba(255,255,255,.2)');
+        rr(g, sx + fr, sy + fr, sw - 2 * fr, sh - 2 * fr, 6, '#2e3a35', DS.ink, 1.6);
+        g.save(); rrect(g, sx + fr, sy + fr, sw - 2 * fr, sh - 2 * fr, 6); g.clip(); ell(g, sx + sw * .3, sy + sh * .35, sw * .3, sh * .2, 'rgba(255,255,255,.05)'); ell(g, sx + sw * .7, sy + sh * .7, sw * .25, sh * .15, 'rgba(255,255,255,.04)'); g.restore();
+        const blink = !S.typed && Math.floor(t * 2.5) % 2 === 0, pop = S.typed ? 1 + .18 * Math.max(0, 1 - (t - typedAt) / .18) : 1;
+        if (S.typed || blink) { g.save(); g.translate(W / 2, sy + sh * .45); g.scale(pop, pop); dsText(g, S.typed || '?', 0, 0, sh * .5, S.typed ? '#f6f2e6' : 'rgba(246,242,230,.4)', {f: DS.hand, w: 400, sh: 'rgba(0,0,0,.3)'}); g.restore(); }
+        dsText(g, 'chaises', W / 2, sy + sh * .8, sh * .13, 'rgba(246,242,230,.7)', {f: DS.hand, w: 400, sh: false});
+        // le chrono en anneau
+        const tx0 = W * .845, ty0 = sy + sh * .5, tr = W * .062, fr2 = left / CH_ASK, hot = left < 2.5;
+        circ(g, tx0, ty0 + 3, tr + 3, 'rgba(20,14,50,.25)'); circ(g, tx0, ty0, tr + 2.4, DS.ink); circ(g, tx0, ty0, tr, DS.paper);
+        g.beginPath(); g.arc(tx0, ty0, tr * .78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fr2); g.strokeStyle = hot ? DS.bad : DS.good; g.lineWidth = tr * .26; g.lineCap = 'round'; g.stroke();
+        dsText(g, String(Math.ceil(left)), tx0, ty0 + 1, tr * (hot ? .8 + Math.sin(t * 14) * .05 : .78), hot ? '#d8323e' : DS.ink, {sh: false});
         kp.draw(g, dt, !!S.typed);
-      } else if (rev) {
-        const n = P.n, a = S.ans[S.r];
-        rr(g, W * .08, H * .015, W * .84, H * .1, 16, '#141c52f2', '#ffffff44', 2);
-        txf(g, `${hiN} chaise${hiN > 1 ? 's' : ''}${hiN >= n ? '' : '…'}`, W / 2, H * .045, W * .055, '#fff', {w: 700});
-        txf(g, a == null || a < 0 ? 'pas de réponse' : `ta réponse : ${a}`, W / 2, H * .09, W * .042, '#ffe7a6');
+      } else if (rev && !clean) {
+        const n = P.n, a = S.ans[ri], done = hiN >= n, d = a == null || a < 0 ? 99 : Math.abs(a - n), px = W * .07, py = H * .016, pw = W * .86, ph = H * .095;
+        dsPanel(g, px, py, pw, ph, {fill: DS.paper, r: 18, lip: 5});
+        dsPortrait(g, me, px + ph * .55, py + ph * .5, ph * .3);
+        const cx = px + ph * 1.05 + (pw - ph * 1.05) / 2;
+        dsText(g, `${hiN} chaise${hiN > 1 ? 's' : ''}${done ? ' !' : '…'}`, cx, py + ph * .32, ph * .36, DS.ink, {sh: false});
+        dsPill(g, cx, py + ph * .74, ph * .36, a == null || a < 0 ? 'pas de réponse' : `ta réponse : ${a}`, {fill: !done ? '#e6dfd0' : d === 0 ? DS.good : d === 1 ? DS.gold : DS.bad, col: !done || d === 1 ? DS.ink : '#fff'});
       }
-      fx.draw(g); ban.draw(g, W, H * .3, dt, W * .1); drawPops(g, dt);
+      fx.draw(g); ban.draw(g, W, H * .3, dt, W * .085); drawPops(g, dt);
     },
     value: () => S.pts * 100000 + Math.max(0, 99999 - S.ms), live: () => S.pts,
     scoreTxt: () => `${ic('chair')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100000)} point${Math.floor(v / 100000) > 1 ? 's' : ''}`,
-    snap: t => [t, S.r, ['in', 'show', 'ask', 'rev', 'end'].indexOf(S.ph), S.phT, S.typed ? +S.typed : -1, S.pts, ...[0, 1, 2].map(i => S.ans[i] == null ? -2 : S.ans[i])],
+    snap: t => [t, S.r, ['in', 'show', 'ask', 'rev', 'end'].indexOf(S.ph), S.phT, S.typed ? +S.typed : -1, S.pts, ...Array.from({length: CH_R}, (_, i) => S.ans[i] == null ? -2 : S.ans[i])],
     apply(a) {
       const [, r, ph, phT, ty, pts, ...an] = a, was = S.ph + S.r;
       S.r = r; S.ph = ['in', 'show', 'ask', 'rev', 'end'][ph] || 'in'; S.phT = phT; S.typed = ty >= 0 ? String(ty) : ''; S.ans = an.map(x => x === -2 ? undefined : x);
-      if (S.ph === 'rev' && was !== 'rev' + r) { const d = pts - S.pts; ban.show(d === 3 ? 'Pile juste !' : d === 1 ? 'À 1 près !' : 'Raté !', d === 3 ? MGOOD : d ? MGOLD : MBAD, d ? '+' + d : `il y en avait ${ROUND().n}`); }
+      if (S.ph === 'rev' && was !== 'rev' + r) { const dd = pts - S.pts; verdict(dd, ROUND().n, S.ans[r] == null || S.ans[r] < 0 ? null : S.ans[r]); }
       S.pts = pts;
     },
     ai(v, salt = 1) {                                          // un bot : il répond juste, à 1 près, ou à côté, pour faire ses points
-      const pts = Math.floor(v / 100000), ms = 99999 - v % 100000, r = seedR(cfg, 31 + salt);
+      const pts = Math.floor(v / 100000), ms = 99999 - v % 100000, r = seedR(cfg, 31 + salt), O = [0, 1, 3];
       let best = null;
-      for (const a of [0, 1, 3]) for (const b of [0, 1, 3]) for (const c of [0, 1, 3]) { const s = a + b + c, d = Math.abs(s - pts) * 10 + r(); if (s <= pts && (!best || d < best.d)) best = {d, p: [a, b, c]}; }
-      // les trois temps de réponse (en ms) font pile « ms » au total : c'est ce qui départage, il doit tomber juste pour les spectateurs
-      const lo = 900, hi = CH_ASK * 1000 - 200, w = [0, 1, 2].map(() => .8 + r() * .4), sw = w[0] + w[1] + w[2], tt = [];
-      let rest = Math.max(3 * lo, Math.min(3 * hi, ms));
-      for (let i = 0; i < 3; i++) { const left = 2 - i, x = i === 2 ? rest : Math.max(lo, Math.min(hi, Math.round(rest * w[i] / (w.slice(i).reduce((a, b) => a + b, 0))), rest - left * lo)); const y = Math.max(rest - left * hi, x); tt.push(y); rest -= y; }
+      for (let m = 0; m < Math.pow(3, CH_R); m++) { const p = []; let mm = m, s = 0; for (let i = 0; i < CH_R; i++) { p.push(O[mm % 3]); s += O[mm % 3]; mm = Math.floor(mm / 3); } const d = Math.abs(s - pts) * 10 + r(); if (s <= pts && (!best || d < best.d)) best = {d, p}; }
+      // les temps de réponse (en ms) font pile « ms » au total : c'est ce qui départage, il doit tomber juste pour les spectateurs
+      const lo = 300, hi = CH_ASK * 1000, w = Array.from({length: CH_R}, () => .8 + r() * .4), tt = [];
+      let rest = Math.max(CH_R * lo, Math.min(CH_R * hi, ms));
+      for (let i = 0; i < CH_R; i++) { const left = CH_R - 1 - i, x = i === CH_R - 1 ? rest : Math.max(lo, Math.min(hi, Math.round(rest * w[i] / (w.slice(i).reduce((a, b) => a + b, 0))), rest - left * lo)); const y = Math.max(rest - left * hi, x); tt.push(y); rest -= y; }
       plan2 = best.p.map((p, i) => { const n = plan[i].n, off = p === 3 ? 0 : p === 1 ? (r() < .5 ? -1 : 1) : (r() < .5 ? -1 : 1) * (2 + Math.floor(r() * 3)); return {v: Math.max(0, n + off), t: tt[i] / 1000}; });
     },
   };
@@ -6882,14 +7019,15 @@ function chaisesScene(cfg, q) {
 
 // ---------------------------------------------------------------- les fiches des jeux des lieux (complétées plus bas)
 const PLACE_GAMES = {};
+const CH_FIXMS = (CH_SHOWS.reduce((a, b) => a + b, 0) + CH_R * (CH_IN + CH_REV)) * 1000;
 PLACE_GAMES.chaises = {
-  name: 'Les chaises de la terrasse', rule: 'La terrasse du Café Maury s’affiche 3 secondes, puis le rideau tombe. Combien y avait-il de chaises ? Pile juste : 3 points, à 1 près : 1 point. 3 manches.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 999999, 0)), key: v => v,
+  name: 'Les chaises de la terrasse', rule: 'La terrasse du Café Maury s’affiche quelques secondes, puis le store tombe. Combien y avait-il de chaises ? Pile juste : 3 points, à 1 près : 1 point. 5 manches, de plus en plus dures : toujours plus de chaises, et moins de temps pour les voir.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, CH_R * 3 * 100000 + 99999, 0)), key: v => v,
   fmt: v => Math.floor(v / 100000) + ' pt' + (Math.floor(v / 100000) > 1 ? 's' : ''), sub: v => 'réponses en ' + mgSec(99999 - v % 100000) + ' s',
-  bot: () => { let p = 0, ms = 0; for (let i = 0; i < 3; i++) { const x = R(); p += x < .42 - i * .06 ? 3 : x < .8 - i * .05 ? 1 : 0; ms += 1500 + R() * 2400; } return p * 100000 + Math.max(0, 99999 - Math.round(ms)); },
-  sim: (v, c, t) => { const ms = 99999 - v % 100000, end = 3 * (CH_IN + CH_SHOW + CH_REV) * 1000 + ms; return t >= end ? {fin: v} : {v: Math.floor(Math.floor(v / 100000) * Math.max(0, t) / end)}; },
-  dur: v => 3 * (CH_IN + CH_SHOW + CH_REV) * 1000 + (99999 - v % 100000) + 200,
-  viz: s => lanePts(ic('chair'), s, 9), scene: chaisesScene,
+  bot: () => { let p = 0, ms = 0; for (let i = 0; i < CH_R; i++) { const x = R(); p += x < .44 - i * .065 ? 3 : x < .82 - i * .055 ? 1 : 0; ms += 1500 + R() * 2400; } return p * 100000 + Math.max(0, 99999 - Math.round(ms)); },
+  sim: (v, c, t) => { const ms = 99999 - v % 100000, end = CH_FIXMS + ms; return t >= end ? {fin: v} : {v: Math.floor(Math.floor(v / 100000) * Math.max(0, t) / end)}; },
+  dur: v => CH_FIXMS + (99999 - v % 100000) + 200,
+  viz: s => lanePts(ic('chair'), s, 15), scene: chaisesScene,
 };
 
 // ================================================================ LE KIT GRAPHIQUE COMMUN « Maury 2.5D » (design system)
@@ -15286,7 +15424,7 @@ const GUIDE = {
   pong: {how: 'Pose le doigt sur la balle et glisse vers le haut : les pointillés montrent où elle tombe, mais sans le vent. Regarde le drapeau, vise un peu à côté, et lâche.', ctl: [['arrow-fat-up', 'Glisse : plus loin, plus fort'], ['wind', 'Corrige le vent'], ['hand-withdraw', 'Lâche pour tirer']], goal: 'Le plus de gobelets (doré ×2)'},
   tape: {how: 'Les volets du Café Maury s’ouvrent : tape les potes qui lèvent leur pinte. Au milieu : « Tournée générale ! », toutes les fenêtres s’ouvrent.', ctl: [['hand-tap', 'Tape les potes'], ['warning', 'Jamais les gendarmes !']], goal: 'Le plus de points'},
   pyramide: {how: 'Un plateau de pintes glisse au-dessus de la pile : touche pour le lâcher. Ce qui dépasse tombe. Pile dessus = « Parfait ! », et 3 parfaits le font regrandir.', ctl: [['hand-tap', 'Touche pour lâcher']], goal: 'La tour la plus haute'},
-  chaises: {how: 'La terrasse s’affiche 3 secondes, puis le rideau tombe : combien y avait-il de chaises ?', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Choisis le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
+  chaises: {how: 'La terrasse s’affiche quelques secondes, puis le store tombe : combien y avait-il de chaises ? 5 manches, de plus en plus dures.', ctl: [['eye', 'Compte vite'], ['hand-tap', 'Tape le nombre']], goal: 'Pile juste : 3 pts · à 1 près : 1 pt'},
   moussette: {how: 'Appuie pour nager, lâche pour t’arrêter. Quand Moussette se retourne avec sa lampe, ne bouge plus !', ctl: [['hand-grabbing', 'Maintiens : tu nages'], ['hand-withdraw', 'Lâche : tu t’arrêtes']], goal: 'Nager le plus loin en 24 secondes'},
   tennis: {how: 'Le côté où arrive la balle s’allume : touche-le quand le rond devient vert.', ctl: [['hand-tap', 'Touche le côté allumé'], ['check-circle', 'Rond doré : balle plus rapide']], goal: 'En duel : premier à 5 points'},
   courses: {how: 'Retiens la liste de courses, puis touche dans le rayon tout ce qui y était.', ctl: [['eye', 'Mémorise la liste'], ['hand-tap', 'Touche les produits']], goal: 'Le plus de bons produits (intrus : −1)'},
@@ -16240,7 +16378,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-beerpong2';
+const BUILD = 'maury3d-2026-12-26-chaises';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
