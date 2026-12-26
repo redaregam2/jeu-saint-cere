@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-degaine">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-rallye">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=20" crossorigin>
 <meta property="og:type" content="website">
@@ -2373,7 +2373,7 @@ body.manette #game .wrap,body.manette #hud,body.manette #turnpill,body.manette #
     <h4>Les cases</h4><p>Lieu : on lance le marqueur, pinte vide = effet du haut, pinte pleine = effet du bas. Maison : chez toi +5 et protégé, chez un pote −3 (rien s’il n’est pas de la partie). Pinte : +3. Quiz : bonne réponse +5 et tu gardes la carte (ses points comptent à la fin). Défi : un duel sur un mini-jeu tiré à la roulette, mise de 1 à 10 ; les autres parient 1 à 3 pintes sur le gagnant. Raccourci : 14, 25, 44.</p>
     <h4>Comptes et classement</h4><p>Crée ton compte sur l’accueil (un pseudo, un avatar, un code à 4 chiffres). Tes parties en ligne comptent pour le classement et le championnat du mois (3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e) ; les parties contre les bots vont seulement sur ton profil.</p>
     <h4>Les persos</h4><p>En ligne, 11 persos et de 2 à 8 joueurs : on choisit qui joue sur l’accueil (ou dans la salle en ligne). Chacun a son pouvoir, et les nouveaux ont leur maison sur une case « Rue ». Les pouvoirs ont été réglés sur des milliers de parties simulées pour que chacun ait autant de chances de gagner.</p>
-    <h4>Mini-jeux et événements</h4><p>Vingt-cinq mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, la course de quad, les fléchettes, la piscine de Moussette, le maire a dit, les radeaux de la Bave, la pluie de capsules, le pétard du 14 Juillet, la descente de Saint-Laurent, le comptoir du Maury, les caves du Maury, le concert de la fête à Saint-Céré, la pêche à la Bave, le mur du Maury (memory), le golf de Montal (en 3D). On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
+    <h4>Mini-jeux et événements</h4><p>Vingt-cinq mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, la course de quad, les fléchettes, la piscine de Moussette, le maire a dit, les radeaux de la Bave, la pluie de capsules, le pétard du 14 Juillet, le rallye des 3 châteaux, le comptoir du Maury, les caves du Maury, le concert de la fête à Saint-Céré, la pêche à la Bave, le mur du Maury (memory), le golf de Montal (en 3D). On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
     <h4 class="tnr">Le tournoi</h4><p class="tnr">Une troisième version, sans plateau à parcourir : que des mini-jeux, en 5, 8 ou 12 manches. Les jeux sont tirés au hasard parmi tous, ou « à la carte » parmi ceux que tu as cochés (en ligne, ce sont les réglages de celui qui lance). Chaque manche rapporte des pintes au classement (5, 3, 2, 1) et fait avancer ton pion. Le dernier choisit le jeu une manche sur trois, les séries de victoires te mettent en feu, certaines manches sont spéciales et les deux dernières comptent double. Podium à la fin.</p>
     <h4>Hôpital, comico, Maurice</h4><p>Hôpital : tu passes un tour. Comico : paie 5, ou fais 5-6 au dé ; au 3e tour tu sors. Tu perds ta mission dans les deux cas. Maurice se refile dès que deux pions se croisent ; arriver avec lui coûte 5 pintes.</p>
     <h4>Boutique et missions</h4><p>2 objets maximum (plus les cartes secours). Une mission à la fois : le pari (mise doublée à la Cabane), Bexor (+10 au Château), le quad de Garo (+10 chez Garo).</p>
@@ -5640,7 +5640,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {quad: 3, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {quad: 3, golf: 2, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -14185,152 +14185,158 @@ PLACE_GAMES.petard = {
   scene: petardScene,
 };
 
-// ================================================================ 8. LA DESCENTE DE SAINT-LAURENT (caisses à savon)
-// Départ au pied des Tours, et ça descend vers Saint-Céré. Appuie pour foncer, lâche pour freiner. Avant chaque virage, un
-// panneau donne la vitesse à ne pas dépasser : trop vite dans le virage, et c'est les bottes de paille (tu repars de zéro).
-// Tout le monde descend en même temps, côte à côte. Le plus loin en 24 secondes gagne.
-const DS_DUR = 24, DS_GO = 2, DS_VMAX = 16, DS_ACC = 5.5, DS_BRK = 13, DS_VMIN = 1.5, DS_CRASH = 1.4, DS_LEN = 520;
-function descentePlan(seed) {
-  const r = mulberry((seed ^ 0x64657363) >>> 0), C = []; let d = 50;
-  while (d < DS_LEN) { const len = 18 + r() * 24, limK = 20 + 5 * Math.floor(r() * 4.99); C.push({d0: d, d1: d + len, limK, lim: limK / 3.6, dir: r() < .5 ? -1 : 1}); d += len + 34 + r() * 46; }
-  return {C};
+// ================================================================ 8. LE RALLYE DES 3 CHÂTEAUX (des Tours de Saint-Laurent à Castelnau, par Montal)
+// Une voiture de rallye à sa couleur, tout le monde côte à côte. Glisse le doigt de bas en haut, encore et encore, le plus vite
+// possible : chaque coup vers le haut donne un coup d'accélérateur ; si tu t'arrêtes, la voiture ralentit. On passe devant les trois
+// châteaux (Saint-Laurent au départ, Montal, puis Castelnau). Le plus loin en 30 secondes gagne.
+const RL_GO = 2.2, RL_DUR = 32.2, RL_BOOST = 2.6, RL_VMAX = 50, RL_CAST = [{d: 0, n: 'Tours de Saint-Laurent'}, {d: 380, n: 'Château de Montal'}, {d: 760, n: 'Château de Castelnau'}], RL_MAP = 1100;
+const rlDrag = v => .8 + .011 * v * v;
+const rlBend = d => Math.sin(d * .0062) * .62 + Math.sin(d * .0141 + 1) * .38;
+// la voiture de rallye vue de dessus (vers le haut de l'écran) : sa couleur, bandes blanches, sa photo sur le toit, son numéro
+function rlCar(g, x, y, w, col, nm, num, t, o = {}) {
+  const ink = DS.ink, h = w * 1.75, lw = Math.max(1.6, w * .035), wob = o.v ? Math.sin(t * 23 + num) * Math.min(1, o.v / 30) * w * .015 : 0;
+  dsShadow(g, x + w * .06, y + h * .08, w * .62, h * .5, .36);
+  g.save(); g.translate(x + wob, y); if (o.rot) g.rotate(o.rot);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) rr(g, sx * w * .5 - w * .12, sy * h * .3 - h * .1, w * .24, h * .2, w * .06, '#1f1f26', ink, lw * .8);
+  rrect(g, -w * .46, -h * .5, w * .92, h, w * .28); g.fillStyle = vgrad(g, -h * .5, h * .5, [shade(col, .2), col, shade(col, -.25)]); g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+  g.save(); rrect(g, -w * .46, -h * .5, w * .92, h, w * .28); g.clip(); for (const sx of [-.12, .12]) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(sx * w - w * .05, -h * .5, w * .1, h); } g.restore();
+  rr(g, -w * .34, -h * .26, w * .68, h * .16, w * .06, '#2a3a5c', ink, lw * .8); g.fillStyle = 'rgba(200,230,255,.35)'; g.beginPath(); g.moveTo(-w * .26, -h * .24); g.lineTo(-w * .08, -h * .24); g.lineTo(-w * .18, -h * .12); g.lineTo(-w * .3, -h * .12); g.closePath(); g.fill();
+  rr(g, -w * .3, h * .2, w * .6, h * .1, w * .04, '#2a3a5c', ink, lw * .7);
+  for (const sx of [-1, 1]) { circ(g, sx * w * .28, -h * .46, w * .08 + lw * .4, ink); circ(g, sx * w * .28, -h * .46, w * .08, '#fff3a0'); }
+  rr(g, -w * .5, h * .42, w, h * .07, w * .03, '#2a2a33', ink, lw * .7);
+  dsPortrait(g, nm, 0, h * .04, w * .25, {col});
+  for (const sx of [-1, 1]) { circ(g, sx * w * .47, h * .02, w * .1, '#ffffff'); dsText(g, String(num), sx * w * .47, h * .02 + 1, w * .12, ink, {sh: false}); }
+  if (o.boost) for (const sx of [-1, 1]) { g.fillStyle = `rgba(255,${150 + Math.random() * 80 | 0},60,.9)`; g.beginPath(); g.moveTo(sx * w * .22 - w * .06, h * .5); g.lineTo(sx * w * .22, h * (.5 + .12 + Math.random() * .1)); g.lineTo(sx * w * .22 + w * .06, h * .5); g.closePath(); g.fill(); }
+  g.restore();
 }
-function dsSim(P, r, crash) {                                   // la descente d'un bot, image par image (30 par seconde) : r = son audace, crash = ses sorties de route
-  const N = Math.round(DS_DUR * 30), X = new Float64Array(N + 1), done = new Set(); let x = 0, v = 0, cu = -9; X.cr = [];
-  const vs = DS_VMAX * Math.max(.15, .62 + .38 * r), kc = Math.max(.3, .58 + .4 * r);
-  for (let i = 1; i <= N; i++) {
-    const t = i / 30, dt = 1 / 30;
-    if (t < DS_GO) { X[i] = 0; continue; }
-    if (t < cu) { v = 0; X[i] = x; continue; }
-    let tgt = vs;
-    for (const c of P.C) { if (c.d1 < x) continue; if (c.d0 - x > 90) break; const want = crash.has(c.d0) && !done.has(c.d0) ? c.lim + 3 : c.lim * kc; const dist = Math.max(0, c.d0 - x); tgt = Math.min(tgt, Math.sqrt(want * want + 2 * DS_BRK * .7 * dist)); }
-    v = v < tgt ? Math.min(tgt, v + DS_ACC * dt) : Math.max(tgt, Math.max(DS_VMIN, v - DS_BRK * dt));
-    x += v * dt;
-    for (const c of P.C) if (x >= c.d0 && x <= c.d1 && v > c.lim + .4) { cu = t + DS_CRASH; v = 0; done.add(c.d0); X.cr.push(t); break; }
-    X[i] = x;
-  }
-  return X;
-}
-function dsTrack(P, v, salt) {                                  // trouve l'audace qui fait pile v (en décimètres), puis ajuste au millimètre près
-  const r = mulberry(((P.C.length * 7919) ^ (salt * 104729) ^ Math.round(v)) >>> 0 || 1), target = v / 10, N = Math.round(DS_DUR * 30);
-  let crash = new Set(P.C.filter((c, i) => c.d0 < 380 && r() < .16).map(c => c.d0));
-  const D = (rr, cs) => dsSim(P, rr, cs)[N];
-  if (D(1, crash) < target) crash = new Set();
-  if (D(-1, crash) > target) crash = new Set(P.C.filter(c => c.d0 < 300).map(c => c.d0));
-  let lo = -1, hi = 1; for (let it = 0; it < 26; it++) { const mid = (lo + hi) / 2; if (D(mid, crash) < target) lo = mid; else hi = mid; }
-  const X = dsSim(P, (lo + hi) / 2, crash), k = X[N] > 0 ? target / X[N] : 1;
-  for (let i = 0; i <= N; i++) X[i] *= k;
-  return X;
-}
-const dsBend = (P, d) => { let o = 0; for (const c of P.C) { if (d < c.d0 - 25 || d > c.d1 + 25) continue; const u = clamp01((d - (c.d0 - 25)) / (c.d1 - c.d0 + 50)); o += c.dir * Math.sin(u * Math.PI) ** 2; } return o; };
 function descenteScene(cfg, q) {
-  const P = descentePlan(cfg.seed);
-  let W, H, S, fx, ban, X = null, rivals = [], myOrd = 0, this_ = null; const L = mkLoud(), BG = {}, me = q && q.n ? q.n : 'Reda', mcol = pcol(q);
-  const xAt = t => { if (!X) return 0; const f = clamp01(t / DS_DUR) * (X.length - 1), i = Math.floor(f); return X[Math.min(i, X.length - 1)] + (X[Math.min(i + 1, X.length - 1)] - X[Math.min(i, X.length - 1)]) * (f - i); };
-  const inCurve = x => P.C.find(c => x >= c.d0 && x <= c.d1);
+  let W, H, S, fx, ban, plan = null, rivals = [], myOrd = 0, this_ = null; const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), bump = dsBump();
+  // le parcours d'un bot : il prend de la vitesse puis garde son allure, et finit pile à sa distance
+  const xAt = t => { if (!plan || t < RL_GO) return 0; const u = clamp01((t - RL_GO) / (RL_DUR - RL_GO)), tau = .07, f = v => v - tau * (1 - Math.exp(-v / tau)); return plan.D * (f(u) / f(1) + plan.a * Math.sin(6 * Math.PI * u + plan.ph) * u * u * (1 - u) * 4); };
+  const TH = () => H * .085;
+  function stroke(t) {
+    S.v = Math.min(RL_VMAX, S.v + RL_BOOST); S.n++; S.sT = t; this_.urgent = true;
+    if (!this_._ghost && !this_.mode) { L.snd('tok', 1 + Math.min(.6, S.v / 80)); L.vib(6); fx.puff(W * .5, H * .79, 2, 'rgba(230,225,215,.8)', H * .009); }
+  }
   return {
-    dur: DS_DUR, hint: 'Appuie pour foncer, lâche pour freiner. Respecte la vitesse des virages !',
-    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, press: false, crashT: -9, crashes: 0, warned: -1}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, descenteScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
-    down() { if (!this.mode) S.press = true; },
-    up() { if (!this.mode) S.press = false; },
+    dur: RL_DUR + .8, hint: 'Glisse le doigt de bas en haut, encore et encore, le plus vite possible !', skin: 'ds',
+    init(w, h) { W = w; H = h; this_ = this; S = {x: 0, v: 0, n: 0, sT: -9, arm: false, fy: 0, ty: 0, cast: 0}; fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, descenteScene, cfg, W, H, 7); myOrd = mpMyOrd(q); dsFonts(); },
+    down(x, y, t) { if (this.mode) return; S.arm = true; S.fy = y; S.ty = y; },
+    move(x, y, t) {
+      if (t === undefined) t = S.now || 0;                    // (le moteur ne donne pas l'heure au glissé : celle de la dernière image)
+      if (this.mode || t < RL_GO || t >= RL_DUR) return;
+      if (S.arm) { if (y > S.fy) S.fy = y; else if (S.fy - y >= TH()) { stroke(t); S.arm = false; S.ty = y; } }   // un coup vers le haut compté
+      else { if (y < S.ty) S.ty = y; else if (y - S.ty >= TH() * .3) { S.arm = true; S.fy = y; } }                  // il faut redescendre pour le suivant
+    },
+    up() { if (!this.mode) S.arm = false; },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
-      fx.step(dt); L.quiet = !!this.mode;
+      fx.step(dt); L.quiet = !!this.mode; S.now = t;
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) { R.a = a; R.got = t; } } }
       if (this.mode === 'tv') return;
-      if (this.mode === 'ai') { const nx = xAt(t); S.v = Math.max(0, (nx - S.x) / Math.max(dt, 1e-3)); S.x = nx; if (X && X.cr) for (const ct of X.cr) if (ct <= t) S.crashT = ct; return; }
-      if (t < DS_GO) return;
-      if (t < S.crashT + DS_CRASH) { S.v = 0; return; }
-      S.v = S.press ? Math.min(DS_VMAX, S.v + DS_ACC * dt) : Math.max(DS_VMIN, S.v - DS_BRK * dt);
-      S.x += S.v * dt;
-      const c = inCurve(S.x);
-      if (c && S.v > c.lim + .4) {
-        S.crashT = t; S.v = 0; S.crashes++; this.urgent = true;
-        if (!this._ghost) { L.snd('thump'); L.vib([90, 50, 90]); ban.show('Dans la paille !', MBAD, `virage à ${c.limK} km/h`, 1); fx.burst(W / 2, H * .7, 22, ['#e9c46a', '#f4d58d', '#c9a227'], 220, .8, 260, 4); }
-      }
-      const nx = P.C.find(c2 => c2.d0 > S.x); if (nx && nx.d0 - S.x < 45 && S.warned !== nx.d0) { S.warned = nx.d0; if (!this._ghost) L.snd('whistle'); }
+      if (this.mode === 'ai') { const nx = xAt(Math.min(t, RL_DUR)); S.v = t > RL_GO && t < RL_DUR ? Math.max(0, (nx - S.x) / Math.max(dt, 1e-3)) : 0; S.x = nx; if (t >= RL_DUR + .6) this.over = true; return; }
+      if (t >= RL_DUR) { if (!S.end) { S.end = 1; S.v = 0; if (!this._ghost) { ban.show('Arrivée !', DS.gold, `${nf(S.x, 0)} m en 30 s`, 1.4); L.snd('whistle'); } } if (t >= RL_DUR + .6) this.over = true; return; }
+      if (t < RL_GO) return;
+      S.v = Math.max(0, S.v - rlDrag(S.v) * dt); S.x += S.v * dt;
+      while (S.cast < RL_CAST.length - 1 && S.x >= RL_CAST[S.cast + 1].d) { S.cast++; if (!this._ghost) { const c = RL_CAST[S.cast]; ban.show(c.n + ' !', DS.gold, S.cast < RL_CAST.length - 1 ? `cap sur ${RL_CAST[S.cast + 1].n.replace('Château de ', '')}` : 'le 3e château !', 1.3); L.snd('ding'); fx.burst(W / 2, H * .45, 22, {kind: 'confetti', cols: [DS.gold, '#fff', DS.good, '#ff7aa8'], sp: 240, up: 120, life: 1}); } }
     },
     draw(g, t) {
-      const dt = 1 / 60, ppm = H / 62, myY = H * .74, Y = d => myY - (d - S.x) * ppm;
-      // le décor qui défile : prés, haies, maisons, et la route qui serpente
-      g.fillStyle = '#5c9d4a'; g.fillRect(0, 0, W, H);
-      const laneW = W * Math.min(.11, .62 / Math.max(4, rivals.length + 1)), nL = Math.max(4, rivals.length + 1), roadW = laneW * nL + W * .06;
-      const cx = d => W / 2 + dsBend(P, d) * W * .17;
-      for (let yy = -20; yy < H + 20; yy += 6) {                // la route, rangée par rangée
-        const d = S.x + (myY - yy) / ppm, c = inCurve(d), x0 = cx(d) - roadW / 2;
-        g.fillStyle = '#6d6a66'; g.fillRect(x0, yy, roadW, 7);
-        if (c) { const stripe = Math.floor(d / 2) % 2 ? '#e63946' : '#ffffff'; g.fillStyle = stripe; g.fillRect(x0 - W * .025, yy, W * .025, 7); g.fillRect(x0 + roadW, yy, W * .025, 7); }
-        else { g.fillStyle = '#d9d4c7'; g.fillRect(x0 - 3, yy, 3, 7); g.fillRect(x0 + roadW, yy, 3, 7); }
-        if (Math.floor(d / 4) % 2 === 0) for (let l = 1; l < nL; l++) { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x0 + W * .03 + l * laneW - 1, yy, 2, 7); }
+      const dt = 1 / 60, ink = DS.ink, clean = !!window.__thumbClean, ppm = H / 70, myY = H * .72, Y = d => myY - (d - S.x) * ppm, D = y => S.x + (myY - y) / ppm;
+      const line_ = mpLine(rivals, myOrd), n = line_.length, nL = Math.max(3, n), laneW = W * Math.min(.115, .46 / nL), roadW = laneW * nL + W * .05, cx = d => W / 2 + rlBend(d) * W * .12;
+      // la campagne : herbe en bandes (elles défilent), puis la route, puis ce qu'il y a au bord
+      g.fillStyle = '#6aa84e'; g.fillRect(0, 0, W, H);
+      { const sp = 14; for (let i = Math.floor(D(H) / sp) - 1; i <= Math.ceil(D(0) / sp) + 1; i++) if (i % 2) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, Y((i + 1) * sp), W, sp * ppm); } }
+      const rows = []; for (let y = -12; y <= H + 12; y += 8) { const d = D(y); rows.push([y, cx(d)]); }
+      const edge = (off) => { g.beginPath(); rows.forEach(([y, c], i) => i ? g.lineTo(c + off, y) : g.moveTo(c + off, y)); };
+      g.beginPath(); rows.forEach(([y, c], i) => i ? g.lineTo(c - roadW / 2 - W * .03, y) : g.moveTo(c - roadW / 2 - W * .03, y)); for (let i = rows.length - 1; i >= 0; i--) g.lineTo(rows[i][1] + roadW / 2 + W * .03, rows[i][0]); g.closePath(); g.fillStyle = '#c9b48a'; g.fill();
+      g.beginPath(); rows.forEach(([y, c], i) => i ? g.lineTo(c - roadW / 2, y) : g.moveTo(c - roadW / 2, y)); for (let i = rows.length - 1; i >= 0; i--) g.lineTo(rows[i][1] + roadW / 2, rows[i][0]); g.closePath(); g.fillStyle = '#5f5d60'; g.fill();
+      edge(-roadW / 2); g.strokeStyle = ink; g.lineWidth = 3; g.stroke(); edge(roadW / 2); g.stroke();
+      edge(-roadW / 2 + 5); g.strokeStyle = '#f4f1e6'; g.lineWidth = 2.6; g.stroke(); edge(roadW / 2 - 5); g.stroke();
+      g.setLineDash([H * .03, H * .03]); g.lineDashOffset = (S.x * ppm) % (H * .06) * -1; for (let l = 1; l < nL; l++) { edge(-roadW / 2 + W * .025 + l * laneW); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.stroke(); } g.setLineDash([]);
+      for (let i = Math.floor(D(H) / 9); i <= Math.ceil(D(0) / 9); i++) { const r = mulberry(i * 31 + 7); if (r() < .6) continue; const d = i * 9 + r() * 5, y = Y(d); circ(g, cx(d) + (r() - .5) * roadW * .9, y, 1.6, 'rgba(255,255,255,.18)'); }
+      // les lignes de vitesse le long de la route
+      if (S.v > 22 && !clean) { const k = Math.min(1, (S.v - 22) / 20); for (let i = 0; i < 6; i++) { const yy = ((t * 900 + i * 173) % (H * 1.2)) - H * .1, sd = i % 2 ? 1 : -1, xx = cx(D(yy)) + sd * (roadW / 2 + W * .06 + (i % 3) * W * .03); line(g, xx, yy, xx, yy + H * .08 * k, `rgba(255,255,255,${.5 * k})`, 2); } }
+      // le bord de la route : arbres, murets de pierre, vignes, maisons ; et les trois châteaux
+      const deco = []; for (let i = Math.floor((D(H) - 20) / 7); i <= Math.ceil((D(0) + 30) / 7); i++) deco.push(i);
+      for (const i0 of deco) for (const side of [-1, 1]) {
+        const i = i0 * 2 + (side > 0 ? 1 : 0), r = mulberry(i * 97 + 13), d = i0 * 7 + (side > 0 ? 3 : 0), y = Y(d), sd = side; r(); off = roadW / 2 + W * (.07 + r() * .16), x = cx(d) + sd * off, k = r();
+        if (RL_CAST.some(c => Math.abs(c.d - d) < 45)) continue;
+        if (k < .5) { const rad = W * (.045 + r() * .03); circ(g, x + rad * .25, y + rad * .3, rad, 'rgba(20,40,10,.25)'); circ(g, x, y, rad + 1.6, ink); circ(g, x, y, rad, r() < .5 ? '#3f7f3a' : '#4c9046'); circ(g, x - rad * .3, y - rad * .3, rad * .35, 'rgba(255,255,255,.18)'); }
+        else if (k < .7) { const len = W * .16; rr(g, x - len / 2, y - H * .006, len, H * .012, 3, '#bfb19a', ink, 1.4); for (let j = 0; j < 4; j++) line(g, x - len / 2 + len * (j + .5) / 4, y - H * .006, x - len / 2 + len * (j + .5) / 4, y + H * .006, 'rgba(28,27,58,.35)', 1); }
+        else if (k < .85) { for (let j = 0; j < 3; j++) { line(g, x - W * .07, y + j * H * .012, x + W * .07, y + j * H * .012, '#7a5a34', 2); for (let v = 0; v < 4; v++) circ(g, x - W * .06 + v * W * .04, y + j * H * .012, W * .012, '#5f8f3a'); } }
+        else { rr(g, x - W * .055, y - W * .05, W * .11, W * .09, 2, '#efe2c8', ink, 1.4); g.beginPath(); g.moveTo(x - W * .065, y - W * .05); g.lineTo(x, y - W * .095); g.lineTo(x + W * .065, y - W * .05); g.closePath(); g.fillStyle = '#c4613c'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.4; g.stroke(); }
       }
-      for (let i = Math.floor((S.x - 30) / 14); i < Math.floor((S.x + 70) / 14); i++) {   // arbres et maisons au bord
-        const d = i * 14, yy = Y(d), sd = i % 2 ? 1 : -1, off = roadW / 2 + W * (.08 + ((i * 37) % 10) / 60), xx = cx(d) + sd * off;
-        if (yy < -40 || yy > H + 40) continue;
-        if ((i * 13) % 5 === 0) { rr(g, xx - W * .06, yy - W * .05, W * .12, W * .1, 3, '#efe2c6'); g.fillStyle = '#b5523b'; g.beginPath(); g.moveTo(xx - W * .07, yy - W * .05); g.lineTo(xx, yy - W * .1); g.lineTo(xx + W * .07, yy - W * .05); g.fill(); }
-        else { circ(g, xx, yy, W * .045, '#3f7f3a'); circ(g, xx - 4, yy - 4, W * .03, '#4f9446'); }
-      }
-      if (S.x < 70) {                                           // les Tours de Saint-Laurent, au départ
-        const yy = Y(-18); for (const [dx, h] of [[-.16, .2], [.12, .26]]) { rr(g, W / 2 + W * dx - W * .05, yy - H * h, W * .1, H * h, 3, '#c9b894', '#8a7a58', 2); g.fillStyle = '#8f8160'; for (let k = 0; k < 4; k++) g.fillRect(W / 2 + W * dx - W * .05 + k * W * .027, yy - H * h - 6, W * .018, 6); }
-        rr(g, W / 2 - roadW / 2, Y(0) - 4, roadW, 8, 2, '#fff'); txf(g, 'DÉPART', W / 2, Y(0) + 12, H * .018, '#fff', {w: 800, st: true, sw: 3});
-      }
-      for (const c of P.C) {                                    // les panneaux et les bottes de paille
-        const ys = Y(c.d0 - 38); if (ys > -40 && ys < H + 40) { const sx = cx(c.d0 - 38) + roadW / 2 + W * .07; line(g, sx, ys, sx, ys + W * .08, '#777', 3); circ(g, sx, ys, W * .055, '#e63946'); circ(g, sx, ys, W * .043, '#fff'); txf(g, String(c.limK), sx, ys, W * .045, '#222', {w: 900}); }
-        for (let d = c.d0; d <= c.d1; d += 5) { const yy = Y(d); if (yy < -20 || yy > H + 20) continue; const xx = cx(d) + c.dir * (roadW / 2 + W * .045); rr(g, xx - W * .03, yy - W * .02, W * .06, W * .04, 4, '#e9c46a', '#b8912f', 1.5); }
-      }
-      // les caisses à savon : moi au milieu de l'écran, les autres devant ou derrière
-      const kart = (d, lane, col, nm, crashed, alpha, mine) => {
-        const yy = Y(d), xx = cx(d) - roadW / 2 + W * .03 + (lane + .5) * laneW, kw = laneW * .7, kh = kw * 1.45;
-        if (yy < -kh || yy > H + kh) return false;
-        g.save(); g.globalAlpha = alpha; g.translate(xx, yy); if (crashed) g.rotate(t * 9);
-        for (const sx of [-1, 1]) for (const sy of [-1, 1]) rr(g, sx * kw * .5 - kw * .12, sy * kh * .32 - kh * .1, kw * .24, kh * .2, 3, '#222');
-        rr(g, -kw * .42, -kh * .48, kw * .84, kh * .96, 6, col, shade(col, -.4), 2); rr(g, -kw * .3, -kh * .52, kw * .6, kh * .12, 3, '#b98a55');
-        face(g, nm, 0, kh * .05, kw * .34, 2); g.restore();
-        if (mine && !crashed && S.press && S.v > 3) for (let j = 0; j < 2; j++) line(g, xx + (j ? -1 : 1) * kw * .3, yy + kh * .55, xx + (j ? -1 : 1) * kw * .3, yy + kh * (.75 + S.v / DS_VMAX * .5), 'rgba(255,255,255,.5)', 2);
-        return true;
+      const castle = (c, i) => {
+        const s = W * .12, y = Y(c.d), sd = i === 1 ? 1 : -1, x = Math.max(s * 1.25, Math.min(W - s * 1.25, cx(c.d) + sd * (roadW / 2 + s * 1.35)));
+        if (y < -s * 3 || y > H + s * 2) return;
+        ell(g, x, y + s * .15, s * 1.5, s * .4, '#5f9a48');
+        if (i === 0) { for (const [dx, hh] of [[-.45, 1.5], [.45, 1.25]]) { rr(g, x + dx * s - s * .3 - 1.5, y - hh * s - 1.5, s * .6 + 3, hh * s + 3, 2, ink); rr(g, x + dx * s - s * .3, y - hh * s, s * .6, hh * s, 2, vgrad(g, y - hh * s, y, ['#e0cca4', '#bba47e'])); for (let k = 0; k < 4; k++) { rr(g, x + dx * s - s * .3 + k * s * .17 - 1, y - hh * s - s * .14, s * .1 + 2, s * .14, 1, ink); rr(g, x + dx * s - s * .3 + k * s * .17, y - hh * s - s * .13, s * .1, s * .13, 1, '#d6c29a'); } rr(g, x + dx * s - s * .06, y - hh * s * .7, s * .12, s * .2, s * .06, '#3a3040'); } }
+        else if (i === 1) { rr(g, x - s * .8, y - s * .9, s * 1.6, s * .9, 2, '#efe4c8', ink, 1.6); for (const dx of [-1, 1]) { rr(g, x + dx * s * .8 - s * .25, y - s * 1.3, s * .5, s * 1.3, s * .12, '#f2e8cc', ink, 1.6); g.beginPath(); g.moveTo(x + dx * s * .8 - s * .32, y - s * 1.3); g.lineTo(x + dx * s * .8, y - s * 1.85); g.lineTo(x + dx * s * .8 + s * .32, y - s * 1.3); g.closePath(); g.fillStyle = '#4e5260'; g.fill(); g.strokeStyle = ink; g.stroke(); }
+          g.beginPath(); g.moveTo(x - s * .8, y - s * .9); g.lineTo(x, y - s * 1.35); g.lineTo(x + s * .8, y - s * .9); g.closePath(); g.fillStyle = '#5a5e6c'; g.fill(); g.strokeStyle = ink; g.stroke(); for (let k = 0; k < 3; k++) rr(g, x - s * .5 + k * s * .4, y - s * .65, s * .18, s * .26, 2, '#3a4652', ink, 1); }
+        else { rr(g, x - s * 1.1, y - s * .8, s * 2.2, s * .8, 2, vgrad(g, y - s * .8, y, ['#c9683e', '#a84f2c']), ink, 1.6); for (let k = 0; k < 9; k++) rr(g, x - s * 1.1 + k * s * .25, y - s * .9, s * .14, s * .1, 1, '#c9683e', ink, 1);
+          rr(g, x - s * .3, y - s * 1.7, s * .6, s * 1.7, 2, vgrad(g, y - s * 1.7, y, ['#d4774a', '#b35a32']), ink, 1.6); for (let k = 0; k < 4; k++) rr(g, x - s * .3 + k * s * .17, y - s * 1.8, s * .1, s * .1, 1, '#d4774a', ink, 1); rr(g, x - s * .07, y - s * 1.3, s * .14, s * .22, s * .07, '#3a2a22');
+          for (const dx of [-1, 1]) { rr(g, x + dx * s * 1.05 - s * .2, y - s * 1.1, s * .4, s * 1.1, s * .1, '#c26440', ink, 1.6); } }
+        if (!clean) dsPill(g, x, y + s * .5, H * .026, c.n, {fill: DS.paper});
       };
-      const line_ = mpLine(rivals, myOrd);
+      RL_CAST.forEach(castle);
+      if (S.x < 40) { const y = Y(0); rr(g, cx(0) - roadW / 2, y - 4, roadW, 8, 2, '#ffffff', ink, 1.6); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#222' : '#fff'; g.fillRect(cx(0) - roadW / 2 + i * roadW / 12, y - 4, roadW / 12, 8); } }
+      // les voitures : moi au milieu de l'écran, les autres devant ou derrière (une bulle au bord s'ils sont trop loin)
+      const carW = laneW * .72, lo = Math.floor((nL - n) / 2), laneX = (d, lane) => cx(d) - roadW / 2 + W * .025 + (lane + lo + .5) * laneW;
       line_.forEach((e, lane) => {
-        if (e.me) return; const R = e.R;
-        let d, crashed = false;
-        if (R.sc) { const st = R.sc.state(); d = st.x; crashed = t - st.crashT < DS_CRASH; }
-        else if (R.a) { const [, x, v, cT] = R.a; d = Math.min(DS_LEN, x + v * Math.min(.5, t - (R.got || t))); crashed = t - cT < DS_CRASH; }
-        else d = 0;
-        if (!kart(d, lane, R.col, R.n === 'Ton record' ? me : R.nm, crashed, R.rec ? .45 : 1, false)) {
-          const up = Y(d) < 0, bx = cx(S.x) - roadW / 2 + W * .03 + (lane + .5) * laneW, by = up ? H * .1 : H * .835;
-          circ(g, bx, by, W * .042, R.col); face(g, R.n === 'Ton record' ? me : R.nm, bx, by, W * .034, 0);
-          txf(g, `${up ? '+' : '-'}${Math.round(Math.abs(d - S.x))} m`, bx, by + (up ? 1 : -1) * W * .07, W * .03, '#fff', {w: 800, st: true, sw: 3});
-        }
+        if (e.me) return; const R = e.R; let d = 0, v = 0;
+        if (R.sc) { const st = R.sc.state(); d = st.x; v = st.v; } else if (R.a) { const [, x, vv] = R.a; d = x + vv * Math.min(.5, t - (R.got || t)); v = vv; }
+        const y = Y(d), nm = R.n === 'Ton record' ? me : R.nm;
+        if (y > -carW * 2 && y < H + carW * 2) { g.save(); g.globalAlpha = R.rec ? .5 : 1; rlCar(g, laneX(d, lane), y, carW, R.col, nm, lane + 1, t, {v}); g.restore(); if (!clean) dsPill(g, laneX(d, lane), y + carW * 1.15, H * .022, R.rec ? 'Ton record' : nm.split(' ')[0], {fill: R.rec ? 'rgba(255,255,255,.7)' : R.col, col: R.rec ? ink : '#fff'}); }
+        else if (!clean) { const up = y < 0, bx = laneX(S.x, lane), by = up ? H * .14 : H * .86, br = W * .04; dsPortrait(g, nm, bx, by, br, {col: R.col}); dsPill(g, bx, by + (up ? 1 : -1) * br * 1.7, H * .024, `${up ? '+' : '−'}${Math.round(Math.abs(d - S.x))} m`, {fill: DS.paper}); }
       });
-      const myLane = line_.findIndex(e => e.me), crashedMe = t - S.crashT < DS_CRASH;
-      kart(S.x, myLane, mcol, me, crashedMe, 1, true);
-      if (rivals.length) mpToi(g, cx(S.x) - roadW / 2 + W * .03 + (myLane + .5) * laneW, myY - laneW * 1.3, laneW * .9, t);
-      // compteur, distance, place
-      const kmh = Math.round(S.v * 3.6), c = inCurve(S.x + 8) || P.C.find(c2 => c2.d0 > S.x && c2.d0 - S.x < 45);
-      rr(g, W * .03, H * .885, W * .32, H * .085, 14, 'rgba(10,8,30,.6)'); txf(g, `${kmh}`, W * .14, H * .925, H * .045, c && S.v > c.lim + .4 ? '#ff6b6b' : '#fff', {w: 900}); txf(g, 'km/h', W * .27, H * .935, H * .02, '#cfd3ff', {w: 800});
-      if (c && S.x < c.d1 && t >= DS_GO) { rr(g, W * .38, H * .885, W * .3, H * .085, 14, S.v > c.lim + .4 ? 'rgba(229,72,77,.85)' : 'rgba(10,8,30,.6)'); txf(g, `virage ${c.limK}`, W * .53, H * .927, H * .028, '#fff', {w: 900}); }
-      rr(g, W * .7, H * .885, W * .27, H * .085, 14, 'rgba(10,8,30,.6)'); txf(g, `${Math.floor(S.x)} m`, W * .835, H * .927, H * .032, MGOLD, {w: 900});
-      if (rivals.some(R => !R.rec) && !this.mode) { const pos = 1 + rivals.filter(R => !R.rec && (R.sc ? R.sc.state().x : R.a ? R.a[1] : 0) > S.x + .01).length; rr(g, W * .03, H * .02, W * .19, H * .05, 10, pos === 1 ? MGOLD : 'rgba(0,0,0,.45)'); tx(g, mpRank(pos), W * .125, H * .045, W * .045, pos === 1 ? '#2a1a0c' : '#fff', {sw: 0}); }
-      if (t < DS_GO) tx(g, t < DS_GO - 1 ? 'Prêts ?' : 'Partez !', W / 2, H * .35, W * .11, '#fff');
-      fx.draw(g); ban.draw(g, W, H * .4, dt, W * .085); drawPops(g, dt);
+      const myLane = line_.findIndex(e => e.me), mx = laneX(S.x, myLane);
+      rlCar(g, mx, myY, carW, mcol, me, myLane + 1, t, {v: S.v, boost: t - S.sT < .12});
+      if (n > 1 && !clean) { const ay = myY - carW * 1.3 - Math.sin(t * 5) * 4; g.beginPath(); g.moveTo(mx, ay + H * .014); g.lineTo(mx - W * .025, ay); g.lineTo(mx + W * .025, ay); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); dsPill(g, mx, ay - H * .014, H * .026, 'TOI', {fill: DS.gold}); }
+      if (clean) { fx.draw(g); return; }
+      // en haut : place, distance, la route des 3 châteaux
+      const pos = 1 + rivals.filter(R => !R.rec && (R.sc ? R.sc.state().x : R.a ? R.a[1] : 0) > S.x + .01).length;
+      if (rivals.some(R => !R.rec)) dsPill(g, W * .04, H * .035, H * .04, mpRank(pos), {a: 'left', fill: pos === 1 ? DS.gold : DS.paper, s: bump(pos, t)});
+      dsPill(g, W * .96, H * .035, H * .04, `${Math.floor(S.x)} m`, {a: 'right', fill: DS.gold});
+      const mx0 = W * .2, mw = W * .6, my = H * .085, MX = d => mx0 + mw * Math.min(1, d / RL_MAP);
+      rr(g, mx0 - 2, my - H * .008 - 2, mw + 4, H * .016 + 4, H * .01, ink); rr(g, mx0, my - H * .008, mw, H * .016, H * .008, '#8d8a86');
+      RL_CAST.forEach((c, i) => { const x = MX(c.d); rr(g, x - W * .014, my - H * .03, W * .028, H * .022, 2, S.x >= c.d ? DS.gold : '#efe4c8', ink, 1.4); g.beginPath(); g.moveTo(x - W * .014, my - H * .03); g.lineTo(x, my - H * .042); g.lineTo(x + W * .014, my - H * .03); g.closePath(); g.fillStyle = '#5a5e6c'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.2; g.stroke(); });
+      for (const R of rivals) { const d = R.sc ? R.sc.state().x : R.a ? R.a[1] : 0; circ(g, MX(d), my, W * .013 + 1.6, ink); circ(g, MX(d), my, W * .013, R.rec ? 'rgba(255,255,255,.7)' : R.col); }
+      circ(g, MX(S.x), my, W * .018 + 2, ink); circ(g, MX(S.x), my, W * .018, mcol);
+      // en bas : le compteur, et la zone où glisser
+      const kmh = Math.round(S.v * 3.6), sx0 = W * .2, sy0 = H * .955, sr = W * .14;
+      g.beginPath(); g.arc(sx0, sy0, sr + 3, Math.PI, 0); g.closePath(); g.fillStyle = ink; g.fill(); g.beginPath(); g.arc(sx0, sy0, sr, Math.PI, 0); g.closePath(); g.fillStyle = DS.paper; g.fill();
+      g.beginPath(); g.arc(sx0, sy0, sr * .78, Math.PI, Math.PI + Math.PI * Math.min(1, kmh / 160)); g.strokeStyle = kmh > 120 ? '#ff7a1a' : DS.good; g.lineWidth = sr * .2; g.stroke();
+      for (let i = 0; i <= 8; i++) { const a = Math.PI + Math.PI * i / 8; line(g, sx0 + Math.cos(a) * sr * .9, sy0 + Math.sin(a) * sr * .9, sx0 + Math.cos(a) * sr * .98, sy0 + Math.sin(a) * sr * .98, ink, 1.6); }
+      { const a = Math.PI + Math.PI * Math.min(1, kmh / 160); line(g, sx0, sy0, sx0 + Math.cos(a) * sr * .72, sy0 + Math.sin(a) * sr * .72, '#d8323e', 3); circ(g, sx0, sy0, sr * .1, ink); }
+      dsText(g, String(kmh), sx0, sy0 - sr * .4, sr * .34, ink, {sh: false}); dsText(g, 'km/h', sx0, sy0 - sr * .14, sr * .15, ink, {f: DS.body, w: 900, sh: false});
+      if (!this.mode && t < RL_DUR) {                            // la flèche « glisse vers le haut » (elle s'allume à chaque coup)
+        const zx = W * .925, zy0 = H * .64, zy1 = H * .93, fl = Math.max(0, 1 - (t - S.sT) / .25);
+        rr(g, zx - W * .05 - 2, zy0 - 2, W * .1 + 4, zy1 - zy0 + 4, W * .05, ink); rr(g, zx - W * .05, zy0, W * .1, zy1 - zy0, W * .05, fl > 0 ? hexA('#ffd23f', .55 + fl * .45) : 'rgba(255,250,240,.3)');
+        for (let k = 0; k < 3; k++) { const yy = zy1 - (zy1 - zy0) * (.25 + k * .25) - ((t * 1.4) % 1) * (zy1 - zy0) * .08; g.beginPath(); g.moveTo(zx - W * .028, yy + H * .013); g.lineTo(zx, yy - H * .009); g.lineTo(zx + W * .028, yy + H * .013); g.strokeStyle = ink; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); g.strokeStyle = fl > 0 ? '#fff' : '#ffd23f'; g.lineWidth = 3.4; g.stroke(); }
+        if (t >= RL_GO && (t < RL_GO + 4 || S.v < 6)) { const k = (t * 1.3) % 1, hy = lerp(zy1 - H * .03, zy0 + H * .05, easeIO(k)); g.globalAlpha = k < .85 ? 1 : (1 - k) / .15; circ(g, zx, hy, W * .032 + 2, ink); circ(g, zx, hy, W * .032, '#f0c49e'); g.globalAlpha = 1; dsPill(g, W * .52, H * .6, H * .036, 'Glisse vers le haut, encore et encore !', {fill: DS.paper}); }
+      }
+      if (t < RL_GO) { const k = RL_GO - t, nn = Math.min(3, Math.ceil(k / (RL_GO / 3))), ph = (k % (RL_GO / 3)) / (RL_GO / 3); g.save(); g.translate(W / 2, H * .38); g.scale(1 + ph * .4, 1 + ph * .4); dsText(g, String(nn), 0, 0, W * .2, DS.gold, {out: ink, ow: W * .03, sh: 'rgba(20,14,50,.5)'}); g.restore(); }
+      else if (t < RL_GO + .7) { const k = (t - RL_GO) / .7; g.save(); g.globalAlpha = 1 - k; g.translate(W / 2, H * .38); g.scale(1 + k * .3, 1 + k * .3); dsText(g, 'Partez !', 0, 0, W * .14, DS.good, {out: ink, ow: W * .025}); g.restore(); }
+      fx.draw(g); ban.draw(g, W, H * .3, dt, W * .08); drawPops(g, dt);
     },
     value: () => Math.round(S.x * 10),
     live: () => Math.round(S.x * 10), scoreTxt: () => `${ic('car-simple')} ${Math.floor(S.x)} m`,
-    endTxt: v => `${nf(v / 10, 1)} m`,
-    snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, Math.round(S.crashT * 1000) / 1000],
-    apply(a) { const [, x, v, cT] = a; S.x = x; S.v = v; S.crashT = cT; },
-    ai(v, salt = 1) { X = dsTrack(P, Math.max(0, Math.round(v)), salt); },
+    endTxt: v => `${nf(v / 10, 0)} m`,
+    snap: t => [t, Math.round(S.x * 100) / 100, Math.round(S.v * 100) / 100, Math.round(S.sT * 1000) / 1000],
+    apply(a) { const [, x, v, sT] = a; S.x = x; S.v = v; S.sT = sT; },
+    ai(v, salt = 1) { const r = seedR(cfg, 77 + salt); plan = {D: Math.max(0, v) / 10, a: .004 + r() * .004, ph: r() * 6.28}; },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     state: () => S,
-    endT: () => DS_DUR + .3,
+    endT: () => RL_DUR + .7,
   };
 }
 PLACE_GAMES.descente = {
   ghostRec: r => r.k,
-  name: 'La descente de Saint-Laurent', rule: 'La course de caisses à savon : départ au pied des Tours de Saint-Laurent, et ça descend vers Saint-Céré, tout le monde côte à côte. Appuie pour foncer, lâche pour freiner. Avant chaque virage, un panneau donne la vitesse à ne pas dépasser : trop vite dans le virage, et c’est le vol plané dans les bottes de paille (tu repars à l’arrêt). Le plus loin en 24 secondes gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 6000, 0)), key: v => v,
-  fmt: v => `${nf(v / 10, 1)} m`, sub: () => 'en 24 secondes',
-  bot: c => { const P = descentePlan(c.seed), r = -.2 + R() * 1.05, crash = new Set(P.C.filter(cc => cc.d0 < 380 && R() < .15).map(cc => cc.d0)); return Math.round(dsSim(P, r, crash)[Math.round(DS_DUR * 30)] * 10); },
-  sim: progSim(v => v, DS_DUR * 1000), dur: () => DS_DUR * 1000,
+  name: 'Le rallye des 3 châteaux', rule: 'Le rallye part des Tours de Saint-Laurent, passe devant le château de Montal et file vers Castelnau, tout le monde côte à côte. Glisse le doigt de bas en haut, encore et encore, le plus vite possible : chaque coup vers le haut, c’est un coup d’accélérateur. Si tu t’arrêtes, la voiture ralentit. Le plus loin en 30 secondes gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 20000, 0)), key: v => v,
+  fmt: v => `${nf(v / 10, 0)} m`, sub: () => 'en 30 secondes',
+  bot: () => { const rate = 2.6 + R() * 2.9; let x = 0, v = 0; for (let t = 0; t < RL_DUR - RL_GO; t += 1 / 30) { v = Math.min(RL_VMAX, v + RL_BOOST * rate / 30); v = Math.max(0, v - rlDrag(v) / 30); x += v / 30; } return Math.round(x * 10); },
+  sim: progSim(v => v, RL_DUR * 1000), dur: () => RL_DUR * 1000,
   viz: s => `<span class="mv-txt">${ic('car-simple')} ${s.wait ? '…' : nf((s.fin !== undefined ? s.fin : s.v || 0) / 10, 0) + ' m'}</span>`,
   scene: descenteScene,
 };
@@ -16072,7 +16078,7 @@ const GUIDE = {
   banda: {how: 'Sur la scène du Mercadial, la banda joue un air : regarde bien quels musiciens s’éclairent. Puis rejoue-le avec les quatre gros boutons, dans le même ordre : chaque bouton fait jouer son musicien. Une note de plus à chaque manche. Une fausse note ? On reprend du début, sans être éliminé.', ctl: [['music-notes', 'Écoute, puis rejoue'], ['hand-pointing', 'Appuie sur les boutons']], goal: 'Le plus de points sur tout le concert'},
   peche: {how: 'Le bouchon frétille et plonge à moitié : fausses alertes ! Touche pour ferrer seulement quand il coule pour de bon. Plus tu es rapide, plus le poisson compte.', ctl: [['fish', 'Attends qu’il coule'], ['hand-pointing', 'Touche pour ferrer']], goal: 'Le plus de points en 5 poissons'},
   petard: {how: 'Pose le doigt et garde-le : la mèche brûle, par à-coups. Lâche pour lancer ton pétard : plus tu l’as gardé, plus ça rapporte. Si la mèche arrive au bout dans ta main : BOUM, zéro !', ctl: [['hand-pointing', 'Garde le doigt posé'], ['rocket-launch', 'Lâche pour lancer']], goal: 'Le plus de points en 3 pétards'},
-  descente: {how: 'En caisse à savon depuis les Tours de Saint-Laurent : appuie pour foncer, lâche pour freiner. Le panneau avant chaque virage donne la vitesse à ne pas dépasser, sinon c’est la paille !', ctl: [['hand-pointing', 'Appuie : ça fonce'], ['car-simple', 'Lâche : ça freine']], goal: 'Le plus loin en 24 s'},
+  descente: {how: 'Le rallye des 3 châteaux : glisse le doigt de bas en haut, encore et encore, le plus vite possible. Chaque coup vers le haut accélère ; si tu t’arrêtes, la voiture ralentit.', ctl: [['arrow-fat-lines-up', 'Glisse vers le haut'], ['arrows-clockwise', 'Encore et encore']], goal: 'Le plus loin en 30 s'},
   glissade: {how: 'Fais glisser ta pinte le long du comptoir du Maury, le plus près du bout… sans qu’elle tombe. Pose le doigt : la jauge monte et redescend, lâche au bon moment.', ctl: [['hand-pointing', 'Pose, puis lâche'], ['beer-stein', 'Le trait « bord » : la limite']], goal: 'Le plus de points en 3 pintes'},
   maire: {how: 'Le maire donne ses ordres : « Le maire a dit : ROUGE ! » → lève le rouge (à gauche), « BLEU ! » → le bleu (à droite). S’il n’a pas dit « Le maire a dit », on ne bouge pas !', ctl: [['flag', 'Touche à gauche ou à droite'], ['heart', '3 cœurs, pas plus']], goal: 'Le plus d’ordres réussis'},
   radeaux: {how: 'Le pêcheur annonce une couleur : touche le radeau de cette couleur pour sauter dessus avant la fin du compte. Les autres coulent ! Attention aux radeaux qui s’échangent, et au pêcheur qui change d’avis.', ctl: [['hand-tap', 'Touche un radeau pour sauter'], ['lifebuoy', '2 bouées']], goal: 'Le plus de manches au sec'},
@@ -16657,7 +16663,7 @@ function reportGame() {
 let ARCREC = {}; try { ARCREC = JSON.parse(localStorage.getItem('jeuSCarc') || '{}'); } catch (e) { /* rien */ }
 // le chrono du lycée est passé à 3 manches (décembre 2026) : ses anciens records ne se comparent plus
 // les jeux du comptoir refaits (décembre 2026) : nouvelles règles, nouveaux records
-const ARC_RESET = {chrono: 1798088400000, tireuse: 1798097012706, quad: 1798251301208, degaine: 1798097012706, commande: 1798098099989, attrape: 1798098099989, pong: 1798098099989, tape: 1798098099989, pyramide: 1798098099989};
+const ARC_RESET = {descente: 1798252857258, chrono: 1798088400000, tireuse: 1798097012706, quad: 1798251301208, degaine: 1798097012706, commande: 1798098099989, attrape: 1798098099989, pong: 1798098099989, tape: 1798098099989, pyramide: 1798098099989};
 if (ARCREC.chrono && !ARCREC.chrono.v2) delete ARCREC.chrono;
 const arcIds = () => MINI_IDS.filter(x => x !== 'chifoumi');
 // tous les jeux ensemble, par ordre alphabétique (sans « Le », « La », « L’ »… ni le « 1, 2, 3… » de Moussette)
@@ -17006,7 +17012,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-degaine';
+const BUILD = 'maury3d-2026-12-26-rallye';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
