@@ -25,8 +25,10 @@ function petardPlan(seed) {
 const ptBurn = (K, t) => { if (t <= K.t0) return 0; if (t >= K.E) return 1; const f = (t - K.t0) * 30, i = Math.floor(f), a = K.cum[Math.min(i, K.cum.length - 1)], b = K.cum[Math.min(i + 1, K.cum.length - 1)]; return Math.min(1, (a + (b - a) * (f - i)) / K.tot); };
 function petardDraw(g, x, y, s, ang, burn, t, lit) {             // un pétard (bâton rouge, mèche qui grésille)
   g.save(); g.translate(x, y); g.rotate(ang);
-  rr(g, -s * .16, -s * .7, s * .32, s * .9, s * .06, '#d62828', '#7a1010', 1.5); rr(g, -s * .16, -s * .5, s * .32, s * .12, 2, '#ffd23f');
-  rr(g, -s * .12, -s * .76, s * .24, s * .1, 3, '#f1e3c4');
+  rr(g, -s * .16, -s * .7, s * .32, s * .9, s * .06, null); g.fillStyle = (() => { const gr = g.createLinearGradient(-s * .16, 0, s * .16, 0); gr.addColorStop(0, '#f04a3a'); gr.addColorStop(.6, '#d62828'); gr.addColorStop(1, '#9a1414'); return gr; })(); g.fill(); g.strokeStyle = DS.ink; g.lineWidth = Math.max(1.6, s * .03); g.stroke();
+  rr(g, -s * .16, -s * .5, s * .32, s * .12, 2, '#ffd23f', DS.ink, Math.max(1.2, s * .02)); rr(g, -s * .16, -s * .12, s * .32, s * .06, 2, '#ffffff');
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-s * .1, -s * .66, s * .05, s * .8);
+  rr(g, -s * .12, -s * .76, s * .24, s * .1, 3, '#f1e3c4', DS.ink, Math.max(1.2, s * .02));
   const wl = s * .55 * (1 - burn), wx = Math.sin(t * 9) * s * .03;
   g.beginPath(); g.moveTo(0, -s * .76); g.quadraticCurveTo(s * .12 + wx, -s * .76 - wl * .6, wx, -s * .76 - wl); g.strokeStyle = '#4a3b2a'; g.lineWidth = Math.max(1.5, s * .05); g.stroke();
   if (lit) { const sx = wx, sy = -s * .76 - wl, fl = 1 + Math.sin(t * 50) * .3; circ(g, sx, sy, s * .14 * fl, 'rgba(255,220,120,.55)'); circ(g, sx, sy, s * .06 * fl, '#fff6c4');
@@ -45,8 +47,8 @@ function petardScene(cfg, q) {
     if (!this_._ghost && !this_.mode) { L.snd('whoosh'); popTxt(W / 2, H * .5, '+' + p, MGOLD); boom.push({t, col: mcol, x: W * .5, R: null, p}); }
   }
   return {
-    dur: P.end + .2, hint: 'Garde le doigt appuyé pour tenir le pétard, lâche pour le lancer… avant le BOUM !',
-    init(w, h) { W = w; H = h; this_ = this; S = {k: -1, has: false, finger: false, total: 0, lastPts: 0, relT: -9, boomT: -9, endShown: 0, grabT: 0, doneK: -1}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, petardScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
+    dur: P.end + .2, skin: 'ds', hint: 'Garde le doigt appuyé pour tenir le pétard, lâche pour le lancer… avant le BOUM !',
+    init(w, h) { W = w; H = h; this_ = this; S = {k: -1, has: false, finger: false, total: 0, lastPts: 0, relT: -9, boomT: -9, endShown: 0, grabT: 0, doneK: -1}; fx = mkFx(); ban = mkBanner(); this._bump = dsBump(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, petardScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) {                                            // on peut prendre le pétard en route, mais les points comptent depuis qu'on l'a en main
       if (this.mode) return; S.finger = true; const k = roundAt(t); if (k < 0) return; const K = P.K[k];
       if (!S.has && S.doneK !== k && S.tookK === k && t >= K.t0 && t < K.E) { S.has = true; S.grabT = t; if (!this._ghost) L.snd('tick'); }
@@ -85,11 +87,14 @@ function petardScene(cfg, q) {
         b.fillStyle = vgrad(b, 0, H * .62, ['#0b0e2a', '#25285a', '#46407a']); b.fillRect(0, 0, W, H * .62);
         for (let i = 0; i < 60; i++) circ(b, (i * 137.5) % W, (i * 71.3) % (H * .45), (i % 3) * .5 + .6, 'rgba(255,255,255,.7)');
         b.fillStyle = '#151735'; b.beginPath(); b.moveTo(0, H * .55); for (let x = 0; x <= W; x += W / 10) b.lineTo(x, H * (.5 + .03 * Math.sin(x * .03))); b.lineTo(W, H * .62); b.lineTo(0, H * .62); b.fill();
-        for (const x of [.08, .92]) { line(b, W * x, H * .62, W * x, H * .2, '#555a70', 3); rr(b, W * x - W * .05, H * .17, W * .1, H * .035, 3, '#d8dce8'); }
+        b.fillStyle = '#1d2046'; b.beginPath(); b.moveTo(W * .48, H * .53); b.quadraticCurveTo(W * .68, H * .36, W * .9, H * .44); b.lineTo(W, H * .53); b.closePath(); b.fill();
+        for (const [x, w, h] of [[.66, .03, .07], [.73, .04, .045]]) { b.fillStyle = '#252a55'; b.fillRect(W * (x - w / 2), H * (.42 - h), W * w, H * h); b.fillStyle = 'rgba(255,214,120,.8)'; b.fillRect(W * (x - w / 6), H * (.42 - h * .7), W * w / 3, H * .008); }
+        for (const x of [.08, .92]) { line(b, W * x, H * .62, W * x, H * .2, DS.ink, 5); line(b, W * x, H * .62, W * x, H * .2, '#6a7090', 3); rr(b, W * x - W * .055, H * .165, W * .11, H * .04, 4, '#fff8d0', DS.ink, 2); for (let i = 0; i < 3; i++) circ(b, W * x - W * .035 + i * W * .035, H * .185, W * .012, '#fffbe6'); }
         rr(b, 0, H * .52, W, H * .07, 0, '#2c2f52'); for (let i = 0; i < 40; i++) circ(b, (i * 23.7) % W, H * (.535 + (i % 3) * .016), W * .012, ['#e63946', '#3a86ff', '#ffd23f', '#2ec27e', '#f1f1f1'][i % 5]);
         b.fillStyle = vgrad(b, H * .6, H, ['#2f7d3a', '#205c2a']); b.fillRect(0, H * .6, W, H * .4);
         b.strokeStyle = 'rgba(255,255,255,.35)'; b.lineWidth = 2; b.beginPath(); b.moveTo(0, H * .7); b.lineTo(W, H * .7); b.stroke();
-        txf(b, '14 JUILLET · SAINT-CÉRÉ', W / 2, H * .505, H * .02, '#ffd23f', {w: 800});
+        dsPanel(b, W * .2, H * .487, W * .6, H * .036, {fill: '#1f2a6e', r: 8, lip: 3}); dsText(b, '14 JUILLET · SAINT-CÉRÉ', W / 2, H * .505, H * .02, DS.gold, {sh: false});
+        dsGrain(b, W, H, .05);
       });
       for (const x of [.08, .92]) { g.save(); g.globalAlpha = .1; g.beginPath(); g.moveTo(W * x, H * .185); g.lineTo(W * (x - .3), H * .62); g.lineTo(W * (x + .3), H * .62); g.closePath(); g.fillStyle = '#fff8d0'; g.fill(); g.restore(); }
       // les fusées dans le ciel
@@ -104,7 +109,7 @@ function petardScene(cfg, q) {
         const land = W > H * 1.1, bx = W / 2, by = land ? H * .44 : H * .36, bs = land ? H * .33 : W * .32, tX = land ? W * .78 : W / 2;
         if (lit) { g.save(); g.globalAlpha = .35 + burn * .3; circ(g, bx, by - bs * .5, bs * (.5 + burn * .3), 'rgba(255,120,40,.25)'); g.restore(); }
         petardDraw(g, bx, by + bs * .2, bs, 0, lit ? burn : 0, t, lit);
-        txf(g, `pétard ${k + 1}/${PT_N}`, land ? W * .15 : W * .5, H * .055, H * (land ? .045 : .022), '#cfd3ff', {w: 800});
+        if (!window.__thumbClean) dsPill(g, W * .04, H * .045, H * .04, `Pétard ${k + 1}/${PT_N}`, {a: 'left', fill: DS.paper});
         if (t < K.t0) { const n = Math.ceil(K.t0 - t); tx(g, S.finger || this.mode ? 'Garde le doigt !' : 'Pose le doigt !', tX, H * (land ? .2 : .1), H * (land ? .07 : .04), S.finger || this.mode ? MGOOD : MGOLD, {sw: 5}); tx(g, String(n), land ? tX : W * .72, H * .3, H * (land ? .1 : .07), '#fff'); }
         else if (S.has) { const h = t - S.grabT; tx(g, '+' + ptPts(h), tX, H * (land ? .22 : .12), H * (land ? .13 : .05 + Math.min(.03, h * .004)), burn > .75 ? '#ff6b6b' : MGOLD, {sw: 6}); txf(g, 'lâche pour lancer', tX, H * (land ? .34 : .175), H * (land ? .045 : .022), '#fff', {w: 800}); }
         else if (t < K.E + PT_END) {
@@ -112,7 +117,7 @@ function petardScene(cfg, q) {
           txf(g, mine, tX, H * (land ? .22 : .13), H * (land ? .06 : mine.length > 20 ? .028 : .036), S.boomT === K.E ? '#ff6b6b' : mine.startsWith('Pose') ? MGOLD : '#fff', {w: 900, st: true, sw: 4});
         }
       } else tx(g, 'Le feu d’artifice…', W / 2, H * .2, H * .04, '#fff');
-      rr(g, W * .66, H * .63, W * .3, H * .045, H * .022, 'rgba(10,8,30,.6)'); txf(g, `${S.total} pts`, W * .81, H * .652, H * .026, MGOLD, {w: 900});
+      if (!window.__thumbClean) dsPill(g, W * .96, H * .045, H * .044, `${S.total} pts`, {a: 'right', fill: DS.gold, s: this._bump ? this._bump(S.total, t) : 1});
       // tout le monde en rang, pétard en main
       const line_ = mpLine(rivals, myOrd), n = line_.length, span = W * Math.min(.76, .22 * (n - 1)), gap = n > 1 ? span / (n - 1) : 0;
       const s = Math.min(W * .095, H * (W > H * 1.1 ? .1 : .068), n > 1 ? gap * .45 : W), gy = H * .93;

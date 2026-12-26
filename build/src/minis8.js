@@ -388,7 +388,7 @@ function vitrailScene(cfg, q) {
     arch(0); g.strokeStyle = '#b39c74'; g.lineWidth = 4; g.stroke();
   }
   return {
-    dur: VT_DUR, hint: 'Remets le vitrail en ordre, le plus vite possible',
+    skin: 'ds', dur: VT_DUR, hint: 'Remets le vitrail en ordre, le plus vite possible',
     init(w, h) { W = w; H = h; P = vitrailPlan(cfg.seed); S = {round: 0, rk: P.rings.slice(), va: P.rings.map(v => v * Math.PI / 4), tk: P.tiles.slice(), tv: P.tiles.map(v => v * Math.PI / 2), done1: 0, done2: 0, r2: 0}; IMG = null; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) {
       if (this.mode || S.done2) return;

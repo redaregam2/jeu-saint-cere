@@ -53,13 +53,14 @@ function shade(hex, k) {                     // éclaircit (k > 0) ou assombrit 
   return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(c => Math.max(0, Math.min(255, f(c))).toString(16).padStart(2, '0')).join('');
 }
 // un texte : police du jeu, contour sombre facultatif
-function tx(g, s, x, y, sz, col, o = {}) {
-  g.font = `${o.w || 400} ${sz}px ${o.f || '"Titan One"'}`; g.textAlign = o.a || 'center'; g.textBaseline = o.b || 'middle';
-  if (o.mw) { const w0 = g.measureText(s).width; if (w0 > o.mw) { sz *= o.mw / w0; g.font = `${o.w || 400} ${sz}px ${o.f || '"Titan One"'}`; } }   // mw : largeur maxi
-  if (o.st !== false) { g.lineJoin = 'round'; g.lineWidth = o.sw || Math.max(3, sz * .2); g.strokeStyle = o.st || MINK; g.strokeText(s, x, y); }
+function tx(g, s, x, y, sz, col, o = {}) {                // (le kit « Maury 2.5D » : titres en Lilita One, contour encre bleu nuit)
+  const F = o.f || (typeof DS !== 'undefined' ? DS.title : '"Titan One"');
+  g.font = `${o.w || 400} ${sz}px ${F}`; g.textAlign = o.a || 'center'; g.textBaseline = o.b || 'middle';
+  if (o.mw) { const w0 = g.measureText(s).width; if (w0 > o.mw) { sz *= o.mw / w0; g.font = `${o.w || 400} ${sz}px ${F}`; } }   // mw : largeur maxi
+  if (o.st !== false) { g.lineJoin = 'round'; g.lineWidth = o.sw || Math.max(3, sz * .2); g.strokeStyle = typeof o.st === 'string' ? o.st : (typeof DS !== 'undefined' ? DS.ink : MINK); g.strokeText(s, x, y); }
   g.fillStyle = col || '#fff'; g.fillText(s, x, y);
 }
-const txf = (g, s, x, y, sz, col, o = {}) => tx(g, s, x, y, sz, col, {f: 'Fredoka', w: 600, st: false, ...o});
+const txf = (g, s, x, y, sz, col, o = {}) => tx(g, s, x, y, sz, col, {f: typeof DS !== 'undefined' ? DS.body : 'Fredoka', w: 800, st: false, ...o});
 function ell(g, x, y, rx, ry, col) { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, Math.PI * 2); g.fillStyle = col; g.fill(); }
 function circ(g, x, y, r, col) { g.beginPath(); g.arc(x, y, Math.max(.1, r), 0, Math.PI * 2); g.fillStyle = col; g.fill(); }
 function line(g, x1, y1, x2, y2, col, w) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.stroke(); }
@@ -105,22 +106,7 @@ function mkFx() {
   };
 }
 // le grand message au milieu de l'écran (« Pile juste ! », « Vu ! »…) : il saute, puis s'efface
-function mkBanner() {
-  let b = null;
-  return {
-    show(txt, col, sub, life = 1.15) { b = {txt, col, sub, t: 0, life}; },
-    draw(g, W, y, dt, sz = 34) {
-      if (!b || window.__thumbClean) return; b.t += dt; if (b.t > b.life) { b = null; return; }   // (__thumbClean : les vignettes de la salle d'arcade, sans les messages)
-      const k = b.t, s = k < .14 ? .5 + k / .14 * .65 : k < .26 ? 1.15 - (k - .14) / .12 * .15 : 1, a = k > b.life - .25 ? (b.life - k) / .25 : 1;
-      g.save(); g.globalAlpha = clamp01(a); g.translate(W / 2, y); g.scale(s, s);
-      tx(g, b.txt, 0, 0, sz, b.col || MGOLD, {sw: 7, mw: W * .9 / s});            // jamais coupé sur les bords : la phrase rétrécit
-      if (b.sub) tx(g, b.sub, 0, sz * .95, sz * .5, '#fff', {sw: 4, mw: W * .9 / s});
-      g.restore();
-    },
-    on: () => !!b,
-    hide() { if (b && b.t < b.life - .25) b.t = b.life - .25; },
-  };
-}
+function mkBanner() { return dsBanner(); }                 // (les vieux jeux prennent le ruban du kit)
 // le clavier à chiffres dessiné (« Combien de chaises ? ») : 1-9, effacer, 0, OK
 function keypad(W, y0, h) {
   const pad = W * .07, gap = W * .025, kw = (W - 2 * pad - 2 * gap) / 3, kh = Math.min(kw * .62, (h - 3 * gap) / 4);

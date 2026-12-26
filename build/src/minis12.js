@@ -110,7 +110,7 @@ function maireScene(cfg, q) {
     else resolve(k, side === o.c, t, side === o.c ? (t - o.t < o.win * .35 ? 'Éclair !' : 'Bravo !') : 'Mauvais drapeau !');
   }
   return {
-    dur: P.end + .4, hint: 'Lève le bon drapeau… seulement si le maire a dit « Le maire a dit » !',
+    skin: 'ds', dur: P.end + .4, hint: 'Lève le bon drapeau… seulement si le maire a dit « Le maire a dit » !',
     init(w, h) { W = w; H = h; this_ = this; S = {k: 0, score: 0, hearts: MA_LIVES, out: 0, raise: 0, raiseT: -9, lastRes: -1, resT: -9, endShown: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, maireScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) { if (this.mode || S.out || t < MA_GO - .2 || S.k >= MA_N) return; wave(x < W / 2 ? 0 : 1, t); if (!this.mode) L.snd('swish'); },
     step(dt, t) { mpStep(this, dt, t); },
@@ -307,7 +307,7 @@ function radeauxScene(cfg, q) {
     this_.urgent = true;
   }
   return {
-    dur: P.end + .3, hint: 'Touche le radeau de la couleur annoncée pour sauter dessus, avant qu’il soit trop tard !',
+    skin: 'ds', dur: P.end + .3, hint: 'Touche le radeau de la couleur annoncée pour sauter dessus, avant qu’il soit trop tard !',
     init(w, h) { W = w; H = h; this_ = this; S = {k: 0, on: -1, hopFrom: -1, hopTo: -1, hopT: -9, score: 0, lives: RA_LIVES, out: 0, lastRes: -1, resT: -9, plouf: null, endShown: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, radeauxScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) {
       if (this.mode || S.out || !canHop(t)) return;
@@ -517,7 +517,7 @@ function capsulesScene(cfg, q) {
     return px;
   };
   return {
-    dur: CP_DUR, hint: 'Glisse le doigt pour attraper les capsules dans ta pinte, évite les guêpes !',
+    skin: 'ds', dur: CP_DUR, hint: 'Glisse le doigt pour attraper les capsules dans ta pinte, évite les guêpes !',
     init(w, h) { W = w; H = h; this_ = this; S = {x: .5, tx: .5, score: 0, stun: -9, next: 0, ci: 0, lastT: -9, lastW: 0, gold: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, capsulesScene, cfg, W, H, 7); myOrd = mpMyOrd(q); for (const R of rivals) { R.dx = .5; R.sc0 = 0; } },
     down(x, y, t) { if (!this.mode) S.tx = clamp01(x / W); },
     move(x, y, t) { if (!this.mode) S.tx = clamp01(x / W); },

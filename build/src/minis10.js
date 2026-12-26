@@ -157,7 +157,7 @@ function tireuseScene(cfg, q) {
     L.vib(fin > 100 ? 80 : 25);
   }
   return {
-    dur: 3 * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
+    skin: 'ds', dur: 3 * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
     bar: t => S.ph === 'pour' && S.pourT < 0 ? 1 - (t - S.phT) / TIR_MAX : S.r >= 3 ? 0 : 1 - S.r / 3,
     init(w, h) { W = w; H = h; P = tirPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, pourT: -1, u: -1, lv: 0, os: 0, fin: 0, pens: [], say: ''}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT >= 0) return; S.pourT = t; L.snd('click'); L.vib(10); },
@@ -1750,7 +1750,7 @@ function tapeScene(cfg, q) {
     else { S.combo = 0; S.flash = t; pops.push({x: x + w / 2, y: y, txt: String(p), col: MBAD, t: 0}); ban.show('Le gendarme !', MBAD, '−2', .9); L.snd('buzz'); L.vib(100); }
   }
   return {
-    dur: TP_DUR + 1.2, hint: 'Tape les potes qui lèvent leur pinte, jamais les gendarmes',
+    skin: 'ds', dur: TP_DUR + 1.2, hint: 'Tape les potes qui lèvent leur pinte, jamais les gendarmes',
     bar: t => Math.max(0, 1 - t / TP_DUR),
     init(w, h) { W = w; H = h; E = tpPlan(cfg.seed); S = {score: 0, combo: 0, hit: new Map(), flash: -9, frz: false, end: false, miss: new Set()}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) {
@@ -1846,7 +1846,7 @@ function pyramideScene(cfg, q) {
     if (S.stack.length - 1 >= PY_MAX) { S.dead = t; ban.show('Jusqu’au plafond !', MGOLD, '15 étages', 1.4); L.snd('fanfare'); fx.burst(W / 2, H * .3, 30, ['#ffd84d', '#ffffff', '#ff7a1a'], 260, 1, 260, 4); }
   }
   return {
-    dur: 60, hint: 'Touche pour lâcher le plateau pile sur la pile',
+    skin: 'ds', dur: 60, hint: 'Touche pour lâcher le plateau pile sur la pile',
     bar: () => 1 - (S.stack.length - 1) / PY_MAX,
     init(w, h) { W = w; H = h; S = {stack: [{x: .5, w: PY_W0}], cur: null, falls: [], perf: 0, streak: 0, dead: -1, lastDrop: 0, cam: 0, yTop: 0}; spawn(.6); fx = mkFx(); ban = mkBanner(); pops.length = 0; },
     down(x, y, t) { if (this.mode || S.dead >= 0 || !S.cur || t - S.cur.t0 < .15) return; drop(t); },

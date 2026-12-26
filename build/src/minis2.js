@@ -48,8 +48,7 @@ function drawPops(g, dt) {
   if (window.__thumbClean) return;
   for (let i = pops.length - 1; i >= 0; i--) {
     const p = pops[i]; p.t += dt; if (p.t > .8) { pops.splice(i, 1); continue; }
-    g.globalAlpha = 1 - p.t / .8; g.fillStyle = p.col; g.font = '400 24px "Titan One"'; g.textAlign = 'center';
-    g.lineWidth = 4; g.strokeStyle = '#1b0f08'; g.strokeText(p.txt, p.x, p.y - p.t * 50); g.fillText(p.txt, p.x, p.y - p.t * 50); g.globalAlpha = 1;
+    g.globalAlpha = p.t > .55 ? (.8 - p.t) / .25 : 1; dsText(g, p.txt, p.x, p.y - p.t * 50, 24 * (p.t < .1 ? .6 + p.t * 4 : 1), p.col, {out: DS.ink, ow: 4, sh: false}); g.globalAlpha = 1;
   }
 }
 function barBg(g, W, H, top, bot) { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; rrect(g, 0, 0, W, H, 22); g.fill(); }
