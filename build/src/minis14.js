@@ -725,7 +725,7 @@ function pecheScene(cfg, q) {
 }
 PLACE_GAMES.peche = {
   ghostRec: r => r.k,
-  name: 'La pêche à la Bave', rule: 'Toute la bande pêche au bord de la Bave, et le même poisson rôde sous tous les bouchons. Le bouchon frétille, puis plonge à moitié… fausses alertes ! Ferre (touche l’écran) seulement quand il COULE pour de bon : plus tu es rapide, plus le poisson compte. Trop tôt, il file ; trop tard, il a mangé l’appât. Cinq poissons, et le dernier, c’est le gros brochet de la Bave (il compte double).',
+  name: 'La pêche à la Bave', rule: 'Au parc municipal, toute la bande pêche au bord de la Bave, et le même poisson rôde sous tous les bouchons. Le bouchon frétille, puis plonge à moitié… fausses alertes ! Ferre (touche l’écran) seulement quand il COULE pour de bon : plus tu es rapide, plus le poisson compte. Trop tôt, il file ; trop tard, il a mangé l’appât. Cinq poissons, et le dernier, c’est le gros brochet de la Bave (il compte double).',
   cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 400, 0)), key: v => v,
   fmt: v => `${v} pts`, sub: () => 'en cinq poissons',
   bot: c => { const P = pechePlan(c.seed), jit = R() * .25; let v = 0; for (const K of P.K) { if (K.ev.some(e => R() < (e.big ? .22 : .05))) continue; const rt = .17 + jit + R() * .32; if (rt < PC_W) v += pcPts(K.f[1], rt); } return v; },

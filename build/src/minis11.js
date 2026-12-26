@@ -509,7 +509,7 @@ PLACE_GAMES.sac = {
 // ================================================================ 3. LES FLÉCHETTES (au Maury) : une seule cible pour tout le monde
 // Six fléchettes. Une ligne balaie la cible de gauche à droite : touche pour la bloquer ; puis une deuxième, de haut en bas :
 // la fléchette part au croisement. Les fléchettes de tout le monde se plantent dans la MÊME cible, en direct, à leurs couleurs.
-const FL_N = 6, FL_DUR = 34, FL_AUTO = 2.8, FL_FLY = .32, FL_WAIT = .75;
+const FL_N = 6, FL_DUR = 60, FL_AUTO = 12, FL_FLY = .32, FL_WAIT = .75;
 const FL_ORD = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 const FL_RING = {bull: .06, outer: .13, t0: .55, t1: .635, d0: .91, d1: 1};
 function flPlan(seed) {

@@ -513,8 +513,16 @@ async function chifoumiDuel(p, tgt, bet) {
   await seen(eye, card(title, TCOL.defi, `${esc(w.n)} gagne le défi !`, 'Chifoumi', `<div class="stamp good">${esc(w.n)} +${tot}</div>`), 1.4);
   closeT();
 }
+// le prochain jeu : d'abord ceux qu'on n'a pas encore joués dans cette partie, sinon les moins récents (très peu de chances d'en rejouer un)
+function mgPickFresh(pool) {
+  const h = S.miniHist || (S.miniHist = []); let cand = pool.filter(x => !h.includes(x));
+  if (!cand.length) { const recent = h.slice(-Math.max(1, Math.floor(pool.length * .7))); cand = pool.filter(x => !recent.includes(x)); }
+  if (!cand.length) cand = pool.filter(x => x !== S.lastMini);
+  if (!cand.length) cand = pool;
+  return cand[rnd(cand.length) - 1];
+}
 async function duelRun(p, tgt, bet, force) {
-  const ids = MINI_IDS.filter(x => x !== S.lastMini), id = force || ids[rnd(ids.length) - 1], g = MINI[id];
+  const id = force || mgPickFresh(MINI_IDS), g = MINI[id]; (S.miniHist || (S.miniHist = [])).push(id);
   S.lastMini = id;
   const duo = [p, tgt], title = `${p.n} contre ${tgt.n}`, sub = `${mgPl(bet)} chacun`;
   log(p, `${p.n} défie ${tgt.n} à « ${g.name} » : ${mgPl(bet)} chacun.`);
@@ -563,7 +571,7 @@ async function duelRun(p, tgt, bet, force) {
 
 // ---------------------------------------------------------------- mini-jeu pour tous (événement de manche)
 async function miniAll(force) {
-  const pool = MINI_IDS.filter(x => x !== 'chifoumi'), ids = pool.filter(x => x !== S.lastMini), id = force || ids[rnd(ids.length) - 1], g = MINI[id];
+  const pool = MINI_IDS.filter(x => x !== 'chifoumi'), id = force || mgPickFresh(pool), g = MINI[id]; (S.miniHist || (S.miniHist = [])).push(id);
   S.lastMini = id;
   const pl = S.players.slice(), title = 'Tout le monde joue', sub = '1er +5 · 2e +2';
   const vis = () => !auto && !behind();

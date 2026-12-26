@@ -5,22 +5,28 @@
 // loin, plus ça rapporte (10 points, + jusqu'à 10 de bonus ; la Mère supérieure compte double et tient plus longtemps).
 // Une nonne qui t'atteint souffle une de tes trois bougies : à la troisième, tu t'enfuis en courant (tu gardes tes points).
 // Tout le monde joue la même nuit (même graine : mêmes nonnes, mêmes portes, mêmes pannes de lampe) et voit les lampes des autres.
-const NU_DUR = 36, NU_NEED = [.5, .34, 1], NU_TV = [3.4, 1.8, 4.6], NU_ZN = .8, NU_ZE = 8.2;
+const NU_DUR = 36, NU_NEED = [.5, .34, 1], NU_TV = [3.4, 1.8, 4.6], NU_ZN = .95, NU_ZE = 8.2;
 const NU_DOORS = [1.55, 2.55, 3.55, 4.6, 5.65, 6.7];
 function nunPlan(seed) {
+  // elles arrivent de partout : des portes (et restent de leur côté), du plafond (en haut), du sol (en bas), et du fond du couloir
+  // en filant sur un côté ; aucune ne passe tranquillement au milieu : une lampe immobile ne suffit pas
   const r = mulberry(seed), G = [];
-  let tr = 4.2, b1 = false, b2 = false;
-  while (tr < NU_DUR - 1.3) {
+  let tr = 3.6, b1 = false, b2 = false;
+  while (tr < NU_DUR - 1.2) {
     let k;
     if (!b1 && tr > 16.5) { k = 2; b1 = true; }
     else if (!b2 && tr > NU_DUR - 5.3) { k = 2; b2 = true; }
-    else k = G.length > 1 && r() < .3 + tr / 80 ? 1 : 0;
-    let tv = k === 2 ? NU_TV[2] : k === 1 ? NU_TV[1] + r() * .35 : Math.max(2.4, NU_TV[0] + r() * .6 - tr * .03);
-    tv = Math.min(tv, tr - .8);
-    const side = r() < .5 ? -1 : 1, door = 1 + Math.floor(r() * 3), yb = (r() - .5) * .5;
-    const z0 = k === 0 ? NU_DOORS[door] : k === 1 ? 6 : 6.6, x0 = k === 0 ? side * 1.02 : (r() - .5) * .6, lane = (r() * 2 - 1) * .62;
-    G.push({k, a: tr - tv, r: tr, tv, need: NU_NEED[k], mul: k === 2 ? 2 : 1, side, door, z0, x0, lane, yb, ph: r() * 6.28});
-    tr += Math.max(1.25, 1.75 - tr * .02 + r() * .55) + (k === 2 ? .4 : 0);         // au moins 1,25 s entre deux arrivées (les bots en ont besoin)
+    else k = G.length > 1 && r() < .26 + tr / 90 ? 1 : 0;
+    let tv = k === 2 ? NU_TV[2] : k === 1 ? NU_TV[1] + r() * .35 : Math.max(2.3, NU_TV[0] + r() * .6 - tr * .03);
+    tv = Math.min(tv, tr - .6);
+    const side = r() < .5 ? -1 : 1, u = r(), o = k === 1 ? (u < .5 ? 3 : u < .75 ? 1 : 2) : u < .38 ? 0 : u < .6 ? 1 : u < .8 ? 2 : 3;
+    let x0, y0, z0, x1, y1;
+    if (o === 0) { z0 = NU_DOORS[Math.floor(r() * 4)]; x0 = side * 1.02; y0 = .85 + r() * .2; x1 = side * (.4 + r() * .3); y1 = .7 + r() * .5; }          // d'une porte, de son côté
+    else if (o === 1) { z0 = 1.8 + r() * 2.6; x0 = (r() - .5) * 1.5; y0 = 2.05; x1 = (r() < .5 ? -1 : 1) * (.2 + r() * .45); y1 = 1.4 + r() * .25; }   // du plafond, en haut
+    else if (o === 2) { z0 = 1.8 + r() * 2.6; x0 = (r() - .5) * 1.5; y0 = -.35; x1 = (r() < .5 ? -1 : 1) * (.2 + r() * .45); y1 = .32 + r() * .2; }   // du sol, en bas
+    else { z0 = 6.2; x0 = side * (.25 + r() * .35); y0 = .95; x1 = side * (.42 + r() * .25); y1 = .45 + r() * .9; }                                    // du fond, en filant sur un côté
+    G.push({k, o, a: tr - tv, r: tr, tv, need: NU_NEED[k], mul: k === 2 ? 2 : 1, x0, y0, z0, x1, y1, ph: r() * 6.28});
+    tr += Math.max(.82, 1.25 - tr * .01 + r() * .45) + (k === 2 ? .55 : 0);       // au moins 0,82 s entre deux arrivées (les bots en ont besoin)
   }
   const flick = [10 + r() * 3, 20 + r() * 2.5, 28.5 + r() * 2].map(t => ({t, d: .62}));
   return {G, flick};
@@ -101,8 +107,8 @@ function nunScene(cfg, q) {
   const pop = (x, y, txt, col, big) => pp.push({x, y, txt, col, big, t: 0});
   // où est une nonne (son milieu à l'écran, sa taille) selon où elle en est
   function gpos(G, p, t) {
-    const z = lerp(G.z0, NU_ZN, p), k = Math.min(1, p / .28), e = k * k * (3 - 2 * k);
-    const X = lerp(G.x0, G.lane, G.k === 0 ? e : p), Y = .95 + G.yb * Math.min(1, p * 2) + Math.sin(t * 2.1 + G.ph) * .05;
+    const z = lerp(G.z0, NU_ZN, p), k = Math.min(1, p / (G.o === 3 ? .5 : .3)), e = k * k * (3 - 2 * k);
+    const X = lerp(G.x0, G.x1, e), Y = lerp(G.y0, G.y1, e) + Math.sin(t * 2.1 + G.ph) * .05;
     const [x, y] = pr(X + Math.sin(t * 1.3 + G.ph) * .12 * Math.min(1, p * 3), Y, z);
     return {x, y, s: (G.k === 2 ? 1.42 : G.k === 1 ? 1.1 : 1.25) * f / z, z};
   }

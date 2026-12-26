@@ -19,7 +19,7 @@ const SUCCES = [
   ['tireuse', 'beer-stein', 'Pile au trait', 'La tireuse : moins de 3 % d’écart sur les 3 verres', a => sucAt(a, 'tireuse', k => k >= -30)],
   ['quad', 'flag-checkered', 'Plus rapide que Garo', 'Course de quad : battre le fantôme de Garo', a => sucAt(a, 'quad', k => k > -31000)],
   ['degaine', 'crosshair', 'La main la plus rapide', 'Dégaine ! : moins de 900 ms sur les 3 duels', a => sucAt(a, 'degaine', k => k > -900)],
-  ['commande', 'brain', 'Mémoire d’éléphant', 'La commande : servir les 12 boissons sans erreur', a => sucAt(a, 'commande', k => k >= 12000)],
+  ['commande', 'brain', 'Mémoire d’éléphant', 'La commande : servir les 23 boissons sans erreur', a => sucAt(a, 'commande', k => k >= 23000)],
   ['attrape', 'champagne', 'Pluie de pintes', 'Attrape-pintes : 40 points', a => sucAt(a, 'attrape', k => k >= 40)],
   ['pong', 'seal-check', 'Table rase', 'Le beer pong : vider les 10 gobelets', a => sucAt(a, 'pong', k => k >= 110)],
   ['tape', 'hand-tap', 'Tournée générale', 'Tape-pinte : 33 points', a => sucAt(a, 'tape', k => k >= 33)],

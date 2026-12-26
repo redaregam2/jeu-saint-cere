@@ -46,7 +46,7 @@ function tnInit() {
 function tnDraw(k) {
   const pool = tnPool(), out = []; k = Math.min(k, pool.length);
   for (let guard = 0; out.length < k && guard < 200; guard++) {
-    if (!S.tnDeck.length) { const rest = pool.filter(x => x !== S.lastMini); S.tnDeck = shuffle(rest.length ? rest : pool); }
+    if (!S.tnDeck.length) { const h = S.miniHist || [], cnt = id => h.filter(x => x === id).length, rest = pool.filter(x => x !== S.lastMini); S.tnDeck = shuffle(rest.length ? rest : pool).sort((a, b) => cnt(a) - cnt(b)); }   // les moins joués d'abord
     const id = S.tnDeck.shift(); if (!out.includes(id)) out.push(id);
   }
   return out;
@@ -117,7 +117,7 @@ async function tnRound(r, id) {
     if (tnVis()) { await mgRoulette(gid, title, sub, tnPool()); await mgFly(gid); }
   }
   if (id !== runId) return;
-  S.lastMini = gid;
+  S.lastMini = gid; (S.miniHist || (S.miniHist = [])).push(gid);
   const g = MINI[gid];
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
   await askMany(list, mgWaitHk(list, g, title, sub));

@@ -714,7 +714,7 @@ const CMD_D = [
   {id: 'pinte', nm: 'Pinte', un: 'une pinte'}, {id: 'peche', nm: 'Pinte pêche', un: 'une pinte pêche'}, {id: 'mate', nm: 'Maté', un: 'un maté'},
   {id: 'perrier', nm: 'Perrier tranche', un: 'un Perrier tranche'}, {id: 'rouge', nm: 'Verre de rouge', un: 'un verre de rouge'}, {id: 'cafe', nm: 'Café', un: 'un café'},
 ];
-const CMD_N = [3, 4, 5], CMD_SERVE = 8, CMD_ARR = .8, CMD_CHG = 2.4, CMD_RES = 1.5, CMD_CAP = [62, 58, 54];
+const CMD_N = [3, 4, 5, 5, 6], CMD_SERVE = 8, CMD_ARR = .8, CMD_CHG = 2.4, CMD_RES = 1.5, CMD_CAP = [62, 58, 54, 50, 46], CMD_TOT = 23;
 const cmdMem = m => 1.4 + .6 * m;
 function cmdPlan(seed) {
   const r = mulberry((seed ^ 0x6c0a3d) >>> 0), r2 = mulberry((seed ^ 0x51a7e) >>> 0), who = Object.keys(PERSO).sort(() => r2() - .5);
@@ -969,7 +969,7 @@ function commandeScene(cfg, q) {
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (this.mode === 'tv' || S.r >= 3) return;
+      if (this.mode === 'tv' || S.r >= CMD_N.length) return;
       const u = t - S.phT, ph = cmdPhases(S.r);
       if (S.ph === 'arr' && u >= ph[0]) { S.ph = 'mem'; S.phT = t; L.snd('swish'); }
       else if (S.ph === 'mem' && u >= ph[1]) { if (ph[2]) { S.ph = 'chg'; S.phT = t; L.snd('ooh'); } else { S.ph = 'serve'; S.phT = t; S.serveT = t; S.ti = 0; if (S.r === 2) { ban.show('Coup de feu !', '#ff9a3d', 'l’étagère a été rangée autrement', 1.4); L.snd('whoosh'); fx.burst(W / 2, H * .8, 18, {kind: 'star', cols: ['#ff9a3d', DS.gold, '#fff3b0'], sp: 240, life: .8, grav: 120, sz: 6}); } } }
@@ -977,10 +977,10 @@ function commandeScene(cfg, q) {
       else if (S.ph === 'serve') {
         if (this.mode === 'ai' && plan) { const tp = plan[S.r].taps; while (S.ti < tp.length && u >= tp[S.ti][0]) { const [at, d] = tp[S.ti++]; S.press = d; S.pressT = t; serve(S.serveT + at, d); if (S.ph !== 'serve') break; } }
         if (S.ph === 'serve' && t - S.serveT >= CMD_SERVE) endRound(t, 'late');
-      } else if (S.ph === 'res' && u >= CMD_RES) { S.r++; S.served = []; S.bad = -1; if (S.r >= 3) { S.ph = 'end'; this.over = true; } else { S.ph = 'arr'; S.phT = t; } }
+      } else if (S.ph === 'res' && u >= CMD_RES) { S.r++; S.served = []; S.bad = -1; if (S.r >= CMD_N.length) { S.ph = 'end'; this.over = true; } else { S.ph = 'arr'; S.phT = t; } }
     },
     draw(g, t) {
-      const dt = 1 / 60, r = Math.min(2, S.r), R0 = P.rounds[r], u = t - S.phT, m = CMD_N[r], ink = DS.ink, clean = !!window.__thumbClean;
+      const dt = 1 / 60, r = Math.min(CMD_N.length - 1, S.r), R0 = P.rounds[r], u = t - S.phT, m = CMD_N[r], ink = DS.ink, clean = !!window.__thumbClean;
       const bk = 'cmd2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
       bgLayer(g, W, H, BG, bk, x => cmdPaintBar(x, W, H));
       const mv = r === 2 ? (S.ph === 'serve' ? easeOut(Math.min(1, (t - S.serveT) / .6)) : S.ph === 'res' ? 1 : 0) : 0;
@@ -1009,8 +1009,8 @@ function commandeScene(cfg, q) {
         for (let i = 0; i < 5; i++) rr(g, x0 + w * (.12 + i * .16) - 2, y0 - 6, 4, 10, 2, '#b8bec6', ink, 1);
       }
       // les trois manches (3, 4, 5 boissons)
-      if (!(S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) && S.ph !== 'end') for (let i = 0; i < 3; i++) {
-        const x = W * (.44 + i * .105), y = H * .155, v = S.res[i], rr0 = W * .033 * (i === r && v === undefined ? 1 + Math.sin(t * 7) * .07 : 1);
+      if (!(S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) && S.ph !== 'end') for (let i = 0; i < CMD_N.length; i++) {
+        const x = W * (.4 + i * .095), y = H * .155, v = S.res[i], rr0 = W * .033 * (i === r && v === undefined ? 1 + Math.sin(t * 7) * .07 : 1);
         circ(g, x, y + 3, rr0 + 2, 'rgba(20,14,50,.3)'); circ(g, x, y, rr0 + 2.2, ink); circ(g, x, y, rr0, v === undefined ? (i === r ? '#fff3c0' : '#e6dfd0') : v ? DS.good : DS.bad);
         if (v === undefined) dsText(g, String(CMD_N[i]), x, y + 1, rr0 * 1.05, ink, {sh: false});
         else if (v) DS_ICO.check(g, x, y, rr0 * 1.2, '#fff'); else { line(g, x - rr0 * .38, y - rr0 * .38, x + rr0 * .38, y + rr0 * .38, '#fff', rr0 * .24); line(g, x + rr0 * .38, y - rr0 * .38, x - rr0 * .38, y + rr0 * .38, '#fff', rr0 * .24); }
@@ -1069,13 +1069,13 @@ function commandeScene(cfg, q) {
 }
 const cmdEnds = (c, v) => { let e = 0; return cmdBot(c, v).map((p, i) => (e += cmdPhases(i).reduce((x, y) => x + y, 0) + p.end + CMD_RES)); };
 PLACE_GAMES.commande = {
-  name: 'La commande', rule: 'Au Café Maury, un pote passe commande pour sa table. Le carnet reste ouvert quelques secondes : retiens tout ! Puis touche les bonnes boissons sur l’étagère (dans n’importe quel ordre) avant la fin du temps. Trois boissons, puis quatre, puis cinq au coup de feu de la manche 3… avec l’étagère rangée autrement ! Une boisson qui n’était pas commandée, et la manche s’arrête là. Chaque bonne boisson compte, et le temps gagné sur les commandes parfaites départage.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 12999, 0)), key: v => v,
-  fmt: v => `${Math.floor(v / 1000)}/12`, sub: v => v % 1000 ? `bonus rapidité : ${nf((v % 1000) / 10, 1)} s` : Math.floor(v / 1000) === 12 ? 'toutes les boissons' : 'boissons bien servies',
-  bot: () => { let n = 0, b = 0; CMD_N.forEach((m, i) => { if (R() < [.8, .62, .48][i]) { n += m; const tm = Math.min(7.9, Math.max(.61 + m * .4, .6 + m * .55 + mgGauss() * .35)); b += Math.min(CMD_CAP[i], Math.floor((CMD_SERVE - tm) * 10)); } else n += Math.floor(R() * m); }); return n * 1000 + b; },
-  sim: (v, c, t) => { const e = cmdEnds(c, v), k = e.filter(x => x * 1000 <= t).length; return k >= 3 ? {fin: v} : {v: k}; },
-  dur: (v, c) => cmdEnds(c, v)[2] * 1000 + 300,
-  viz: s => { const n = s.fin !== undefined ? 3 : s.v || 0; return `<span class="mv-txt">${ic('beer-stein')} manche ${Math.min(3, n + 1)}/3</span>`; },
+  name: 'La commande', rule: 'Au Café Maury, un pote passe commande pour sa table. Le carnet reste ouvert quelques secondes : retiens tout ! Puis touche les bonnes boissons sur l’étagère (dans n’importe quel ordre) avant la fin du temps. Cinq manches : trois boissons, puis quatre, puis cinq au coup de feu de la manche 3 (avec l’étagère rangée autrement !), encore cinq, et six pour finir. Une boisson qui n’était pas commandée, et la manche s’arrête là. Chaque bonne boisson compte, et le temps gagné sur les commandes parfaites départage.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, 24999, 0)), key: v => v,
+  fmt: v => `${Math.floor(v / 1000)}/${CMD_TOT}`, sub: v => v % 1000 ? `bonus rapidité : ${nf((v % 1000) / 10, 1)} s` : Math.floor(v / 1000) === CMD_TOT ? 'toutes les boissons' : 'boissons bien servies',
+  bot: () => { let n = 0, b = 0; CMD_N.forEach((m, i) => { if (R() < [.8, .66, .52, .46, .38][i]) { n += m; const tm = Math.min(7.9, Math.max(.61 + m * .4, .6 + m * .55 + mgGauss() * .35)); b += Math.min(CMD_CAP[i], Math.floor((CMD_SERVE - tm) * 10)); } else n += Math.floor(R() * m); }); return n * 1000 + b; },
+  sim: (v, c, t) => { const e = cmdEnds(c, v), k = e.filter(x => x * 1000 <= t).length; return k >= CMD_N.length ? {fin: v} : {v: k}; },
+  dur: (v, c) => cmdEnds(c, v)[CMD_N.length - 1] * 1000 + 300,
+  viz: s => { const n = s.fin !== undefined ? CMD_N.length : s.v || 0; return `<span class="mv-txt">${ic('beer-stein')} manche ${Math.min(CMD_N.length, n + 1)}/${CMD_N.length}</span>`; },
   scene: commandeScene,
 };
 

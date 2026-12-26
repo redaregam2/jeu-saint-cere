@@ -832,3 +832,12 @@ div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
 #mini.sk-ds .mg-time i{border-radius:999px;background:linear-gradient(#ffe582,#ffc21a 60%,#f0a400);box-shadow:inset 0 3px 0 #ffffff80,inset 0 -2px 0 #0002;transition:width .12s linear}
 #mini.sk-ds .mg-zone.cv{box-shadow:0 0 0 3px var(--ink),0 7px 0 var(--ink),0 16px 28px #0006}
 #mini.sk-ds .mg-hint{opacity:.95;font-weight:800;text-shadow:0 2px 0 #0003}
+
+/* la salle d'arcade : les jeux en développement (cases grises) */
+.arct.arc-dev{cursor:default;filter:grayscale(1);opacity:.62;box-shadow:0 4px 0 #8a8fa8;border-color:#8a8fa8}
+.arct.arc-dev:active{transform:none;box-shadow:0 4px 0 #8a8fa8}
+@media (hover:hover){.arct.arc-dev:hover{transform:none;box-shadow:0 4px 0 #8a8fa8}}
+.gth.arc-dev-th{background:repeating-linear-gradient(45deg,#c9ccd8 0 10px,#b9bdcc 10px 20px)}
+.gth.arc-dev-th .gth-ico .icn{width:40px;height:40px;color:#6b7088}
+.arc-dev-n{position:absolute;left:8px;top:6px;font:400 15px/1 "Lilita One";color:#6b7088;font-style:normal}
+.arct.arc-dev .gtx b{color:#6b7088}

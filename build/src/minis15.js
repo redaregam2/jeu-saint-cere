@@ -58,6 +58,7 @@ function memoScene(cfg, q) {
       fx.step(dt); L.quiet = !!this.mode;
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
       if (this.mode === 'tv') return;
+      if (!this.mode && S.doneT && t - S.doneT > 1.5 && rivals.every(R => R.rec || (R.sc ? R.sc.state().doneT : R.a ? R.a[5] > 0 : false))) this.over = true;   // tout le monde a fini : on n'attend pas la fin du temps
       if (S.open.length === 2 && t >= S.hideT) { for (const j of S.open) S.flipT[j] = t; S.open = []; }
       if (this.mode === 'ai' && plan) while (S.pairs < plan.n && t >= plan.t[S.pairs]) {
         const id = plan.order[S.pairs]; P.cards.forEach((k, j) => { if (k === id) { S.matched[j] = true; S.flipT[j] = plan.t[S.pairs]; } });
