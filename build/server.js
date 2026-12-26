@@ -242,7 +242,7 @@ if (!ACC.reset_cpt_b) { ACC.list.forEach(a => { if (a.ar) for (const g of ['comm
 let accTimer = 0;
 const saveAcc = () => { clearTimeout(accTimer); accTimer = setTimeout(() => fs.writeFile(ACC_F + '.tmp', JSON.stringify(ACC), e => { if (!e) fs.rename(ACC_F + '.tmp', ACC_F, () => {}); }), 300); };
 const AVS = [...NAMES, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];
-const ARC = ['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf', 'couvent', 'nuit', 'cache'];   // tous les jeux d'arcade (pas le chifoumi)
+const ARC = ['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf', 'couvent', 'nuit', 'cache', 'blindtest'];   // tous les jeux d'arcade (pas le chifoumi)
 const normName = s => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
 const keyName = s => normName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const okName = s => /^[\p{L}\p{N} ._'’-]{2,16}$/u.test(s);
@@ -409,6 +409,18 @@ function adminAction(b) {
   }
   return [400, {error: 'action inconnue'}];
 }
+// ---------- le blind test du Casino : les extraits de 30 s de Deezer (leurs liens expirent : on les redemande à chaque partie)
+const DZ = new Map();                                              // id → {at, v} (gardé 8 minutes)
+function dzTrack(id) {
+  const c = DZ.get(id); if (c && Date.now() - c.at < 8 * 60e3) return Promise.resolve(c.v);
+  return new Promise(ok => {
+    const rq = require('https').get('https://api.deezer.com/track/' + id, {timeout: 6000}, r => {
+      let b = ''; r.setEncoding('utf8'); r.on('data', d => { b += d; if (b.length > 2e5) rq.destroy(); });
+      r.on('end', () => { let v = null; try { const d = JSON.parse(b); if (d && typeof d.preview === 'string' && /^https:\/\/[a-z0-9.-]+\.dzcdn\.net\//.test(d.preview)) v = {p: d.preview}; } catch (e) { /* rien */ } if (v) DZ.set(id, {at: Date.now(), v}); if (DZ.size > 500) DZ.delete(DZ.keys().next().value); ok(v); });
+    });
+    rq.on('timeout', () => rq.destroy()); rq.on('error', () => ok(null));
+  });
+}
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -416,6 +428,11 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/ping') return send(res, 200, {ok: true});
     if (p === '/tv' || p === '/tele' || p === '/télé') { res.writeHead(302, {Location: '/#tele'}); return res.end(); }   // l'adresse courte à taper sur la télé
     if (p === '/api/board' && req.method === 'GET') return send(res, 200, board());
+    if (p === '/api/dz' && req.method === 'GET') {                 // ?ids=1,2,3 (8 au plus) → {id: {p: l'extrait}}
+      const ids = String(url.searchParams.get('ids') || '').split(',').filter(x => /^[0-9]{1,12}$/.test(x)).slice(0, 12);
+      const out = {}; await Promise.all(ids.map(async id => { const v = await dzTrack(id); if (v) out[id] = v; }));
+      return send(res, 200, out);
+    }
     if (p === '/api/acc/view' && req.method === 'GET') { const a = ACC.list.find(x => x.id === url.searchParams.get('id')); return a ? send(res, 200, {acc: pubAcc(a, true)}) : send(res, 404, {error: 'introuvable'}); }
     const acm = p.match(/^\/api\/acc\/(new|login|me|logout|edit|arcade|solo|quiz)$/);
     if (acm && req.method === 'POST') {

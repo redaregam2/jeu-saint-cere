@@ -55,6 +55,7 @@ const SUCCES = [
   ['banda', 'music-notes', 'Chef de la banda', 'Le concert de la fête : 350 points', a => sucAt(a, 'banda', k => k >= 350)],
   ['chaises', 'chair', 'Roi de la terrasse', 'Les chaises de la terrasse : 13 points', a => sucAt(a, 'chaises', k => k >= 1300000)],
   ['cache', 'eye', 'Œil de faucon', 'Cache-cache au Maury : trouver le caché en moins de 3 s', a => sucAt(a, 'cache', k => k >= 865 && k < 2000)],
+  ['blindtest', 'music-notes', 'Juke-box humain', 'Le blind test du Casino : 3 000 points', a => sucAt(a, 'blindtest', k => k >= 3000)],
   ['touche', 'map-trifold', 'Touche-à-tout', 'Avoir un record dans 30 jeux d’arcade', a => typeof arcIds === 'function' && arcIds().filter(g => sucRec(a, g) !== null).length >= 30],
   ['arcade', 'star', 'Pilier de l’arcade', 'Avoir un record dans tous les jeux d’arcade', a => typeof arcIds === 'function' && arcIds().every(g => sucRec(a, g) !== null)],
   ['quiz25', 'cards', 'Incollable', 'Réussir 25 cartes quiz', a => sucQuiz(a) >= 25],
