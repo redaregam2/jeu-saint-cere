@@ -242,7 +242,7 @@ if (!ACC.reset_cpt_b) { ACC.list.forEach(a => { if (a.ar) for (const g of ['comm
 let accTimer = 0;
 const saveAcc = () => { clearTimeout(accTimer); accTimer = setTimeout(() => fs.writeFile(ACC_F + '.tmp', JSON.stringify(ACC), e => { if (!e) fs.rename(ACC_F + '.tmp', ACC_F, () => {}); }), 300); };
 const AVS = [...NAMES, '🍺', '🎮', '🔥', '😎', '🤠', '👑', '🐐', '🦁', '🦊', '🐸', '🍕', '⚽'];
-const ARC = ['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail'];   // tous les jeux d'arcade (pas le chifoumi)
+const ARC = ['chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf', 'couvent', 'nuit', 'cache'];   // tous les jeux d'arcade (pas le chifoumi)
 const normName = s => String(s || '').normalize('NFC').trim().replace(/\s+/g, ' ');
 const keyName = s => normName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const okName = s => /^[\p{L}\p{N} ._'’-]{2,16}$/u.test(s);
