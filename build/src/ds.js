@@ -185,12 +185,14 @@ function mkFx2() {
       for (let i = 0; i < n; i++) { const a = o.dir !== undefined ? o.dir + (Math.random() - .5) * (o.spread || 1.2) : Math.random() * Math.PI * 2, v = sp * (.35 + Math.random() * .75);
         P.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (o.up || 0), g: grav, life: life * (.6 + Math.random() * .6), t: 0, c: cols[i % cols.length], s: sz * (.6 + Math.random() * .7), kind, rot: Math.random() * 6, vr: (Math.random() - .5) * 14}); }
     },
+    ring(x, y, col, r1, life = .5, w = 3, sq = 1) { P.push({x, y, vx: 0, vy: 0, g: 0, life, t: 0, c: col, s: r1, kind: 'ring', w, sq, rot: 0, vr: 0}); },
     puff(x, y, n = 5, col = 'rgba(255,248,230,.9)', s = 6) { for (let i = 0; i < n; i++) { const a = Math.PI + (i / (n - 1 || 1)) * Math.PI; P.push({x, y, vx: Math.cos(a) * 40 * (.6 + Math.random() * .6), vy: Math.sin(a) * 14 - 6, g: 0, life: .45 + Math.random() * .2, t: 0, c: col, s, kind: 'puff', rot: 0, vr: 0}); } },
     step(dt) { for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.t += dt; if (p.t >= p.life) { P.splice(i, 1); continue; } p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; if (p.kind === 'puff') { p.vx *= .92; p.vy *= .92; } } },
     draw(g) {
       for (const p of P) {
         const k = p.t / p.life; g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c;
-        if (p.kind === 'puff') { g.globalAlpha = (1 - k) * .85; g.beginPath(); g.arc(0, 0, p.s * (.6 + k * 1.2), 0, Math.PI * 2); g.fill(); }
+        if (p.kind === 'ring') { g.globalAlpha = 1 - k; g.beginPath(); g.ellipse(0, 0, p.s * easeOut(k), p.s * easeOut(k) * p.sq, 0, 0, Math.PI * 2); g.strokeStyle = p.c; g.lineWidth = p.w * (1 - k) + .5; g.stroke(); }
+        else         if (p.kind === 'puff') { g.globalAlpha = (1 - k) * .85; g.beginPath(); g.arc(0, 0, p.s * (.6 + k * 1.2), 0, Math.PI * 2); g.fill(); }
         else { g.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
           if (p.kind === 'confetti') { g.scale(1, Math.abs(Math.cos(p.rot * 1.3)) * .8 + .2); g.fillRect(-p.s * .6, -p.s * .35, p.s * 1.2, p.s * .7); }
           else if (p.kind === 'star') star(g, p.s); else if (p.kind === 'heart') heart(g, p.s); else { g.beginPath(); g.arc(0, 0, p.s * (1 - k * .4), 0, Math.PI * 2); g.fill(); } }
