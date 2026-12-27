@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-27-refonte-5-jeux">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-27-radeaux-truite">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -5649,7 +5649,7 @@ function playRps(cfg, send, head) {
 // ---------------------------------------------------------------- les vignettes : une image de chaque jeu en pleine partie (salle d'arcade, roulette, choix du jeu)
 // fabriquées avec tools/thumbs (le vrai jeu, rejoué par des bots, cadré en 16:10) ; ?v= à changer quand on les refait
 const MG_TH = new Set(['petanque', 'chamboule', 'pintes', 'babyfoot', 'blindtest', 'cache', 'nuit', 'couvent', 'chrono', 'tireuse', 'quad', 'degaine', 'commande', 'attrape', 'pong', 'tape', 'pyramide', 'chaises', 'moussette', 'tennis', 'courses', 'basket', 'salto', 'transfo', 'tampon', 'balance', 'prisonnier', 'controle', 'guetteur', 'vitrail', 'corde', 'sac', 'flechettes', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo', 'golf']);
-const MG_THV = {tape: 2, tireuse: 2, vitrail: 2, maire: 2, radeaux: 2, chrono: 2, petanque: 1, chamboule: 1, pintes: 1, babyfoot: 1, blindtest: 1, cache: 2, capsules: 2, pyramide: 2, petard: 2, salto: 2, basket: 2, tampon: 2, memo: 2, peche: 2, couvent: 2, cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
+const MG_THV = {tape: 2, tireuse: 2, vitrail: 2, maire: 2, radeaux: 3, chrono: 2, petanque: 1, chamboule: 1, pintes: 1, babyfoot: 1, blindtest: 1, cache: 2, capsules: 2, pyramide: 2, petard: 2, salto: 2, basket: 2, tampon: 2, memo: 2, peche: 2, couvent: 2, cave: 2, transfo: 2, quad: 3, golf: 3, balance: 2, moussette: 2, attrape: 2, prisonnier: 2, banda: 2, pong: 3, chaises: 2, commande: 2, glissade: 2, corde: 2, controle: 3, sac: 2, degaine: 2, descente: 2, tennis: 2, flechettes: 2, guetteur: 2, courses: 2};                                                   // une vignette refaite : son numéro monte (les téléphones gardent l'ancienne en cache)
 const mgTh = g => MG_TH.has(g) ? `img/mg/${g}.jpg?v=${MG_THV[g] || 1}` : '';
 const MG_MULTI = new Set(['petanque', 'chamboule', 'pintes', 'babyfoot', 'blindtest', 'cache', 'nuit', 'couvent', 'moussette', 'corde', 'sac', 'flechettes', 'quad', 'maire', 'radeaux', 'capsules', 'petard', 'descente', 'glissade', 'cave', 'banda', 'peche', 'memo']);         // tout le monde sur le même écran
 const MG_NEW = new Set(['petanque', 'chamboule', 'pintes', 'babyfoot', 'blindtest', 'cache', 'nuit', 'couvent', 'banda', 'peche', 'memo', 'golf']);                       // les derniers arrivés : badge « Nouveau »
@@ -14296,26 +14296,37 @@ PLACE_GAMES.maire = {
 };
 
 // ================================================================ 5. LES RADEAUX DE LA BAVE : au pied du Saut-Grand
-// Six radeaux de couleur flottent sur la Bave. Le pêcheur lève sa pancarte : « JAUNE ! ». Touche le radeau jaune pour sauter
-// dessus avant la fin du compte : tous les autres coulent, plouf ! Les radeaux changent de place à chaque manche, deux d'entre
-// eux s'échangent parfois en plein compte, et le pêcheur change même d'avis (« Non… VERT ! »). Deux bouées ; le plus de manches gagne.
-const RA_N = 10, RA_LIVES = 2, RA_GO = 4.2, RA_SHUF = .65, RA_SINK = 1.25, RA_HOP = .3;
+// Six radeaux de couleur flottent sur la Bave, chacun avec son symbole (cœur, étoile, goutte, trèfle, losange, triangle).
+// Le pêcheur lève sa pancarte : « JAUNE ! ». Touche le radeau jaune pour sauter dessus avant la fin du compte : tous les autres
+// coulent, plouf ! Entre les manches, seuls un ou deux radeaux changent de place ; plus tard, deux radeaux s'échangent en plein compte,
+// et le pêcheur change même d'avis (« Non… VERT ! »), en laissant le temps de suivre. Saute vite : « Éclair ! » +50.
+// La truite dorée saute parfois entre les radeaux : touche-la, +100 et une bouée de rendue. Deux bouées ; le plus de points gagne.
+const RA_N = 10, RA_LIVES = 2, RA_GO = 6, RA_SHUF = 1, RA_SWAP = .7, RA_SINK = 1.25, RA_HOP = .3, RA_FISH = 1.2, RA_ECL = .5, RA_FISHN = 4;
+const RA_PTS = 100, RA_EPTS = 50, RA_FPTS = 100, RA_MAXV = RA_N * (RA_PTS + RA_EPTS) + RA_FISHN * RA_FPTS;
 const RA_C = [['ROUGE', '#e63946'], ['JAUNE', '#ffcf33'], ['BLEU', '#3a86ff'], ['VERT', '#2ec27e'], ['VIOLET', '#9b5de5'], ['ORANGE', '#ff8c42']];
 function radeauPlan(seed) {
-  const r = mulberry((seed ^ 0x72616674) >>> 0), K = []; let t = RA_GO, perm = [0, 1, 2, 3, 4, 5];
-  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const r = mulberry((seed ^ 0x72616674) >>> 0), rf = mulberry((seed ^ 0x74727574) >>> 0), K = []; let t = RA_GO, perm = [0, 1, 2, 3, 4, 5];
+  const mix = (a, rnd) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   for (let k = 0; k < RA_N; k++) {
-    const f = k / (RA_N - 1), win = 2.9 - 1.5 * f;           // le compte : de 2,9 s à 1,4 s
-    perm = mix(perm);                                         // perm[place] = couleur du radeau à cette place
-    const col = Math.floor(r() * 6), ann = t + RA_SHUF, dl = ann + win;
-    let swap = null, flip = null;
-    if (k >= 3 && r() < .55) { let b = Math.floor(r() * 5); if (b >= col) b++; swap = {at: ann + win * (.3 + .22 * r()), a: col, b}; }   // le bon radeau échange sa place avec un autre
-    if (k >= 5 && r() < .4) { let c2 = Math.floor(r() * 5); if (c2 >= col) c2++; flip = {at: ann + win * (.4 + .14 * r()), col: c2}; }   // « Non… VERT ! »
-    K.push({t0: t, perm, col, ann, dl, swap, flip, win}); t = dl + RA_SINK + .3;
+    const f = k / (RA_N - 1), win = 3.4 - 1.2 * f;           // le compte : de 3,4 s à 2,2 s
+    if (k === 0) perm = mix(perm, r);                         // perm[place] = couleur du radeau à cette place
+    else { perm = perm.slice(); for (let i = 0, n = k < 4 ? 1 : 2; i < n; i++) { const a = Math.floor(r() * 6); let b = Math.floor(r() * 5); if (b >= a) b++; [perm[a], perm[b]] = [perm[b], perm[a]]; } }   // seulement un ou deux radeaux bougent
+    const col = Math.floor(r() * 6), ann = t + (k ? RA_SHUF : .3);
+    let dl = ann + win, swap = null, flip = null;
+    if (k >= 3 && r() < .45) { let b = Math.floor(r() * 5); if (b >= col) b++; swap = {at: ann + win * (.28 + .2 * r()), a: col, b}; }   // le bon radeau échange sa place avec un autre
+    if (k >= 5 && r() < .35) { let c2 = Math.floor(r() * 5); if (c2 >= col) c2++; flip = {at: ann + win * (.38 + .14 * r()), col: c2}; if (swap) flip.at = Math.max(flip.at, swap.at + RA_SWAP + .15); dl = Math.max(dl, flip.at + 1.3); }   // jamais les deux en même temps   // « Non… VERT ! » : on garde le temps de suivre
+    K.push({t0: t, perm, col, ann, dl, swap, flip, win: dl - ann, fish: null}); t = dl + RA_SINK + .3;
+  }
+  // la truite dorée : quatre manches (jamais la première, jamais quand le pêcheur change d'avis), en dehors de l'échange de radeaux
+  for (const k of mix(K.map((R, i) => i >= 1 && !R.flip ? i : -1).filter(i => i >= 0), rf).slice(0, RA_FISHN)) {
+    const R = K[k], a0 = R.ann + .3, a1 = R.dl - RA_FISH - .15; let lo = a0, hi = Math.max(a0, a1);
+    if (R.swap) { const b1 = R.swap.at - .1 - RA_FISH, c0 = R.swap.at + RA_SWAP + .05; if (b1 - a0 >= a1 - c0 && b1 >= a0) hi = b1; else if (a1 >= c0) lo = c0; }
+    R.fish = {at: lo + rf() * (hi - lo), x: .3 + rf() * .4, y: rf() < .5 ? .545 : .755, dir: rf() < .5 ? -1 : 1};
   }
   return {K, end: t};
 }
 const raSafe = R => R.flip ? R.flip.col : R.col;
+const raThr = R => { const ref = R.flip ? R.flip.at : R.ann; return ref + RA_ECL * (R.dl - ref); };     // atterrir avant : « Éclair ! »
 const raSlot = (s, W, H) => ({x: W * [.2, .5, .8][s % 3], y: H * [.44, .62][Math.floor(s / 3)]});
 function raEnd(R, c) { let s = R.perm.indexOf(c); if (R.swap && (c === R.swap.a || c === R.swap.b)) s = R.perm.indexOf(c === R.swap.a ? R.swap.b : R.swap.a); return s; }
 function raRound(P, t) { let k = -1; for (let i = 0; i < P.K.length; i++) { if (P.K[i].t0 <= t) k = i; else break; } return k; }
@@ -14324,10 +14335,39 @@ function raftAt(P, c, t, W, H) {                               // où est le rad
   if (k < 0) return {...raSlot(P.K[0].perm.indexOf(c), W, H), sink: 0};
   const R = P.K[k], s0 = k ? raEnd(P.K[k - 1], c) : R.perm.indexOf(c), s1 = R.perm.indexOf(c);
   const a = raSlot(s0, W, H), b = raSlot(s1, W, H), u = easeIO((t - R.t0) / RA_SHUF);
-  let x = lerp(a.x, b.x, u), y = lerp(a.y, b.y, u);
-  if (R.swap && t >= R.swap.at && (c === R.swap.a || c === R.swap.b)) { const d = raSlot(R.perm.indexOf(c === R.swap.a ? R.swap.b : R.swap.a), W, H), v = easeIO((t - R.swap.at) / .45); x = lerp(b.x, d.x, v); y = lerp(b.y, d.y, v) - Math.sin(v * Math.PI) * H * .03 * (c === R.swap.a ? 1 : -1); }
+  let x = lerp(a.x, b.x, u), y = lerp(a.y, b.y, u) - (s0 !== s1 ? Math.sin(clamp01((t - R.t0) / RA_SHUF) * Math.PI) * H * .02 : 0);
+  if (R.swap && t >= R.swap.at && (c === R.swap.a || c === R.swap.b)) { const d = raSlot(R.perm.indexOf(c === R.swap.a ? R.swap.b : R.swap.a), W, H), v = easeIO((t - R.swap.at) / RA_SWAP); x = lerp(b.x, d.x, v); y = lerp(b.y, d.y, v) - Math.sin(clamp01((t - R.swap.at) / RA_SWAP) * Math.PI) * H * .035 * (c === R.swap.a ? 1 : -1); }
   let sink = 0; if (c !== raSafe(R) && t >= R.dl) { const e = t - R.dl; sink = e < .3 ? e / .3 : e < RA_SINK ? 1 : Math.max(0, 1 - (e - RA_SINK) / .3); }
   return {x, y: y + Math.sin(t * 2.2 + c * 1.7) * H * .004, sink};
+}
+function raFishAt(F, t, W, H) {                                // la truite dorée : un saut en arc au-dessus de l'eau
+  const u = (t - F.at) / RA_FISH; if (u < 0 || u > 1) return null;
+  const x = W * F.x + F.dir * (u - .5) * W * .26, y = H * F.y - Math.sin(u * Math.PI) * H * .065;
+  return {x, y, a: Math.atan2(-Math.cos(u * Math.PI) * H * .065 * Math.PI, W * .26) * F.dir, u};
+}
+// le symbole de chaque couleur (pour les daltoniens, et pour lire d'un coup d'œil) : cœur, étoile, goutte, trèfle, losange, triangle
+function raSym(g, ci, x, y, r, col, lw = 2) {
+  g.save(); g.translate(x, y); g.beginPath();
+  if (ci === 0) { g.moveTo(0, r * .85); g.bezierCurveTo(-r * 1.25, -r * .05, -r * .6, -r * 1.05, 0, -r * .4); g.bezierCurveTo(r * .6, -r * 1.05, r * 1.25, -r * .05, 0, r * .85); }
+  else if (ci === 1) for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr0 = i % 2 ? r * .45 : r; g.lineTo(Math.cos(a) * rr0, Math.sin(a) * rr0); }
+  else if (ci === 2) { g.moveTo(0, -r); g.bezierCurveTo(r * .35, -r * .45, r * .78, -r * .05, r * .72, r * .35); g.arc(0, r * .3, r * .72, .07, Math.PI - .07); g.bezierCurveTo(-r * .78, -r * .05, -r * .35, -r * .45, 0, -r); }
+  else if (ci === 3) { for (const [dx, dy] of [[0, -.42], [-.42, .08], [.42, .08]]) { g.moveTo(r * dx + r * .42, r * dy); g.arc(r * dx, r * dy, r * .42, 0, Math.PI * 2); } g.moveTo(-r * .1, r * .2); g.lineTo(r * .1, r * .2); g.lineTo(r * .16, r * .95); g.lineTo(-r * .04, r * .95); }
+  else if (ci === 4) { g.moveTo(0, -r); g.lineTo(r * .72, 0); g.lineTo(0, r); g.lineTo(-r * .72, 0); }
+  else { g.moveTo(0, -r * .9); g.lineTo(r * .9, r * .7); g.lineTo(-r * .9, r * .7); }
+  g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = lw; g.lineJoin = 'round'; g.stroke();
+  g.restore();
+}
+function raDrawFish(g, x, y, s, a, dir, t) {                   // la truite dorée (contour encre, écailles qui brillent)
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(dir, 1); const ink = DS.ink;
+  const gl = g.createRadialGradient(0, 0, 2, 0, 0, s * 1.6); gl.addColorStop(0, 'rgba(255,230,120,.55)'); gl.addColorStop(1, 'rgba(255,230,120,0)'); g.fillStyle = gl; g.fillRect(-s * 1.6, -s * 1.6, s * 3.2, s * 3.2);
+  g.beginPath(); g.moveTo(-s * .75, 0); g.lineTo(-s * 1.25, -s * .42); g.lineTo(-s * 1.15, 0); g.lineTo(-s * 1.25, s * .42); g.closePath(); g.fillStyle = '#f0a81e'; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+  g.beginPath(); g.ellipse(0, 0, s * .9, s * .42, 0, 0, Math.PI * 2); g.fillStyle = vgrad(g, -s * .42, s * .42, ['#fff1a8', '#ffcf33', '#e8961a']); g.fill(); g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
+  g.beginPath(); g.moveTo(-s * .1, -s * .4); g.quadraticCurveTo(s * .1, -s * .7, s * .3, -s * .38); g.closePath(); g.fillStyle = '#f0a81e'; g.fill(); g.stroke();
+  for (let i = 0; i < 5; i++) circ(g, -s * .45 + i * s * .2, (i % 2 ? .08 : -.06) * s, s * .05, 'rgba(200,90,20,.55)');
+  circ(g, s * .55, -s * .08, s * .11 + 1.5, ink); circ(g, s * .55, -s * .08, s * .11, '#fff'); circ(g, s * .58, -s * .08, s * .05, ink);
+  g.beginPath(); g.arc(s * .3, 0, s * .32, -.9, .9); g.strokeStyle = 'rgba(160,80,10,.5)'; g.lineWidth = 1.6; g.stroke();
+  g.restore();
+  for (let i = 0; i < 3; i++) { const a2 = t * 5 + i * 2.1; dsText(g, '✦', x + Math.cos(a2) * s * 1.3, y + Math.sin(a2) * s * .9, s * .4, '#fff6c0', {out: ink, ow: 1.5, sh: false}); }
 }
 function radeauxScene(cfg, q) {
   const P = radeauPlan(cfg.seed);
@@ -14339,33 +14379,44 @@ function radeauxScene(cfg, q) {
     if (st.hopTo >= 0 && t < st.hopT + RA_HOP && t >= st.hopT) { const a = posOn(st.hopFrom, st.hopT, o), b = posOn(st.hopTo, t, o), u = (t - st.hopT) / RA_HOP; return {x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) - Math.sin(u * Math.PI) * H * .06, air: 1}; }
     return posOn(st.on, t, o);
   };
-  const canHop = t => { const k = raRound(P, t); if (k < 0) return false; const R = P.K[k]; return t >= R.ann && t < R.dl; };
+  // on peut sauter pendant tout le compte, et aussi pendant que les radeaux se replacent (pas pendant qu'ils coulent)
+  const canHop = t => { const k = raRound(P, t); if (k < 0) return false; const R = P.K[k]; return t >= (k ? R.t0 : R.ann) && t < R.dl; };
+  function land() { S.on = S.hopTo; S.landT = S.hopT + RA_HOP; S.hopTo = -1; }
   function hop(c, t) {
-    if (S.hopTo >= 0 && t < S.hopT + RA_HOP) return; if (S.hopTo >= 0) { S.on = S.hopTo; S.hopTo = -1; }
+    if (S.hopTo >= 0 && t < S.hopT + RA_HOP) return; if (S.hopTo >= 0) land();
     if (c === S.on) return;
     S.hopFrom = S.on; S.hopTo = c; S.hopT = t; this_.urgent = true; if (!this_._ghost && !this_.mode) L.snd('hop');
   }
+  function catchFish(k, t) {                                   // la truite dorée : +100, et une bouée de rendue si on en avait perdu une
+    if (S.fish.includes(k) || S.out) return;
+    S.fish.push(k); S.score += RA_FPTS; const back = S.lives < RA_LIVES; if (back) S.lives++; S.fishT = t; this_.urgent = true;
+    if (!this_._ghost && !this_.mode) { const p = raFishAt(P.K[k].fish, t, W, H) || {x: W / 2, y: H / 2}; L.snd('pop'); L.snd('ding', 1.3); L.vib([20, 30, 20]); fx.burst(p.x, p.y, 22, {kind: 'star', cols: [DS.gold, '#fff', '#ffe680'], sp: 220, life: .8}); fx.ring(p.x, p.y, '#fff3b0', W * .12, .5, 4, 1); popTxt(p.x, p.y - H * .05, back ? '+100 · bouée !' : '+100', DS.gold); ban.show('Truite dorée !', DS.gold, back ? 'une bouée de rendue' : `+${RA_FPTS}`, .9); }
+  }
   function judge(k) {
     const R = P.K[k], safe = raSafe(R);
-    if (S.hopTo >= 0) { if (S.hopT + RA_HOP <= R.dl) { S.on = S.hopTo; S.hopTo = -1; } }
-    const inAir = S.hopTo >= 0, ok = !inAir && S.on === safe;
+    if (S.hopTo >= 0) { if (S.hopT + RA_HOP <= R.dl) land(); }
+    const inAir = S.hopTo >= 0, ok = !inAir && S.on === safe, ecl = ok && S.landT <= raThr(R) + 1e-6;
     const where = posOf(S, R.dl, myOrd);
-    S.k = k + 1; S.lastRes = ok ? 1 : 0; S.resT = R.dl;
-    if (ok) S.score++;
+    S.k = k + 1; S.lastRes = ok ? (ecl ? 2 : 1) : 0; S.resT = R.dl;
+    if (ok) { S.score += RA_PTS + (ecl ? RA_EPTS : 0); if (ecl) S.ecl++; }
     else { S.lives--; S.plouf = {x: where.x, y: where.y, t: R.dl}; S.on = -1; S.hopTo = -1; if (S.lives <= 0) S.out = R.dl; }
     if (!this_._ghost && !this_.mode) {
-      if (ok) { L.snd('ding'); popTxt(where.x, where.y - H * .06, k >= RA_N - 1 ? 'Dernier radeau !' : 'Sauvé !', DS.good); }
-      else { L.snd('boing'); L.vib([60, 40, 60]); fx.burst(where.x, where.y, 18, {kind: 'dot', cols: ['#ffffff', '#9fd8ff', '#5fb0ff'], sp: 170, life: .7, grav: 380, sz: 4, up: 120}); fx.puff(where.x, where.y, 6, 'rgba(255,255,255,.9)', 7); ban.show(S.out ? 'Éliminé !' : 'Plouf !', DS.bad, S.out ? `${S.score} manche${S.score > 1 ? 's' : ''}` : inAir ? 'encore en l’air…' : `encore ${S.lives} bouée`, 1.05); }
+      if (ok) { L.snd('ding', ecl ? 1.25 : 1); popTxt(where.x, where.y - H * .065, ecl ? 'Éclair ! +150' : 'Sauvé ! +100', ecl ? DS.gold : DS.good); if (ecl) fx.burst(where.x, where.y - H * .03, 10, {kind: 'star', cols: [DS.gold, '#fff'], sp: 150, life: .6}); }
+      else { L.snd('boing'); L.vib([60, 40, 60]); fx.burst(where.x, where.y, 18, {kind: 'dot', cols: ['#ffffff', '#9fd8ff', '#5fb0ff'], sp: 170, life: .7, grav: 380, sz: 4, up: 120}); fx.puff(where.x, where.y, 6, 'rgba(255,255,255,.9)', 7); ban.show(S.out ? 'Éliminé !' : 'Plouf !', DS.bad, S.out ? `${S.score} points` : inAir ? 'encore en l’air…' : `encore ${S.lives} bouée`, 1.05); }
     }
     this_.urgent = true;
   }
   return {
-    skin: 'ds', dur: P.end + .3, hint: 'Touche le radeau de la couleur annoncée pour sauter dessus, avant qu’il soit trop tard !',
-    init(w, h) { W = w; H = h; this_ = this; S = {k: 0, on: -1, hopFrom: -1, hopTo: -1, hopT: -9, score: 0, lives: RA_LIVES, out: 0, lastRes: -1, resT: -9, plouf: null, endShown: 0}; fx = mkFx2(); ban = dsBanner(); dsFonts(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, radeauxScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
+    skin: 'ds', dur: P.end + .3, hint: 'Touche le radeau de la couleur annoncée, et la truite dorée si elle saute !',
+    init(w, h) { W = w; H = h; this_ = this; S = {k: 0, on: -1, hopFrom: -1, hopTo: -1, hopT: -9, landT: -9, score: 0, ecl: 0, fish: [], fishT: -9, lives: RA_LIVES, out: 0, lastRes: -1, resT: -9, plouf: null, endShown: 0}; fx = mkFx2(); ban = dsBanner(); dsFonts(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, radeauxScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) {
-      if (this.mode || S.out || !canHop(t)) return;
+      if (this.mode || S.out) return;
+      const k = raRound(P, t), R = k >= 0 ? P.K[k] : null;
+      const onRaft = [0, 1, 2, 3, 4, 5].some(c => { const p = raftAt(P, c, t, W, H); return Math.abs(x - p.x) < W * .125 && Math.abs(y - p.y) < H * .0375; });
+      if (R && R.fish && !S.fish.includes(k) && !onRaft) { const f = raFishAt(R.fish, t, W, H); if (f && Math.hypot(x - f.x, y - f.y) < W * .1) return catchFish(k, t); }   // la truite (un doigt posé sur un radeau, c'est un saut)
+      if (!canHop(t)) return;
       let best = -1, bd = 1e9; for (let c = 0; c < 6; c++) { const p = raftAt(P, c, t, W, H), d = Math.hypot((x - p.x) / 1.4, y - p.y); if (d < bd) { bd = d; best = c; } }
-      if (best >= 0 && bd < W * .16) hop(best, t);
+      if (best >= 0 && bd < W * .17) hop(best, t);
     },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
@@ -14373,27 +14424,27 @@ function radeauxScene(cfg, q) {
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
       if (this.mode === 'tv') return;
       if (S.out) { if (t - S.out > 1.8) this.over = true; return; }
-      if (S.hopTo >= 0 && t >= S.hopT + RA_HOP) { S.on = S.hopTo; S.hopTo = -1; if (!this._ghost && !this.mode) { L.snd('land'); const p = posOn(S.on, t, myOrd); fx.ring(p.x, p.y + H * .01, 'rgba(255,255,255,.8)', W * .08, .45, 3, .35); } }
+      if (S.hopTo >= 0 && t >= S.hopT + RA_HOP) { land(); if (!this._ghost && !this.mode) { L.snd('land'); const p = posOn(S.on, t, myOrd); fx.ring(p.x, p.y + H * .01, 'rgba(255,255,255,.8)', W * .08, .45, 3, .35); } }
       while (S.k < RA_N && t >= P.K[S.k].dl) { judge(S.k); if (S.out) return; }
       const k = raRound(P, t);
-      if (k >= 0 && !this._ghost && !this.mode) {                  // la pancarte qui change d'avis : un petit son
-        const R = P.K[k]; if (R.flip && t >= R.flip.at && !R._fs) { R._fs = 1; L.snd('whoosh'); ban.show('Non…', '#fff', null, .6); }
+      if (k >= 0 && !this._ghost && !this.mode) {                  // les petits sons : le sifflet, la pancarte qui change d'avis, la truite qui saute
+        const R = P.K[k]; if (R.flip && t >= R.flip.at && !R._fs) { R._fs = 1; L.snd('whoosh'); L.vib(30); ban.show('Non…', '#fff', 'regarde bien la pancarte', .7); }
         if (t >= R.ann && !R._as) { R._as = 1; L.snd('whistle'); }
+        if (R.fish && t >= R.fish.at && !R._ff) { R._ff = 1; L.snd('splash'); const f = R.fish; fx.ring(W * f.x - f.dir * W * .13, H * f.y, 'rgba(255,255,255,.9)', W * .07, .5, 3, .35); }
+        if (R.fish && t >= R.fish.at + RA_FISH && !R._fe) { R._fe = 1; const f = R.fish; fx.ring(W * f.x + f.dir * W * .13, H * f.y, 'rgba(255,255,255,.9)', W * .07, .5, 3, .35); }
       }
-      if (this.mode === 'ai' && plan && k >= 0 && k === S.k) {    // le bot : il saute sur le bon radeau (ou sur un mauvais) à son rythme
-        const R = P.K[k], safe = raSafe(R), ok = plan.ok[k];
-        let at = R.ann + R.win * plan.rt[k]; if (R.flip && ok) at = Math.max(at, R.flip.at + .15); at = Math.min(at, R.dl - RA_HOP - .08);
-        if (t >= at && t < R.dl && !plan.done[k]) {
-          plan.done[k] = 1; const cur = S.hopTo >= 0 ? S.hopTo : S.on;
-          if (ok) { if (cur !== safe) hop(safe, t); }
-          else if (cur === safe || cur < 0) { let w = R.flip ? R.col : plan.wrong[k]; if (w === safe) w = (safe + 1) % 6; hop(w, t); }
-        }
+      if (this.mode === 'ai' && plan && k >= 0 && k === S.k) {    // le bot : il saute sur le bon radeau (vite ou pas), ou sur un mauvais, et attrape sa truite
+        const R = P.K[k], A = plan.R[k];
+        if (A.fish && !A.fd && t >= A.fish) { A.fd = 1; catchFish(k, A.fish); }
+        for (const [at, c] of A.hops) if (t >= at && !A.done.has(at)) { A.done.add(at); const cur = S.hopTo >= 0 ? S.hopTo : S.on; if (c === -2) { if (cur === raSafe(R)) hop((raSafe(R) + 1 + plan.w[k]) % 6, at); }   // s'il est déjà dessus : il s'en va d'abord
+          else if (c === -1) { if (cur === raSafe(R) || cur < 0) { let w = R.flip ? R.col : plan.w2[k]; if (w === raSafe(R)) w = (w + 1) % 6; hop(w, at); } }
+          else if (cur !== c) hop(c, at); }
       }
-      if (S.k >= RA_N && !S.endShown) { S.endShown = 1; if (!this._ghost && !this.mode) { ban.show('Tous au sec !', DS.gold, `${S.score} / ${RA_N}`, 1.4); L.snd('fanfare'); } }
+      if (S.k >= RA_N && !S.endShown) { S.endShown = 1; if (!this._ghost && !this.mode) { ban.show('Tous au sec !', DS.gold, `${S.score} points`, 1.4); L.snd('fanfare'); } }
       if (S.k >= RA_N && t > P.end - .1) this.over = true;
     },
     draw(g, t) {
-      const dt = 1 / 60, k = raRound(P, t), R = k >= 0 ? P.K[k] : null;
+      const dt = 1 / 60, k = raRound(P, t), R = k >= 0 ? P.K[k] : null, counting = R && t >= R.ann && t < R.dl, curC = counting ? (R.flip && t >= R.flip.at ? R.flip.col : R.col) : -1;
       // le Saut-Grand : la falaise, la cascade, la Bave, les rives, le ponton
       bgLayer(g, W, H, BG, 'bave2' + (dsFonts() ? 'f' : ''), b => {    // (refonte) le Saut-Grand : la falaise cernée, la cascade, la Bave, les rives boisées, le ponton
         const ink = DS.ink;
@@ -14422,41 +14473,50 @@ function radeauxScene(cfg, q) {
       g.save(); g.globalAlpha = .35; for (let i = 0; i < 26; i++) { const x = (i * 53.3) % W, y = H * .26 + ((t * 70 + i * 41) % (H * .54)); line(g, x, y, x, y + H * .02, '#ffffff', 2); } g.restore();
       for (let i = 0; i < 9; i++) { const x = W * (.38 + i * .03), y = H * .03 + ((t * 160 + i * 37) % (H * .21)); line(g, x, y, x, y + H * .04, 'rgba(255,255,255,.75)', 3); }
       for (let i = 0; i < 6; i++) circ(g, W * (.38 + i * .05) + Math.sin(t * 2 + i) * 4, H * .265, W * .045 + Math.sin(t * 3 + i) * 3, 'rgba(255,255,255,.55)');
-      // la pancarte du pêcheur (en haut)
-      { const px = W * .14, py = H * .055, pw = W * .72, ph = H * .14;
+      // la pancarte du pêcheur (en haut) : le symbole et la couleur, en gros
+      { const px = W * .1, py = H * .05, pw = W * .8, ph = H * .145;
         for (const sx of [.12, .88]) { line(g, px + pw * sx, py + ph, px + pw * sx, py + ph + H * .03, DS.ink, 9); line(g, px + pw * sx, py + ph, px + pw * sx, py + ph + H * .03, '#7d532f', 5); }
-        dsPanel(g, px, py, pw, ph, {fill: '#efd9a8', r: 16, lip: 6, lipCol: '#a8783e'}); for (let k = 1; k < 4; k++) line(g, px + 10, py + ph * k / 4, px + pw - 10, py + ph * k / 4, 'rgba(140,95,45,.18)', 2);
+        dsPanel(g, px, py, pw, ph, {fill: '#efd9a8', r: 16, lip: 6, lipCol: '#a8783e'}); for (let k2 = 1; k2 < 4; k2++) line(g, px + 10, py + ph * k2 / 4, px + pw - 10, py + ph * k2 / 4, 'rgba(140,95,45,.18)', 2);
         if (t < RA_GO) { dsText(g, 'Le pêcheur du Saut-Grand…', W / 2, py + ph * .34, H * .024, '#5a3b1c', {f: DS.body, w: 900, sh: false}); dsText(g, 'Prêts ?', W / 2, py + ph * .7, H * .042, DS.gold, {out: DS.ink, ow: 3.5}); }
-        else if (R && t >= R.ann && t < R.dl && !S.out) {
-          const c = R.flip && t >= R.flip.at ? R.flip.col : R.col, flipK = R.flip ? (t - R.flip.at) / .25 : 9, sc = flipK >= 0 && flipK < 1 ? Math.abs(Math.cos(flipK * Math.PI)) : 1;
-          g.save(); g.translate(W / 2, py + ph / 2); g.scale(1, Math.max(.05, sc));
-          dsPanel(g, -pw * .44, -ph * .36, pw * .2, ph * .66, {fill: RA_C[c][1], r: 10, lip: 3});
-          dsText(g, (R.flip && t >= R.flip.at ? 'NON… ' : '') + RA_C[c][0] + ' !', pw * .12, -ph * .04, H * .044, RA_C[c][1], {out: DS.ink, ow: 5, mw: pw * .62}); g.restore();
-          const left = R.dl - t; rr(g, px + pw * .06, py + ph - H * .024, pw * .88, H * .011, 4, '#d9c08e', DS.ink, 1.5); if (left > .01) rr(g, px + pw * .06, py + ph - H * .024, pw * .88 * clamp01(left / R.win), H * .011, 4, left < .6 ? DS.bad : DS.good, DS.ink, 1.5);
+        else if (counting && !S.out) {
+          const c = curC, flipK = R.flip ? (t - R.flip.at) / .25 : 9, sc = flipK >= 0 && flipK < 1 ? Math.abs(Math.cos(flipK * Math.PI)) : 1, shake = flipK >= 0 && flipK < 2 ? Math.sin(t * 50) * 4 * (1 - flipK / 2) : 0;
+          g.save(); g.translate(W / 2 + shake, py + ph * .45); g.scale(1, Math.max(.05, sc));
+          dsPanel(g, -pw * .45, -ph * .36, ph * .72, ph * .72, {fill: RA_C[c][1], r: 12, lip: 3}); raSym(g, c, -pw * .45 + ph * .36, 0, ph * .24, '#fff', 2.5);
+          const said = R.flip && t >= R.flip.at; if (said) dsText(g, 'Non…', pw * .1, -ph * .25, H * .02, '#5a3b1c', {f: DS.body, w: 900, sh: false});
+          dsText(g, RA_C[c][0] + ' !', pw * .1, said ? ph * .06 : 0, H * .05, RA_C[c][1], {out: DS.ink, ow: 5, mw: pw * .58}); g.restore();
+          const left = R.dl - t, fr = clamp01(left / R.win); rr(g, px + pw * .06, py + ph - H * .024, pw * .88, H * .012, 5, '#d9c08e', DS.ink, 1.5); if (left > .01) rr(g, px + pw * .06, py + ph - H * .024, pw * .88 * fr, H * .012, 5, left < .8 ? DS.bad : DS.good, DS.ink, 1.5);
+          if (t < raThr(R)) { const xe = px + pw * .06 + pw * .88 * clamp01((R.dl - raThr(R)) / R.win), ye = py + ph - H * .018, bs = H * .016; g.beginPath(); g.moveTo(xe + bs * .2, ye - bs); g.lineTo(xe - bs * .45, ye + bs * .1); g.lineTo(xe, ye + bs * .1); g.lineTo(xe - bs * .2, ye + bs); g.lineTo(xe + bs * .45, ye - bs * .1); g.lineTo(xe, ye - bs * .1); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke(); }   // l'éclair : saute avant lui
         } else if (S.out) dsText(g, 'Tu es tombé à l’eau…', W / 2, py + ph / 2, H * .032, '#5a3b1c', {sh: false});
         else if (S.k >= RA_N) dsText(g, 'Tous au sec !', W / 2, py + ph / 2, H * .038, '#5a3b1c', {sh: false});
         else dsText(g, R && t >= R.dl ? 'Plouf !' : 'Les radeaux bougent…', W / 2, py + ph / 2, H * .032, '#5a3b1c', {sh: false});
-        dsText(g, `manche ${Math.min(RA_N, S.k + (R && t >= R.ann && t < R.dl ? 1 : 0))}/${RA_N}`, px + pw - 14, py + 15, H * .017, '#7a5a34', {f: DS.body, w: 900, sh: false, a: 'right'});
+        dsText(g, `manche ${Math.min(RA_N, S.k + (counting ? 1 : 0))}/${RA_N}`, px + pw - 14, py + 15, H * .017, '#7a5a34', {f: DS.body, w: 900, sh: false, a: 'right'});
       }
-      // les six radeaux
-      const safeNow = R && t >= R.dl ? raSafe(R) : -1;
+      // les six radeaux : coque à sa couleur, pont en bois, le symbole au milieu, le fanion
+      const safeNow = R && t >= R.dl ? raSafe(R) : -1, mine = S.hopTo >= 0 ? -1 : S.on;
       for (let c = 0; c < 6; c++) {
-        const p = raftAt(P, c, t, W, H), rw = W * .25, rh = H * .075, a = 1 - p.sink * .85, yy = p.y + p.sink * H * .025;
+        const p = raftAt(P, c, t, W, H), rw = W * .25, rh = H * .075, a = 1 - p.sink * .85, yy = p.y + p.sink * H * .025, col = RA_C[c][1];
         if (p.sink > 0) for (let i = 0; i < 3; i++) circ(g, p.x + Math.sin(t * 7 + i * 2 + c) * rw * .3, yy - ((t * 60 + i * 13) % 20), 2 + i, 'rgba(255,255,255,.7)');
         g.save(); g.globalAlpha = a;
         ell(g, p.x, yy + rh * .45, rw * .55, rh * .22, 'rgba(10,40,80,.35)');
         if (c === safeNow) { g.globalAlpha = .6 + .3 * Math.sin(t * 10); ell(g, p.x, yy, rw * .68, rh * .82, 'rgba(255,240,150,.6)'); g.globalAlpha = a; }
-        rr(g, p.x - rw / 2, yy - rh / 2 + 5, rw, rh, 10, shade(RA_C[c][1], -.35), DS.ink, 2.5);
-        rr(g, p.x - rw / 2, yy - rh / 2, rw, rh, 10, RA_C[c][1], DS.ink, 2.5);
+        if (c === mine && c === curC) { g.globalAlpha = .55 + .35 * Math.sin(t * 8); rr(g, p.x - rw / 2 - 6, yy - rh / 2 - 6, rw + 12, rh + 17, 14, null, '#7dffa8', 5); g.globalAlpha = a; }   // je suis sur la bonne couleur
+        rr(g, p.x - rw / 2, yy - rh / 2 + 5, rw, rh, 10, shade(col, -.35), DS.ink, 2.5);
+        rr(g, p.x - rw / 2, yy - rh / 2, rw, rh, 10, col, DS.ink, 2.5);
         rr(g, p.x - rw / 2 + 6, yy - rh / 2 + 6, rw - 12, rh - 12, 5, vgrad(g, yy - rh / 2, yy + rh / 2, ['#d4a26a', '#b07c48']), DS.ink, 1.6);
         for (let i = 1; i < 5; i++) line(g, p.x - rw / 2 + 6 + i * (rw - 12) / 5, yy - rh / 2 + 7, p.x - rw / 2 + 6 + i * (rw - 12) / 5, yy + rh / 2 - 7, 'rgba(70,40,15,.5)', 1.6);
         line(g, p.x - rw / 2 + 10, yy - rh / 2 + 9, p.x + rw / 2 - 10, yy - rh / 2 + 9, 'rgba(255,240,210,.35)', 2);
+        circ(g, p.x - rw * .28, yy, rh * .32 + 2, DS.ink); circ(g, p.x - rw * .28, yy, rh * .32, '#ffffff'); raSym(g, c, p.x - rw * .28, yy, rh * .21, col, 1.8);
         line(g, p.x + rw * .36, yy, p.x + rw * .36, yy - rh * 1.1, DS.ink, 5.5); line(g, p.x + rw * .36, yy, p.x + rw * .36, yy - rh * 1.1, '#7d532f', 3);
-        g.beginPath(); g.moveTo(p.x + rw * .36, yy - rh * 1.1); g.lineTo(p.x + rw * .36 - rw * .24, yy - rh * .9 + Math.sin(t * 4 + c) * 2); g.lineTo(p.x + rw * .36, yy - rh * .58); g.closePath(); g.fillStyle = RA_C[c][1]; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+        g.beginPath(); g.moveTo(p.x + rw * .36, yy - rh * 1.1); g.lineTo(p.x + rw * .36 - rw * .24, yy - rh * .9 + Math.sin(t * 4 + c) * 2); g.lineTo(p.x + rw * .36, yy - rh * .58); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
         g.restore();
       }
+      // la truite dorée : des ronds dans l'eau juste avant, puis le saut
+      if (R && R.fish && !S.out && !S.fish.includes(k)) {
+        const F = R.fish, pre = F.at - t; if (pre > 0 && pre < .45) { const u = 1 - pre / .45; g.save(); g.globalAlpha = .8 * u; g.strokeStyle = '#fff'; g.lineWidth = 2.5; for (let i = 0; i < 2; i++) { g.beginPath(); g.ellipse(W * F.x - F.dir * W * .13, H * F.y, W * (.02 + i * .025) * (1 + u), W * (.007 + i * .009) * (1 + u), 0, 0, Math.PI * 2); g.stroke(); } g.restore(); }
+        const f = raFishAt(F, t, W, H); if (f) raDrawFish(g, f.x, f.y, W * .065, f.a, F.dir, t);
+      }
       // les joueurs (sur les radeaux, au ponton ou en vol) ; moi devant, avec ma flèche
-      const s = W * .052, line_ = mpLine(rivals, myOrd), drawn = [];
+      const s = W * .054, line_ = mpLine(rivals, myOrd), drawn = [];
       line_.forEach(e => {
         let st, nm, col, alpha = 1;
         if (e.me) { st = S; nm = me; col = mcol; }
@@ -14468,48 +14528,93 @@ function radeauxScene(cfg, q) {
       for (const d of drawn) {
         const {st, p} = d, out = !!st.out, fell = st.lastRes === 0 && t - st.resT < .5;
         if (out && t - st.out > .6) continue;
-        const pose = p.air ? 'jump' : fell ? 'fall' : st.lastRes === 1 && t - st.resT < .8 ? 'cheer' : 'stand';
+        const pose = p.air ? 'jump' : fell ? 'fall' : st.lastRes >= 1 && t - st.resT < .8 ? 'cheer' : 'stand';
         if (!p.air) ell(g, p.x, p.y + 2, s * .55, s * .14, 'rgba(0,0,0,.25)');
         mpKid(g, p.x, p.y, s * (d.e.me ? 1.12 : 1), d.nm, d.col, pose, t * 3, d.alpha * (out ? .5 : 1) * (1 - (p.sink || 0) * .8));
-        mpMark(g, p.x, p.y - s * 2.6, s * 1.2, st.lastRes === 1, (t - st.resT) / .9);
+        mpMark(g, p.x, p.y - s * 2.6, s * 1.2, st.lastRes >= 1, (t - st.resT) / .9);
         if (d.e.me && rivals.length) mpToi(g, p.x, p.y - s * 3.2, s * 1.1, t);
       }
       if (S.plouf && t - S.plouf.t < .8) { const u = (t - S.plouf.t) / .8; g.save(); g.globalAlpha = 1 - u; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.ellipse(S.plouf.x, S.plouf.y, W * .05 + u * W * .1, (W * .05 + u * W * .1) * .35, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
+      // à la première manche, une main montre quoi faire si on n'a pas encore sauté
+      if (!this.mode && k === 0 && counting && S.on < 0 && S.hopTo < 0 && t - R.ann > 1 && !S.out) {
+        const p = raftAt(P, raSafe(R), t, W, H), b = Math.abs(Math.sin(t * 6)) * H * .015; g.save(); g.translate(p.x + W * .02, p.y + H * .02 + b); g.rotate(-.35);
+        rr(g, -W * .022, -H * .005, W * .044, H * .05, W * .02, '#fff', DS.ink, 2.2); rr(g, -W * .014, -H * .035, W * .028, H * .04, W * .014, '#fff', DS.ink, 2.2); g.restore();
+        dsPill(g, W / 2, H * .245, H * .04, `Touche le radeau ${RA_C[raSafe(R)][0].toLowerCase()} !`, {fill: DS.paper});
+      }
       // mes bouées et mon score, en bas sur le ponton
-      for (let i = 0; i < RA_LIVES; i++) { const x = W * .085 + i * W * .09, y = H * .955, R1 = W * .034, on = i < S.lives; circ(g, x, y + 2, R1 + 3, 'rgba(20,14,50,.3)'); circ(g, x, y, R1 + 2, DS.ink); circ(g, x, y, R1, on ? '#ff5a4e' : '#d9cfc0'); if (on) for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(x, y, R1, a * Math.PI / 2 + .2, a * Math.PI / 2 + .75); g.arc(x, y, R1 * .5, a * Math.PI / 2 + .75, a * Math.PI / 2 + .2, true); g.closePath(); g.fillStyle = '#fff'; g.fill(); } circ(g, x, y, R1 * .5 + 2, DS.ink); circ(g, x, y, R1 * .5, '#7d532f'); }
-      dsPill(g, W * .95, H * .955, H * .046, `${S.score} / ${RA_N}`, {a: 'right', fill: DS.paper, icon: (gg, x, y, sz) => DS_ICO.check(gg, x, y, sz, DS.good)});
+      for (let i = 0; i < RA_LIVES; i++) { const x = W * .085 + i * W * .09, y = H * .955, R1 = W * .034, on = i < S.lives, pop = i === S.lives - 1 && t - S.fishT < .5 ? 1 + .35 * Math.sin((t - S.fishT) / .5 * Math.PI) : 1; g.save(); g.translate(x, y); g.scale(pop, pop); g.translate(-x, -y); circ(g, x, y + 2, R1 + 3, 'rgba(20,14,50,.3)'); circ(g, x, y, R1 + 2, DS.ink); circ(g, x, y, R1, on ? '#ff5a4e' : '#d9cfc0'); if (on) for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(x, y, R1, a * Math.PI / 2 + .2, a * Math.PI / 2 + .75); g.arc(x, y, R1 * .5, a * Math.PI / 2 + .75, a * Math.PI / 2 + .2, true); g.closePath(); g.fillStyle = '#fff'; g.fill(); } circ(g, x, y, R1 * .5 + 2, DS.ink); circ(g, x, y, R1 * .5, '#7d532f'); g.restore(); }
+      dsPill(g, W * .95, H * .955, H * .046, `${S.score} pts`, {a: 'right', fill: DS.gold});
+      if (S.fish.length) { for (let i = 0; i < S.fish.length; i++) raDrawFish(g, W * (.33 + i * .075), H * .957, W * .026, 0, 1, 0); }
       if (t < RA_GO - .35) {                                    // la règle en images, avant la première manche
         const raft = (ci, sunk) => (gg, sz) => { const [, col] = RA_C[ci], y0 = sz * .18; if (sunk) { gg.save(); gg.globalAlpha = .55; gg.translate(0, sz * .1); gg.rotate(.35); }
-          rr(gg, -sz * .4, y0 - sz * .12, sz * .8, sz * .24, sz * .06, '#a0683a', col, 4); for (let k = -1; k <= 1; k++) line(gg, k * sz * .2, y0 - sz * .1, k * sz * .2, y0 + sz * .1, 'rgba(60,35,15,.5)', 1.5);
+          rr(gg, -sz * .4, y0 - sz * .12, sz * .8, sz * .24, sz * .06, '#a0683a', col, 4); for (let k2 = -1; k2 <= 1; k2++) line(gg, k2 * sz * .2, y0 - sz * .1, k2 * sz * .2, y0 + sz * .1, 'rgba(60,35,15,.5)', 1.5);
+          circ(gg, -sz * .2, y0, sz * .09 + 1.5, DS.ink); circ(gg, -sz * .2, y0, sz * .09, '#ffffff'); raSym(gg, ci, -sz * .2, y0, sz * .06, col, 1.2);
           line(gg, sz * .25, y0 - sz * .1, sz * .25, y0 - sz * .4, DS.ink, 2.5); gg.beginPath(); gg.moveTo(sz * .25, y0 - sz * .4); gg.lineTo(sz * .05, y0 - sz * .33); gg.lineTo(sz * .25, y0 - sz * .26); gg.closePath(); gg.fillStyle = col; gg.fill(); gg.strokeStyle = DS.ink; gg.lineWidth = 1.5; gg.stroke();
-          if (sunk) { gg.restore(); for (const k of [-1, 1]) circ(gg, k * sz * .3, sz * .38, sz * .06, 'rgba(120,190,240,.8)'); dsText(gg, 'plouf !', 0, sz * .48, sz * .16, '#2a6fd6', {f: DS.body, w: 900, sh: false}); } };
+          if (sunk) { gg.restore(); for (const k2 of [-1, 1]) circ(gg, k2 * sz * .3, sz * .38, sz * .06, 'rgba(120,190,240,.8)'); dsText(gg, 'plouf !', 0, sz * .48, sz * .16, '#2a6fd6', {f: DS.body, w: 900, sh: false}); } };
         const sign = (word, col, ci, alt) => (gg, sz) => { rr(gg, -sz * .5, -sz * .66, sz, sz * .42, sz * .08, '#f7e7c4', '#5a3b1c', 2.5); if (alt) dsText(gg, 'Non…', 0, -sz * .58, sz * .11, '#5a3b1c', {f: DS.body, w: 900, sh: false}); dsText(gg, word, 0, alt ? -sz * .4 : -sz * .45, sz * .2, col, {out: DS.ink, ow: 2.5, mw: sz * .9}); raft(ci)(gg, sz); };
-        dsRules(g, W, H, t, t, {title: 'Les radeaux', txt: 'Saute sur le radeau de la couleur annoncée avant la fin du compte', y: .5, left: RA_GO - .35 - t, cards: [
-          {ico: sign('JAUNE !', RA_C[1][1], 1), ok: true, cap: 'touche le radeau jaune'},
+        const trout = (gg, sz, tt) => { for (let i = 0; i < 2; i++) { gg.beginPath(); gg.ellipse(0, sz * .36, sz * (.16 + i * .12), sz * (.04 + i * .035), 0, 0, Math.PI * 2); gg.strokeStyle = 'rgba(60,140,220,.8)'; gg.lineWidth = 2; gg.stroke(); } raDrawFish(gg, 0, -sz * .02 - Math.abs(Math.sin(tt * 3)) * sz * .08, sz * .22, -.35, 1, tt); dsText(gg, '+100', 0, sz * .54, sz * .15, '#a8770c', {out: '#fff', ow: 3, sh: false}); };
+        dsRules(g, W, H, t, t, {title: 'Les radeaux', txt: 'Saute sur le radeau de la couleur annoncée avant la fin du compte', y: .52, h: .4, left: RA_GO - .35 - t, cards: [
+          {ico: sign('JAUNE !', RA_C[1][1], 1), ok: true, cap: 'touche le jaune'},
           {ico: raft(2, true), ok: false, cap: 'les autres coulent'},
-          {ico: sign('VERT !', RA_C[3][1], 3, true), ok: true, cap: 'il change d’avis : suis-le !'}]});
+          {ico: sign('VERT !', RA_C[3][1], 3, true), ok: true, cap: 'il change d’avis !'},
+          {ico: trout, cap: 'touche la truite'}]});
+        if (t > 1.6) dsPill(g, W / 2, H * .74, H * .042, 'Saute vite : Éclair ! +50', {fill: DS.gold, s: clamp01((t - 1.6) / .25)});
       }
       fx.draw(g); ban.draw(g, W, H * .3, dt, W * .085); drawPops(g, dt);
     },
     value: () => S.score,
-    live: () => S.score, scoreTxt: () => `${ic('lifebuoy')} ${S.score} / ${RA_N}`,
-    endTxt: v => `${v} manche${v > 1 ? 's' : ''} au sec`,
-    snap: t => [t, S.score, S.lives, S.on, S.hopTo, Math.round(S.hopT * 1000) / 1000, S.out ? 1 : 0, S.lastRes, Math.round(S.resT * 1000) / 1000, S.hopFrom],
-    apply(a) { const [, sc, lv, on, ht, hT, out, lr, rT, hf] = a; Object.assign(S, {score: sc, lives: lv, on, hopTo: ht, hopT: hT, out, lastRes: lr, resT: rT, hopFrom: hf}); },
-    ai(v, salt = 1) { const r = seedR(cfg, 751 + salt), ok = mpFails(RA_N, RA_LIVES, v, r); plan = {ok, rt: ok.map(() => .3 + r() * .4), wrong: ok.map(() => Math.floor(r() * 6)), done: []}; },
+    live: () => S.score, scoreTxt: () => `${ic('lifebuoy')} ${S.score} pts`,
+    endTxt: v => `${v} points`,
+    snap: t => [t, S.score, S.lives, S.on, S.hopTo, Math.round(S.hopT * 1000) / 1000, S.out ? 1 : 0, S.lastRes, Math.round(S.resT * 1000) / 1000, S.hopFrom, S.fish.reduce((m, i) => m | (1 << i), 0)],
+    apply(a) { const [, sc, lv, on, ht, hT, out, lr, rT, hf, fm] = a; Object.assign(S, {score: sc, lives: lv, on, hopTo: ht, hopT: hT, out, lastRes: lr, resT: rT, hopFrom: hf}); if (fm !== undefined) S.fish = P.K.map((K, i) => fm & (1 << i) ? i : -1).filter(i => i >= 0); },
+    ai(v, salt = 1) { plan = raBotPlan(P, cfg, v, salt); },
     ghostly() { this._ghost = true; this.mode = 'ai'; },
     state: () => S,
     endT: () => P.end + .4,
   };
 }
+// le plan d'un bot qui finit pile à v = 100 × manches + 50 × éclairs + 100 × truites (tiré de la graine, même résultat partout)
+function raBotPlan(P, cfg, v, salt) {
+  const fk = P.K.map((K, i) => K.fish ? i : -1).filter(i => i >= 0);
+  for (let f = Math.min(fk.length, Math.floor(v / RA_FPTS)); f >= 0; f--) {
+    const rest = v - f * RA_FPTS, n0 = Math.min(RA_N, Math.floor(rest / RA_PTS)), e0 = (rest - n0 * RA_PTS) / RA_EPTS;
+    if (rest < 0 || e0 !== Math.floor(e0) || e0 > n0) continue;
+    const r0 = seedR(cfg, 751 + salt + f * 13), mMax = Math.floor((n0 - e0) / 3), mWant = Math.floor(mMax * (.3 + .7 * r0()));   // quelques éclairs à la place de manches, pour faire naturel
+    for (let m = mWant; m >= 0; m--) {
+      const n = n0 - m, e = e0 + 2 * m, r = seedR(cfg, 811 + salt + f * 7 + m), ok = mpFails(RA_N, RA_LIVES, n, r);
+      const firstFail = ok.indexOf(0), free = fk.filter(i => firstFail < 0 || i <= firstFail);   // la truite, seulement quand il a encore ses deux bouées
+      if (free.length < f) continue;
+      const fishSet = new Set(free.slice().sort(() => r() - .5).slice(0, f)), outK = (() => { let h = RA_LIVES; for (let i = 0; i < RA_N; i++) if (!ok[i] && --h <= 0) return i; return RA_N; })(), okK = ok.map((x, i) => x && i < outK ? i : -1).filter(i => i >= 0), eclSet = new Set(okK.slice().sort(() => r() - .5).slice(0, e));
+      const w = P.K.map(() => Math.floor(r() * 4)), w2 = P.K.map(() => Math.floor(r() * 6));
+      const R = P.K.map((K, i) => {
+        const safe = raSafe(K), thr = raThr(K), ref = K.flip ? K.flip.at + .15 : K.ann + .12, A = {hops: [], done: new Set(), fish: fishSet.has(i) ? K.fish.at + .35 + r() * .3 : 0};
+        if (!ok[i]) A.hops.push([K.ann + K.win * (.3 + r() * .4), -1]);
+        else if (eclSet.has(i)) A.hops.push([Math.min(thr - RA_HOP - .03, ref + r() * Math.max(0, thr - RA_HOP - .03 - ref)), safe]);
+        else { const lo = thr - RA_HOP + .06, hi = K.dl - RA_HOP - .08; A.hops.push([K.ann + .02, -2]); A.hops.push([lo + r() * Math.max(0, hi - lo), safe]); }   // pas d'éclair : s'il est déjà dessus, il en part d'abord
+        return A;
+      });
+      return {R, w, w2};
+    }
+  }
+  return {R: P.K.map(() => ({hops: [], done: new Set(), fish: 0})), w: [], w2: []};
+}
+window.__raT = {radeauPlan, raThr, raBotPlan, raSafe, raftAt, raFishAt};                // pour les tests
 PLACE_GAMES.radeaux = {
   ghostRec: r => r.k,
-  name: 'Les radeaux de la Bave', rule: 'Au pied du Saut-Grand, six radeaux de couleur flottent sur la Bave, et tout le monde est sur le ponton. Le pêcheur lève sa pancarte : « JAUNE ! ». Touche le radeau jaune pour sauter dessus avant la fin du compte : tous les autres coulent, plouf ! Les radeaux changent de place à chaque manche, deux d’entre eux s’échangent parfois en plein compte, et le pêcheur change même d’avis (« Non… VERT ! »). Deux bouées ; celui qui reste le plus longtemps au sec gagne.',
-  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, RA_N, 0)), key: v => v,
-  fmt: v => `${v}/${RA_N}`, sub: () => 'manches au sec',
-  bot: c => { const P = radeauPlan(c.seed), sk = .8 + R() * .17; let v = 0, h = RA_LIVES; for (const K of P.K) { const p = sk - (K.flip ? .12 : 0) - (K.swap ? .05 : 0) - (2.9 - K.win) * .06; if (R() < p) v++; else if (--h <= 0) break; } return v; },
-  sim: progSim(v => v, 40000), dur: (v, c) => radeauPlan(c.seed).end * 1000,
-  viz: s => `<span class="mv-txt">${ic('lifebuoy')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0) + '/' + RA_N}</span>`,
+  name: 'Les radeaux de la Bave', rule: 'Au pied du Saut-Grand, six radeaux de couleur flottent sur la Bave, chacun avec son symbole, et tout le monde est sur le ponton. Le pêcheur lève sa pancarte : « JAUNE ! ». Touche le radeau jaune pour sauter dessus avant la fin du compte : tous les autres coulent, plouf ! 100 points par manche, +50 si tu sautes vite (Éclair !). Entre les manches, un ou deux radeaux changent de place ; plus tard, deux radeaux s’échangent en plein compte et le pêcheur change d’avis (« Non… VERT ! »). Et quand la truite dorée saute entre les radeaux, touche-la : +100 et une bouée de rendue. Deux bouées ; le plus de points gagne.',
+  cfg: () => ({seed: Math.floor(R() * 2e9)}), ok: v => Math.round(mgNum(v, 0, RA_MAXV, 0) / 50) * 50, key: v => v,
+  fmt: v => `${v} pts`, sub: () => 'manches, éclairs et truites',
+  bot: c => {                                                   // un joueur qui rate parfois, saute vite une fois sur deux, et attrape des truites
+    const P = radeauPlan(c.seed), sk = .8 + R() * .17; let v = 0, h = RA_LIVES;
+    for (const K of P.K) {
+      if (K.fish && R() < .35 + sk * .3) { v += RA_FPTS; h = Math.min(RA_LIVES, h + 1); }
+      const p = sk - (K.flip ? .1 : 0) - (K.swap ? .04 : 0) - (3.4 - K.win) * .05;
+      if (R() < p) v += RA_PTS + (R() < sk * .6 ? RA_EPTS : 0); else if (--h <= 0) break;
+    }
+    return v;
+  },
+  sim: progSim(v => v, 50000), dur: (v, c) => radeauPlan(c.seed).end * 1000,
+  viz: s => `<span class="mv-txt">${ic('lifebuoy')} ${s.wait ? '…' : (s.fin !== undefined ? s.fin : s.v || 0) + ' pts'}</span>`,
   scene: radeauxScene,
 };
 
@@ -19898,7 +20003,7 @@ const GUIDE = {
   descente: {how: 'Le rallye des 3 châteaux : glisse le doigt de bas en haut, encore et encore, pour accélérer. Trois virages en épingle : passe-les à 90 km/h max (la pédale de frein t’aide), sinon tête-à-queue !', ctl: [['arrow-fat-lines-up', 'Glisse vers le haut'], ['hand-pointing', 'Pédale : frein avant les virages']], goal: 'Le plus loin en 30 s'},
   glissade: {how: 'Fais glisser ta pinte le long du comptoir du Maury, le plus près du bout… sans qu’elle tombe. Pose le doigt : la jauge monte et redescend, lâche au bon moment.', ctl: [['hand-pointing', 'Pose, puis lâche'], ['beer-stein', 'Le trait « bord » : la limite']], goal: 'Le plus de points en 4 pintes'},
   maire: {how: 'Le maire donne ses ordres : « Le maire a dit : ROUGE ! » → lève le rouge (à gauche), « BLEU ! » → le bleu (à droite). S’il n’a pas dit « Le maire a dit », on ne bouge pas !', ctl: [['flag', 'Touche à gauche ou à droite'], ['heart', '3 cœurs, pas plus']], goal: 'Le plus d’ordres réussis'},
-  radeaux: {how: 'Le pêcheur annonce une couleur : touche le radeau de cette couleur pour sauter dessus avant la fin du compte. Les autres coulent ! Attention aux radeaux qui s’échangent, et au pêcheur qui change d’avis.', ctl: [['hand-tap', 'Touche un radeau pour sauter'], ['lifebuoy', '2 bouées']], goal: 'Le plus de manches au sec'},
+  radeaux: {how: 'Le pêcheur annonce une couleur : touche le radeau de cette couleur (et de ce symbole) pour sauter dessus avant la fin du compte. Les autres coulent ! Saute vite pour un Éclair, suis le pêcheur s’il change d’avis, et touche la truite dorée quand elle saute.', ctl: [['hand-tap', 'Touche un radeau pour sauter'], ['lightning', 'Saute vite : Éclair ! +50'], ['fish', 'La truite dorée : +100 et une bouée'], ['lifebuoy', '2 bouées']], goal: 'Le plus de points'},
   capsules: {how: 'Glisse le doigt pour attraper dans ta pinte les capsules qui tombent du toit de la Halle (l’ombre au sol montre où). Dorée : 5 points. Gare aux guêpes !', ctl: [['hand-swipe-right', 'Glisse pour te placer'], ['coins', 'Dorée : 5 points']], goal: 'Le plus de capsules en 30 s'},
   flechettes: {how: 'Une ligne balaie la cible : touche pour la bloquer, puis une deuxième, et la fléchette part. Tout le monde lance sur la même cible !', ctl: [['hand-tap', 'Bloque les deux lignes'], ['target', 'Vise le triple 20']], goal: 'Le plus de points'},
   vitrail: {how: 'Tourne les anneaux de la rosace pour reformer les pétales, puis remets droits les carreaux du grand vitrail : un lieu du coin, différent à chaque partie.', ctl: [['arrows-clockwise', 'Fais tourner les anneaux'], ['hand-tap', 'Touche les carreaux']], goal: 'Le plus vite possible'},
@@ -20626,6 +20731,7 @@ const SUCCES = [
   ['guetteur', 'binoculars', 'Œil de lynx', 'Le guetteur : moins de 7 secondes', a => sucAt(a, 'guetteur', k => k >= -7000)],
   ['chrono', 'timer', 'Horloge suisse', 'Pile 5 secondes : à moins de 0,1 s', a => sucAt(a, 'chrono', k => k > -100)],
   ['maire', 'megaphone', 'Monsieur le maire', 'Le maire a dit : 18 sur 18', a => sucAt(a, 'maire', k => k >= 18)],
+  ['radeaux', 'fish', 'Roi de la Bave', 'Les radeaux de la Bave : 1 500 points', a => sucAt(a, 'radeaux', k => k >= 1500)],
   ['courses', 'shopping-cart-simple', 'Liste complète', 'La liste de courses : 12 sur 12', a => sucAt(a, 'courses', k => k >= 1200000)],
   ['tampon', 'stamp', 'Fonctionnaire modèle', 'Le tampon : 14 points', a => sucAt(a, 'tampon', k => k >= 1400)],
   ['banda', 'music-notes', 'Chef de la banda', 'Le concert de la fête : 350 points', a => sucAt(a, 'banda', k => k >= 350)],
@@ -20863,7 +20969,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-27-refonte-5-jeux';
+const BUILD = 'maury3d-2026-12-27-radeaux-truite';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
