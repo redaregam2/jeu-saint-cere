@@ -4,8 +4,8 @@
 // qu'elle portait tombent avec. Toute la pyramide d'une seule balle : « Chamboulé ! » (+30), et le forain la remonte.
 // 5 manches : 6 boîtes, 10, 10 plus loin avec des boîtes lestées (il faut les toucher bien au centre), 10 sur une planche qui
 // bouge, puis la grande pyramide de 15. Chaque boîte : 10 points.
-const CB_R = 5, CB_B = 3, CB_IN = 1.3, CB_AIM = 4.5, CB_FLY = .45, CB_SET = 1.05, CB_REB = .9;
-const CB_ROUNDS = [{rows: 3, s: 1.08}, {rows: 4, s: 1}, {rows: 4, s: .86, lest: 1}, {rows: 4, s: .86, mv: 1}, {rows: 5, s: .8}];
+const CB_R = 5, CB_B = 3, CB_IN = 3, CB_AIM = 4.5, CB_FLY = .45, CB_SET = 1.05, CB_REB = .9;
+const CB_ROUNDS = [{rows: 3, s: 1.08, txt: 'Vise le bas : tout ce qui est au-dessus tombe !'}, {rows: 4, s: 1, txt: '10 boîtes cette fois'}, {rows: 4, s: .86, lest: 1, txt: 'Plus loin… et deux boîtes lestées'}, {rows: 4, s: .86, mv: 1, txt: 'La planche bouge !'}, {rows: 5, s: .8, txt: 'La grande pyramide : 15 boîtes'}];
 const CB_NC = CB_ROUNDS.map(R0 => R0.rows * (R0.rows + 1) / 2);
 const CB_END = CB_R * (CB_IN + CB_B * (CB_AIM + CB_FLY + CB_SET + CB_REB)) + 1;
 const CB_COL = [['#e8453c', '#ffd34a'], ['#2f6fd6', '#ffffff'], ['#2fa35a', '#ffe9b0'], ['#f08a24', '#2a2946'], ['#8a4fd8', '#ffd34a']];
@@ -39,7 +39,7 @@ function chambouleScene(cfg, q) {
   const pOf = hy => { const {pyr} = geo(); return .22 + (hy / pyr + .08) / 1.5 * .62; };                                                // la force qui touche à la hauteur hy
   const hyOf = p => { const {pyr} = geo(); return ((p - .22) / .62 * 1.5 - .08) * pyr; };
   function newRound(r, t) { S.r = r; S.b = 0; S.rT = t; S.ph = 'in'; S.t0 = t; CANS = cbCans(CB_ROUNDS[r]); S.up = CANS.map(() => 1); S.fall = CANS.map(() => null); S.full = true; S.mark = null;
-    if (!this_.mode) { const R1 = CB_ROUNDS[r]; ban.show(`Manche ${r + 1} / ${CB_R}`, DS.gold, `${CB_NC[r]} boîtes${R1.lest ? ' · deux sont lestées !' : R1.mv ? ' · la planche bouge !' : r === CB_R - 1 ? ' · la grande pyramide' : ''}`, 1.25); } }
+  }
   function rebuild(t) { S.up = CANS.map(() => 1); S.fall = CANS.map(() => null); S.full = true; S.ph = 'reb'; S.t0 = t; if (!this_.mode) { L.snd('swish'); ban.show('Le forain remonte la pyramide', '#ffe9b0', null, .9); } }
   function knock(t, list, ix) {                                 // ces boîtes tombent (et celles qu'elles portaient, en cascade)
     const down = new Set(list), dirOf = {}; list.forEach(j => { dirOf[j] = Math.sign(canXY(CANS[j], t)[0] - ix) || 1; });
@@ -114,6 +114,24 @@ function chambouleScene(cfg, q) {
   }
   function ball(g, x, y, r, t) { dsShadow(g, x, y + r * .9, r * .9, r * .25, .25); circ(g, x, y, r + 1.6, ink); circ(g, x, y, r, '#f4efe2'); g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.clip(); g.strokeStyle = '#c8323e'; g.lineWidth = Math.max(1, r * .12); g.setLineDash([r * .18, r * .14]); g.beginPath(); g.arc(x - r * .9, y, r * .8, -1.1, 1.1); g.stroke(); g.beginPath(); g.arc(x + r * .9, y, r * .8, Math.PI - 1.1, Math.PI + 1.1); g.stroke(); g.setLineDash([]); g.restore(); circ(g, x - r * .35, y - r * .4, r * .22, 'rgba(255,255,255,.6)'); }
   const rest = () => [W / 2, H * .87];
+  function introCards(g, t, e) {                                // l'annonce de la manche, en images
+    const R1 = R0(), pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), pw = W * .9, ph = H * .36;
+    const cards = [['pyr', `${CB_NC[S.r]} boîtes`], R1.lest ? ['lest', 'lestée : vise le centre'] : R1.mv ? ['plank', 'elle bouge !'] : ['balls', '3 balles'], ['strike', 'tout d’un coup : +30']];
+    g.save(); g.translate(W / 2, H * .42); g.scale(pk, pk); dsPanel(g, -pw / 2, -ph / 2, pw, ph, {fill: DS.paper, r: 24, lip: 7});
+    dsText(g, `MANCHE ${S.r + 1}/${CB_R}`, 0, -ph * .38, W * .085, DS.gold, {out: ink, ow: W * .016, sh: 'rgba(20,14,50,.45)'});
+    dsText(g, R1.txt, 0, -ph * .22, W * .045, ink, {f: DS.body, w: 900, sh: false, mw: pw * .9});
+    const cw = pw * .3, ch = ph * .5, cy = ph * .13;
+    cards.forEach(([k, cap], i) => { const cx = (i - 1) * (cw + W * .02), pop = clamp01((e - .25 - i * .18) / .25); if (pop <= 0) return; const sk = pop < 1 ? easeOut(pop) : 1;
+      g.save(); g.translate(cx, cy); g.scale(sk, sk); rr(g, -cw / 2, -ch / 2, cw, ch, 14, k === 'lest' || k === 'plank' ? '#fff1dc' : '#eef3ff', k === 'lest' || k === 'plank' ? '#f08a24' : '#2f6fd6', 3);
+      const s0 = cw * .2, by = ch * .12;
+      if (k === 'pyr') { for (let r = 0; r < 3; r++) for (let j = 0; j < 3 - r; j++) can(g, (j - (2 - r) / 2) * s0 * 1.05, by - r * s0 * 1.3, s0, s0 * 1.3, 0, {row: r, i: j}); }
+      else if (k === 'lest') can(g, 0, by + s0 * .3, s0 * 1.6, s0 * 2.1, 0, {row: 0, i: 1, heavy: true});
+      else if (k === 'plank') { rr(g, -cw * .38, by, cw * .76, s0 * .35, 3, '#a0683a', ink, 2); for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * cw * .44, by - s0 * .9); g.lineTo(sd * cw * .3, by - s0 * 1.25); g.lineTo(sd * cw * .3, by - s0 * .55); g.closePath(); g.fillStyle = '#f08a24'; g.fill(); g.strokeStyle = ink; g.lineWidth = 2; g.stroke(); } can(g, 0, by, s0, s0 * 1.3, 0, {row: 0, i: 0}); }
+      else if (k === 'balls') for (let j = 0; j < 3; j++) ball(g, (j - 1) * s0 * 1.15, by - s0 * .5, s0 * .5, t);
+      else { for (let j = 0; j < 3; j++) { g.save(); g.translate((j - 1) * s0 * .9, by - s0 * (.8 + (j % 2) * .4)); g.rotate((j - 1) * .7); can(g, 0, s0 * .65, s0 * .8, s0 * 1.05, 0, {row: 1, i: j}); g.restore(); } dsText(g, '+30', 0, by + s0 * .25, s0 * .7, DS.gold, {out: ink, ow: 3}); }
+      dsText(g, cap, 0, ch * .37, Math.min(W * .034, cw * .14), ink, {f: DS.body, w: 900, sh: false, mw: cw * .92}); g.restore(); });
+    g.restore();
+  }
   return {
     dur: CB_END, skin: 'ds', hint: 'Glisse vers le haut pour lancer : long = haut, l’angle vise',
     bar: t => S && S.ph === 'aim' ? Math.max(0, 1 - (t - S.t0) / CB_AIM) : 1,
@@ -188,6 +206,7 @@ function chambouleScene(cfg, q) {
         dsPill(g, W * .14, H * .115, H * .036, `Manche ${Math.min(CB_R, S.r + 1)}/${CB_R}`, {a: 'left', fill: DS.paper}); dsPill(g, W * .86, H * .115, H * .036, `${S.pts} pts`, {a: 'right', fill: DS.gold});
         let x = W * .4; for (const R of rivals) { if (R.rec) continue; const v = R.sc ? R.sc.value() : R.a ? R.a[1] : 0; dsPortrait(g, R.nm, x, H * .8, W * .026, {col: R.col}); dsText(g, String(v), x + W * .032, H * .8, W * .03, '#fff', {a: 'left', f: DS.body, w: 900, sh: 'rgba(0,0,0,.6)'}); x += W * .14; if (x > W * .95) break; }
       }
+      if (S.ph === 'in') introCards(g, t, el);
       fx.draw(g); ban.draw(g, W, H * .69, dt, W * .09); drawPops(g, dt);
     },
     value: () => S.pts, live: () => S.pts,

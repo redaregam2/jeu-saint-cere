@@ -2,14 +2,32 @@
 // La terrasse du Maury (le décor des chaises), un soir de fête : les pintes arrivent sur les tables, certaines sont bues d'un trait,
 // les garçons traversent avec leurs plateaux… Le store tombe : combien ? Ce qu'il faut compter est annoncé avant chaque manche.
 // Pile juste : 3 points, à 1 près : 1 point. À la correction, les réponses de tout le monde s'affichent côte à côte.
-const PT_IN = 1.3, PT_ASK = 7, PT_REV = 3, PT_R = 5;
+const PT_IN = 3.6, PT_ASK = 7, PT_REV = 3, PT_R = 5;                         // l'annonce reste 3,6 s : le temps de lire les règles en images
+// chaque manche s'annonce en images : ce qui compte (coche verte), ce qui ne compte pas (croix rouge)
 const PT_ROUNDS = [
-  {show: 6, intro: 'Compte les pintes !', ask: 'Combien de pintes ?', q: 'all'},
-  {show: 6.5, intro: 'Seulement les pintes pêche !', ask: 'Combien de pintes pêche ?', q: 'peche'},
-  {show: 7.5, intro: 'Compte celles qui RESTENT sur les tables', ask: 'Combien en reste-t-il ?', q: 'all'},
-  {show: 7.5, intro: 'Les pintes qui passent sur les PLATEAUX', ask: 'Combien sur les plateaux ?', q: 'tray'},
-  {show: 8, intro: 'Les pintes pêche qui restent sur les tables', ask: 'Combien de pintes pêche ?', q: 'peche'},
+  {show: 6, intro: 'Compte TOUTES les pintes', short: 'toutes les pintes', ask: 'Combien de pintes ?', q: 'all', cards: [['pinte', 1, 'blonde'], ['peche', 1, 'pêche']]},
+  {show: 6.5, intro: 'Seulement les pintes pêche !', short: 'les pintes pêche', ask: 'Combien de pintes pêche ?', q: 'peche', cards: [['peche', 1, 'pêche'], ['pinte', 0, 'blonde']]},
+  {show: 7.5, intro: 'Celles qui RESTENT sur les tables', short: 'celles qui restent', ask: 'Combien en reste-t-il ?', q: 'all', cards: [['table', 1, 'reste sur la table'], ['bue', 0, 'bue d’un trait']]},
+  {show: 7.5, intro: 'Celles qui passent sur les PLATEAUX', short: 'celles des plateaux', ask: 'Combien sur les plateaux ?', q: 'tray', cards: [['plateau', 1, 'sur un plateau'], ['table', 0, 'sur une table']]},
+  {show: 8, intro: 'Les pintes pêche qui restent sur les tables', short: 'les pêche qui restent', ask: 'Combien de pintes pêche ?', q: 'peche', cards: [['tablepeche', 1, 'pêche, reste'], ['tablepinte', 0, 'blonde'], ['bue', 0, 'bue'], ['plateau', 0, 'plateau']]},
 ];
+// une petite image de règle (centre x, y ; taille s)
+function ptIcon(g, kind, x, y, s, t) {
+  const ink = DS.ink;
+  if (kind === 'pinte' || kind === 'peche') { cmdDrink(g, kind, x, y + s * .42, s * .82, t); return; }
+  if (kind.startsWith('table')) { const d = kind === 'tablepeche' ? 'peche' : 'pinte', ty = y + s * .12;
+    line(g, x, ty, x, y + s * .5, ink, s * .11); line(g, x, ty, x, y + s * .5, '#2c2c33', s * .07); line(g, x - s * .18, y + s * .5, x + s * .18, y + s * .5, ink, s * .08);
+    ell(g, x, ty + 1.5, s * .38 + 1.5, s * .1 + 1.5, ink); ell(g, x, ty, s * .38, s * .1, '#3a3a44'); cmdDrink(g, d, x, ty, s * .55, t); return; }
+  if (kind === 'bue') { g.save(); g.globalAlpha = .9; g.translate(x + s * .05, y + s * .05); g.rotate(-.5); cmdDrink(g, 'pinte', 0, s * .25, s * .62, t); g.restore();
+    for (const k of [-1, 0, 1]) line(g, x - s * .32 + k * s * .1, y + s * .42, x - s * .4 + k * s * .1, y + s * .2, 'rgba(28,27,58,.55)', 2);
+    dsText(g, 'glou !', x + s * .05, y - s * .42, s * .26, '#fff', {f: DS.body, w: 900, out: ink, ow: 2.5}); return; }
+  if (kind === 'plateau') { const ty = y + s * .15; line(g, x + s * .3, ty + s * .05, x + s * .42, y + s * .55, ink, s * .14); line(g, x + s * .3, ty + s * .05, x + s * .42, y + s * .55, '#fbfaf4', s * .09);
+    ell(g, x, ty + 1.5, s * .46 + 1.5, s * .09 + 1.5, ink); ell(g, x, ty, s * .46, s * .09, '#c9ced6'); cmdDrink(g, 'pinte', x - s * .16, ty, s * .5, t); cmdDrink(g, 'peche', x + s * .16, ty, s * .5, t); }
+}
+function ptMark(g, x, y, r, ok) {                               // coche verte / croix rouge
+  circ(g, x, y + 2, r + 2, 'rgba(20,14,50,.3)'); circ(g, x, y, r + 2, DS.ink); circ(g, x, y, r, ok ? DS.good : DS.bad);
+  if (ok) DS_ICO.check(g, x, y, r * 1.3, '#fff'); else { line(g, x - r * .4, y - r * .4, x + r * .4, y + r * .4, '#fff', r * .3); line(g, x + r * .4, y - r * .4, x - r * .4, y + r * .4, '#fff', r * .3); }
+}
 const PT_TABLES = [[.2, .55], [.5, .545], [.8, .555], [.3, .665], [.7, .66], [.17, .775], [.5, .77], [.83, .78], [.32, .885], [.7, .89]];
 function pintesPlan(seed) {
   const r = mulberry(((seed || 1) ^ 0x70696e74) >>> 0), ri = (a, b) => a + Math.floor(r() * (b - a + 1));
@@ -131,16 +149,23 @@ function pintesScene(cfg, q) {
       let k = 0; if (S.ph === 'in') k = 1; else if (S.ph === 'show') k = e < .22 ? 1 - easeOut(e / .22) : e > R0.show - .22 ? easeIO((e - R0.show + .22) / .22) : 0; else if (S.ph === 'ask') k = 1; else if (rev) k = 1 - easeOut(e / .3);
       D.blind(g, k);
       if (S.ph === 'in') {
-        const pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), cy = H * .4, pw = W * .82, ph = H * .22;
+        const pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), cy = H * .42, pw = W * .9, ph = H * .4;
         g.save(); g.translate(W / 2, cy); g.scale(pk, pk); dsPanel(g, -pw / 2, -ph / 2, pw, ph, {fill: DS.paper, r: 24, lip: 7});
-        dsText(g, `MANCHE ${ri + 1}/${PT_R}`, 0, -ph * .27, W * .095, DS.gold, {out: ink, ow: W * .018, sh: 'rgba(20,14,50,.45)'});
-        cmdDrink(g, R0.q === 'peche' ? 'peche' : 'pinte', -pw * .38, ph * .14, ph * .3, t);
-        dsText(g, R0.intro, pw * .06, ph * .02, W * .046, ink, {f: DS.body, w: 900, sh: false, mw: pw * .74});
-        for (let i = 0; i < PT_R; i++) { const x = (i - (PT_R - 1) / 2) * W * .12, y = ph * .32, a = S.ans[i], done = i < ri, p = done ? pts(a, P.rounds[i].n) : 0, r = W * .036 * (i === ri ? 1 + Math.sin(t * 8) * .08 : 1);
+        dsText(g, `MANCHE ${ri + 1}/${PT_R}`, 0, -ph * .385, W * .085, DS.gold, {out: ink, ow: W * .016, sh: 'rgba(20,14,50,.45)'});
+        dsText(g, R0.intro, 0, -ph * .245, W * .046, ink, {f: DS.body, w: 900, sh: false, mw: pw * .9});
+        const nc = R0.cards.length, cw = Math.min(pw * .42, pw * .9 / nc - W * .02), ch = ph * .42, cy0 = -ph * .16;
+        R0.cards.forEach(([kind, ok, cap], i) => { const cx = (i - (nc - 1) / 2) * (cw + W * .02), pop = clamp01((e - .25 - i * .18) / .25), sk = pop < 1 ? easeOut(pop) : 1; if (pop <= 0) return;
+          g.save(); g.translate(cx, cy0 + ch / 2); g.scale(sk, sk); rr(g, -cw / 2, -ch / 2, cw, ch, 14, ok ? '#e9f7ec' : '#fbe6e3', ok ? DS.good : DS.bad, 3);
+          ptIcon(g, kind, 0, -ch * .1, Math.min(cw * .7, ch * .62), t); ptMark(g, cw / 2 - cw * .14, -ch / 2 + cw * .14, Math.min(cw, ch) * .12, ok);
+          dsText(g, cap, 0, ch * .38, Math.min(W * .036, cw * .16), ok ? '#1f6b37' : '#9b2a22', {f: DS.body, w: 900, sh: false, mw: cw * .92}); g.restore(); });
+        for (let i = 0; i < PT_R; i++) { const x = (i - (PT_R - 1) / 2) * W * .12, y = ph * .39, a = S.ans[i], done = i < ri, p = done ? pts(a, P.rounds[i].n) : 0, r = W * .033 * (i === ri ? 1 + Math.sin(t * 8) * .08 : 1);
           circ(g, x, y + 3, r + 2, 'rgba(20,14,50,.25)'); circ(g, x, y, r + 2.2, ink); circ(g, x, y, r, done ? (p === 3 ? DS.good : p ? DS.gold : DS.bad) : i === ri ? '#fff3c0' : '#e6dfd0'); dsText(g, done ? (p ? '+' + p : '0') : String(i + 1), x, y + 1, r * (done ? .9 : 1), done && p !== 1 ? '#fff' : ink, {sh: false}); }
         g.restore();
       } else if (S.ph === 'show' && !clean) {
-        dsPill(g, W / 2, H * .042, H * .048, R0.intro, {col: Math.max(0, R0.show - e) < 1.2 ? '#d8323e' : ink, mw: W * .9});
+        const oks = R0.cards.filter(c => c[1]), bh = H * .06, tw = W * .42, bw = oks.length * bh * 1.1 + tw + W * .04, bx0 = W / 2 - bw / 2, hot = R0.show - e < 1.2;
+        rr(g, bx0, H * .015 + 3, bw, bh, bh / 2, 'rgba(20,14,50,.3)'); rr(g, bx0, H * .015, bw, bh, bh / 2, DS.paper, hot ? DS.bad : ink, 2.5);
+        oks.forEach(([kind], i) => ptIcon(g, kind, bx0 + W * .02 + bh * .55 + i * bh * 1.1, H * .015 + bh * .46, bh * .78, t));
+        dsText(g, `compte ${R0.short}`, bx0 + W * .02 + oks.length * bh * 1.1 + tw / 2, H * .015 + bh / 2 + 1, W * .038, hot ? '#d8323e' : ink, {f: DS.body, w: 900, sh: false, mw: tw});
       } else if (S.ph === 'ask') {
         const left = Math.max(0, PT_ASK - e), mood = S.typed ? 'ok' : left < 2.5 ? 'wait' : e < 1.3 ? 'talk' : 'idle', bs = W * .062, bx = W * .15, by = H * .335;
         dsBust(g, bx, by, bs, CH_GARCON, t, mood); chBowTie(g, bx, by, bs, t, mood);
@@ -149,7 +174,8 @@ function pintesScene(cfg, q) {
         dsShadow(g, sx + sw / 2, sy + sh + H * .012, sw * .55, H * .012, .35); rr(g, sx - 1.5, sy - 1.5, sw + 3, sh + 3, 12, ink); rr(g, sx, sy, sw, sh, 11, '#a8703f'); rr(g, sx + fr, sy + fr, sw - 2 * fr, sh - 2 * fr, 6, '#2e3a35', ink, 1.6);
         const blink = !S.typed && Math.floor(t * 2.5) % 2 === 0, pop = S.typed ? 1 + .18 * Math.max(0, 1 - (t - typedAt) / .18) : 1;
         if (S.typed || blink) { g.save(); g.translate(W / 2, sy + sh * .45); g.scale(pop, pop); dsText(g, S.typed || '?', 0, 0, sh * .5, S.typed ? '#f6f2e6' : 'rgba(246,242,230,.4)', {f: DS.hand, w: 400, sh: 'rgba(0,0,0,.3)'}); g.restore(); }
-        dsText(g, R0.q === 'peche' ? 'pintes pêche' : 'pintes', W / 2, sy + sh * .8, sh * .13, 'rgba(246,242,230,.7)', {f: DS.hand, w: 400, sh: false});
+        const ok0 = R0.cards.find(c => c[1])[0]; ptIcon(g, ok0, sx + sw * .2, sy + sh * .78, sh * .2, t);
+        dsText(g, R0.short, W / 2 + sw * .08, sy + sh * .8, sh * .12, 'rgba(246,242,230,.75)', {f: DS.hand, w: 400, sh: false, mw: sw * .6});
         const tx0 = W * .845, ty0 = sy + sh * .5, tr = W * .062, fr2 = left / PT_ASK, hot = left < 2.5;
         circ(g, tx0, ty0 + 3, tr + 3, 'rgba(20,14,50,.25)'); circ(g, tx0, ty0, tr + 2.4, ink); circ(g, tx0, ty0, tr, DS.paper);
         g.beginPath(); g.arc(tx0, ty0, tr * .78, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fr2); g.strokeStyle = hot ? DS.bad : DS.good; g.lineWidth = tr * .26; g.lineCap = 'round'; g.stroke(); g.lineCap = 'butt';

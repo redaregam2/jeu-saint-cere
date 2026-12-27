@@ -4,7 +4,7 @@
 // n'est pas tout plat. Les boules se cognent (le cochonnet aussi). À la fin de la mène, on mesure : jusqu'à 100 points par
 // boule selon sa distance au cochonnet (0 au-delà de 1,20 m), et 130 pour une boule qui le touche (« Biberon ! »).
 // Mène 2 et 3 : les boules des anciens du boulodrome sont déjà en place (on peut les taper).
-const PQ_M = 3, PQ_B = 3, PQ_IN = 1.6, PQ_AIM = 7, PQ_LOOK = 1.1, PQ_MES = 2.6;
+const PQ_M = 3, PQ_B = 3, PQ_IN = 3, PQ_AIM = 7, PQ_LOOK = 1.1, PQ_MES = 2.6;
 const PQ_RB = .055, PQ_RC = .024, PQ_BIB = PQ_RB + PQ_RC + .006, PQ_X = 1.95, PQ_Z0 = 1.4, PQ_Z1 = -13.4;
 const PQ_END = PQ_M * (PQ_IN + PQ_B * (PQ_AIM + 1.2 + 3 + PQ_LOOK) + PQ_MES) + 1;
 const pqPts = d => d <= PQ_BIB ? 130 : Math.max(0, Math.round(100 * (1 - (d - PQ_BIB) / 1.2)));
@@ -85,7 +85,6 @@ function petanqueScene(cfg, q) {
   function newMene(m, t) {
     const pl = P[m]; S.m = m; S.b = 0; S.ph = 'in'; S.t0 = t; S.th = null; S.mres = null;
     S.objs = [{k: 'co', x: pl.cx, z: pl.cz, vx: 0, vz: 0, r: PQ_RC, on: true}, ...pl.papy.map(([x, z]) => ({k: 'papy', x, z, vx: 0, vz: 0, r: PQ_RB, on: true}))];
-    if (!this_.mode) ban.show(`Mène ${m + 1} / ${PQ_M}`, DS.gold, m ? 'les anciens ont déjà joué leurs boules' : 'trois boules au plus près du cochonnet', 1.4);
   }
   function launch(t, lx, lz, rk) {                              // la boule part : vol en cloche jusqu'au point de chute, puis elle roulera
     const D = Math.hypot(lx, lz - .1), Tf = .55 + D * .045, n1 = Math.sin(rk * 91.7), n2 = Math.sin(rk * 37.3 + 1.3);
@@ -144,6 +143,25 @@ function petanqueScene(cfg, q) {
     for (const o of S.objs) { if (!o.on) continue; const r = Math.max(o.k === 'co' ? 3 : 6, o.r * sx), y = (o.y || 0) * sx * .5; circ(g, X(o.x) + 2, Z(o.z) + 2, r, 'rgba(0,0,0,.25)'); circ(g, X(o.x), Z(o.z) - y, r + 1.5, ink); circ(g, X(o.x), Z(o.z) - y, r, o.k === 'co' ? '#ff9a2e' : o.k === 'papy' ? '#8a6a44' : '#c9ced6'); }
     if (S.aimP) { const [lx, lz] = S.aimP; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(X(lx), Z(lz), 14, 0, 7); g.stroke(); }
   }
+  function boule(g, x, y, r, kind) { circ(g, x, y + r * .15, r * 1.05, 'rgba(0,0,0,.2)'); circ(g, x, y, r + 1.6, ink); const gr = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); gr.addColorStop(0, kind === 'papy' ? '#e8c99a' : '#ffffff'); gr.addColorStop(1, kind === 'papy' ? '#7a5a34' : '#9aa1ab'); circ(g, x, y, r, gr);
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); for (const k of [-.35, 0, .35]) { g.beginPath(); g.ellipse(x, y + k * r, r, r * .18, 0, 0, 7); g.strokeStyle = 'rgba(40,40,50,.6)'; g.lineWidth = Math.max(1, r * .08); g.stroke(); } g.restore(); }
+  function introCards(g, t, e) {                                // l'annonce de la mène, en images
+    const pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), pw = W * .9, ph = H * .36, c = co();
+    const txt = ['Trois boules au plus près du cochonnet', 'Les anciens ont déjà joué : tu peux les taper', 'Plus loin… et une boule juste devant !'][S.m];
+    const cards = [['near', 'au plus près'], S.m ? ['papy', S.m === 1 ? 'les boules des anciens' : 'une est devant'] : ['roll', 'vise court : elle roule'], ['bib', 'au contact : 130']];
+    g.save(); g.translate(W / 2, H * .42); g.scale(pk, pk); dsPanel(g, -pw / 2, -ph / 2, pw, ph, {fill: DS.paper, r: 24, lip: 7});
+    dsText(g, `MÈNE ${S.m + 1}/${PQ_M}`, 0, -ph * .38, W * .085, DS.gold, {out: ink, ow: W * .016, sh: 'rgba(20,14,50,.45)'});
+    dsText(g, txt, 0, -ph * .22, W * .043, ink, {f: DS.body, w: 900, sh: false, mw: pw * .9});
+    const cw = pw * .3, ch = ph * .5, cy = ph * .13;
+    cards.forEach(([k, cap], i) => { const cx = (i - 1) * (cw + W * .02), pop = clamp01((e - .25 - i * .18) / .25); if (pop <= 0) return; const sk = pop < 1 ? easeOut(pop) : 1;
+      g.save(); g.translate(cx, cy); g.scale(sk, sk); rr(g, -cw / 2, -ch / 2, cw, ch, 14, '#f6efe1', '#b9935a', 3); const s0 = cw * .13, by = -ch * .05;
+      if (k === 'near') { circ(g, 0, by, s0 * .45 + 1.5, ink); circ(g, 0, by, s0 * .45, '#ff9a2e'); boule(g, -s0 * 1.4, by + s0 * .3, s0, 'me'); boule(g, s0 * 1.6, by - s0 * .6, s0, 'me'); line(g, 0, by, -s0 * 1.4, by + s0 * .3, '#ffd34a', 3); }
+      else if (k === 'roll') { boule(g, s0 * 1.2, by - s0 * .2, s0, 'me'); for (const d of [1, 2, 3]) circ(g, s0 * 1.2 - d * s0 * .9, by - s0 * .2 + d * s0 * .15, s0 * .12, 'rgba(28,27,58,.4)'); circ(g, -s0 * 1.6, by + s0 * .5, s0 * .4, 'rgba(255,255,255,.0)'); g.strokeStyle = ink; g.lineWidth = 2.5; g.beginPath(); g.arc(-s0 * 1.7, by + s0 * .45, s0 * .55, 0, 7); g.stroke(); }
+      else if (k === 'papy') { circ(g, 0, by - s0 * .6, s0 * .45 + 1.5, ink); circ(g, 0, by - s0 * .6, s0 * .45, '#ff9a2e'); boule(g, S.m === 2 ? 0 : -s0 * 1.4, S.m === 2 ? by + s0 * .7 : by + s0 * .2, s0, 'papy'); boule(g, s0 * 1.5, by - s0 * .4, s0, 'papy'); }
+      else { circ(g, s0 * .75, by, s0 * .45 + 1.5, ink); circ(g, s0 * .75, by, s0 * .45, '#ff9a2e'); boule(g, -s0 * .55, by, s0, 'me'); dsText(g, '130', 0, by + s0 * 1.5, s0 * .9, DS.gold, {out: ink, ow: 3}); }
+      dsText(g, cap, 0, ch * .37, Math.min(W * .034, cw * .14), ink, {f: DS.body, w: 900, sh: false, mw: cw * .92}); g.restore(); });
+    g.restore();
+  }
   const scr = (x, y, z) => { if (S.three && PQ3) { const p = pq3Scr(PQ3, x, y, z, W, H); if (p) return p; } const c = co(), sx = W / 4.4; return [W / 2 + x * sx, H * .5 + (z - c.z) * sx]; };
   return {
     dur: PQ_END, skin: 'ds', hint: 'Glisse vers le haut : le rond montre où tombe la boule. Lâche pour lancer.',
@@ -194,6 +212,7 @@ function petanqueScene(cfg, q) {
         if (S.fd && S.aimP) { const D = Math.hypot(S.aimP[0], S.aimP[1] - .1), c = co(), dc = Math.hypot(S.aimP[0] - c.x, S.aimP[1] - c.z); dsPill(g, W / 2, H * .9, H * .042, S.aimP[1] > c.z + 3 ? `chute à ${nf(D, 1)} m… plus loin ↑` : `chute à ${nf(dc, 1)} m du cochonnet · ça roule après`, {fill: hexA('#fffaf0', .94)}); }
         let x = W * .06; for (const R of rivals) { if (R.rec) continue; const v = R.sc ? R.sc.value() : R.a ? R.a[1] : 0; dsPortrait(g, R.nm, x, H * .955, W * .028, {col: R.col}); dsText(g, String(v), x + W * .036, H * .956, W * .03, '#fff', {a: 'left', f: DS.body, w: 900, sh: 'rgba(0,0,0,.6)'}); x += W * .15; }
       }
+      if (S.ph === 'in' && !clean) introCards(g, t, t - S.t0);
       fx.draw(g); ban.draw(g, W, H * (S.ph === 'in' || S.ph === 'aim' ? .74 : .3), dt, W * .09); drawPops(g, dt);
     },
     value: () => S.pts, live: () => S.pts,
