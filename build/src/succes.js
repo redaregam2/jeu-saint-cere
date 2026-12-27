@@ -50,6 +50,7 @@ const SUCCES = [
   ['guetteur', 'binoculars', 'Œil de lynx', 'Le guetteur : moins de 7 secondes', a => sucAt(a, 'guetteur', k => k >= -7000)],
   ['chrono', 'timer', 'Horloge suisse', 'Pile 5 secondes : à moins de 0,1 s', a => sucAt(a, 'chrono', k => k > -100)],
   ['maire', 'megaphone', 'Monsieur le maire', 'Le maire a dit : 18 sur 18', a => sucAt(a, 'maire', k => k >= 18)],
+  ['radeaux', 'fish', 'Roi de la Bave', 'Les radeaux de la Bave : 1 500 points', a => sucAt(a, 'radeaux', k => k >= 1500)],
   ['courses', 'shopping-cart-simple', 'Liste complète', 'La liste de courses : 12 sur 12', a => sucAt(a, 'courses', k => k >= 1200000)],
   ['tampon', 'stamp', 'Fonctionnaire modèle', 'Le tampon : 14 points', a => sucAt(a, 'tampon', k => k >= 1400)],
   ['banda', 'music-notes', 'Chef de la banda', 'Le concert de la fête : 350 points', a => sucAt(a, 'banda', k => k >= 350)],
