@@ -51,7 +51,7 @@ function mpFails(N, lives, v, r) {
 // Le maire, écharpe tricolore et porte-voix, donne des ordres : « Le maire a dit : ROUGE ! » → lève le drapeau rouge (à gauche).
 // « Le maire a dit : BLEU ! » → le bleu (à droite). Mais s'il crie juste « ROUGE ! » sans « Le maire a dit », on ne bouge pas !
 // Plus ça va, plus c'est rapide, et le mot finit même écrit dans l'autre couleur. Trois cœurs ; le plus d'ordres réussis gagne.
-const MA_N = 18, MA_LIVES = 3, MA_GO = 2.4, MA_RED = '#e63946', MA_BLUE = '#2f6fdb';
+const MA_N = 18, MA_LIVES = 3, MA_GO = 4.4, MA_RED = '#e63946', MA_BLUE = '#2f6fdb';
 function mairePlan(seed) {
   const r = mulberry((seed ^ 0x6d616972) >>> 0), O = []; let t = MA_GO, lastTrap = true;
   for (let k = 0; k < MA_N; k++) {
@@ -218,6 +218,16 @@ function maireScene(cfg, q) {
         const fx1 = bx + bw * .2, fy1 = by2 + 5 - d + bh2 * .22; line(g, fx1, fy1, fx1, fy1 + bh2 * .6, '#f4e7c5', 4); g.beginPath(); g.moveTo(fx1, fy1); g.lineTo(fx1 + bw * .16, fy1 + bh2 * .12); g.lineTo(fx1, fy1 + bh2 * .26); g.closePath(); g.fillStyle = '#fff'; g.fill();
         tx(g, lab, bx + bw * .6, by2 + 5 - d + bh2 / 2, bh2 * .34, '#fff', {sw: 4});
       });
+      if (t < MA_GO - .35) {                                    // la règle en images, pendant le « Mesdames et messieurs… »
+        const flag = (col, word, said) => (gg, sz) => {           // la bulle du maire (en gros), et le drapeau levé… ou pas
+          rr(gg, -sz * .55, -sz * .62, sz * 1.1, sz * .5, sz * .12, '#fff', DS.ink, 2.5); gg.beginPath(); gg.moveTo(-sz * .08, -sz * .12); gg.lineTo(sz * .02, -sz * .02); gg.lineTo(sz * .1, -sz * .12); gg.fillStyle = '#fff'; gg.fill();
+          if (said) dsText(gg, 'Le maire a dit :', 0, -sz * .5, sz * .13, DS.ink, {f: DS.body, w: 900, sh: false, mw: sz}); dsText(gg, word, 0, said ? -sz * .29 : -sz * .37, sz * .24, col, {out: DS.ink, ow: 2.5, mw: sz});
+          const top = said ? sz * .02 : sz * .3; line(gg, -sz * .05, sz * .55, -sz * .05, top, DS.ink, sz * .07); gg.beginPath(); gg.moveTo(-sz * .05, top); gg.lineTo(sz * .34, top + sz * .12); gg.lineTo(-sz * .05, top + sz * .24); gg.closePath(); gg.fillStyle = col; gg.fill(); gg.strokeStyle = DS.ink; gg.lineWidth = 2; gg.stroke(); };
+        dsRules(g, W, H, t, t, {title: 'Le maire a dit', txt: 'Lève le drapeau seulement s’il dit « Le maire a dit »', y: .5, left: MA_GO - .35 - t, cards: [
+          {ico: flag(MA_RED, 'ROUGE !', 1), ok: true, cap: 'lève le rouge (à gauche)'},
+          {ico: flag(MA_BLUE, 'BLEU !', 1), ok: true, cap: 'le bleu (à droite)'},
+          {ico: flag(MA_RED, 'ROUGE !', 0), ok: false, cap: 'ne bouge pas !'}]});
+      }
       fx.draw(g); ban.draw(g, W, H * .66, dt, W * .085); drawPops(g, dt);
     },
     value: () => S.score,
@@ -246,7 +256,7 @@ PLACE_GAMES.maire = {
 // Six radeaux de couleur flottent sur la Bave. Le pêcheur lève sa pancarte : « JAUNE ! ». Touche le radeau jaune pour sauter
 // dessus avant la fin du compte : tous les autres coulent, plouf ! Les radeaux changent de place à chaque manche, deux d'entre
 // eux s'échangent parfois en plein compte, et le pêcheur change même d'avis (« Non… VERT ! »). Deux bouées ; le plus de manches gagne.
-const RA_N = 10, RA_LIVES = 2, RA_GO = 2.2, RA_SHUF = .65, RA_SINK = 1.25, RA_HOP = .3;
+const RA_N = 10, RA_LIVES = 2, RA_GO = 4.2, RA_SHUF = .65, RA_SINK = 1.25, RA_HOP = .3;
 const RA_C = [['ROUGE', '#e63946'], ['JAUNE', '#ffcf33'], ['BLEU', '#3a86ff'], ['VERT', '#2ec27e'], ['VIOLET', '#9b5de5'], ['ORANGE', '#ff8c42']];
 function radeauPlan(seed) {
   const r = mulberry((seed ^ 0x72616674) >>> 0), K = []; let t = RA_GO, perm = [0, 1, 2, 3, 4, 5];
@@ -412,6 +422,17 @@ function radeauxScene(cfg, q) {
       // mes bouées et mon score, en bas sur le ponton
       for (let i = 0; i < RA_LIVES; i++) { const x = W * .08 + i * W * .085, y = H * .955; circ(g, x, y, W * .032, i < S.lives ? '#ff5a4e' : 'rgba(255,255,255,.3)'); circ(g, x, y, W * .015, '#7a5230'); if (i < S.lives) for (let a = 0; a < 4; a++) { const an = a * Math.PI / 2 + .4; line(g, x + Math.cos(an) * W * .016, y + Math.sin(an) * W * .016, x + Math.cos(an) * W * .031, y + Math.sin(an) * W * .031, '#fff', 3); } }
       rr(g, W * .66, H * .933, W * .3, H * .044, H * .022, 'rgba(10,8,30,.55)'); txf(g, `${S.score} ✓`, W * .81, H * .955, H * .028, MGOLD, {w: 900});
+      if (t < RA_GO - .35) {                                    // la règle en images, avant la première manche
+        const raft = (ci, sunk) => (gg, sz) => { const [, col] = RA_C[ci], y0 = sz * .18; if (sunk) { gg.save(); gg.globalAlpha = .55; gg.translate(0, sz * .1); gg.rotate(.35); }
+          rr(gg, -sz * .4, y0 - sz * .12, sz * .8, sz * .24, sz * .06, '#a0683a', col, 4); for (let k = -1; k <= 1; k++) line(gg, k * sz * .2, y0 - sz * .1, k * sz * .2, y0 + sz * .1, 'rgba(60,35,15,.5)', 1.5);
+          line(gg, sz * .25, y0 - sz * .1, sz * .25, y0 - sz * .4, DS.ink, 2.5); gg.beginPath(); gg.moveTo(sz * .25, y0 - sz * .4); gg.lineTo(sz * .05, y0 - sz * .33); gg.lineTo(sz * .25, y0 - sz * .26); gg.closePath(); gg.fillStyle = col; gg.fill(); gg.strokeStyle = DS.ink; gg.lineWidth = 1.5; gg.stroke();
+          if (sunk) { gg.restore(); for (const k of [-1, 1]) circ(gg, k * sz * .3, sz * .38, sz * .06, 'rgba(120,190,240,.8)'); dsText(gg, 'plouf !', 0, sz * .48, sz * .16, '#2a6fd6', {f: DS.body, w: 900, sh: false}); } };
+        const sign = (word, col, ci, alt) => (gg, sz) => { rr(gg, -sz * .5, -sz * .66, sz, sz * .42, sz * .08, '#f7e7c4', '#5a3b1c', 2.5); if (alt) dsText(gg, 'Non…', 0, -sz * .58, sz * .11, '#5a3b1c', {f: DS.body, w: 900, sh: false}); dsText(gg, word, 0, alt ? -sz * .4 : -sz * .45, sz * .2, col, {out: DS.ink, ow: 2.5, mw: sz * .9}); raft(ci)(gg, sz); };
+        dsRules(g, W, H, t, t, {title: 'Les radeaux', txt: 'Saute sur le radeau de la couleur annoncée avant la fin du compte', y: .5, left: RA_GO - .35 - t, cards: [
+          {ico: sign('JAUNE !', RA_C[1][1], 1), ok: true, cap: 'touche le radeau jaune'},
+          {ico: raft(2, true), ok: false, cap: 'les autres coulent'},
+          {ico: sign('VERT !', RA_C[3][1], 3, true), ok: true, cap: 'il change d’avis : suis-le !'}]});
+      }
       fx.draw(g); ban.draw(g, W, H * .3, dt, W * .085); drawPops(g, dt);
     },
     value: () => S.score,

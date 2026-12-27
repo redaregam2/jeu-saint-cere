@@ -4,7 +4,7 @@
 // lâches, plus la frappe part en biais (la « pissette »). Cinq arrêts : leur avant feinte à droite, à gauche, puis frappe ;
 // tu glisses pour placer ton gardien. Les défenses sont relevées : c'est un duel avant-centre contre gardien.
 // Un but : 100 points (+ jusqu'à 19 s'il rase le poteau) ; un arrêt : 100 points.
-const BF_N = 5, BF_GO = 2.4, BF_RDY = .8, BF_AIM = 3.6, BF_RES = 1.4, BF_OUT = 1.7;
+const BF_N = 5, BF_GO = 4.2, BF_RDY = .8, BF_AIM = 3.6, BF_RES = 1.4, BF_OUT = 1.7;
 const BF_X = .34, BF_Z = .6, BF_BR = .017, BF_GW = .1, BF_IN = BF_GW - BF_BR, BF_POST = BF_GW + BF_BR;
 const BF_ROD = [.525, .375, .225, .075, -.075, -.225, -.375, -.525];           // les 8 barres, de notre but (z > 0) vers le leur
 const BF_MEN = [[0], [-.12, .12], [-.2, 0, .2], [-.24, -.12, 0, .12, .24], [-.24, -.12, 0, .12, .24], [-.2, 0, .2], [-.12, .12], [0]];
@@ -110,19 +110,21 @@ function bf3View(K) {
     mesh(G('tr', () => new T.CylinderGeometry(.16, .24, 3.6, 10)), M('#ffffff', {map: barkT}), sc, tx, .97, tz, null, false);
     for (const [fx2, fy, fz, fr] of [[0, 3.6, 0, 1.5], [-.9, 3.1, .3, 1.1], [.95, 3.25, -.2, 1.15], [.2, 4.3, -.3, 1.05]]) mesh(G('fo', () => new T.IcosahedronGeometry(1, 1)), M('#5f9440', {flatShading: true, roughness: .9}), sc, tx + fx2 * ts, fy * ts - .83 + .2, tz + fz, null, false).scale.setScalar(fr * ts);
   }
-  const facT = ctex(2048, 640, (x, w, h) => {
-    x.fillStyle = '#dea066'; x.fillRect(0, 0, w, h); const r = mulberry(31);
-    for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${r() < .5 ? '150,90,40' : '255,225,180'},${.04 + r() * .05})`; x.fillRect(r() * w, r() * h, 2 + r() * 6, 2 + r() * 4); }
-    x.fillStyle = '#c98a52'; x.fillRect(0, 0, w, 36); x.fillStyle = '#8f5a2e'; x.fillRect(0, 36, w, 8);
-    const win = (cx, cy, ww, hh) => { x.fillStyle = '#f3e6cf'; x.fillRect(cx - ww / 2 - 7, cy - hh / 2 - 7, ww + 14, hh + 14); const gr = x.createLinearGradient(0, cy - hh / 2, 0, cy + hh / 2); gr.addColorStop(0, '#7fa9c9'); gr.addColorStop(1, '#3f6688'); x.fillStyle = gr; x.fillRect(cx - ww / 2, cy - hh / 2, ww, hh);
-      x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.moveTo(cx - ww / 2, cy - hh / 2); x.lineTo(cx - ww / 2 + ww * .35, cy - hh / 2); x.lineTo(cx - ww / 2, cy + hh / 4); x.fill(); x.fillStyle = '#f3e6cf'; x.fillRect(cx - 3, cy - hh / 2, 6, hh); x.fillRect(cx - ww / 2, cy - 3, ww, 6); };
-    for (let f = 0; f < 3; f++) for (let i = 0; i < 16; i++) { const cx = 70 + i * (w - 140) / 15; if (f === 2 && Math.abs(cx - w / 2) < 180) continue; win(cx, 110 + f * 150, 74, 96); }
-    x.fillStyle = '#7a4a26'; x.fillRect(w / 2 - 170, 470, 340, 170); for (let i = 0; i < 4; i++) { x.fillStyle = '#4f7390'; x.fillRect(w / 2 - 160 + i * 82, 482, 72, 158); }
-    x.fillStyle = '#f7ecd7'; x.fillRect(w / 2 - 330, 392, 660, 62); x.strokeStyle = '#5a3a1e'; x.lineWidth = 5; x.strokeRect(w / 2 - 330, 392, 660, 62);
-    x.fillStyle = '#2b2350'; x.font = '900 46px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('LYCÉE JEAN LURÇAT', w / 2, 425);
+  const facT = ctex(2048, 640, (x, w, h) => {                  // la même façade que dans « Pile à l'heure » : pierre de taille claire, volets verts, plaque crème
+    x.fillStyle = '#efe5cf'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(160,140,105,.3)'; x.lineWidth = 2;
+    for (let y = 20, j = 0; y < h; y += 26, j++) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); for (let xx = (j % 2) * 40; xx < w; xx += 80) { x.beginPath(); x.moveTo(xx, y); x.lineTo(xx, y + 26); x.stroke(); } }
+    x.fillStyle = '#d8c8a2'; x.fillRect(0, 0, w, 30); x.fillRect(0, 300, w, 16); x.strokeStyle = '#1c1b3a'; x.lineWidth = 4; x.strokeRect(0, 300, w, 16);
+    const win = (cx, cy, ww, hh) => { for (const sx of [cx - ww / 2 - 24, cx + ww / 2 + 2]) { x.fillStyle = '#4f7f68'; x.fillRect(sx, cy - hh / 2, 22, hh); x.strokeStyle = '#1c1b3a'; x.lineWidth = 3; x.strokeRect(sx, cy - hh / 2, 22, hh); }
+      const gr = x.createLinearGradient(0, cy - hh / 2, 0, cy + hh / 2); gr.addColorStop(0, '#8fb6d6'); gr.addColorStop(1, '#4c7398'); x.fillStyle = gr; x.fillRect(cx - ww / 2, cy - hh / 2, ww, hh); x.strokeRect(cx - ww / 2, cy - hh / 2, ww, hh);
+      x.fillStyle = '#efe5cf'; x.fillRect(cx - 3, cy - hh / 2, 6, hh); x.fillRect(cx - ww / 2, cy - 3, ww, 6); x.fillStyle = '#d8c8a2'; x.fillRect(cx - ww / 2 - 10, cy + hh / 2, ww + 20, 10); };
+    for (let f = 0; f < 2; f++) for (let i = 0; i < 11; i++) { const cx = 110 + i * (w - 220) / 10; if (f === 1 && Math.abs(cx - w / 2) < 200) continue; win(cx, 140 + f * 280, 92, 120); }
+    x.fillStyle = '#6a4325'; x.beginPath(); x.moveTo(w / 2 - 150, h); x.lineTo(w / 2 - 150, 470); x.arc(w / 2, 470, 150, Math.PI, 0); x.lineTo(w / 2 + 150, h); x.closePath(); x.fill(); x.strokeStyle = '#1c1b3a'; x.lineWidth = 5; x.stroke();
+    x.beginPath(); x.moveTo(w / 2, 330); x.lineTo(w / 2, h); x.stroke();
+    x.fillStyle = '#fbf7ec'; x.fillRect(w / 2 - 360, 250, 720, 72); x.strokeStyle = '#1c1b3a'; x.lineWidth = 5; x.strokeRect(w / 2 - 360, 250, 720, 72);
+    x.fillStyle = '#4a3a22'; x.font = '900 52px Nunito, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('LYCÉE JEAN LURÇAT', w / 2, 288);
   });
   mesh(G('fac', () => new T.PlaneGeometry(30, 9.4)), M('#ffffff', {map: facT, roughness: .9}), sc, 0, 3.87, -13.5, null, false);
-  mesh(box(30.6, .5, 1), M('#8f5a2e'), sc, 0, 8.6, -13.7, null, false);
+  mesh(box(30.6, .5, 1), M('#d8c8a2'), sc, 0, 8.6, -13.7, null, false);
   sc.background = new T.Color('#a9d4f2'); sc.fog = keep(new T.Fog('#cfe5f3', 9, 34));
   // -- la table : terrain (feutrine), bandes en bois, buts, caisse, pieds
   const tb = new T.Group(); sc.add(tb);
@@ -354,7 +356,7 @@ function babyScene(cfg, q) {
       for (const R of rivals) { if (R.sc) R.sc.step(dt, t); else { const a = mpLive(R); if (a) R.a = a; } }
       if (!this._ghost) camUpd(dt);
       if (this.mode === 'tv') return;
-      if (!this.mode && !S.said.go && t > .25) { S.said.go = 1; ban.show('Tirs au but !', DS.gold, `${BF_N} tirs, ${BF_N} arrêts`, 1.8); L.snd('whistle'); }
+      if (!this.mode && !S.said.go && t > .25) { S.said.go = 1; L.snd('whistle'); }
       if (S.ph === 'intro') { if (t >= BF_GO) start(0, t); else return; }
       const el = t - S.t0, tir = tirK(S.k), ai = this.mode === 'ai' && plan;
       if (S.ph === 'end') { if (el >= BF_OUT) this.over = true; return; }
@@ -397,6 +399,15 @@ function babyScene(cfg, q) {
         board(g, t);
         if (!this.mode && (S.ph === 'aim' || S.ph === 'ready') && !ban.on()) { const txt = tir ? (S.shot ? '' : S.fd ? 'Lâche pour frapper !' : 'Glisse… et lâche pour tirer !') : 'Glisse pour bouger ton gardien !'; if (txt) dsPill(g, W / 2, H * .875, H * .042, txt, {fill: hexA('#fffaf0', .94)}); }
         let x = W * .06; for (const R of rivals) { if (R.rec) continue; const [a, b] = score(rivRes(R)); dsPortrait(g, R.nm, x, H * .955, W * .028, {col: R.col}); dsText(g, `${a}–${b}`, x + W * .036, H * .956, W * .03, '#fff', {a: 'left', f: DS.body, w: 900, sh: 'rgba(0,0,0,.6)'}); x += W * .13; }
+      }
+      if (S.ph === 'intro' && t < BF_GO - .35 && !clean) {      // la règle en images
+        const ballI = (gg, sz, x, y) => { circ(gg, x, y, sz * .16 + 1.5, DS.ink); circ(gg, x, y, sz * .16, '#fbf6ea'); circ(gg, x, y, sz * .05, DS.ink); };
+        const man = (gg, sz, x, y, col) => { circ(gg, x, y - sz * .2, sz * .09, '#f1c7a0'); rr(gg, x - sz * .09, y - sz * .12, sz * .18, sz * .22, 4, col, DS.ink, 2); line(gg, x, y + sz * .1, x, y + sz * .26, col, sz * .07); line(gg, x - sz * .42, y - sz * .05, x + sz * .42, y - sz * .05, '#9aa3b2', 2.5); };
+        const arrow = (gg, x0, y0, x1, y1, col) => { line(gg, x0, y0, x1, y1, col, 4); const a = Math.atan2(y1 - y0, x1 - x0); gg.beginPath(); gg.moveTo(x1, y1); gg.lineTo(x1 - Math.cos(a - .5) * 10, y1 - Math.sin(a - .5) * 10); gg.lineTo(x1 - Math.cos(a + .5) * 10, y1 - Math.sin(a + .5) * 10); gg.closePath(); gg.fillStyle = col; gg.fill(); };
+        dsRules(g, W, H, t, t, {title: 'Tirs au but', txt: `${BF_N} tirs, puis ${BF_N} arrêts, à tour de rôle`, y: .56, left: BF_GO - .35 - t, cards: [
+          {ico: (gg, sz) => { man(gg, sz, 0, sz * .25, '#2f6fd6'); ballI(gg, sz, 0, -sz * .05); arrow(gg, -sz * .3, -sz * .05, sz * .3, -sz * .05, '#f08a24'); arrow(gg, 0, -sz * .22, 0, -sz * .55, '#2fb35a'); }, ok: true, cap: 'glisse, puis lâche : tir !'},
+          {ico: (gg, sz) => { man(gg, sz, -sz * .25, -sz * .2, '#e0453c'); ballI(gg, sz, sz * .22, -sz * .25); arrow(gg, sz * .22, sz * .4, sz * .22, -sz * .05, '#2fb35a'); }, ok: true, cap: 'feinte le gardien'},
+          {ico: (gg, sz) => { man(gg, sz, 0, sz * .05, '#2f6fd6'); arrow(gg, sz * .12, sz * .38, sz * .42, sz * .38, '#f08a24'); arrow(gg, -sz * .12, sz * .38, -sz * .42, sz * .38, '#f08a24'); ballI(gg, sz, sz * .1, -sz * .45); }, cap: 'arrêt : glisse ton gardien'}]});
       }
       fx.draw(g); ban.draw(g, W, H * (S.ph === 'intro' ? .66 : S.ph === 'end' ? .42 : tir ? .73 : .3), dt, W * .1); drawPops(g, dt);
     },

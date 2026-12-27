@@ -257,3 +257,36 @@ function dsBust(g, x, y, s, L, t, mood = 'idle') {
   g.restore();
   if (mood === 'angry') for (let i = 0; i < 2; i++) { const k = (t * 1.6 + i * .5) % 1, sd = i ? 1 : -1; g.globalAlpha = 1 - k; circ(g, x + sd * s * 1.1, y + hy - s * .9 - k * s * 1.2, s * (.16 + k * .22), 'rgba(255,255,255,.9)'); g.globalAlpha = 1; }
 }
+// ---- les règles en images (le panneau des annonces) : un titre, une phrase, puis 2 à 4 cartes ; chaque carte : un dessin (ico(g, taille, t),
+// centré en 0,0), une coche verte (ok: true) ou une croix rouge (ok: false), et sa légende. e : le temps depuis l'apparition ; left : le temps qu'il reste.
+function dsMark(g, x, y, r, ok) {
+  circ(g, x, y + 2, r + 2, 'rgba(20,14,50,.3)'); circ(g, x, y, r + 2, DS.ink); circ(g, x, y, r, ok ? DS.good : DS.bad);
+  if (ok) DS_ICO.check(g, x, y, r * 1.3, '#fff'); else { line(g, x - r * .4, y - r * .4, x + r * .4, y + r * .4, '#fff', r * .3); line(g, x + r * .4, y - r * .4, x - r * .4, y + r * .4, '#fff', r * .3); }
+}
+function dsRules(g, W, H, t, e, o) {
+  const pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), fade = o.left !== undefined ? clamp01(o.left / .25) : 1, ink = DS.ink;
+  const pw = W * .92, ph = H * (o.h || .37), cy = H * (o.y || .45);
+  g.save(); g.globalAlpha *= fade; g.translate(W / 2, cy); g.scale(pk, pk); dsPanel(g, -pw / 2, -ph / 2, pw, ph, {fill: DS.paper, r: 24, lip: 7});
+  dsText(g, o.title, 0, -ph * .38, W * .072, DS.gold, {out: ink, ow: W * .014, sh: 'rgba(20,14,50,.45)', mw: pw * .9});
+  if (o.txt) dsText(g, o.txt, 0, -ph * .225, W * .041, ink, {f: DS.body, w: 900, sh: false, mw: pw * .93});
+  const n = o.cards.length, gap = W * .02, cw = Math.min(pw * .42, (pw * .95 - gap * (n - 1)) / n), ch = ph * .52, cy0 = ph * .14;
+  o.cards.forEach((c, i) => {
+    const cx = (i - (n - 1) / 2) * (cw + gap), pop = clamp01((e - .25 - i * .18) / .25); if (pop <= 0) return; const sk = pop < 1 ? easeOut(pop) : 1;
+    const col = c.ok === false ? DS.bad : c.ok === true ? DS.good : '#2f6fd6', bg = c.ok === false ? '#fbe6e3' : c.ok === true ? '#e9f7ec' : '#eef3ff';
+    g.save(); g.translate(cx, cy0); g.scale(sk, sk); rr(g, -cw / 2, -ch / 2, cw, ch, 14, bg, col, 3);
+    g.save(); g.translate(0, -ch * .09); c.ico(g, Math.min(cw * .72, ch * .6), t); g.restore();
+    if (c.ok !== undefined) dsMark(g, cw / 2 - cw * .13, -ch / 2 + cw * .13, Math.min(cw, ch) * .11, c.ok);
+    dsText(g, c.cap, 0, ch * .37, Math.min(W * .034, cw * .15), c.ok === false ? '#9b2a22' : c.ok === true ? '#1f6b37' : ink, {f: DS.body, w: 900, sh: false, mw: cw * .93});
+    g.restore();
+  });
+  g.restore();
+}
+// une légende qui reste à l'écran : [dessin, texte, couleur] côte à côte dans une barre
+function dsLegend(g, cx, cy, h, items, t, maxW) {
+  g.save(); g.font = `900 ${h * .46}px ${DS.body}`; const ws = items.map(([, txt]) => h * .95 + g.measureText(txt).width + h * .45); g.restore();
+  const w = ws.reduce((a, b) => a + b, 0) + h * .3, k = maxW && w > maxW ? maxW / w : 1; let x = cx - w / 2 + h * .15;
+  g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy);
+  rr(g, cx - w / 2, cy - h / 2 + 3, w, h, h / 2, 'rgba(20,14,50,.3)'); rr(g, cx - w / 2, cy - h / 2, w, h, h / 2, hexA('#fffaf0', .95), DS.ink, 2);
+  items.forEach(([ico, txt, col], i) => { g.save(); g.translate(x + h * .5, cy); ico(g, h * .78, t); g.restore(); dsText(g, txt, x + h * .95, cy + 1, h * .46, col || DS.ink, {a: 'left', f: DS.body, w: 900, sh: false}); x += ws[i]; });
+  g.restore();
+}

@@ -674,6 +674,7 @@ function degaineScene(cfg, q) {
       // l'éclair du signal, le rouge du faux départ
       if (S.sigT >= 0 && t - S.sigT < .14 && (S.ph === 'sig' || S.ph === 'res')) { g.fillStyle = `rgba(255,255,255,${.5 * (1 - (t - S.sigT) / .14)})`; g.fillRect(0, 0, W, H); }
       if (fs && hk < .3) { g.fillStyle = `rgba(232,69,60,${.35 * (1 - hk / .3)})`; g.fillRect(0, 0, W, H); }
+      if (!window.__thumbClean) dsLegend(g, W / 2, H * .945, H * .055, [[(gg, sz) => dsMark(gg, 0, 0, sz * .36, true), '« SANTÉ ! » : dégaine', '#1f6b37'], [(gg, sz) => dsMark(gg, 0, 0, sz * .36, false), '« SAUCISSE ! »… : faux départ', '#9b2a22']], t, W * .94);   // le vrai signal, et les faux
       fx.draw(g); ban.draw(g, W, H * .38, dt, W * .085); drawPops(g, dt);
     },
     value: () => { let s = 0; for (let i = 0; i < DG_N; i++) { const v = S.res[i]; s += v === undefined ? DG_SLOW : v === -1 ? DG_FALSE : v; } return s; },
@@ -728,7 +729,8 @@ function cmdPlan(seed) {
   const shelf = [0, 1, 2, 3, 4, 5].sort(() => r() - .5); if (shelf.every((d, i) => d === i)) shelf.reverse();
   return {rounds, who, shelf};
 }
-const cmdPhases = r => [CMD_ARR, cmdMem(CMD_N[r]), 0];                        // avant le service : arrivée, carnet (plus de changement d'avis)
+const cmdArr = r => r === 0 ? 3.8 : r === 2 ? 2.8 : CMD_ARR;                 // la 1re manche et le coup de feu s'annoncent en images
+const cmdPhases = r => [cmdArr(r), cmdMem(CMD_N[r]), 0];                        // avant le service : arrivée, carnet (plus de changement d'avis)
 // ce que fait un bot pour obtenir pile « v » : manches réussies d'abord (les plus courtes), puis une erreur
 function cmdBot(cfg, v) {
   const P = cmdPlan(cfg.seed), r = seedR(cfg, 53); let n = Math.floor(v / 1000), b = v % 1000;
@@ -997,14 +999,14 @@ function commandeScene(cfg, q) {
       // le pote qui commande, et sa bulle
       const nm = who(r);
       if (S.ph !== 'end') {
-        const inK = S.ph === 'arr' ? easeOut(u / CMD_ARR) : 1, cx = W * (.15 - (1 - inK) * .35), cs = W * .084;
+        const inK = S.ph === 'arr' ? easeOut(Math.min(1, u / CMD_ARR)) : 1, cx = W * (.15 - (1 - inK) * .35), cs = W * .084;
         const mood = S.ph === 'res' ? (S.how === 'ok' ? 'happy' : 'angry') : S.ph === 'serve' ? (CMD_SERVE - (t - S.serveT) < 3 ? 'wait' : 'idle') : 'talk';
         cmdCustomer(g, nm, cx, H * .262, cs, t, mood);
         const say = S.ph === 'arr' ? 'Je peux commander ?' : S.ph === 'mem' ? (r === 2 ? 'Vite, on a soif à la table !' : 'Note bien, hein !') : S.ph === 'chg' ? `Ah non ! Pas ${CMD_D[R0.chg[0]].un.replace(/^une? /, 'de ')}… plutôt ${CMD_D[R0.chg[1]].un} !` : S.ph === 'serve' ? `${m} boissons, s’il te plaît !` : S.how === 'ok' ? 'Parfait, merci !' : S.how === 'bad' ? 'J’ai pas commandé ça !' : 'Bon, on attend encore…';
         if (inK > .6) { dsBubble(g, W * .32, H * .028, W * .64, H * .076, [cx + cs * 1.1, H * .085], {fill: S.ph === 'res' && S.how !== 'ok' ? '#ffe3df' : DS.paper}); dsText(g, say, W * .64, H * .066, W * .044, ink, {f: DS.body, w: 900, sh: false, mw: W * .58}); }
       }
       // le carnet : il s'ouvre pendant que le pote commande, se referme ensuite
-      if (S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) {
+      if (S.ph === 'mem' || (S.ph === 'arr' && u > cmdArr(r) - CMD_ARR * .5)) {
         const k = S.ph === 'mem' ? easeOut(Math.min(1, u / .28)) : 0, x0 = W * .32, y0 = H * .135, w = W * .62, h = H * (.07 + m * .056);
         if (k > .02) { g.save(); g.translate(x0 + w / 2, y0); g.scale(1, k); g.rotate((1 - k) * -.08); g.translate(-x0 - w / 2, -y0); cmdNotepad(g, x0, y0, w, h, nm, R0.ord, t); g.restore(); }
         if (S.ph === 'mem' && !clean) { const lt = cmdMem(m) - u; cmdRing(g, x0 + w - W * .02, y0 + h - W * .01, W * .055, lt / cmdMem(m), String(Math.ceil(lt)), lt < 1, t); }
@@ -1015,7 +1017,7 @@ function commandeScene(cfg, q) {
         for (let i = 0; i < 5; i++) rr(g, x0 + w * (.12 + i * .16) - 2, y0 - 6, 4, 10, 2, '#b8bec6', ink, 1);
       }
       // les trois manches (3, 4, 5 boissons)
-      if (!(S.ph === 'mem' || (S.ph === 'arr' && u > CMD_ARR * .5)) && S.ph !== 'end') for (let i = 0; i < CMD_N.length; i++) {
+      if (!(S.ph === 'mem' || (S.ph === 'arr' && u > cmdArr(r) - CMD_ARR * .5)) && S.ph !== 'end') for (let i = 0; i < CMD_N.length; i++) {
         const x = W * (.4 + i * .095), y = H * .155, v = S.res[i], rr0 = W * .033 * (i === r && v === undefined ? 1 + Math.sin(t * 7) * .07 : 1);
         circ(g, x, y + 3, rr0 + 2, 'rgba(20,14,50,.3)'); circ(g, x, y, rr0 + 2.2, ink); circ(g, x, y, rr0, v === undefined ? (i === r ? '#fff3c0' : '#e6dfd0') : v ? DS.good : DS.bad);
         if (v === undefined) dsText(g, String(CMD_N[i]), x, y + 1, rr0 * 1.05, ink, {sh: false});
@@ -1055,6 +1057,16 @@ function commandeScene(cfg, q) {
         const f = FLY[i], k = (t - f.t0) / .24; if (k >= 1 || k < 0) { if (k >= 1) FLY.splice(i, 1); continue; }
         const x1 = slotX(f.i, m), y1 = TY() - 2, e = easeIO(k), x = lerp(f.x0, x1, e), y = lerp(f.y0, y1, e) - Math.sin(k * Math.PI) * H * .08;
         g.save(); g.translate(x, y); g.rotate(Math.sin(k * Math.PI) * .3); cmdDrink(g, CMD_D[f.d].id, 0, 0, H * (.065 + .01 * e), t); g.restore();
+      }
+      if (S.ph === 'arr' && (r === 0 || r === 2) && u < cmdArr(r) - .45) {   // la règle en images
+        const pad = (gg, sz) => { rr(gg, -sz * .32, -sz * .42, sz * .64, sz * .8, 6, '#fbfaf4', DS.ink, 2); rr(gg, -sz * .32, -sz * .42, sz * .64, sz * .18, 5, '#c8323e', DS.ink, 2); for (let k = 0; k < 3; k++) { line(gg, -sz * .2, -sz * .1 + k * sz * .15, sz * .22, -sz * .1 + k * sz * .15, '#2a3a8e', 2); } };
+        const drinks = (gg, sz) => { cmdDrink(gg, 'peche', -sz * .25, sz * .3, sz * .5, t); cmdDrink(gg, 'mate', 0, sz * .3, sz * .5, t); cmdDrink(gg, 'cafe', sz * .27, sz * .3, sz * .45, t); };
+        const shelf = (gg, sz) => { rr(gg, -sz * .5, sz * .2, sz, sz * .08, 3, '#8a5a2e', DS.ink, 2); cmdDrink(gg, 'rouge', -sz * .28, sz * .2, sz * .45, t); cmdDrink(gg, 'pinte', sz * .28, sz * .2, sz * .45, t);
+          for (const sd of [-1, 1]) { gg.beginPath(); gg.arc(0, -sz * .05, sz * .3, sd > 0 ? Math.PI * 1.15 : Math.PI * .15, sd > 0 ? Math.PI * 1.85 : Math.PI * .85); gg.strokeStyle = '#f08a24'; gg.lineWidth = 4; gg.stroke(); } };
+        if (r === 0) dsRules(g, W, H, t, u, {title: 'La commande', txt: 'Retiens tout, puis sers les boissons, dans n’importe quel ordre', y: .56, left: cmdArr(r) - .45 - u, cards: [
+          {ico: pad, cap: 'retiens le carnet'}, {ico: drinks, ok: true, cap: 'les bonnes boissons'}, {ico: (gg, sz) => cmdDrink(gg, 'rouge', 0, sz * .35, sz * .75, t), ok: false, cap: 'pas commandée : perdu'}]});
+        else dsRules(g, W, H, t, u, {title: 'Coup de feu !', txt: 'Pendant le service, l’étagère va changer de place', y: .56, left: cmdArr(r) - .45 - u, cards: [
+          {ico: shelf, cap: 'les boissons bougent'}, {ico: (gg, sz) => DS_ICO.check(gg, 0, 0, sz * .7, DS.good), ok: true, cap: 'regarde avant de toucher'}]});
       }
       fx.draw(g); ban.draw(g, W, H * .42, dt, W * .08); drawPops(g, dt);
     },
@@ -1800,6 +1812,10 @@ function tapeScene(cfg, q) {
       if (t - S.flash < .5) { g.fillStyle = `rgba(${Math.floor(t * 8) % 2 ? '255,40,40' : '40,80,255'},${(.25 * (1 - (t - S.flash) / .5)).toFixed(2)})`; g.fillRect(0, 0, W, H); }
       tx(g, String(Math.max(0, S.score)), W * .12, H * .055, W * .08, MGOLD); txf(g, 'points', W * .12, H * .09, W * .028, '#fff', {w: 700});
       if (S.combo >= 2) txf(g, `combo ×${S.combo}`, W * .5, H * .06, W * .04, '#ffd98a', {w: 800});
+      if (!window.__thumbClean) dsLegend(g, W / 2, H * .935, H * .058, [                       // la règle, toujours sous les yeux : les potes oui, les gendarmes non
+        [(gg, sz) => dsPortrait(gg, 'Nathan', 0, 0, sz * .42), 'un pote +1', '#1f6b37'],
+        [(gg, sz) => { cmdDrink(gg, 'pinte', 0, sz * .42, sz * .8, t); dsText(gg, '★', sz * .3, -sz * .3, sz * .4, DS.gold, {out: DS.ink, ow: 2}); }, 'dorée +3', '#a8770c'],
+        [(gg, sz) => drawTpChar(gg, {k: 'flic'}, 0, sz * .55, sz * .62, t, 1), 'gendarme −2', '#9b2a22']], t, W * .94);
       fx.draw(g); ban.draw(g, W, H * .2, dt, W * .08); drawPops(g, dt);
     },
     value: () => Math.max(0, S.score), live: () => Math.max(0, S.score),
