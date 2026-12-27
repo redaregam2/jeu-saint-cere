@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-26-babyfoot">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-27-commande">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -12109,6 +12109,10 @@ function commandeScene(cfg, q) {
     const pos = j => [W * (.18 + (j % 3) * .32), H * (.745 + Math.floor(j / 3) * .135)];
     if (r < 2) return pos(i); const a = pos(i), b = pos(P.shelf.indexOf(i)); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
   };
+  // l'étagère rangée autrement à partir de la manche 3 (elle s'y déplace au début du service), et elle le reste ensuite :
+  // l'affichage ET les touches lisent la même position (avant, aux manches 4 et 5, l'étagère était redessinée dans l'ordre
+  // d'origine alors que les touches restaient mélangées : une bonne commande comptait faux)
+  const mvAt = (r, t) => r < 2 ? 0 : r > 2 ? 1 : S.ph === 'serve' ? easeOut(Math.min(1, (t - S.serveT) / .6)) : S.ph === 'res' ? 1 : 0;
   const TY = () => H * .598, slotX = (i, m) => W / 2 + (i - (m - 1) / 2) * W * .135;
   const left = () => { const l = P.rounds[S.r].fin.slice(); S.served.forEach(d => { const j = l.indexOf(d); if (j >= 0) l.splice(j, 1); }); return l; };
   function verdict(how, rem) {
@@ -12133,7 +12137,7 @@ function commandeScene(cfg, q) {
     init(w, h) { W = w; H = h; P = cmdPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, serveT: 0, served: [], nOk: 0, bonus: 0, res: [], bad: -1, how: '', press: -1, pressT: -9, ti: 0}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode || S.ph !== 'serve') return;
-      for (let i = 0; i < 6; i++) { const [bx, by] = slot(i, S.r, 1); if (Math.abs(x - bx) < W * .15 && Math.abs(y - by) < H * .065) { S.press = i; S.pressT = t; serve(t, i); return; } }
+      for (let i = 0; i < 6; i++) { const [bx, by] = slot(i, S.r, mvAt(S.r, t)); if (Math.abs(x - bx) < W * .15 && Math.abs(y - by) < H * .065) { S.press = i; S.pressT = t; serve(t, i); return; } }
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
@@ -12151,7 +12155,7 @@ function commandeScene(cfg, q) {
       const dt = 1 / 60, r = Math.min(CMD_N.length - 1, S.r), R0 = P.rounds[r], u = t - S.phT, m = CMD_N[r], ink = DS.ink, clean = !!window.__thumbClean;
       const bk = 'cmd2' + (dsFonts() ? 'f' : ''); if (!BG[bk]) for (const kk in BG) delete BG[kk];
       bgLayer(g, W, H, BG, bk, x => cmdPaintBar(x, W, H));
-      const mv = r === 2 ? (S.ph === 'serve' ? easeOut(Math.min(1, (t - S.serveT) / .6)) : S.ph === 'res' ? 1 : 0) : 0;
+      const mv = mvAt(r, t);
       // les boissons qui volent de l'étagère au plateau (repérées ici : marche aussi chez les spectateurs)
       if (seenR !== S.r || S.served.length < seen) { seen = 0; seenR = S.r; FLY.length = 0; for (const k in DROP) delete DROP[k]; }
       const live = t - lastD < .25; lastD = t;                  // après un trou (onglet en veille, rendu ponctuel) : pas d'envol, la boisson est déjà posée
@@ -19963,7 +19967,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-26-babyfoot';
+const BUILD = 'maury3d-2026-12-27-commande';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
