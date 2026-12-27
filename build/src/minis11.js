@@ -24,27 +24,31 @@ function mpLive(R) {                                          // la dernière no
 // un pote en dessin : son visage (sa photo) sur un petit corps à sa couleur. pose : stand, jump, fall, out, cheer
 function mpKid(g, x, y, s, n, col, pose = 'stand', k = 0, alpha = 1) {
   g.save(); g.globalAlpha = alpha; g.translate(x, y);
-  const skin = '#e9b48c', dk = shade(col, -.3);
+  const ink = DS.ink, skin = '#f2c49e', dk = shade(col, -.3), lw = Math.max(1.5, s * .05); g.lineCap = 'round'; g.lineJoin = 'round';
   if (pose === 'fall') g.rotate(-.5 * Math.sin(Math.min(1, k) * Math.PI));
   if (pose === 'out') { g.translate(0, s * .55); }
-  // les jambes
+  // les jambes et les baskets
   const tuck = pose === 'jump' ? .55 : 0, sit = pose === 'out';
   for (const sd of [-1, 1]) {
     g.beginPath();
     if (sit) { g.moveTo(sd * s * .16, -s * .62); g.lineTo(sd * s * .5, -s * .48); g.lineTo(sd * s * .55, -s * .05); }
     else { g.moveTo(sd * s * .16, -s * .62); g.quadraticCurveTo(sd * s * (.22 + tuck * .3), -s * (.32 + tuck * .1), sd * s * (.14 + tuck * .1), -s * tuck * .3); }
-    g.strokeStyle = '#2b3150'; g.lineWidth = s * .2; g.lineCap = 'round'; g.stroke();
-    ell(g, sd * s * (sit ? .6 : .16 + tuck * .12), -s * (sit ? .03 : tuck * .3), s * .13, s * .07, '#f4f4f4');
+    g.strokeStyle = ink; g.lineWidth = s * .2 + lw * 2; g.stroke(); g.strokeStyle = '#34406a'; g.lineWidth = s * .2; g.stroke();
+    const fx2 = sd * s * (sit ? .6 : .16 + tuck * .12), fy2 = -s * (sit ? .03 : tuck * .3); ell(g, fx2, fy2, s * .14 + lw, s * .075 + lw, ink); ell(g, fx2, fy2, s * .14, s * .075, '#fbfbf7');
   }
   // le corps
-  rr(g, -s * .34, -s * 1.38, s * .68, s * .8, s * .2, col); rr(g, -s * .34, -s * .72, s * .68, s * .1, s * .04, dk);
-  g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-s * .3, -s * 1.33, s * .12, s * .6);
+  rr(g, -s * .35, -s * 1.39, s * .7, s * .81, s * .21, col, ink, lw); rr(g, -s * .35, -s * .72, s * .7, s * .1, s * .04, dk, ink, lw * .8);
+  g.save(); rrect(g, -s * .35, -s * 1.39, s * .7, s * .81, s * .21); g.clip(); g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(-s * .16, -s * 1.15, s * .11, s * .3, -.3, 0, 7); g.fill(); g.restore();
   // les bras
   const up = pose === 'jump' || pose === 'cheer', wav = pose === 'cheer' ? Math.sin(k * 14) * .25 : 0;
-  for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * s * .3, -s * 1.25); const ex = sd * s * (up ? .62 : .44), ey = up ? -s * (1.85 + wav * sd) : -s * .75; g.quadraticCurveTo(sd * s * .55, -s * (up ? 1.45 : 1.05), ex, ey); g.strokeStyle = col; g.lineWidth = s * .17; g.stroke(); circ(g, ex, ey, s * .1, skin); }
-  // la tête
-  face(g, n, 0, -s * 1.72, s * .38, Math.max(1.5, s * .07));
-  if (pose === 'fall' || pose === 'out') for (let i = 0; i < 3; i++) { const a = k * 6 + i * 2.1; tx(g, '✦', Math.cos(a) * s * .45, -s * 2.2 + Math.sin(a) * s * .12, s * .3, '#ffe066', {st: false}); }
+  for (const sd of [-1, 1]) {
+    const ex = sd * s * (up ? .62 : .44), ey = up ? -s * (1.85 + wav * sd) : -s * .75, arm = () => { g.beginPath(); g.moveTo(sd * s * .3, -s * 1.25); g.quadraticCurveTo(sd * s * .55, -s * (up ? 1.45 : 1.05), ex, ey); };
+    arm(); g.strokeStyle = ink; g.lineWidth = s * .17 + lw * 2; g.stroke(); arm(); g.strokeStyle = col; g.lineWidth = s * .17; g.stroke();
+    circ(g, ex, ey, s * .1 + lw, ink); circ(g, ex, ey, s * .1, skin);
+  }
+  // la tête : la vraie photo, en portrait du kit
+  dsPortrait(g, n, 0, -s * 1.74, s * .38, {col});
+  if (pose === 'fall' || pose === 'out') for (let i = 0; i < 3; i++) { const a = k * 6 + i * 2.1; dsText(g, '✦', Math.cos(a) * s * .45, -s * 2.24 + Math.sin(a) * s * .12, s * .32, DS.gold, {out: ink, ow: 2, sh: false}); }
   g.restore();
 }
 const mpRank = n => n === 1 ? '1er' : n + 'e';

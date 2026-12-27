@@ -345,8 +345,8 @@ function vitrailScene(cfg, q) {
     IMG = {k, center: vtRose(R, k, -1, cfg.seed, jw, P.bg), rings: [0, 1, 2].map(i => vtRose(R, k, i, cfg.seed, jw, P.bg)), lancet: null};
   }
   function check(t) {
-    if (S.round === 0 && !drag && ringsOk() && !S.done1) { S.done1 = t; ban.show('La rosace s’illumine !', MGOLD, 'au tour du grand vitrail', 1.5); L.snd('fanfare'); L.vib([30, 40, 30]); const [cx, cy] = RC(); fx.burst(cx, cy, 34, ['#ffd84d', '#ffffff', '#7cc4ff', '#ff6a8a'], 260, 1, 0, 4); }
-    if (S.round === 1 && tilesOk() && !S.done2) { S.done2 = t; ban.show('Le vitrail est complet !', MGOLD, `en ${nf(t, 1)} s`, 2); L.snd('fanfare'); L.snd('cheer'); L.vib([40, 60, 40]); fx.burst(W / 2, H * .45, 40, ['#ffd84d', '#ffffff', '#7cc4ff', '#ff6a8a', '#7cf08a'], 300, 1.2, 0, 4); }
+    if (S.round === 0 && !drag && ringsOk() && !S.done1) { S.done1 = t; ban.show('La rosace s’illumine !', DS.gold, 'au tour du grand vitrail', 1.5); L.snd('fanfare'); L.vib([30, 40, 30]); const [cx, cy] = RC(); fx.burst(cx, cy, 34, {cols: [DS.gold, '#ffffff', '#7cc4ff', '#ff6a8a'], sp: 260, life: 1, grav: 0}); fx.burst(cx, cy, 10, {kind: 'star', cols: [DS.gold, '#fff'], sp: 200, life: .9, grav: 0}); }
+    if (S.round === 1 && tilesOk() && !S.done2) { S.done2 = t; ban.show('Le vitrail est complet !', DS.gold, `en ${nf(t, 1)} s`, 2); L.snd('fanfare'); L.snd('cheer'); L.vib([40, 60, 40]); fx.burst(W / 2, H * .45, 40, {cols: [DS.gold, '#ffffff', '#7cc4ff', '#ff6a8a', '#7cf08a'], sp: 300, life: 1.2, grav: 0}); fx.burst(W / 2, H * .45, 12, {kind: 'star', cols: [DS.gold, '#fff'], sp: 220, life: 1, grav: 0}); }
   }
   function turnRing(i, t, steps) { const was = ((S.rk[i] % 8) + 8) % 8 === 0; S.rk[i] += steps; const now = ((S.rk[i] % 8) + 8) % 8 === 0; L.snd('tok', 1 + i * .15); if (now && !was) { L.snd('ding'); S.glow = {i, t}; } check(t); }
   function turnTile(i, t) { S.tk[i]++; L.snd('tok', 1.2); if (tileOk(i)) L.snd('pop'); check(t); }
@@ -354,15 +354,17 @@ function vitrailScene(cfg, q) {
   const stone = (g, path, c1, c2) => { path(); const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.fill(); };
   function drawRose(g, t) {
     const [cx, cy] = RC(), R = RR(), k = IMG.k, lit = S.done1 ? clamp01((t - S.done1) / .6) : 0;
-    stone(g, () => { g.beginPath(); g.arc(cx, cy, R * 1.12, 0, Math.PI * 2); }, '#cbb48a', '#8f7a58');
-    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; circ(g, cx + Math.cos(a) * R * 1.06, cy + Math.sin(a) * R * 1.06, R * .025, 'rgba(90,72,48,.55)'); }
-    circ(g, cx, cy, R * 1.0, '#1a1622');
+    circ(g, cx, cy + R * .03, R * 1.15 + 3, 'rgba(10,8,20,.45)'); circ(g, cx, cy, R * 1.14 + 3, DS.ink);
+    stone(g, () => { g.beginPath(); g.arc(cx, cy, R * 1.14, 0, Math.PI * 2); }, '#e2cc9c', '#a48b62');
+    g.beginPath(); g.arc(cx, cy, R * 1.1, Math.PI * 1.05, Math.PI * 1.75); g.strokeStyle = 'rgba(255,246,220,.55)'; g.lineWidth = R * .02; g.stroke();
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, bx = cx + Math.cos(a) * R * 1.07, by = cy + Math.sin(a) * R * 1.07; circ(g, bx, by, R * .03 + 1.5, DS.ink); circ(g, bx, by, R * .03, i % 2 ? '#c9ad7a' : '#d9bf8c'); circ(g, bx - R * .008, by - R * .008, R * .011, 'rgba(255,250,230,.7)'); }
+    circ(g, cx, cy, R * 1.0 + 2.5, DS.ink); circ(g, cx, cy, R * 1.0, '#1a1622');
     const draw1 = (img, ang) => { const w = img.width / k; g.save(); g.translate(cx, cy); g.rotate(ang); g.drawImage(img, -w / 2, -w / 2, w, w); g.restore(); };
     draw1(IMG.center, 0);
     for (let i = 0; i < 3; i++) draw1(IMG.rings[i], S.va[i]);
     // la pierre entre les anneaux (fixe) et les rayons de pierre du centre
-    for (const rr of [.225, .4875, .74]) { g.beginPath(); g.arc(cx, cy, R * rr, 0, Math.PI * 2); g.strokeStyle = '#b39c74'; g.lineWidth = R * .03; g.stroke(); g.beginPath(); g.arc(cx, cy, R * rr - R * .008, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,240,210,.35)'; g.lineWidth = 1.2; g.stroke(); }
-    g.beginPath(); g.arc(cx, cy, R * .995, 0, Math.PI * 2); g.strokeStyle = '#b39c74'; g.lineWidth = R * .03; g.stroke();
+    for (const rr of [.225, .4875, .74]) { g.beginPath(); g.arc(cx, cy, R * rr, 0, Math.PI * 2); g.strokeStyle = DS.ink; g.lineWidth = R * .03 + 4; g.stroke(); g.beginPath(); g.arc(cx, cy, R * rr, 0, Math.PI * 2); g.strokeStyle = '#d2b98a'; g.lineWidth = R * .03; g.stroke(); g.beginPath(); g.arc(cx, cy, R * rr - R * .008, 0, Math.PI * 2); g.strokeStyle = 'rgba(255,240,210,.35)'; g.lineWidth = 1.2; g.stroke(); }
+    g.beginPath(); g.arc(cx, cy, R * .995, 0, Math.PI * 2); g.strokeStyle = '#d2b98a'; g.lineWidth = R * .03; g.stroke(); g.beginPath(); g.arc(cx, cy, R * .995 - R * .015, 0, Math.PI * 2); g.strokeStyle = DS.ink; g.lineWidth = 2; g.stroke();
     if (lit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .28 * lit * (.8 + .2 * Math.sin(t * 3)); draw1(IMG.center, 0); for (let i = 0; i < 3; i++) draw1(IMG.rings[i], S.va[i]); g.restore(); }
     // l'anneau remis en place brille un instant ; celui qu'on tient s'éclaire
     if (S.glow && t - S.glow.t < .6) { const [a0, a1] = VT_RINGS[S.glow.i], k2 = (t - S.glow.t) / .6; g.beginPath(); g.arc(cx, cy, R * (a0 + a1) / 2, 0, Math.PI * 2); g.strokeStyle = `rgba(255,236,170,${.5 * (1 - k2)})`; g.lineWidth = R * (a1 - a0) * (1 + k2 * .3); g.stroke(); }
@@ -372,7 +374,8 @@ function vitrailScene(cfg, q) {
     if (!IMG.lancet) IMG.lancet = vtLancet(LW(), IMG.k, cfg.seed, P.subj);   // taillée seulement quand on y arrive
     const Lc = IMG.lancet, ww = LW(), x0 = LX(), y0 = LY(), a = ww / 2, ts = ww / VT_COLS, k = Lc.k, lit = S.done2 ? clamp01((t - S.done2) / .6) : 0;
     const arch = (pad) => { g.beginPath(); g.moveTo(x0 - pad, y0 + a + VT_ROWS * ts + pad); g.lineTo(x0 - pad, y0 + a); g.arc(x0 + a, y0 + a, a + pad, Math.PI, 0); g.lineTo(x0 + ww + pad, y0 + a + VT_ROWS * ts + pad); g.closePath(); };
-    stone(g, () => arch(W * .07), '#cbb48a', '#8a7454'); stone(g, () => arch(W * .035), '#b8a07a', '#a08860');
+    arch(W * .07 + 3); g.fillStyle = DS.ink; g.fill();
+    stone(g, () => arch(W * .07), '#e2cc9c', '#a08760'); arch(W * .035 + 2); g.fillStyle = DS.ink; g.fill(); stone(g, () => arch(W * .035), '#cdb486', '#ad946a');
     arch(0); g.fillStyle = '#1a1622'; g.fill();
     // l'ogive (fixe) puis les carreaux, chacun tourné
     g.save(); g.beginPath(); g.rect(x0 - 2, y0 - 2, ww + 4, a + 2); g.clip(); g.drawImage(Lc.img, x0, y0, Lc.img.width / k, Lc.img.height / k); g.restore();
@@ -385,11 +388,11 @@ function vitrailScene(cfg, q) {
     // les barlotières (barres de fer) entre les carreaux, et le meneau de pierre autour
     g.strokeStyle = '#26232b'; g.lineWidth = 4; for (let r = 0; r <= VT_ROWS; r++) { g.beginPath(); g.moveTo(x0, y0 + a + r * ts); g.lineTo(x0 + ww, y0 + a + r * ts); g.stroke(); }
     for (let c = 1; c < VT_COLS; c++) { g.beginPath(); g.moveTo(x0 + c * ts, y0 + a); g.lineTo(x0 + c * ts, y0 + a + VT_ROWS * ts); g.stroke(); }
-    arch(0); g.strokeStyle = '#b39c74'; g.lineWidth = 4; g.stroke();
+    arch(0); g.strokeStyle = '#d2b98a'; g.lineWidth = 4; g.stroke(); arch(-2); g.strokeStyle = DS.ink; g.lineWidth = 2; g.stroke();
   }
   return {
     skin: 'ds', dur: VT_DUR, hint: 'Remets le vitrail en ordre, le plus vite possible',
-    init(w, h) { W = w; H = h; P = vitrailPlan(cfg.seed); S = {round: 0, rk: P.rings.slice(), va: P.rings.map(v => v * Math.PI / 4), tk: P.tiles.slice(), tv: P.tiles.map(v => v * Math.PI / 2), done1: 0, done2: 0, r2: 0}; IMG = null; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; P = vitrailPlan(cfg.seed); S = {round: 0, rk: P.rings.slice(), va: P.rings.map(v => v * Math.PI / 4), tk: P.tiles.slice(), tv: P.tiles.map(v => v * Math.PI / 2), done1: 0, done2: 0, r2: 0}; IMG = null; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode || S.done2) return;
       if (S.round === 0) { const i = ringAt(x, y); if (i >= 0 && !S.done1) drag = {ring: i, a0: angAt(x, y), base: S.va[i], moved: false}; }
@@ -421,27 +424,32 @@ function vitrailScene(cfg, q) {
     draw(g, t) {
       const dt = 1 / 60;
       if (!IMG) build(g);
-      bgLayer(g, W, H, BG, 'nef', g => {
-        // la nef dans la pénombre : grands blocs de calcaire, deux colonnes, le dallage
-        g.fillStyle = vgrad(g, 0, H, ['#2a2430', '#3b3238', '#241f26']); g.fillRect(0, 0, W, H);
-        for (let y = 0, j = 0; y < H * .86; y += H * .045, j++) for (let x = (j % 2) * W * .09 - W * .09; x < W; x += W * .18) { rr(g, x + 1.5, y + 1.5, W * .18 - 3, H * .045 - 3, 2, `rgba(${150 + (x * 7 + y * 3) % 30},${128 + (x * 5) % 24},${100 + (y * 3) % 20},.16)`); }
-        for (const x of [.04, .96]) { const cx = W * x; g.fillStyle = vgrad(g, 0, H, ['#5a4c44', '#3a3034']); g.fillRect(cx - W * .045, 0, W * .09, H * .86); for (let i = 0; i < 3; i++) line(g, cx - W * .045 + W * (.02 + i * .025), 0, cx - W * .045 + W * (.02 + i * .025), H * .86, 'rgba(0,0,0,.18)', 2); rr(g, cx - W * .06, H * .13, W * .12, H * .025, 3, '#6b5a4e'); }
-        g.fillStyle = vgrad(g, H * .86, H, ['#4a4038', '#2c2622']); g.fillRect(0, H * .86, W, H * .14);
-        for (let i = 0; i < 7; i++) line(g, W * (i / 6), H * .86, W * (-.3 + i * .27), H, 'rgba(0,0,0,.25)', 1.5);
+      bgLayer(g, W, H, BG, 'nef2' + (dsFonts() ? 'f' : ''), g => {    // (refonte) la nef dans la pénombre : calcaire, deux piliers cernés, chapiteaux, dallage en perspective
+        const ink = DS.ink;
+        g.fillStyle = vgrad(g, 0, H, ['#2b2440', '#3d3248', '#241f30']); g.fillRect(0, 0, W, H);
+        for (let y = 0, j = 0; y < H * .86; y += H * .045, j++) for (let x = (j % 2) * W * .09 - W * .09; x < W; x += W * .18) { rr(g, x + 1.5, y + 1.5, W * .18 - 3, H * .045 - 3, 3, `rgba(${170 + (x * 7 + y * 3) % 30},${140 + (x * 5) % 24},${120 + (y * 3) % 20},.13)`, 'rgba(10,8,24,.35)', 1); }
+        const halo = g.createRadialGradient(W / 2, H * .45, W * .1, W / 2, H * .45, W * .7); halo.addColorStop(0, 'rgba(120,150,255,.16)'); halo.addColorStop(1, 'rgba(120,150,255,0)'); g.fillStyle = halo; g.fillRect(0, 0, W, H);
+        for (const x of [.045, .955]) { const cx = W * x, pw = W * .1; rr(g, cx - pw / 2, -4, pw, H * .865, 0, vgrad(g, 0, H, ['#7a6a5e', '#4c4048']), ink, 2.5); for (let i = 1; i < 4; i++) line(g, cx - pw / 2 + pw * i / 4, 0, cx - pw / 2 + pw * i / 4, H * .86, 'rgba(10,8,24,.3)', 2); line(g, cx - pw * .38, 0, cx - pw * .38, H * .86, 'rgba(255,240,220,.15)', 2);
+          rr(g, cx - pw * .66, H * .125, pw * 1.32, H * .03, 4, '#8f7d6c', ink, 2); rr(g, cx - pw * .56, H * .155, pw * 1.12, H * .014, 3, '#6e5f54', ink, 1.6); rr(g, cx - pw * .66, H * .835, pw * 1.32, H * .028, 4, '#8f7d6c', ink, 2); }
+        g.fillStyle = vgrad(g, H * .86, H, ['#4e4352', '#2a2430']); g.fillRect(0, H * .86, W, H * .14); line(g, 0, H * .86, W, H * .86, ink, 3);
+        for (let i = 0; i < 9; i++) line(g, W * (i / 8), H * .86, W * (-.5 + i * .25), H, 'rgba(10,8,24,.35)', 1.5); for (const y of [.9, .95]) line(g, 0, H * y, W, H * y, 'rgba(10,8,24,.3)', 1.5);
         // le présentoir à cierges en fer forgé
-        rr(g, W * .3, H * .93, W * .4, H * .012, 3, '#1c1a1e'); for (const x of [.32, .68]) line(g, W * x, H * .93, W * x, H * .99, '#1c1a1e', 3);
+        rr(g, W * .3, H * .93, W * .4, H * .014, 3, '#2a2730', ink, 2); for (const x of [.32, .68]) { line(g, W * x, H * .93, W * x, H * .995, ink, 5); line(g, W * x, H * .93, W * x, H * .995, '#3a3640', 2.5); }
+        dsGrain(g, W, H, .04);
       });
       // la lumière colorée qui tombe sur les dalles quand un vitrail est complet
       const lit = S.round === 0 ? (S.done1 ? clamp01((t - S.done1) / .8) : 0) : (S.done2 ? clamp01((t - S.done2) / .8) : 0);
       if (lit > 0) { g.save(); g.globalCompositeOperation = 'lighter'; VT_JEWEL.forEach((c, i) => { const x = W * (.15 + i * .1), gr = g.createLinearGradient(0, H * .3, 0, H); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(1, `rgba(${c},${.16 * lit})`); g.fillStyle = gr; g.beginPath(); g.moveTo(W / 2 + (x - W / 2) * .3, H * .3); g.lineTo(W / 2 + (x - W / 2) * .3 + W * .03, H * .3); g.lineTo(x + W * .07, H); g.lineTo(x - W * .02, H); g.closePath(); g.fill(); }); g.restore(); }
       if (S.round === 0) drawRose(g, t); else drawLancet(g, t);
       // les cierges (flammes qui dansent)
-      for (let i = 0; i < 7; i++) { const x = W * (.34 + i * .053), y = H * .93, hh = H * (.025 + (i % 3) * .008); rr(g, x - 4, y - hh, 8, hh, 2, '#f4efe2'); const fl = 1 + Math.sin(t * 9 + i * 2) * .15; g.beginPath(); g.ellipse(x, y - hh - 6 * fl, 3.2, 7 * fl, 0, 0, Math.PI * 2); g.fillStyle = '#ffd36a'; g.fill(); g.beginPath(); g.ellipse(x, y - hh - 5 * fl, 1.6, 4 * fl, 0, 0, Math.PI * 2); g.fillStyle = '#fff6d0'; g.fill(); const gl = g.createRadialGradient(x, y - hh - 6, 1, x, y - hh - 6, 22); gl.addColorStop(0, 'rgba(255,200,90,.35)'); gl.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = gl; g.fillRect(x - 22, y - hh - 28, 44, 44); }
+      for (let i = 0; i < 7; i++) { const x = W * (.34 + i * .053), y = H * .93, hh = H * (.025 + (i % 3) * .008); rr(g, x - 4.5, y - hh, 9, hh, 2, '#f6f1e4', DS.ink, 1.6); const fl = 1 + Math.sin(t * 9 + i * 2) * .15; g.beginPath(); g.ellipse(x, y - hh - 6 * fl, 3.2, 7 * fl, 0, 0, Math.PI * 2); g.fillStyle = '#ffd36a'; g.fill(); g.beginPath(); g.ellipse(x, y - hh - 5 * fl, 1.6, 4 * fl, 0, 0, Math.PI * 2); g.fillStyle = '#fff6d0'; g.fill(); const gl = g.createRadialGradient(x, y - hh - 6, 1, x, y - hh - 6, 22); gl.addColorStop(0, 'rgba(255,200,90,.35)'); gl.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = gl; g.fillRect(x - 22, y - hh - 28, 44, 44); }
       // la plaque : l'étape et la consigne
-      rr(g, W * .05, H * .015, W * .9, H * .1, 12, 'rgba(20,16,26,.82)', '#b39c74', 2);
-      tx(g, S.round === 0 ? 'La rosace' : VT_SUBJ[P.subj].name, W / 2, H * .045, W * .055, '#ffe6a8', {st: false, mw: W * .78});
-      txf(g, S.round === 0 ? 'Tourne les anneaux : chaque pétale d’une seule couleur' : 'Touche les carreaux pour les remettre droits', W / 2, H * .087, W * .035, '#e8dcc4', {w: 600, mw: W * .84});
-      for (let i = 0; i < 2; i++) circ(g, W * (.1 + i * .045), H * .045, 5, (i === 0 ? S.done1 : S.done2) ? MGOLD : i === S.round ? '#ffffff' : 'rgba(255,255,255,.25)');
+      if (!window.__thumbClean) {
+        dsPanel(g, W * .05, H * .015, W * .9, H * .1, {fill: '#2e2742', r: 16, lip: 4});
+        dsText(g, S.round === 0 ? 'La rosace' : VT_SUBJ[P.subj].name, W / 2, H * .045, W * .058, DS.gold, {out: DS.ink, ow: 3, mw: W * .7});
+        dsText(g, S.round === 0 ? 'Tourne les anneaux : chaque pétale d’une seule couleur' : 'Touche les carreaux pour les remettre droits', W / 2, H * .088, W * .034, '#efe6d2', {f: DS.body, w: 800, sh: false, mw: W * .84});
+        for (let i = 0; i < 2; i++) { const dx = W * (.11 + i * .05), on = i === 0 ? S.done1 : S.done2; circ(g, dx, H * .045, 7, DS.ink); circ(g, dx, H * .045, 5, on ? DS.gold : i === S.round ? '#fff' : 'rgba(255,255,255,.25)'); }
+      }
       fx.draw(g); ban.draw(g, W, H * .5, dt, W * .085); drawPops(g, dt);
     },
     value: t => {
@@ -455,8 +463,8 @@ function vitrailScene(cfg, q) {
     snap: t => [t, S.round, S.done1, S.done2, ...S.rk, ...S.tk],
     apply(a) {
       const [, round, d1, d2, r0, r1, r2, ...tk] = a;
-      if (d1 && !S.done1) { S.done1 = d1; ban.show('La rosace s’illumine !', MGOLD, null, 1.3); }
-      if (d2 && !S.done2) { S.done2 = d2; ban.show('Le vitrail est complet !', MGOLD, null, 1.6); }
+      if (d1 && !S.done1) { S.done1 = d1; ban.show('La rosace s’illumine !', DS.gold, null, 1.3); }
+      if (d2 && !S.done2) { S.done2 = d2; ban.show('Le vitrail est complet !', DS.gold, null, 1.6); }
       S.round = round; S.rk = [r0, r1, r2]; S.tk = tk.slice(0, VT_COLS * VT_ROWS);
     },
     ai(v, salt = 1) {                                          // un bot : il remet les anneaux, puis les carreaux, pour finir à son temps (ou s'arrêter à son nombre de pièces)

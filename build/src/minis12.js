@@ -23,20 +23,17 @@ function mpHeart(g, x, y, s, col) {
   g.beginPath(); g.moveTo(x, y + s * .32); g.bezierCurveTo(x - s * .62, y - s * .12, x - s * .28, y - s * .62, x, y - s * .24);
   g.bezierCurveTo(x + s * .28, y - s * .62, x + s * .62, y - s * .12, x, y + s * .32); g.fillStyle = col; g.fill();
 }
-function mpToi(g, x, y, s, t) {                                // la flèche « TOI » au-dessus de ma tête
+function mpToi(g, x, y, s, t) {                                // la flèche « TOI » au-dessus de ma tête (style du kit : jaune, contour encre)
   const ay = y - Math.sin(t * 5) * s * .08;
-  g.beginPath(); g.moveTo(x, ay + s * .32); g.lineTo(x - s * .22, ay + s * .05); g.lineTo(x + s * .22, ay + s * .05); g.closePath(); g.fillStyle = MGOLD; g.fill();
-  rr(g, x - s * .5, ay - s * .38, s, s * .44, s * .2, MGOLD, '#2a1a0c', 2); txf(g, 'TOI', x, ay - s * .16, s * .3, '#2a1a0c', {w: 900});
+  g.beginPath(); g.moveTo(x, ay + s * .34); g.lineTo(x - s * .22, ay + s * .04); g.lineTo(x + s * .22, ay + s * .04); g.closePath(); g.fillStyle = DS.gold; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+  dsPanel(g, x - s * .52, ay - s * .4, s * 1.04, s * .46, {fill: DS.gold, r: s * .2, lip: 2, ew: 2}); dsText(g, 'TOI', x, ay - s * .16, s * .3, DS.ink, {sh: false});
 }
 function mpTag(g, x, y, s, nm, W) {                            // le nom sous un joueur
   const tw = Math.min(W * .22, s * 3.2); rr(g, x - tw / 2, y, tw, s * .42, s * .2, 'rgba(10,8,30,.55)'); txf(g, nm, x, y + s * .21, s * .27, '#fff', {w: 700, mw: tw * .92});
 }
 function mpMark(g, x, y, s, ok, k) {                           // ✓ ou ✗ au-dessus de la tête, qui saute puis s'efface
   if (k < 0 || k > 1) return; const a = k > .7 ? (1 - k) / .3 : 1, sc = k < .15 ? .6 + k / .15 * .5 : 1.1 - Math.min(.1, (k - .15));
-  g.save(); g.globalAlpha = clamp01(a); circ(g, x, y, s * .3 * sc + 2, '#fff'); circ(g, x, y, s * .3 * sc, ok ? '#22b35e' : '#e5484d');
-  g.strokeStyle = '#fff'; g.lineWidth = s * .08; g.lineCap = 'round'; g.beginPath();
-  if (ok) { g.moveTo(x - s * .13, y); g.lineTo(x - s * .03, y + s * .1); g.lineTo(x + s * .14, y - s * .1); } else { g.moveTo(x - s * .1, y - s * .1); g.lineTo(x + s * .1, y + s * .1); g.moveTo(x + s * .1, y - s * .1); g.lineTo(x - s * .1, y + s * .1); }
-  g.stroke(); g.restore();
+  g.save(); g.globalAlpha = clamp01(a); dsMark(g, x, y, s * .28 * sc, ok); g.restore();
 }
 // le plan d'un bot dans un jeu à éliminations : quelles manches il rate pour finir pile à v (N manches, « lives » erreurs permises)
 function mpFails(N, lives, v, r) {
@@ -65,29 +62,31 @@ function mairePlan(seed) {
 // un pote avec ses deux drapeaux : rouge dans la main à gauche de l'écran, bleu à droite. up : 0 aucun levé, 1 rouge, 2 bleu
 function flagKid(g, x, y, s, n, col, up, k, alpha = 1, out = false) {
   g.save(); g.globalAlpha = alpha; g.translate(x, y); if (out) g.translate(0, s * .55);
-  const skin = '#e9b48c', dk = shade(col, -.3);
-  for (const sd of [-1, 1]) {
+  const ink = DS.ink, skin = '#f2c49e', dk = shade(col, -.3), lw = Math.max(1.6, s * .05); g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const sd of [-1, 1]) {                                     // les jambes et les baskets
     g.beginPath();
     if (out) { g.moveTo(sd * s * .16, -s * .62); g.lineTo(sd * s * .5, -s * .48); g.lineTo(sd * s * .55, -s * .05); }
     else { g.moveTo(sd * s * .16, -s * .62); g.quadraticCurveTo(sd * s * .22, -s * .32, sd * s * .14, 0); }
-    g.strokeStyle = '#2b3150'; g.lineWidth = s * .2; g.lineCap = 'round'; g.stroke();
-    ell(g, sd * s * (out ? .6 : .16), -s * (out ? .03 : 0), s * .13, s * .07, '#f4f4f4');
+    g.strokeStyle = ink; g.lineWidth = s * .2 + lw * 2; g.stroke(); g.strokeStyle = '#34406a'; g.lineWidth = s * .2; g.stroke();
+    const fx2 = sd * s * (out ? .6 : .18), fy2 = -s * (out ? .03 : 0); ell(g, fx2, fy2, s * .15 + lw, s * .08 + lw, ink); ell(g, fx2, fy2, s * .15, s * .08, '#fbfbf7');
   }
-  rr(g, -s * .34, -s * 1.38, s * .68, s * .8, s * .2, col); rr(g, -s * .34, -s * .72, s * .68, s * .1, s * .04, dk);
+  rr(g, -s * .36, -s * 1.4, s * .72, s * .82, s * .22, col, ink, lw); rr(g, -s * .36, -s * .72, s * .72, s * .1, s * .04, dk, ink, lw * .8);
+  g.save(); rrect(g, -s * .36, -s * 1.4, s * .72, s * .82, s * .22); g.clip(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(-s * .16, -s * 1.15, s * .12, s * .3, -.3, 0, 7); g.fill(); g.restore();
   for (const sd of [-1, 1]) {
     const raised = (sd < 0 && up === 1) || (sd > 0 && up === 2), fc = sd < 0 ? MA_RED : MA_BLUE;
     const ex = sd * s * (raised ? .55 : .5), ey = raised ? -s * 1.95 : -s * .78;
-    g.beginPath(); g.moveTo(sd * s * .3, -s * 1.25); g.quadraticCurveTo(sd * s * .58, -s * (raised ? 1.5 : 1.05), ex, ey); g.strokeStyle = col; g.lineWidth = s * .17; g.lineCap = 'round'; g.stroke();
+    const arm = () => { g.beginPath(); g.moveTo(sd * s * .3, -s * 1.25); g.quadraticCurveTo(sd * s * .58, -s * (raised ? 1.5 : 1.05), ex, ey); };
+    arm(); g.strokeStyle = ink; g.lineWidth = s * .17 + lw * 2; g.stroke(); arm(); g.strokeStyle = col; g.lineWidth = s * .17; g.stroke();
     const tx2 = raised ? ex + sd * s * .06 : ex + sd * s * .3, ty2 = raised ? ey - s * .8 : ey + s * .42, wv = Math.sin(k * 13 + sd) * s * (raised ? .07 : .02);
-    line(g, ex, ey, tx2, ty2, '#6b4a2a', s * .07);
+    line(g, ex, ey, tx2, ty2, ink, s * .07 + lw * 1.6); line(g, ex, ey, tx2, ty2, '#8a5a32', s * .07);
     g.beginPath();
-    if (raised) { g.moveTo(tx2, ty2); g.quadraticCurveTo(tx2 + sd * s * .28, ty2 + wv, tx2 + sd * s * .55, ty2 + s * .06 + wv); g.lineTo(tx2 + sd * s * .55, ty2 + s * .4 + wv); g.quadraticCurveTo(tx2 + sd * s * .28, ty2 + s * .34 - wv, tx2, ty2 + s * .32); }
+    if (raised) { g.moveTo(tx2, ty2); g.quadraticCurveTo(tx2 + sd * s * .28, ty2 + wv, tx2 + sd * s * .55, ty2 + s * .06 + wv); g.lineTo(tx2 + sd * s * .55, ty2 + s * .4 + wv); g.quadraticCurveTo(tx2 + sd * s * .28, ty2 + s * .34 - wv, tx2, ty2 + s * .36); }
     else { g.moveTo(tx2, ty2); g.lineTo(tx2 + sd * s * .3, ty2 - s * .12 + wv); g.lineTo(tx2 + sd * s * .26, ty2 + s * .18 + wv); g.lineTo(tx2 - sd * s * .02, ty2 + s * .2); }
-    g.closePath(); g.fillStyle = fc; g.fill(); g.strokeStyle = shade(fc, -.35); g.lineWidth = 1.2; g.stroke();
-    circ(g, ex, ey, s * .1, skin);
+    g.closePath(); g.fillStyle = fc; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke();
+    circ(g, ex, ey, s * .1 + lw, ink); circ(g, ex, ey, s * .1, skin);
   }
-  face(g, n, 0, -s * 1.72, s * .38, Math.max(1.5, s * .07));
-  if (out) for (let i = 0; i < 3; i++) { const a = k * 6 + i * 2.1; tx(g, '✦', Math.cos(a) * s * .45, -s * 2.2 + Math.sin(a) * s * .12, s * .3, '#ffe066', {st: false}); }
+  dsPortrait(g, n, 0, -s * 1.74, s * .38, {col});
+  if (out) for (let i = 0; i < 3; i++) { const a = k * 6 + i * 2.1; dsText(g, '✦', Math.cos(a) * s * .45, -s * 2.24 + Math.sin(a) * s * .12, s * .32, DS.gold, {out: ink, ow: 2, sh: false}); }
   g.restore();
 }
 function maireScene(cfg, q) {
@@ -98,8 +97,8 @@ function maireScene(cfg, q) {
     S.k = k + 1; S.lastRes = ok ? 1 : 0; S.resT = t;
     if (ok) S.score++; else { S.hearts--; if (S.hearts <= 0) S.out = t; }
     if (!this_._ghost && !this_.mode) {
-      if (ok) { L.snd('ding', 1 + Math.min(.4, S.score * .02)); popTxt(W / 2, H * .47, why || 'Bravo !', MGOOD); }
-      else { L.snd('buzz'); L.vib([60, 40, 60]); ban.show(S.out ? 'Éliminé !' : why || 'Raté !', MBAD, S.out ? `${S.score} ordre${S.score > 1 ? 's' : ''} réussi${S.score > 1 ? 's' : ''}` : `encore ${S.hearts} cœur${S.hearts > 1 ? 's' : ''}`, 1.05); fx.burst(W / 2, H * .7, 10, ['#e5484d', '#ffffff'], 140, .5, 200, 3); }
+      if (ok) { L.snd('ding', 1 + Math.min(.4, S.score * .02)); popTxt(W / 2, H * .47, why || 'Bravo !', DS.good); }
+      else { L.snd('buzz'); L.vib([60, 40, 60]); ban.show(S.out ? 'Éliminé !' : why || 'Raté !', DS.bad, S.out ? `${S.score} ordre${S.score > 1 ? 's' : ''} réussi${S.score > 1 ? 's' : ''}` : `encore ${S.hearts} cœur${S.hearts > 1 ? 's' : ''}`, 1.05); fx.burst(W / 2, H * .7, 10, {kind: 'dot', cols: [DS.bad, '#ffffff'], sp: 160, life: .5}); }
     }
     this_.urgent = true;
   }
@@ -111,7 +110,7 @@ function maireScene(cfg, q) {
   }
   return {
     skin: 'ds', dur: P.end + .4, hint: 'Lève le bon drapeau… seulement si le maire a dit « Le maire a dit » !',
-    init(w, h) { W = w; H = h; this_ = this; S = {k: 0, score: 0, hearts: MA_LIVES, out: 0, raise: 0, raiseT: -9, lastRes: -1, resT: -9, endShown: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, maireScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
+    init(w, h) { W = w; H = h; this_ = this; S = {k: 0, score: 0, hearts: MA_LIVES, out: 0, raise: 0, raiseT: -9, lastRes: -1, resT: -9, endShown: 0}; fx = mkFx2(); ban = dsBanner(); dsFonts(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, maireScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) { if (this.mode || S.out || t < MA_GO - .2 || S.k >= MA_N) return; wave(x < W / 2 ? 0 : 1, t); if (!this.mode) L.snd('swish'); },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
@@ -133,67 +132,96 @@ function maireScene(cfg, q) {
           }
         }
       }
-      if (S.k >= MA_N && !S.endShown) { S.endShown = t; if (!this._ghost && !this.mode) { ban.show('Fin du discours !', MGOLD, `${S.score} / ${MA_N}`, 1.4); L.snd('fanfare'); } }
+      if (S.k >= MA_N && !S.endShown) { S.endShown = t; if (!this._ghost && !this.mode) { ban.show('Fin du discours !', DS.gold, `${S.score} / ${MA_N}`, 1.4); L.snd('fanfare'); } }
       if (S.endShown && t - S.endShown > 1.4) this.over = true;
     },
     draw(g, t) {
       const dt = 1 / 60;
       // la mairie : toit d'ardoise, horloge, deux rangées de fenêtres, le balcon et les drapeaux, la place pavée
-      bgLayer(g, W, H, BG, 'mairie', b => {
-        b.fillStyle = vgrad(b, 0, H * .2, ['#7cc3ff', '#d4ecff']); b.fillRect(0, 0, W, H * .2);
-        b.fillStyle = '#4f5868'; b.beginPath(); b.moveTo(-W * .02, H * .14); b.lineTo(W * .1, H * .06); b.lineTo(W * .9, H * .06); b.lineTo(W * 1.02, H * .14); b.closePath(); b.fill();
-        b.fillStyle = '#5d6678'; for (let x = W * .12; x < W * .9; x += W * .06) b.fillRect(x, H * .065, 2, H * .07);
-        rr(b, W * .42, H * .02, W * .16, H * .1, 6, '#e8dcc4', '#bfae8c', 2); circ(b, W * .5, H * .065, W * .05, '#fff'); b.strokeStyle = '#333'; b.lineWidth = 2; b.beginPath(); b.arc(W * .5, H * .065, W * .05, 0, Math.PI * 2); b.stroke();
-        line(b, W * .5, H * .065, W * .5, H * .045, '#222', 2.5); line(b, W * .5, H * .065, W * .525, H * .07, '#222', 2);
-        b.fillStyle = vgrad(b, H * .14, H * .52, ['#efe4cc', '#e2d3b4']); b.fillRect(0, H * .14, W, H * .38);
-        b.fillStyle = 'rgba(160,140,100,.25)'; for (let y = H * .16; y < H * .52; y += H * .035) b.fillRect(0, y, W, 1);
-        for (const row of [.17, .36]) for (let i = 0; i < 5; i++) { const x = W * (.07 + i * .19), wy = H * row, ww = W * .1, wh = H * .1; if (row === .17 && i === 2) continue; rr(b, x - 3, wy - 3, ww + 6, wh + 6, 3, '#cbb98f'); rr(b, x, wy, ww, wh, 2, '#2b3a55'); line(b, x + ww / 2, wy, x + ww / 2, wy + wh, '#cbb98f', 2); line(b, x, wy + wh * .45, x + ww, wy + wh * .45, '#cbb98f', 2); rr(b, x - 4, wy + wh, ww + 8, H * .012, 2, '#bfae8c'); }
-        rr(b, W * .38, H * .36, W * .24, H * .16, 6, '#7a4a2a'); b.fillStyle = '#5e3820'; b.fillRect(W * .495, H * .37, 3, H * .15);
-        rr(b, W * .3, H * .325, W * .4, H * .03, 4, '#2f3b5a'); txf(b, 'MAIRIE', W / 2, H * .34, H * .022, '#f4e7c5', {w: 800});
-        b.fillStyle = vgrad(b, H * .52, H, ['#b8ab95', '#9c8f7a']); b.fillRect(0, H * .52, W, H * .48);
-        b.strokeStyle = 'rgba(80,70,55,.25)'; b.lineWidth = 1;
-        for (let y = H * .53, i = 0; y < H; y += H * .03, i++) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); for (let x = (i % 2) * W * .04; x < W; x += W * .08) { b.beginPath(); b.moveTo(x, y); b.lineTo(x, y + H * .03); b.stroke(); } }
-        for (let i = 0; i < 3; i++) rr(b, W * (.33 - i * .02), H * (.5 + i * .012), W * (.34 + i * .04), H * .014, 2, ['#d6cab2', '#ccbfa6', '#c2b49a'][i]);
+      bgLayer(g, W, H, BG, 'mairie2' + (dsFonts() ? 'f' : ''), b => {    // (refonte) la mairie en pierre blonde, toit d'ardoise, horloge, persiennes, porte en arc, la place pavée
+        const ink = DS.ink;
+        b.fillStyle = vgrad(b, 0, H * .2, ['#69b8ff', '#cfe9ff']); b.fillRect(0, 0, W, H * .2);
+        for (const [cx0, cy0, k] of [[.14, .04, 1], [.86, .07, .8]]) { const c = (dx, dy, r) => { b.beginPath(); b.arc(W * (cx0 + dx), H * (cy0 + dy), W * r * k, 0, 7); }; b.fillStyle = ink; for (const [dx, dy, r] of [[-.05, .006, .042], [0, -.006, .055], [.05, .006, .04]]) { c(dx, dy, r + .006); b.fill(); } b.fillStyle = '#fff'; for (const [dx, dy, r] of [[-.05, .006, .042], [0, -.006, .055], [.05, .006, .04]]) { c(dx, dy, r); b.fill(); } }
+        // le toit d'ardoise et la lucarne de l'horloge
+        b.beginPath(); b.moveTo(-W * .03, H * .145); b.lineTo(W * .09, H * .062); b.lineTo(W * .91, H * .062); b.lineTo(W * 1.03, H * .145); b.closePath(); b.fillStyle = vgrad(b, H * .062, H * .145, ['#5f6b80', '#475166']); b.fill(); b.strokeStyle = ink; b.lineWidth = 3; b.stroke();
+        for (let y = H * .075; y < H * .14; y += H * .013) line(b, W * .02, y, W * .98, y, 'rgba(20,24,40,.3)', 1.2);
+        b.beginPath(); b.moveTo(W * .4, H * .125); b.lineTo(W * .4, H * .045); b.lineTo(W * .5, H * .008); b.lineTo(W * .6, H * .045); b.lineTo(W * .6, H * .125); b.closePath(); b.fillStyle = '#f0e2c2'; b.fill(); b.strokeStyle = ink; b.lineWidth = 3; b.stroke();
+        b.beginPath(); b.moveTo(W * .385, H * .047); b.lineTo(W * .5, H * .002); b.lineTo(W * .615, H * .047); b.strokeStyle = ink; b.lineWidth = 7; b.stroke(); b.strokeStyle = '#475166'; b.lineWidth = 4; b.stroke();
+        circ(b, W * .5, H * .078, W * .056 + 3, ink); circ(b, W * .5, H * .078, W * .056, '#c9a44a'); circ(b, W * .5, H * .078, W * .046, '#fffaf0');
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; line(b, W * .5 + Math.cos(a) * W * .038, H * .078 + Math.sin(a) * W * .038, W * .5 + Math.cos(a) * W * .043, H * .078 + Math.sin(a) * W * .043, ink, i % 3 ? 1.5 : 2.5); }
+        line(b, W * .5, H * .078, W * .5, H * .061, ink, 3); line(b, W * .5, H * .078, W * .528, H * .084, ink, 2.5); circ(b, W * .5, H * .078, 3, ink);
+        // la façade : pierre blonde, joints, chaînes d'angle, corniche
+        b.fillStyle = vgrad(b, H * .14, H * .52, ['#f3e6c8', '#e6d4ae']); b.fillRect(0, H * .14, W, H * .38);
+        for (let y = H * .16, j = 0; y < H * .52; y += H * .034, j++) { line(b, 0, y, W, y, 'rgba(150,120,70,.22)', 1); for (let x = (j % 2) * W * .07 + W * .07; x < W; x += W * .14) line(b, x, y, x, y + H * .034, 'rgba(150,120,70,.14)', 1); }
+        for (const sx of [0, 1]) for (let y = H * .15, j = 0; y < H * .52; y += H * .034, j++) { const w = W * (j % 2 ? .06 : .045), x = sx ? W - w : 0; rr(b, x, y, w, H * .034, 1, '#faf0d8', 'rgba(120,95,50,.4)', 1); }
+        rr(b, -4, H * .138, W + 8, H * .02, 2, '#d8c39a', ink, 2.5);
+        const win = (x, wy, ww, wh) => {                            // une fenêtre : encadrement de pierre, vitre, croisée, persiennes grises
+          rr(b, x - 5, wy - 5, ww + 10, wh + 10, 3, '#faf0d8', ink, 2); rr(b, x, wy, ww, wh, 2, vgrad(b, wy, wy + wh, ['#3c5a86', '#22344f']), ink, 1.6);
+          b.fillStyle = 'rgba(255,255,255,.16)'; b.beginPath(); b.moveTo(x + ww * .15, wy); b.lineTo(x + ww * .45, wy); b.lineTo(x + ww * .1, wy + wh); b.lineTo(x, wy + wh); b.lineTo(x, wy + wh * .7); b.closePath(); b.fill();
+          line(b, x + ww / 2, wy, x + ww / 2, wy + wh, '#f2e7cf', 3); line(b, x, wy + wh * .36, x + ww, wy + wh * .36, '#f2e7cf', 3);
+          for (const sd of [-1, 1]) { const px = sd < 0 ? x - ww * .42 - 5 : x + ww + 5; rr(b, px, wy - 2, ww * .42, wh + 4, 2, '#7d96ad', ink, 1.8); for (let k = 1; k < 7; k++) line(b, px + 2, wy + wh * k / 7, px + ww * .42 - 2, wy + wh * k / 7, 'rgba(20,30,50,.35)', 1.2); }
+          rr(b, x - 8, wy + wh + 3, ww + 16, H * .01, 2, '#d8c39a', ink, 1.6);
+        };
+        for (const row of [.175, .365]) [.125, .305, .695, .875].forEach((cx, i) => { const ww = W * .08; if (row === .175 && (i === 1 || i === 2)) return; win(W * cx - ww / 2, H * row, ww, H * .095); });
+        // la porte en arc, l'imposte vitrée, la plaque MAIRIE, les marches, les géraniums
+        const dx = W * .4, dw = W * .2, dy = H * .37, dh = H * .15;
+        b.beginPath(); b.moveTo(dx - 7, dy + dh); b.lineTo(dx - 7, dy + dw / 2); b.arc(dx + dw / 2, dy + dw / 2, dw / 2 + 7, Math.PI, 0); b.lineTo(dx + dw + 7, dy + dh); b.closePath(); b.fillStyle = '#faf0d8'; b.fill(); b.strokeStyle = ink; b.lineWidth = 2.5; b.stroke();
+        b.beginPath(); b.moveTo(dx, dy + dh); b.lineTo(dx, dy + dw / 2); b.arc(dx + dw / 2, dy + dw / 2, dw / 2, Math.PI, 0); b.lineTo(dx + dw, dy + dh); b.closePath(); b.fillStyle = vgrad(b, dy, dy + dh, ['#8a5432', '#5e3520']); b.fill(); b.strokeStyle = ink; b.lineWidth = 2.5; b.stroke();
+        b.save(); b.beginPath(); b.arc(dx + dw / 2, dy + dw / 2, dw / 2 - 4, Math.PI, 0); b.closePath(); b.fillStyle = '#2c4366'; b.fill(); for (let k = 1; k < 5; k++) { const a = Math.PI + k * Math.PI / 5; line(b, dx + dw / 2, dy + dw / 2, dx + dw / 2 + Math.cos(a) * dw / 2, dy + dw / 2 + Math.sin(a) * dw / 2, '#e0c78f', 2); } b.restore();
+        line(b, dx, dy + dw / 2, dx + dw, dy + dw / 2, ink, 2.5); line(b, dx + dw / 2, dy + dw / 2, dx + dw / 2, dy + dh, ink, 2.5);
+        for (const sd of [0, 1]) { rr(b, dx + dw * (sd ? .56 : .08), dy + dw / 2 + H * .015, dw * .36, H * .04, 3, null, 'rgba(255,220,170,.28)', 2); rr(b, dx + dw * (sd ? .56 : .08), dy + dw / 2 + H * .065, dw * .36, H * .04, 3, null, 'rgba(255,220,170,.28)', 2); circ(b, dx + dw * (sd ? .55 : .45), dy + dh * .68, 3.5, '#e8c15a'); }
+        dsPanel(b, W * .33, H * .322, W * .34, H * .032, {fill: '#2f3d62', r: 6, lip: 2, gloss: false}); dsText(b, 'MAIRIE', W / 2, H * .3385, H * .024, '#f6e9c6', {sh: false});
+        for (let i = 0; i < 3; i++) rr(b, W * (.33 - i * .025), H * (.52 + i * .011) - H * .006, W * (.34 + i * .05), H * .013, 2, ['#e3d6bc', '#d6c8ac', '#c9ba9c'][i], ink, 1.6);
+        for (const px of [.27, .73]) { rr(b, W * px - W * .035, H * .495, W * .07, H * .03, 3, '#b8562e', ink, 2); for (let k = 0; k < 4; k++) { const fx2 = W * px + (k - 1.5) * W * .017, fy2 = H * .49 - (k % 2) * H * .007; circ(b, fx2, fy2, W * .013 + 1.5, ink); circ(b, fx2, fy2, W * .013, k % 2 ? '#e8453c' : '#2f8a45'); } }
+        // la place pavée
+        b.fillStyle = vgrad(b, H * .52, H, ['#c9bca4', '#a8997f']); b.fillRect(0, H * .52, W, H * .48); line(b, 0, H * .52, W, H * .52, ink, 2.5);
+        for (let y = H * .535, i = 0; y < H; y += H * .03, i++) { line(b, 0, y, W, y, 'rgba(70,60,45,.28)', 1.2); for (let x = (i % 2) * W * .04; x < W; x += W * .08) line(b, x, y, x, y + H * .03, 'rgba(70,60,45,.22)', 1.2); }
+        dsGrain(b, W, H, .035);
       });
       // les drapeaux tricolores et le balcon, avec le maire et son porte-voix
       for (const sd of [-1, 1]) {
-        const px = W / 2 + sd * W * .2, wv = Math.sin(t * 3 + sd) * 3;
-        line(g, px, H * .3, px + sd * W * .08, H * .2, '#6b5a3a', 3);
-        const fx0 = px + sd * W * .08, fy0 = H * .2;
-        [['#2f5bd3', 0], ['#ffffff', 1], ['#e63946', 2]].forEach(([c, i]) => { g.fillStyle = c; g.beginPath(); g.moveTo(fx0 + sd * i * W * .025, fy0 + wv * i * .3); g.lineTo(fx0 + sd * (i + 1) * W * .025, fy0 + wv * (i + 1) * .3); g.lineTo(fx0 + sd * (i + 1) * W * .025, fy0 + H * .045 + wv * (i + 1) * .3); g.lineTo(fx0 + sd * i * W * .025, fy0 + H * .045 + wv * i * .3); g.closePath(); g.fill(); });
+        const px = W / 2 + sd * W * .2, wv = Math.sin(t * 3 + sd) * 3, fx0 = px + sd * W * .08, fy0 = H * .2, fw = W * .025;
+        line(g, px, H * .3, fx0, fy0 - H * .006, DS.ink, 6); line(g, px, H * .3, fx0, fy0 - H * .006, '#9a7a4a', 3); circ(g, fx0, fy0 - H * .008, 4.5, DS.ink); circ(g, fx0, fy0 - H * .008, 3, DS.gold);
+        const P4 = i => [fx0 + sd * i * fw, fy0 + wv * i * .3], Q4 = i => [fx0 + sd * i * fw, fy0 + H * .045 + wv * i * .3];
+        [['#2f5bd3', 0], ['#ffffff', 1], ['#e63946', 2]].forEach(([c, i]) => { g.beginPath(); g.moveTo(...P4(i)); g.lineTo(...P4(i + 1)); g.lineTo(...Q4(i + 1)); g.lineTo(...Q4(i)); g.closePath(); g.fillStyle = c; g.fill(); });
+        g.beginPath(); g.moveTo(...P4(0)); g.lineTo(...P4(3)); g.lineTo(...Q4(3)); g.lineTo(...Q4(0)); g.closePath(); g.strokeStyle = DS.ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
       }
       // l'ordre affiché reste dans la bulle jusqu'au bout de son temps, même quand on y a déjà répondu
       const ko = cur(t), open = ko >= 0 && !S.out, sk = S.out ? -1 : P.O.findIndex(x => t >= x.t && t < x.t + x.win), shown = sk >= 0, o = shown ? P.O[sk] : null, talk = shown && t - o.t < .55;
       { // le maire
         const mx = W / 2, my = H * .27, s = W * .07, bob = talk ? Math.sin(t * 30) * 1.2 : 0;
-        rr(g, mx - s * .8, my - s * .2, s * 1.6, s * 1.4, s * .3, '#2b2f3e');
-        g.save(); g.beginPath(); g.rect(mx - s * .8, my - s * .2, s * 1.6, s * 1.4); g.clip();
+        const ink = DS.ink, lw = 2.2;
+        rr(g, mx - s * .8, my - s * .2, s * 1.6, s * 1.4, s * .3, '#2e3346', ink, lw);
+        g.save(); rrect(g, mx - s * .8, my - s * .2, s * 1.6, s * 1.4, s * .3); g.clip();
         [['#2f5bd3', -1], ['#ffffff', 0], ['#e63946', 1]].forEach(([c, i]) => { g.strokeStyle = c; g.lineWidth = s * .14; g.beginPath(); g.moveTo(mx - s * .75 + i * s * .14, my - s * .2); g.lineTo(mx + s * .75 + i * s * .14, my + s * 1.1); g.stroke(); });
-        g.restore();
-        circ(g, mx, my - s * .55 + bob, s * .55, '#f1c4a0'); ell(g, mx, my - s * .98 + bob, s * .45, s * .16, '#d9d9d9');
-        ell(g, mx - s * .2, my - s * .62 + bob, s * .06, s * .07, '#222'); ell(g, mx + s * .2, my - s * .62 + bob, s * .06, s * .07, '#222');
-        ell(g, mx, my - s * .38 + bob, s * .28, s * .08, '#8a8a8a');
-        if (talk) ell(g, mx, my - s * .26 + bob, s * .12, s * .1 + Math.abs(Math.sin(t * 22)) * s * .06, '#7a2020');
-        const ang = shown ? -.35 : .6; g.save(); g.translate(mx + s * .7, my + s * .1); g.rotate(ang); rr(g, 0, -s * .12, s * .5, s * .24, 3, '#d8d8d8'); g.beginPath(); g.moveTo(s * .5, -s * .14); g.lineTo(s * .95, -s * .34); g.lineTo(s * .95, s * .34); g.lineTo(s * .5, s * .14); g.closePath(); g.fillStyle = '#f2f2f2'; g.fill(); g.strokeStyle = '#999'; g.lineWidth = 1.5; g.stroke(); g.restore();
-        rr(g, W * .3, H * .3, W * .4, H * .028, 3, '#222833'); for (let x = W * .31; x < W * .69; x += W * .03) line(g, x, H * .3, x, H * .328, '#3c4456', 2); rr(g, W * .29, H * .295, W * .42, H * .01, 2, '#3c4456');
+        g.restore(); rr(g, mx - s * .8, my - s * .2, s * 1.6, s * 1.4, s * .3, null, ink, lw);
+        circ(g, mx, my - s * .55 + bob, s * .55 + lw, ink); circ(g, mx, my - s * .55 + bob, s * .55, '#f4c9a4');
+        for (const sd of [-1, 1]) { circ(g, mx + sd * s * .42, my - s * .92 + bob, s * .2 + lw, ink); circ(g, mx + sd * s * .42, my - s * .92 + bob, s * .2, '#e4e4e8'); }
+        ell(g, mx, my - s * 1.02 + bob, s * .34 + lw, s * .12 + lw, ink); ell(g, mx, my - s * 1.02 + bob, s * .34, s * .12, '#ececf0');
+        circ(g, mx - s * .2, my - s * .62 + bob, s * .07, ink); circ(g, mx + s * .2, my - s * .62 + bob, s * .07, ink); circ(g, mx - s * .18, my - s * .64 + bob, s * .025, '#fff'); circ(g, mx + s * .22, my - s * .64 + bob, s * .025, '#fff');
+        line(g, mx - s * .3, my - s * .78 + bob, mx - s * .1, my - s * .74 + bob, ink, 2.2); line(g, mx + s * .1, my - s * .74 + bob, mx + s * .3, my - s * .78 + bob, ink, 2.2);
+        circ(g, mx - s * .36, my - s * .45 + bob, s * .08, 'rgba(255,110,110,.35)'); circ(g, mx + s * .36, my - s * .45 + bob, s * .08, 'rgba(255,110,110,.35)');
+        if (talk) { ell(g, mx, my - s * .26 + bob, s * .12 + 1.5, s * .1 + Math.abs(Math.sin(t * 22)) * s * .06 + 1.5, ink); ell(g, mx, my - s * .26 + bob, s * .12, s * .1 + Math.abs(Math.sin(t * 22)) * s * .06, '#a02a2a'); }
+        g.beginPath(); g.moveTo(mx - s * .34, my - s * .36 + bob); g.quadraticCurveTo(mx - s * .18, my - s * .48 + bob, mx, my - s * .38 + bob); g.quadraticCurveTo(mx + s * .18, my - s * .48 + bob, mx + s * .34, my - s * .36 + bob); g.quadraticCurveTo(mx, my - s * .3 + bob, mx - s * .34, my - s * .36 + bob); g.fillStyle = '#d0d0d6'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke();
+        const ang = shown ? -.35 : .6; g.save(); g.translate(mx + s * .7, my + s * .1); g.rotate(ang); rr(g, 0, -s * .12, s * .5, s * .24, 3, '#e2e2e6', ink, 1.8); g.beginPath(); g.moveTo(s * .5, -s * .14); g.lineTo(s * .95, -s * .34); g.lineTo(s * .95, s * .34); g.lineTo(s * .5, s * .14); g.closePath(); g.fillStyle = '#f2f2f4'; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke(); ell(g, s * .95, 0, s * .05, s * .32, '#c8c8d0'); g.restore();
+        rr(g, W * .29, H * .3, W * .42, H * .03, 3, '#2a3040', ink, 2.2); for (let x = W * .315; x < W * .69; x += W * .03) line(g, x, H * .303, x, H * .327, '#55607a', 2.5); rr(g, W * .28, H * .293, W * .44, H * .012, 3, '#4a5470', ink, 2);
       }
       // la bulle : l'ordre en cours
       { const bx = W * .07, by = H * .035, bw = W * .86, bh = H * .135;
-        rr(g, bx, by + 4, bw, bh, 18, 'rgba(0,0,0,.25)'); rr(g, bx, by, bw, bh, 18, '#ffffff', MINK, 3);
-        g.beginPath(); g.moveTo(W * .47, by + bh - 1); g.lineTo(W * .5, H * .205); g.lineTo(W * .55, by + bh - 1); g.closePath(); g.fillStyle = '#fff'; g.fill();
-        if (t < MA_GO) { txf(g, 'Mesdames et messieurs…', W / 2, by + bh * .36, H * .026, MINK, {w: 800}); const n = Math.ceil(MA_GO - t); tx(g, n > 2 ? 'Prêts ?' : String(Math.max(1, n)), W / 2, by + bh * .72, H * .04, MGOLD); }
+        dsBubble(g, bx, by, bw, bh, [W * .5, H * .205], {fill: '#fffdf6'});
+        if (t < MA_GO) { dsText(g, 'Mesdames et messieurs…', W / 2, by + bh * .36, H * .026, DS.ink, {f: DS.body, w: 900, sh: false}); const n = Math.ceil(MA_GO - t); dsText(g, n > 2 ? 'Prêts ?' : String(Math.max(1, n)), W / 2, by + bh * .72, H * .042, DS.gold, {out: DS.ink, ow: 3.5}); }
         else if (shown) {
           const pop = Math.min(1, (t - o.t) / .12), wcol = o.ink ? MA_BLUE : MA_RED, word = o.c ? 'BLEU !' : 'ROUGE !';
-          if (!o.trap) txf(g, 'Le maire a dit :', W / 2, by + bh * .28, H * .024, '#555', {w: 800});
-          g.save(); g.translate(W / 2, by + bh * (o.trap ? .5 : .62)); g.scale(.7 + pop * .3, .7 + pop * .3); tx(g, word, 0, 0, H * (o.trap ? .058 : .05), wcol, {sw: 5, mw: bw * .9}); g.restore();
-          const left = 1 - (t - o.t) / o.win; rr(g, bx + bw * .08, by + bh - H * .016, bw * .84, H * .007, 3, '#e3e6ee'); rr(g, bx + bw * .08, by + bh - H * .016, bw * .84 * clamp01(left), H * .007, 3, left < .3 ? MBAD : MGOOD);
-        } else if (S.k >= MA_N || S.out) txf(g, S.out ? 'Tu es éliminé…' : 'Merci à tous !', W / 2, by + bh / 2, H * .032, MINK, {w: 800});
-        else txf(g, '…', W / 2, by + bh / 2, H * .05, '#9aa', {w: 900});
-        txf(g, `ordre ${shown ? sk + 1 : Math.min(MA_N, S.k)}/${MA_N}`, bx + bw - 10, by + 14, H * .016, '#8a90a0', {w: 800, a: 'right'});
+          if (!o.trap) dsText(g, 'Le maire a dit :', W / 2, by + bh * .27, H * .024, '#4a4a5e', {f: DS.body, w: 900, sh: false});
+          g.save(); g.translate(W / 2, by + bh * (o.trap ? .5 : .6)); g.scale(.7 + pop * .3, .7 + pop * .3); dsText(g, word, 0, 0, H * (o.trap ? .058 : .05), wcol, {out: DS.ink, ow: 4.5, mw: bw * .9}); g.restore();
+          const left = 1 - (t - o.t) / o.win; rr(g, bx + bw * .08, by + bh - H * .02, bw * .84, H * .01, 4, '#e3e6ee', DS.ink, 1.5); if (left > .01) rr(g, bx + bw * .08, by + bh - H * .02, bw * .84 * clamp01(left), H * .01, 4, left < .3 ? DS.bad : DS.good, DS.ink, 1.5);
+        } else if (S.k >= MA_N || S.out) dsText(g, S.out ? 'Tu es éliminé…' : 'Merci à tous !', W / 2, by + bh / 2, H * .034, DS.ink, {sh: false});
+        else dsText(g, '…', W / 2, by + bh / 2, H * .05, '#9aa0b0', {sh: false});
+        dsText(g, `ordre ${shown ? sk + 1 : Math.min(MA_N, S.k)}/${MA_N}`, bx + bw - 14, by + 15, H * .017, '#8a90a0', {f: DS.body, w: 900, sh: false, a: 'right'});
       }
       // mes cœurs, mon score
-      for (let i = 0; i < MA_LIVES; i++) mpHeart(g, W * .07 + i * W * .07, H * .555, W * .055, i < S.hearts ? '#ff4d6d' : 'rgba(255,255,255,.35)');
-      rr(g, W * .66, H * .535, W * .3, H * .042, H * .021, 'rgba(10,8,30,.55)'); txf(g, `${S.score} ✓`, W * .81, H * .556, H * .028, MGOLD, {w: 900});
+      for (let i = 0; i < MA_LIVES; i++) { const hx = W * .075 + i * W * .075, hy = H * .558, hs = W * .06; mpHeart(g, hx, hy + hs * .04, hs * 1.28, DS.ink); mpHeart(g, hx, hy, hs, i < S.hearts ? '#ff4d6d' : '#d9cfc0'); if (i < S.hearts) circ(g, hx - hs * .16, hy - hs * .3, hs * .07, 'rgba(255,255,255,.7)'); }
+      dsPill(g, W * .95, H * .556, H * .044, `${S.score} / ${MA_N}`, {a: 'right', fill: DS.paper, icon: (gg, x, y, sz) => DS_ICO.check(gg, x, y, sz, DS.good)});
       // tout le monde en rang sur la place, avec ses deux drapeaux
       const line_ = mpLine(rivals, myOrd), n = line_.length, span = W * Math.min(.76, .22 * (n - 1)), gap = n > 1 ? span / (n - 1) : 0;
       const s = Math.min(W * .1, H * .072, n > 1 ? gap * .46 : W), gy = H * .825;
@@ -213,10 +241,8 @@ function maireScene(cfg, q) {
       // les deux boutons : drapeau rouge à gauche, drapeau bleu à droite
       const by2 = H * .87, bh2 = H * .1, pr = side => t - S.raiseT < .18 && S.raise === side + 1;
       [[0, MA_RED, 'ROUGE'], [1, MA_BLUE, 'BLEU']].forEach(([sd, c, lab]) => {
-        const bx = sd ? W * .52 : W * .04, bw = W * .44, d = pr(sd) ? 0 : 5;
-        rr(g, bx, by2 + 5, bw, bh2, 18, shade(c, -.4)); rr(g, bx, by2 + 5 - d, bw, bh2, 18, open ? c : shade(c, -.15), 'rgba(255,255,255,.5)', 2);
-        const fx1 = bx + bw * .2, fy1 = by2 + 5 - d + bh2 * .22; line(g, fx1, fy1, fx1, fy1 + bh2 * .6, '#f4e7c5', 4); g.beginPath(); g.moveTo(fx1, fy1); g.lineTo(fx1 + bw * .16, fy1 + bh2 * .12); g.lineTo(fx1, fy1 + bh2 * .26); g.closePath(); g.fillStyle = '#fff'; g.fill();
-        tx(g, lab, bx + bw * .6, by2 + 5 - d + bh2 / 2, bh2 * .34, '#fff', {sw: 4});
+        const bw = W * .44, bx = sd ? W * .52 : W * .04;
+        dsButton(g, {x: bx + bw / 2, y: by2 + bh2 / 2, w: bw, h: bh2}, lab, {col: open ? c : shade(c, -.14), down: pr(sd), size: bh2 * .38, icon: (gg, x, y, sz, ic) => { line(gg, x - sz * .25, y - sz * .45, x - sz * .25, y + sz * .5, ic, sz * .13); gg.beginPath(); gg.moveTo(x - sz * .25, y - sz * .45); gg.lineTo(x + sz * .45, y - sz * .25); gg.lineTo(x - sz * .25, y - sz * .02); gg.closePath(); gg.fillStyle = ic; gg.fill(); }});
       });
       if (t < MA_GO - .35) {                                    // la règle en images, pendant le « Mesdames et messieurs… »
         const flag = (col, word, said) => (gg, sz) => {           // la bulle du maire (en gros), et le drapeau levé… ou pas
@@ -311,14 +337,14 @@ function radeauxScene(cfg, q) {
     if (ok) S.score++;
     else { S.lives--; S.plouf = {x: where.x, y: where.y, t: R.dl}; S.on = -1; S.hopTo = -1; if (S.lives <= 0) S.out = R.dl; }
     if (!this_._ghost && !this_.mode) {
-      if (ok) { L.snd('ding'); popTxt(where.x, where.y - H * .06, k >= RA_N - 1 ? 'Dernier radeau !' : 'Sauvé !', MGOOD); }
-      else { L.snd('boing'); L.vib([60, 40, 60]); fx.burst(where.x, where.y, 18, ['#ffffff', '#9fd8ff', '#5fb0ff'], 170, .7, 380, 4, 120); ban.show(S.out ? 'Éliminé !' : 'Plouf !', MBAD, S.out ? `${S.score} manche${S.score > 1 ? 's' : ''}` : inAir ? 'encore en l’air…' : `encore ${S.lives} bouée`, 1.05); }
+      if (ok) { L.snd('ding'); popTxt(where.x, where.y - H * .06, k >= RA_N - 1 ? 'Dernier radeau !' : 'Sauvé !', DS.good); }
+      else { L.snd('boing'); L.vib([60, 40, 60]); fx.burst(where.x, where.y, 18, {kind: 'dot', cols: ['#ffffff', '#9fd8ff', '#5fb0ff'], sp: 170, life: .7, grav: 380, sz: 4, up: 120}); fx.puff(where.x, where.y, 6, 'rgba(255,255,255,.9)', 7); ban.show(S.out ? 'Éliminé !' : 'Plouf !', DS.bad, S.out ? `${S.score} manche${S.score > 1 ? 's' : ''}` : inAir ? 'encore en l’air…' : `encore ${S.lives} bouée`, 1.05); }
     }
     this_.urgent = true;
   }
   return {
     skin: 'ds', dur: P.end + .3, hint: 'Touche le radeau de la couleur annoncée pour sauter dessus, avant qu’il soit trop tard !',
-    init(w, h) { W = w; H = h; this_ = this; S = {k: 0, on: -1, hopFrom: -1, hopTo: -1, hopT: -9, score: 0, lives: RA_LIVES, out: 0, lastRes: -1, resT: -9, plouf: null, endShown: 0}; fx = mkFx(); ban = mkBanner(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, radeauxScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
+    init(w, h) { W = w; H = h; this_ = this; S = {k: 0, on: -1, hopFrom: -1, hopTo: -1, hopT: -9, score: 0, lives: RA_LIVES, out: 0, lastRes: -1, resT: -9, plouf: null, endShown: 0}; fx = mkFx2(); ban = dsBanner(); dsFonts(); if (!this._ghost) pops.length = 0; rivals = mpRivals(this, q, radeauxScene, cfg, W, H, 7); myOrd = mpMyOrd(q); },
     down(x, y, t) {
       if (this.mode || S.out || !canHop(t)) return;
       let best = -1, bd = 1e9; for (let c = 0; c < 6; c++) { const p = raftAt(P, c, t, W, H), d = Math.hypot((x - p.x) / 1.4, y - p.y); if (d < bd) { bd = d; best = c; } }
@@ -346,24 +372,34 @@ function radeauxScene(cfg, q) {
           else if (cur === safe || cur < 0) { let w = R.flip ? R.col : plan.wrong[k]; if (w === safe) w = (safe + 1) % 6; hop(w, t); }
         }
       }
-      if (S.k >= RA_N && !S.endShown) { S.endShown = 1; if (!this._ghost && !this.mode) { ban.show('Tous au sec !', MGOLD, `${S.score} / ${RA_N}`, 1.4); L.snd('fanfare'); } }
+      if (S.k >= RA_N && !S.endShown) { S.endShown = 1; if (!this._ghost && !this.mode) { ban.show('Tous au sec !', DS.gold, `${S.score} / ${RA_N}`, 1.4); L.snd('fanfare'); } }
       if (S.k >= RA_N && t > P.end - .1) this.over = true;
     },
     draw(g, t) {
       const dt = 1 / 60, k = raRound(P, t), R = k >= 0 ? P.K[k] : null;
       // le Saut-Grand : la falaise, la cascade, la Bave, les rives, le ponton
-      bgLayer(g, W, H, BG, 'bave', b => {
-        b.fillStyle = vgrad(b, 0, H * .22, ['#6f8f6a', '#4e6b4a']); b.fillRect(0, 0, W, H * .26);
-        b.fillStyle = '#7d7468'; b.beginPath(); b.moveTo(0, H * .05); for (let x = 0; x <= W; x += W / 12) b.lineTo(x, H * (.06 + .03 * Math.sin(x * .05))); b.lineTo(W, H * .27); b.lineTo(0, H * .27); b.fill();
-        for (let i = 0; i < 14; i++) { const x = (i * 97) % W, y = H * (.08 + (i * 37 % 15) / 100); ell(b, x, y, W * .05, H * .02, i % 2 ? '#8a8174' : '#6c645a'); }
-        b.fillStyle = vgrad(b, 0, H * .26, ['#cfefff', '#8fd0ff']); b.fillRect(W * .36, H * .03, W * .28, H * .23);
-        b.fillStyle = vgrad(b, H * .24, H * .82, ['#4aa3df', '#2f7fc0']); b.fillRect(0, H * .24, W, H * .58);
-        b.fillStyle = '#5d9b4f'; b.beginPath(); b.moveTo(0, H * .24); b.lineTo(W * .07, H * .3); b.lineTo(W * .04, H * .5); b.lineTo(W * .08, H * .82); b.lineTo(0, H * .82); b.fill();
-        b.beginPath(); b.moveTo(W, H * .24); b.lineTo(W * .93, H * .32); b.lineTo(W * .96, H * .55); b.lineTo(W * .92, H * .82); b.lineTo(W, H * .82); b.fill();
-        for (const [x, y] of [[.03, .35], [.97, .4], [.02, .62], [.98, .7], [.05, .78], [.95, .26]]) { circ(b, W * x, H * y, W * .05, '#3f7f3a'); circ(b, W * x + 6, H * y - 6, W * .035, '#4f9446'); }
-        b.fillStyle = vgrad(b, H * .8, H, ['#9a6b3f', '#7a5230']); b.fillRect(0, H * .8, W, H * .2);
-        for (let x = 0; x < W; x += W * .09) { b.fillStyle = 'rgba(60,35,15,.35)'; b.fillRect(x, H * .8, 2, H * .2); }
-        rr(b, 0, H * .795, W, H * .012, 0, '#5e3b1f');
+      bgLayer(g, W, H, BG, 'bave2' + (dsFonts() ? 'f' : ''), b => {    // (refonte) le Saut-Grand : la falaise cernée, la cascade, la Bave, les rives boisées, le ponton
+        const ink = DS.ink;
+        b.fillStyle = vgrad(b, 0, H * .12, ['#8fd0ff', '#d6efff']); b.fillRect(0, 0, W, H * .12);
+        // les collines boisées au loin, puis la falaise grise
+        b.beginPath(); b.moveTo(0, H * .07); for (let x = 0; x <= W; x += W / 10) b.lineTo(x, H * (.045 + .02 * Math.sin(x * .03 + 1))); b.lineTo(W, H * .14); b.lineTo(0, H * .14); b.closePath(); b.fillStyle = '#5f9a55'; b.fill(); b.strokeStyle = ink; b.lineWidth = 2.5; b.stroke();
+        b.beginPath(); b.moveTo(-4, H * .27); b.lineTo(-4, H * .1); for (let x = 0; x <= W; x += W / 14) b.lineTo(x, H * (.1 + .025 * Math.sin(x * .07) + .012 * Math.sin(x * .19))); b.lineTo(W + 4, H * .27); b.closePath();
+        b.fillStyle = vgrad(b, H * .08, H * .27, ['#9c9384', '#7a7266']); b.fill(); b.strokeStyle = ink; b.lineWidth = 3; b.stroke();
+        for (let i = 0; i < 16; i++) { const x = (i * 97) % W, y = H * (.13 + (i * 37 % 12) / 100); b.beginPath(); b.moveTo(x - W * .05, y); b.lineTo(x - W * .02, y - H * .015); b.lineTo(x + W * .04, y - H * .01); b.lineTo(x + W * .05, y + H * .006); b.closePath(); b.fillStyle = i % 2 ? '#aaa192' : '#8a8274'; b.fill(); b.strokeStyle = 'rgba(28,27,58,.45)'; b.lineWidth = 1.5; b.stroke(); }
+        // la cascade
+        b.beginPath(); b.moveTo(W * .37, H * .085); b.quadraticCurveTo(W * .36, H * .18, W * .35, H * .265); b.lineTo(W * .65, H * .265); b.quadraticCurveTo(W * .64, H * .18, W * .63, H * .085); b.closePath(); b.fillStyle = vgrad(b, H * .085, H * .265, ['#e6f7ff', '#9fd9ff']); b.fill(); b.strokeStyle = ink; b.lineWidth = 3; b.stroke();
+        for (let i = 1; i < 6; i++) line(b, W * (.37 + i * .043), H * .095, W * (.36 + i * .046), H * .255, 'rgba(90,170,230,.35)', 3);
+        // la Bave
+        b.fillStyle = vgrad(b, H * .25, H * .8, ['#4fb0ea', '#2c7cc4']); b.fillRect(0, H * .25, W, H * .56);
+        for (let i = 0; i < 18; i++) { const x = (i * 71) % W, y = H * (.32 + (i * 29 % 45) / 100); line(b, x, y, x + W * .06, y, 'rgba(255,255,255,.22)', 2.5); }
+        // les rives boisées
+        for (const sd of [0, 1]) { b.beginPath(); if (!sd) { b.moveTo(-4, H * .24); b.lineTo(W * .07, H * .3); b.quadraticCurveTo(W * .02, H * .4, W * .045, H * .5); b.quadraticCurveTo(W * .09, H * .65, W * .07, H * .81); b.lineTo(-4, H * .81); } else { b.moveTo(W + 4, H * .24); b.lineTo(W * .93, H * .32); b.quadraticCurveTo(W * .98, H * .44, W * .955, H * .55); b.quadraticCurveTo(W * .9, H * .68, W * .925, H * .81); b.lineTo(W + 4, H * .81); } b.closePath(); b.fillStyle = '#6aae5a'; b.fill(); b.strokeStyle = ink; b.lineWidth = 3; b.stroke(); }
+        for (const [x, y, r] of [[.03, .35, .06], [.97, .4, .055], [.02, .62, .06], [.98, .7, .06], [.05, .78, .05], [.96, .27, .05]]) { for (const [dx, dy, k] of [[0, 0, 1], [.035, -.012, .75], [-.03, -.015, .7]]) { circ(b, W * (x + dx), H * (y + dy), W * r * k + 2.5, ink); } for (const [dx, dy, k, c] of [[0, 0, 1, '#3f8a3c'], [.035, -.012, .75, '#4f9d48'], [-.03, -.015, .7, '#58a852']]) circ(b, W * (x + dx), H * (y + dy), W * r * k, c); circ(b, W * (x - .015), H * (y - .02), W * r * .25, 'rgba(255,255,255,.2)'); }
+        // le ponton en planches
+        b.fillStyle = vgrad(b, H * .8, H, ['#a97446', '#7d532f']); b.fillRect(0, H * .8, W, H * .2);
+        for (let x = 0; x < W; x += W * .09) { line(b, x, H * .805, x, H, 'rgba(50,28,12,.45)', 2); circ(b, x + W * .045, H * .83, 2, 'rgba(50,28,12,.5)'); circ(b, x + W * .045, H * .97, 2, 'rgba(50,28,12,.5)'); }
+        rr(b, -4, H * .795, W + 8, H * .016, 2, '#6a4425', ink, 2.5);
+        dsGrain(b, W, H, .035);
       });
       // l'eau qui coule, l'écume de la cascade
       g.save(); g.globalAlpha = .35; for (let i = 0; i < 26; i++) { const x = (i * 53.3) % W, y = H * .26 + ((t * 70 + i * 41) % (H * .54)); line(g, x, y, x, y + H * .02, '#ffffff', 2); } g.restore();
@@ -371,18 +407,19 @@ function radeauxScene(cfg, q) {
       for (let i = 0; i < 6; i++) circ(g, W * (.38 + i * .05) + Math.sin(t * 2 + i) * 4, H * .265, W * .045 + Math.sin(t * 3 + i) * 3, 'rgba(255,255,255,.55)');
       // la pancarte du pêcheur (en haut)
       { const px = W * .14, py = H * .055, pw = W * .72, ph = H * .14;
-        rr(g, px, py + 5, pw, ph, 16, 'rgba(0,0,0,.3)'); rr(g, px, py, pw, ph, 16, '#e9d3a5', '#6e4a26', 4);
-        if (t < RA_GO) { txf(g, 'Le pêcheur du Saut-Grand…', W / 2, py + ph * .34, H * .024, '#5a3b1c', {w: 800}); tx(g, 'Prêts ?', W / 2, py + ph * .72, H * .04, MGOLD); }
+        for (const sx of [.12, .88]) { line(g, px + pw * sx, py + ph, px + pw * sx, py + ph + H * .03, DS.ink, 9); line(g, px + pw * sx, py + ph, px + pw * sx, py + ph + H * .03, '#7d532f', 5); }
+        dsPanel(g, px, py, pw, ph, {fill: '#efd9a8', r: 16, lip: 6, lipCol: '#a8783e'}); for (let k = 1; k < 4; k++) line(g, px + 10, py + ph * k / 4, px + pw - 10, py + ph * k / 4, 'rgba(140,95,45,.18)', 2);
+        if (t < RA_GO) { dsText(g, 'Le pêcheur du Saut-Grand…', W / 2, py + ph * .34, H * .024, '#5a3b1c', {f: DS.body, w: 900, sh: false}); dsText(g, 'Prêts ?', W / 2, py + ph * .7, H * .042, DS.gold, {out: DS.ink, ow: 3.5}); }
         else if (R && t >= R.ann && t < R.dl && !S.out) {
           const c = R.flip && t >= R.flip.at ? R.flip.col : R.col, flipK = R.flip ? (t - R.flip.at) / .25 : 9, sc = flipK >= 0 && flipK < 1 ? Math.abs(Math.cos(flipK * Math.PI)) : 1;
           g.save(); g.translate(W / 2, py + ph / 2); g.scale(1, Math.max(.05, sc));
-          rr(g, -pw * .44, -ph * .36, pw * .2, ph * .72, 10, RA_C[c][1], '#fff', 3);
-          tx(g, (R.flip && t >= R.flip.at ? 'NON… ' : '') + RA_C[c][0] + ' !', pw * .12, 0, H * .042, RA_C[c][1], {sw: 6, mw: pw * .62}); g.restore();
-          const left = R.dl - t; rr(g, px + pw * .06, py + ph - H * .018, pw * .88, H * .008, 3, '#c9b48a'); rr(g, px + pw * .06, py + ph - H * .018, pw * .88 * clamp01(left / R.win), H * .008, 3, left < .6 ? MBAD : MGOOD);
-        } else if (S.out) txf(g, 'Tu es tombé à l’eau…', W / 2, py + ph / 2, H * .03, '#5a3b1c', {w: 800});
-        else if (S.k >= RA_N) txf(g, 'Tous au sec !', W / 2, py + ph / 2, H * .036, '#5a3b1c', {w: 800});
-        else txf(g, R && t >= R.dl ? 'Plouf !' : 'Les radeaux bougent…', W / 2, py + ph / 2, H * .03, '#5a3b1c', {w: 800});
-        txf(g, `manche ${Math.min(RA_N, S.k + (R && t >= R.ann && t < R.dl ? 1 : 0))}/${RA_N}`, px + pw - 10, py + 12, H * .016, '#7a5a34', {w: 800, a: 'right'});
+          dsPanel(g, -pw * .44, -ph * .36, pw * .2, ph * .66, {fill: RA_C[c][1], r: 10, lip: 3});
+          dsText(g, (R.flip && t >= R.flip.at ? 'NON… ' : '') + RA_C[c][0] + ' !', pw * .12, -ph * .04, H * .044, RA_C[c][1], {out: DS.ink, ow: 5, mw: pw * .62}); g.restore();
+          const left = R.dl - t; rr(g, px + pw * .06, py + ph - H * .024, pw * .88, H * .011, 4, '#d9c08e', DS.ink, 1.5); if (left > .01) rr(g, px + pw * .06, py + ph - H * .024, pw * .88 * clamp01(left / R.win), H * .011, 4, left < .6 ? DS.bad : DS.good, DS.ink, 1.5);
+        } else if (S.out) dsText(g, 'Tu es tombé à l’eau…', W / 2, py + ph / 2, H * .032, '#5a3b1c', {sh: false});
+        else if (S.k >= RA_N) dsText(g, 'Tous au sec !', W / 2, py + ph / 2, H * .038, '#5a3b1c', {sh: false});
+        else dsText(g, R && t >= R.dl ? 'Plouf !' : 'Les radeaux bougent…', W / 2, py + ph / 2, H * .032, '#5a3b1c', {sh: false});
+        dsText(g, `manche ${Math.min(RA_N, S.k + (R && t >= R.ann && t < R.dl ? 1 : 0))}/${RA_N}`, px + pw - 14, py + 15, H * .017, '#7a5a34', {f: DS.body, w: 900, sh: false, a: 'right'});
       }
       // les six radeaux
       const safeNow = R && t >= R.dl ? raSafe(R) : -1;
@@ -391,12 +428,14 @@ function radeauxScene(cfg, q) {
         if (p.sink > 0) for (let i = 0; i < 3; i++) circ(g, p.x + Math.sin(t * 7 + i * 2 + c) * rw * .3, yy - ((t * 60 + i * 13) % 20), 2 + i, 'rgba(255,255,255,.7)');
         g.save(); g.globalAlpha = a;
         ell(g, p.x, yy + rh * .45, rw * .55, rh * .22, 'rgba(10,40,80,.35)');
-        if (c === safeNow) { g.globalAlpha = .6 + .3 * Math.sin(t * 10); ell(g, p.x, yy, rw * .66, rh * .78, 'rgba(255,240,150,.55)'); g.globalAlpha = a; }
-        rr(g, p.x - rw / 2, yy - rh / 2, rw, rh, 8, RA_C[c][1], shade(RA_C[c][1], -.4), 3);
-        rr(g, p.x - rw / 2 + 5, yy - rh / 2 + 5, rw - 10, rh - 10, 5, '#b98a55');
-        for (let i = 1; i < 5; i++) line(g, p.x - rw / 2 + 5 + i * (rw - 10) / 5, yy - rh / 2 + 6, p.x - rw / 2 + 5 + i * (rw - 10) / 5, yy + rh / 2 - 6, 'rgba(90,55,25,.45)', 1.5);
-        line(g, p.x + rw * .36, yy, p.x + rw * .36, yy - rh * 1.1, '#5e3b1f', 3);
-        g.beginPath(); g.moveTo(p.x + rw * .36, yy - rh * 1.1); g.lineTo(p.x + rw * .36 - rw * .22, yy - rh * .9 + Math.sin(t * 4 + c) * 2); g.lineTo(p.x + rw * .36, yy - rh * .6); g.closePath(); g.fillStyle = RA_C[c][1]; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+        if (c === safeNow) { g.globalAlpha = .6 + .3 * Math.sin(t * 10); ell(g, p.x, yy, rw * .68, rh * .82, 'rgba(255,240,150,.6)'); g.globalAlpha = a; }
+        rr(g, p.x - rw / 2, yy - rh / 2 + 5, rw, rh, 10, shade(RA_C[c][1], -.35), DS.ink, 2.5);
+        rr(g, p.x - rw / 2, yy - rh / 2, rw, rh, 10, RA_C[c][1], DS.ink, 2.5);
+        rr(g, p.x - rw / 2 + 6, yy - rh / 2 + 6, rw - 12, rh - 12, 5, vgrad(g, yy - rh / 2, yy + rh / 2, ['#d4a26a', '#b07c48']), DS.ink, 1.6);
+        for (let i = 1; i < 5; i++) line(g, p.x - rw / 2 + 6 + i * (rw - 12) / 5, yy - rh / 2 + 7, p.x - rw / 2 + 6 + i * (rw - 12) / 5, yy + rh / 2 - 7, 'rgba(70,40,15,.5)', 1.6);
+        line(g, p.x - rw / 2 + 10, yy - rh / 2 + 9, p.x + rw / 2 - 10, yy - rh / 2 + 9, 'rgba(255,240,210,.35)', 2);
+        line(g, p.x + rw * .36, yy, p.x + rw * .36, yy - rh * 1.1, DS.ink, 5.5); line(g, p.x + rw * .36, yy, p.x + rw * .36, yy - rh * 1.1, '#7d532f', 3);
+        g.beginPath(); g.moveTo(p.x + rw * .36, yy - rh * 1.1); g.lineTo(p.x + rw * .36 - rw * .24, yy - rh * .9 + Math.sin(t * 4 + c) * 2); g.lineTo(p.x + rw * .36, yy - rh * .58); g.closePath(); g.fillStyle = RA_C[c][1]; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
         g.restore();
       }
       // les joueurs (sur les radeaux, au ponton ou en vol) ; moi devant, avec ma flèche
@@ -420,8 +459,8 @@ function radeauxScene(cfg, q) {
       }
       if (S.plouf && t - S.plouf.t < .8) { const u = (t - S.plouf.t) / .8; g.save(); g.globalAlpha = 1 - u; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.ellipse(S.plouf.x, S.plouf.y, W * .05 + u * W * .1, (W * .05 + u * W * .1) * .35, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
       // mes bouées et mon score, en bas sur le ponton
-      for (let i = 0; i < RA_LIVES; i++) { const x = W * .08 + i * W * .085, y = H * .955; circ(g, x, y, W * .032, i < S.lives ? '#ff5a4e' : 'rgba(255,255,255,.3)'); circ(g, x, y, W * .015, '#7a5230'); if (i < S.lives) for (let a = 0; a < 4; a++) { const an = a * Math.PI / 2 + .4; line(g, x + Math.cos(an) * W * .016, y + Math.sin(an) * W * .016, x + Math.cos(an) * W * .031, y + Math.sin(an) * W * .031, '#fff', 3); } }
-      rr(g, W * .66, H * .933, W * .3, H * .044, H * .022, 'rgba(10,8,30,.55)'); txf(g, `${S.score} ✓`, W * .81, H * .955, H * .028, MGOLD, {w: 900});
+      for (let i = 0; i < RA_LIVES; i++) { const x = W * .085 + i * W * .09, y = H * .955, R1 = W * .034, on = i < S.lives; circ(g, x, y + 2, R1 + 3, 'rgba(20,14,50,.3)'); circ(g, x, y, R1 + 2, DS.ink); circ(g, x, y, R1, on ? '#ff5a4e' : '#d9cfc0'); if (on) for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(x, y, R1, a * Math.PI / 2 + .2, a * Math.PI / 2 + .75); g.arc(x, y, R1 * .5, a * Math.PI / 2 + .75, a * Math.PI / 2 + .2, true); g.closePath(); g.fillStyle = '#fff'; g.fill(); } circ(g, x, y, R1 * .5 + 2, DS.ink); circ(g, x, y, R1 * .5, '#7d532f'); }
+      dsPill(g, W * .95, H * .955, H * .046, `${S.score} / ${RA_N}`, {a: 'right', fill: DS.paper, icon: (gg, x, y, sz) => DS_ICO.check(gg, x, y, sz, DS.good)});
       if (t < RA_GO - .35) {                                    // la règle en images, avant la première manche
         const raft = (ci, sunk) => (gg, sz) => { const [, col] = RA_C[ci], y0 = sz * .18; if (sunk) { gg.save(); gg.globalAlpha = .55; gg.translate(0, sz * .1); gg.rotate(.35); }
           rr(gg, -sz * .4, y0 - sz * .12, sz * .8, sz * .24, sz * .06, '#a0683a', col, 4); for (let k = -1; k <= 1; k++) line(gg, k * sz * .2, y0 - sz * .1, k * sz * .2, y0 + sz * .1, 'rgba(60,35,15,.5)', 1.5);

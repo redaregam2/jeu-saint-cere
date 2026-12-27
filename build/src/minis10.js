@@ -113,20 +113,21 @@ function drawTirGlass(g, k, cx, by, W, H, lv, foam, ln, t) {
   if (k === 'perrier') for (let i = 0; i < 2; i++) { const iy = Math.max(y(Math.max(L, 8)) + 4, top + gh * .2) + i * gh * .16, ix = cx + (i ? .12 : -.14) * gw; g.save(); g.translate(ix, iy); g.rotate(i ? .3 : -.2); rr(g, -gw * .13, -gw * .1, gw * .26, gw * .22, 5, 'rgba(235,248,255,.5)', 'rgba(255,255,255,.75)', 1.5); g.restore(); }
   g.restore();
   // le verre lui-même : reflets, bord, fond épais
-  path(); g.strokeStyle = 'rgba(240,250,255,.85)'; g.lineWidth = 3; g.stroke();
-  line(g, cx - gw * .3, top + gh * .12, cx - gw * .34, by - gh * .2, 'rgba(255,255,255,.45)', 4);
-  rr(g, cx - gw * .36, by - gh * base, gw * .72, gh * base, 3, 'rgba(230,240,250,.45)');
+  line(g, cx - gw * .3, top + gh * .12, cx - gw * .34, by - gh * .2, 'rgba(255,255,255,.5)', 5); line(g, cx - gw * .22, top + gh * .1, cx - gw * .24, top + gh * .3, 'rgba(255,255,255,.4)', 3);
+  rr(g, cx - gw * .36, by - gh * base, gw * .72, gh * base, 3, 'rgba(230,240,250,.5)');
+  path(); g.lineJoin = 'round'; g.strokeStyle = DS.ink; g.lineWidth = 3.5; g.stroke();
+  ell(g, cx, top, gw * .5, gh * .018, 'rgba(255,255,255,.18)');
   if (k === 'perrier') {                                                // la tranche de citron, plantée sur le bord
     const lx = cx + gw * .42, ly = top + gh * .02, lr = gw * .24; g.save(); g.translate(lx, ly); g.rotate(-.35);
-    g.beginPath(); g.arc(0, 0, lr, Math.PI * .05, Math.PI * .95); g.closePath(); g.fillStyle = '#f7d84a'; g.fill();
+    g.beginPath(); g.arc(0, 0, lr, Math.PI * .05, Math.PI * .95); g.closePath(); g.fillStyle = '#f7d84a'; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2.2; g.stroke();
     g.beginPath(); g.arc(0, 0, lr * .82, Math.PI * .08, Math.PI * .92); g.closePath(); g.fillStyle = '#fff2a6'; g.fill();
     for (let i = 1; i < 6; i++) { const a = Math.PI * (.08 + .84 * i / 6); line(g, 0, 0, Math.cos(a) * lr * .8, Math.sin(a) * lr * .8, '#f2c933', 1.5); }
     rr(g, -lr * .1, -lr * .14, lr * .2, lr * .22, 2, '#fff2a6'); g.restore();
   }
   // le trait
   if (ln !== null) {
-    const yt = y(ln); g.setLineDash([8, 6]); g.strokeStyle = '#ff4d3a'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - gw * .62, yt); g.lineTo(cx + gw * .62, yt); g.stroke(); g.setLineDash([]);
-    tx(g, 'le trait', cx + gw * .62 + 4, yt, W * .03, '#ff8f7a', {a: 'left', sw: 3});
+    const yt = y(ln); g.setLineDash([10, 6]); g.lineCap = 'butt'; for (const [c, lw] of [[DS.ink, 6.5], [DS.bad, 3.5]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(cx - gw * .62, yt); g.lineTo(cx + gw * .6, yt); g.stroke(); } g.setLineDash([]);
+    if (!window.__thumbClean) dsPill(g, cx + gw * .62 + 2, yt, H * .032, 'le trait', {a: 'left', fill: DS.bad, col: '#fff'});
   }
   return y;
 }
@@ -135,11 +136,11 @@ function drawTirBottle(g, k, x, y, s, ang) {                            // la bo
   (k === 'mate' ? ['#4a2a0e', '#8a5622', '#5a3412', '#3a2008'] : ['#1d5e27', '#4cab58', '#2a7a36', '#174d20']).forEach((c, i) => gr.addColorStop(i / 3, c));
   g.save(); g.translate(x, y); g.rotate(ang);
   g.beginPath(); g.moveTo(-w / 2, s * .5); g.lineTo(-w / 2, -s * .02); g.quadraticCurveTo(-w / 2, -s * (k === 'mate' ? .2 : .14), -w * .17, -s * .3); g.lineTo(-w * .16, -s * .48); g.lineTo(w * .16, -s * .48); g.lineTo(w * .17, -s * .3); g.quadraticCurveTo(w / 2, -s * (k === 'mate' ? .2 : .14), w / 2, -s * .02); g.lineTo(w / 2, s * .5); g.closePath();
-  g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; g.stroke();
-  rr(g, -w * .2, -s * .52, w * .4, s * .05, 2, k === 'mate' ? '#d9a62a' : '#c9ced3');
+  g.fillStyle = gr; g.fill(); g.strokeStyle = DS.ink; g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke();
+  rr(g, -w * .2, -s * .53, w * .4, s * .055, 2, k === 'mate' ? '#e8b632' : '#d6dbe0', DS.ink, 1.6);
   line(g, -w * .3, -s * .05, -w * .3, s * .4, 'rgba(255,255,255,.35)', 3);
-  if (k === 'mate') { rr(g, -w / 2, s * .02, w, s * .26, 2, '#f3e3a8'); tx(g, 'MATÉ', 0, s * .15, s * .1, '#5a3412', {sw: 0, mw: w * .9}); }
-  else { rr(g, -w / 2, s * .08, w, s * .2, 2, '#f4efe2'); for (let i = 0; i < 6; i++) circ(g, -w * .3 + (i % 3) * w * .3, s * (.14 + Math.floor(i / 3) * .08), s * .018, '#4cab58'); }
+  if (k === 'mate') { rr(g, -w / 2, s * .02, w, s * .26, 2, '#f6e6ab', DS.ink, 1.4); dsText(g, 'MATÉ', 0, s * .15, s * .1, '#5a3412', {sh: false, mw: w * .9}); }
+  else { rr(g, -w / 2, s * .08, w, s * .2, 2, '#f7f2e4', DS.ink, 1.4); for (let i = 0; i < 6; i++) circ(g, -w * .3 + (i % 3) * w * .3, s * (.14 + Math.floor(i / 3) * .08), s * .018, '#4cab58'); }
   g.restore();
   return [x + s * .5 * Math.sin(ang), y - s * .5 * Math.cos(ang)];       // le goulot
 }
@@ -153,15 +154,15 @@ function tireuseScene(cfg, q) {
     const d = Math.abs(fin - ln);
     const msg = fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : d <= 5 ? (k === 'peche' || k === 'blonde' ? 'Bien tirée !' : 'Bien servi !') : fin < ln ? 'Pas assez…' : k === 'perrier' ? 'Trop plein !' : 'Trop de mousse !';
     S.say = fin > 100 ? 'Eh, ça coule partout !' : d <= 1.5 ? (k === 'peche' ? 'Ah, la pinte pêche parfaite !' : k === 'blonde' ? 'Ah, une blonde comme il faut !' : k === 'mate' ? 'Parfait, merci chef !' : 'Nickel, avec la tranche !') : d <= 5 ? 'Merci, nickel.' : fin < ln ? 'Tu radines ?' : k === 'mate' ? 'Ça mousse de partout !' : k === 'perrier' ? 'Tu l’as rempli à ras !' : 'C’est que de la mousse !';
-    ban.show(msg, fin > 100 || d > 10 ? MBAD : d <= 1.5 ? MGOLD : MGOOD, fin > 100 ? 'raté' : `${nf(d, 1)} % du trait`, 1.3);
-    if (d <= 1.5 && fin <= 100) { L.snd('fanfare'); fx.burst(W / 2, GY() - H * .2, 24, ['#ffd84d', '#ffffff', '#7cf08a'], 220, .8, 260, 4); } else L.snd(fin > 100 ? 'splash' : d <= 5 ? 'ding' : 'quizKo');
-    if (fin > 100) fx.burst(W / 2, GY() - H * TIR[k].h, 30, k === 'perrier' ? ['#e6f6ff', '#ffffff', '#bfe6f7'] : ['#ffe9a8', '#fffdf5', TIR_COL[k].liq[1]], 200, .9, 500, 4);
+    ban.show(msg, fin > 100 || d > 10 ? DS.bad : d <= 1.5 ? DS.gold : DS.good, fin > 100 ? 'raté' : `${nf(d, 1)} % du trait`, 1.3);
+    if (d <= 1.5 && fin <= 100) { L.snd('fanfare'); fx.burst(W / 2, GY() - H * .2, 26, {cols: [DS.gold, '#ffffff', DS.good], sp: 230, life: .9}); fx.burst(W / 2, GY() - H * .2, 8, {kind: 'star', cols: [DS.gold], sp: 160, life: .8}); } else L.snd(fin > 100 ? 'splash' : d <= 5 ? 'ding' : 'quizKo');
+    if (fin > 100) fx.burst(W / 2, GY() - H * TIR[k].h, 30, {kind: 'dot', cols: k === 'perrier' ? ['#e6f6ff', '#ffffff', '#bfe6f7'] : ['#ffe9a8', '#fffdf5', TIR_COL[k].liq[1]], sp: 200, life: .9, grav: 500, sz: 4});
     L.vib(fin > 100 ? 80 : 25);
   }
   return {
     skin: 'ds', dur: TIR_N * (TIR_ARR + TIR_MAX + TIR_SET) + .5, hint: 'Maintiens pour verser, lâche avant le trait : la mousse monte encore',
     bar: t => S.ph === 'pour' && S.pourT < 0 ? 1 - (t - S.phT) / TIR_MAX : S.r >= TIR_N ? 0 : 1 - S.r / TIR_N,
-    init(w, h) { W = w; H = h; P = tirPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, pourT: -1, u: -1, lv: 0, os: 0, fin: 0, pens: [], say: ''}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; P = tirPlan(cfg.seed); S = {r: 0, ph: 'arr', phT: 0, pourT: -1, u: -1, lv: 0, os: 0, fin: 0, pens: [], say: ''}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT >= 0) return; S.pourT = t; L.snd('click'); L.vib(10); },
     up(x, y, t) { if (this.mode || S.ph !== 'pour' || S.pourT < 0 || S.u >= 0) return; release(t, t - S.pourT); },
     step(dt, t) {
@@ -181,20 +182,22 @@ function tireuseScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60, gy = GY(), r = Math.min(TIR_N - 1, S.r), k = P.ks[r], who = P.who[r];
-      bgLayer(g, W, H, BG, 'tir', g => { drawMauryBack(g, W, H, .46); drawMauryCabinet(g, W, H, H * .46, H * .79); drawMauryCounter(g, W, H, H * .79);
-        // l'ardoise des prix
-        rr(g, W * .03, H * .335, W * .29, H * .135, 6, '#22281f', '#8a5a32', 3); txf(g, 'LA CARTE', W * .175, H * .355, W * .032, '#f4f1e6', {w: 700});
-        ['peche', 'blonde', 'mate', 'perrier'].forEach((k, i) => { txf(g, TIR[k].nm, W * .05, H * (.38 + i * .021), W * .026, '#f4f1e6', {a: 'left', mw: W * .19}); txf(g, TIR[k].pr, W * .305, H * (.38 + i * .021), W * .026, '#ffd98a', {a: 'right'}); });
-        // la grille de l'égouttoir
-        rr(g, W * .3, H * .755, W * .4, H * .025, 4, '#9aa1a9'); for (let i = 0; i < 12; i++) line(g, W * (.31 + i * .033), H * .758, W * (.31 + i * .033), H * .777, '#6b7178', 2);
+      bgLayer(g, W, H, BG, 'tir2' + (dsFonts() ? 'f' : ''), g => {    // (refonte) le même comptoir que La commande, avec la carte des potes et la grille de l'égouttoir
+        cmdPaintBar(g, W, H, {yb: .46, yc: .79, noCard: 1, noTap: 1});
+        const ink = DS.ink, ax = W * .03, ay = H * .335, aw = W * .3, ah = H * .14;
+        line(g, ax + aw * .2, ay, ax + aw * .5, ay - H * .02, '#2a1a10', 1.4); line(g, ax + aw * .8, ay, ax + aw * .5, ay - H * .02, '#2a1a10', 1.4);
+        rr(g, ax - 2, ay - 2, aw + 4, ah + 4, 7, ink); rr(g, ax, ay, aw, ah, 6, '#9a6a3a'); rr(g, ax + 5, ay + 5, aw - 10, ah - 10, 3, '#2c3833');
+        dsText(g, 'La carte', ax + aw / 2, ay + ah * .17, ah * .15, '#f3efe2', {f: DS.hand, w: 400, sh: false});
+        ['peche', 'blonde', 'mate', 'perrier'].forEach((k, i) => { const yy = ay + ah * (.38 + i * .155); dsText(g, TIR[k].nm, ax + aw * .08, yy, ah * .1, '#f3efe2', {f: DS.hand, w: 400, sh: false, a: 'left', mw: aw * .6}); dsText(g, TIR[k].pr, ax + aw * .93, yy, ah * .1, DS.gold, {f: DS.hand, w: 400, sh: false, a: 'right'}); });
+        rr(g, W * .3, H * .755, W * .4, H * .026, 5, vgrad(g, H * .755, H * .781, ['#c9d0d6', '#8f979e']), ink, 2); for (let i = 0; i < 12; i++) line(g, W * (.315 + i * .0337), H * .76, W * (.315 + i * .0337), H * .776, '#5f666d', 2);
       });
       // la colonne de la tireuse, la poignée qui bascule quand ça coule
       const pouring = S.ph === 'pour' && S.pourT >= 0 && S.u < 0, cx = W / 2, sy = H * .415, tap = k === 'peche' || k === 'blonde';
-      rr(g, cx - W * .05, H * .25, W * .1, H * .165, 8, vgrad(g, H * .25, H * .415, ['#e8ecef', '#9aa3ab', '#d9dee2']), '#6b7178', 2);
-      circ(g, cx, H * .31, W * .035, '#7a1f1f'); tx(g, 'M', cx, H * .312, W * .04, MGOLD, {sw: 2});
-      rr(g, cx - W * .015, sy - H * .005, W * .03, H * .045, 4, '#b8c0c7'); rr(g, cx - W * .022, sy + H * .035, W * .044, H * .012, 3, '#8a939b');
+      rr(g, cx - W * .055, H * .25, W * .11, H * .165, 9, vgrad(g, H * .25, H * .415, ['#f1f4f6', '#a3acb4', '#dfe4e8']), DS.ink, 2.5); line(g, cx - W * .03, H * .265, cx - W * .03, H * .4, 'rgba(255,255,255,.7)', 3);
+      circ(g, cx, H * .315, W * .04 + 2, DS.ink); circ(g, cx, H * .315, W * .04, '#a32a2a'); circ(g, cx, H * .315, W * .03, '#c23a35'); dsText(g, 'M', cx, H * .317, W * .042, DS.gold, {out: DS.ink, ow: 2.5, sh: false});
+      rr(g, cx - W * .016, sy - H * .005, W * .032, H * .045, 4, '#c3cad0', DS.ink, 2); rr(g, cx - W * .024, sy + H * .033, W * .048, H * .014, 3, '#8a939b', DS.ink, 1.8);
       g.save(); g.translate(cx, H * .25); g.rotate(!tap ? 0 : pouring ? .55 : S.ph === 'set' && t - S.phT < .2 ? .55 * (1 - (t - S.phT) / .2) : 0);
-      rr(g, -W * .016, -H * .085, W * .032, H * .085, 6, vgrad(g, -H * .085, 0, ['#c0392b', '#7a1f1f'])); rr(g, -W * .022, -H * .1, W * .044, H * .025, 6, MGOLD); g.restore();
+      rr(g, -W * .017, -H * .087, W * .034, H * .087, 6, vgrad(g, -H * .087, 0, ['#e0463a', '#8e2420']), DS.ink, 2); rr(g, -W * .024, -H * .104, W * .048, H * .027, 6, DS.gold, DS.ink, 2); g.restore();
       // le verre arrive, se remplit, puis repart vers le client
       let gx = cx;
       if (S.ph === 'arr') gx = cx + (1 - easeOut((t - S.phT) / TIR_ARR)) * W * .7;
@@ -207,28 +210,27 @@ function tireuseScene(cfg, q) {
           const tilt = pouring ? 1 : S.ph === 'set' ? 1 - clamp01((t - S.phT) / .25) : 0, ang = -.3 - tilt * 2.05 + (pouring ? Math.sin(t * 9) * .02 : 0);
           const enter = S.ph === 'arr' ? easeOut((t - S.phT) / TIR_ARR) : S.ph === 'set' && t - S.phT > TIR_SET - .45 ? 1 - easeOut((t - S.phT - (TIR_SET - .45)) / .45) : 1;
           const bx0 = cx + W * .19 + (1 - enter) * W * .5, by0 = H * .29, bs = H * .2;
-          line(g, W * 1.1, H * .17, bx0 + W * .02, by0 + H * .01, '#f4f1ea', W * .07); line(g, W * 1.1, H * .17, bx0 + W * .02, by0 + H * .01, 'rgba(0,0,0,.08)', W * .02);
+          line(g, W * 1.1, H * .17, bx0 + W * .02, by0 + H * .01, DS.ink, W * .07 + 5); line(g, W * 1.1, H * .17, bx0 + W * .02, by0 + H * .01, '#f4f1ea', W * .07); line(g, W * 1.1, H * .16, bx0 + W * .04, by0 - H * .005, 'rgba(255,255,255,.5)', W * .012);
           const [mx, my] = drawTirBottle(g, k, bx0, by0, bs, ang);
-          circ(g, bx0 + W * .015, by0 + H * .015, W * .04, '#f1c9a5'); for (let i = 0; i < 3; i++) rr(g, bx0 - W * .03 + i * W * .02, by0 - H * .005 + i * H * .01, W * .045, H * .014, 5, '#e9bc94');
-          if (pouring) { const ys = yOf(S.lv + foam); g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - W * .015, my + H * .02, gx, ys); g.strokeStyle = k === 'perrier' ? 'rgba(220,242,255,.85)' : C.liq[1]; g.lineWidth = 5; g.stroke(); fx.burst(gx, ys, 1, k === 'perrier' ? ['#ffffff', '#dff3ff'] : ['#fff8e0', '#ffe39a'], 70, .25, 200, 2.5); }
+          circ(g, bx0 + W * .015, by0 + H * .015, W * .04 + 2, DS.ink); circ(g, bx0 + W * .015, by0 + H * .015, W * .04, '#f2cba8'); for (let i = 0; i < 3; i++) rr(g, bx0 - W * .03 + i * W * .02, by0 - H * .005 + i * H * .01, W * .045, H * .014, 5, '#ebbf98', DS.ink, 1.4);
+          if (pouring) { const ys = yOf(S.lv + foam); g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx - W * .015, my + H * .02, gx, ys); g.strokeStyle = k === 'perrier' ? 'rgba(220,242,255,.85)' : C.liq[1]; g.lineWidth = 5; g.stroke(); fx.burst(gx, ys, 1, {kind: 'dot', cols: k === 'perrier' ? ['#ffffff', '#dff3ff'] : ['#fff8e0', '#ffe39a'], sp: 70, life: .25, grav: 200, sz: 2.5}); }
         }
-        if (pouring && tap) { const ys = yOf(S.lv + foam); g.fillStyle = vgrad(g, sy + H * .045, ys, ['#ffd86b', '#f0a21b']); g.fillRect(cx - 3, sy + H * .045, 6, Math.max(0, ys - sy - H * .045)); fx.burst(cx, ys, 1, ['#fff8e0', '#ffe39a'], 60, .25, 200, 2.5); }
+        if (pouring && tap) { const ys = yOf(S.lv + foam); g.fillStyle = vgrad(g, sy + H * .045, ys, ['#ffd86b', '#f0a21b']); g.fillRect(cx - 3, sy + H * .045, 6, Math.max(0, ys - sy - H * .045)); fx.burst(cx, ys, 1, {kind: 'dot', cols: ['#fff8e0', '#ffe39a'], sp: 60, life: .25, grav: 200, sz: 2.5}); }
         if (S.ph === 'set' && S.fin > 100 && t - S.phT < 1.2) { const yt = yOf(100); g.fillStyle = 'rgba(255,248,225,.9)'; for (let i = 0; i < 3; i++) rr(g, gx + (i - 1) * W * .09 - 6, yt, 12, H * .05 * clamp01((t - S.phT) * 2), 6, '#fff6dc'); }
       }
       // le client et sa commande
       if (who && S.ph !== 'end') {
-        const fxp = W * .13, fyp = H * .09; face(g, who, fxp, fyp, W * .075, 3);
-        const say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? TIR[k].ask : '');
-        if (say) { rr(g, W * .25, H * .045, W * .5, H * .07, 14, 'rgba(255,253,245,.96)', PERSO[who] ? PERSO[who].c : '#888', 2.5); txf(g, say, W * .5, H * .08, W * .036, '#2a1c14', {w: 700, mw: W * .46}); }
-        txf(g, who, fxp, fyp + W * .1, W * .028, '#fff', {w: 700});
+        const fxp = W * .13, fyp = H * .085, say = S.say || (S.ph === 'arr' || S.ph === 'pour' ? TIR[k].ask : '');
+        dsPortrait(g, who, fxp, fyp, W * .07, {tag: who, tagCol: (PERSO[who] && PERSO[who].c) || DS.gold});
+        if (say && !window.__thumbClean) { dsBubble(g, W * .26, H * .04, W * .6, H * .068, [W * .2, H * .085]); dsText(g, say, W * .56, H * .075, W * .038, DS.ink, {f: DS.body, w: 800, sh: false, mw: W * .54}); }
       }
       // les trois verres de la partie, en haut à droite
       for (let i = 0; i < TIR_N; i++) {                               // les quatre verres de la partie : un sous-bock chacun sur le comptoir
         const bx = W * (.66 + i * .09), byy = H * .79, p = S.pens[i];
-        ell(g, bx, byy + 3, W * .042, H * .012, 'rgba(0,0,0,.35)'); ell(g, bx, byy, W * .042, H * .012, p === undefined ? '#e9dcc0' : p >= TIR_OVER ? '#c0392b' : p <= 15 ? '#e6b422' : p <= 50 ? '#2fb36a' : '#b08a5a');
-        tx(g, p === undefined ? String(i + 1) : p >= TIR_OVER ? '✕' : p <= 15 ? '★' : nf(p / 10, 1), bx, byy - H * .028, W * (p === undefined || p >= TIR_OVER || p <= 15 ? .036 : .03), p === undefined ? 'rgba(255,255,255,.55)' : '#fff', {sw: 3});
+        ell(g, bx, byy + 4, W * .043, H * .013, 'rgba(0,0,0,.35)'); ell(g, bx, byy, W * .043 + 2, H * .013 + 2, DS.ink); ell(g, bx, byy, W * .043, H * .013, p === undefined ? '#efe3c6' : p >= TIR_OVER ? DS.bad : p <= 15 ? DS.gold : p <= 50 ? DS.good : '#c79a63'); ell(g, bx, byy - H * .003, W * .03, H * .006, 'rgba(255,255,255,.35)');
+        dsText(g, p === undefined ? String(i + 1) : p >= TIR_OVER ? '✗' : p <= 15 ? '★' : nf(p / 10, 1), bx, byy - H * .03, W * (p === undefined || p >= TIR_OVER || p <= 15 ? .04 : .033), p === undefined ? 'rgba(255,255,255,.7)' : p <= 15 ? DS.gold : '#fff', {out: DS.ink, ow: 3});
       }
-      if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .5; circ(g, W * .5, H * .89, W * .05 + k2 * W * .03, 'rgba(255,255,255,.35)'); g.globalAlpha = 1; tx(g, 'Maintiens le doigt', W * .5, H * .89, W * .045, '#fff'); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : k === 'blonde' ? 'à la tireuse, une belle blonde avec son col' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
+      if (S.ph === 'pour' && S.pourT < 0 && !this.mode) { const k2 = (t * 1.5) % 1; g.globalAlpha = .9 - k2 * .6; g.beginPath(); g.arc(W * .5, H * .875, W * .05 + k2 * W * .05, 0, 7); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; dsPill(g, W * .5, H * .875, H * .05, 'Maintiens le doigt', {fill: DS.gold, icon: (gg, x, y, sz) => { circ(gg, x, y, sz * .42 + 1.5, DS.ink); circ(gg, x, y, sz * .42, '#fff'); circ(gg, x, y, sz * .2, DS.bad); }}); txf(g, k === 'mate' ? 'attention, le maté mousse beaucoup !' : k === 'perrier' ? 'ça coule vite, presque pas de mousse' : k === 'blonde' ? 'à la tireuse, une belle blonde avec son col' : 'à la tireuse, le sirop est déjà au fond', W * .5, H * .935, W * .03, 'rgba(255,255,255,.8)', {w: 700}); }
       fx.draw(g); ban.draw(g, W, H * .89, dt, W * .08); drawPops(g, dt);
     },
     value: () => { let s = 0; for (let i = 0; i < TIR_N; i++) s += S.pens[i] === undefined ? TIR_OVER : S.pens[i]; return s; },
@@ -241,7 +243,7 @@ function tireuseScene(cfg, q) {
       const k = P.ks[Math.min(TIR_N - 1, S.r)];
       if (S.ph === 'pour' && pourT >= 0) S.lv = tirLv(k, t - pourT); else if (S.ph === 'set') { S.lv = tirLv(k, u); S.os = tirOs(k, u); S.fin = S.lv + S.os; } else { S.lv = 0; S.os = 0; }
       ps.forEach((p, i) => { if (p >= 0) S.pens[i] = p; });
-      if (S.ph === 'set' && (was !== 'set' || wasR !== S.r)) { const d = Math.abs(S.fin - P.line[S.r]); ban.show(S.fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : `${nf(d, 1)} %`, S.fin > 100 ? MBAD : d <= 1.5 ? MGOLD : '#fff', null, 1.1); }
+      if (S.ph === 'set' && (was !== 'set' || wasR !== S.r)) { const d = Math.abs(S.fin - P.line[S.r]); ban.show(S.fin > 100 ? 'Ça déborde !' : d <= 1.5 ? 'PILE AU TRAIT !' : `${nf(d, 1)} %`, S.fin > 100 ? DS.bad : d <= 1.5 ? DS.gold : '#fff', null, 1.1); }
     },
     ai(v) {
       plan = tirBot(cfg, v); let e = 0; plan.forEach(p => { e += TIR_ARR + p.start + p.u + TIR_SET; }); plan.end = e;
@@ -828,8 +830,8 @@ function cmdDrink(g, id, x, by, s, t = 0) {                    // une boisson (c
   }
 }
 // le bar du Café Maury, version 2.5D : boiseries, grand miroir cerclé de laiton, étagères éclairées, lampes, frigos, tireuse, comptoir verni
-function cmdPaintBar(g, W, H) {
-  const ink = DS.ink, yb = H * .44, yc = H * .62;
+function cmdPaintBar(g, W, H, o = {}) {
+  const ink = DS.ink, yb = H * (o.yb || .44), yc = H * (o.yc || .62);
   g.fillStyle = vgrad(g, 0, yb, ['#341c11', '#4d2c19', '#371e12']); g.fillRect(0, 0, W, yb);
   for (let i = 0; i <= 8; i++) { line(g, W * i / 8, 0, W * i / 8, yb, 'rgba(0,0,0,.28)', 2); line(g, W * i / 8 + 2, 0, W * i / 8 + 2, yb, 'rgba(255,214,160,.05)', 1); }
   const mx = W * .05, my = H * .04, mw = W * .9, mh = yb - H * .08;
@@ -851,11 +853,13 @@ function cmdPaintBar(g, W, H) {
   }
   g.restore();
   // l'ardoise « La carte » accrochée au miroir
+  if (!o.noCard) {
   const ax = W * .66, ay = H * .345, aw = W * .25, ah = H * .075;
   line(g, ax + aw * .2, ay, ax + aw * .5, ay - H * .02, '#2a1a10', 1.4); line(g, ax + aw * .8, ay, ax + aw * .5, ay - H * .02, '#2a1a10', 1.4);
   rr(g, ax - 2, ay - 2, aw + 4, ah + 4, 6, ink); rr(g, ax, ay, aw, ah, 5, '#9a6a3a'); rr(g, ax + 4, ay + 4, aw - 8, ah - 8, 3, '#2c3833');
   dsText(g, 'La carte', ax + aw / 2, ay + ah * .36, ah * .3, '#f3efe2', {f: DS.hand, w: 400, sh: false});
   dsText(g, 'pinte 4€ · maté 3€', ax + aw / 2, ay + ah * .7, ah * .2, 'rgba(243,239,226,.75)', {f: DS.hand, w: 400, sh: false, mw: aw * .85});
+  }
   // les lampes suspendues (abat-jour laiton, halo chaud)
   for (const x of [.22, .5, .78]) {
     const gl = g.createRadialGradient(W * x, H * .05, 2, W * x, H * .08, W * .26); gl.addColorStop(0, 'rgba(255,214,140,.5)'); gl.addColorStop(1, 'rgba(255,214,140,0)');
@@ -879,8 +883,10 @@ function cmdPaintBar(g, W, H) {
   }
   // la tireuse (trois becs) posée au milieu du plan de travail
   const tx0 = W * .5, ty0 = yb;
+  if (!o.noTap) {
   rr(g, tx0 - W * .13, ty0 - H * .055, W * .26, H * .022, 5, vgrad(g, ty0 - H * .055, ty0 - H * .033, ['#f3cf7a', '#b9822e']), ink, 1.6);
   for (const [k, c] of [[-1, '#e0363f'], [0, '#2a6fd0'], [1, '#f2b230']]) { const x = tx0 + k * W * .08; rr(g, x - W * .008, ty0 - H * .036, W * .016, H * .03, 3, '#d9a64a', ink, 1.2); rr(g, x - W * .011, ty0 - H * .1, W * .022, H * .048, W * .008, c, ink, 1.4); rr(g, x - W * .006, ty0 - H * .095, W * .006, H * .03, 2, 'rgba(255,255,255,.35)'); }
+  }
   // le comptoir verni
   g.fillStyle = vgrad(g, yc, H, ['#74421f', '#512c15', '#33190c']); g.fillRect(0, yc, W, H - yc);
   for (let i = 0; i < 4; i++) { rr(g, W * (.04 + i * .24), yc + H * .05, W * .2, H - yc - H * .1, 6, 'rgba(0,0,0,.08)', 'rgba(255,220,160,.16)', 2); }
@@ -1738,22 +1744,25 @@ function tpBot(cfg, v) {
   for (const e of pos) if (TP_PTS[e.k] <= rest) { take.set(e.i, e.t + Math.min(e.d * .7, .3 + r() * .35)); rest -= TP_PTS[e.k]; }
   return take;
 }
-function drawTpChar(g, e, x, y, s, t, open) {                    // le personnage dans l'encadrement (y = bas de la fenêtre)
-  g.save(); g.translate(x, y + (1 - open) * s * .9);
+function drawTpChar(g, e, x, y, s, t, open) {                    // le personnage dans l'encadrement (y = bas de la fenêtre) — en autocollant, contour encre
+  const ink = DS.ink, lw = Math.max(1.6, s * .035);
+  g.save(); g.translate(x, y + (1 - open) * s * .9); g.lineJoin = 'round';
   if (e.k === 'flic') {
-    rr(g, -s * .34, -s * .4, s * .68, s * .5, s * .14, '#1d3a6e'); for (const xx of [-.12, .12]) circ(g, s * xx, -s * .3, s * .03, '#e6c35a');
-    circ(g, 0, -s * .62, s * .22, '#f1c9a5'); rr(g, -s * .13, -s * .58, s * .26, s * .05, 3, '#5a3a20');
-    circ(g, -s * .08, -s * .66, s * .025, '#1d1d1d'); circ(g, s * .08, -s * .66, s * .025, '#1d1d1d');
-    rr(g, -s * .23, -s * .92, s * .46, s * .2, s * .05, '#1d2a4a'); rr(g, -s * .25, -s * .77, s * .5, s * .05, 3, '#111a30'); rr(g, -s * .23, -s * .86, s * .46, s * .04, 2, '#e6c35a');
-    line(g, s * .3, -s * .3, s * .42, -s * .62, '#1d3a6e', s * .1); rr(g, s * .36, -s * .78, s * .12, s * .18, 3, '#f4f4f0');   // le carnet de PV
+    rr(g, -s * .36, -s * .42, s * .72, s * .54, s * .16, '#24457e', ink, lw); for (const xx of [-.12, .12]) { circ(g, s * xx, -s * .28, s * .035 + 1, ink); circ(g, s * xx, -s * .28, s * .035, '#f0cd5a'); }
+    line(g, s * .28, -s * .3, s * .4, -s * .62, ink, s * .12 + lw); line(g, s * .28, -s * .3, s * .4, -s * .62, '#24457e', s * .12); rr(g, s * .33, -s * .8, s * .14, s * .2, 3, '#fbfaf4', ink, lw * .8);   // le carnet de PV
+    circ(g, 0, -s * .62, s * .23 + lw * .6, ink); circ(g, 0, -s * .62, s * .23, '#f2cba8');
+    g.beginPath(); g.moveTo(-s * .14, -s * .55); g.quadraticCurveTo(0, -s * .6, s * .14, -s * .55); g.quadraticCurveTo(0, -s * .5, -s * .14, -s * .55); g.fillStyle = '#5a3a20'; g.fill();
+    circ(g, -s * .08, -s * .67, s * .028, ink); circ(g, s * .08, -s * .67, s * .028, ink); line(g, -s * .13, -s * .74, -s * .04, -s * .72, ink, lw * .8); line(g, s * .04, -s * .72, s * .13, -s * .74, ink, lw * .8);
+    rr(g, -s * .25, -s * .95, s * .5, s * .22, s * .06, '#1f2f55', ink, lw); rr(g, -s * .29, -s * .78, s * .58, s * .06, 3, '#121b33', ink, lw * .8); rr(g, -s * .25, -s * .88, s * .5, s * .045, 2, '#f0cd5a');
+    circ(g, 0, -s * .9, s * .045, '#f0cd5a');
   } else {
-    const col = (PERSO[e.n] && PERSO[e.n].c) || '#888';
-    if (e.k === 'gold') { const gl = g.createRadialGradient(0, -s * .5, 2, 0, -s * .5, s * .9); gl.addColorStop(0, 'rgba(255,220,90,.55)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); g.fillStyle = gl; g.fillRect(-s, -s * 1.4, s * 2, s * 1.6); }
-    rr(g, -s * .34, -s * .4, s * .68, s * .5, s * .14, col); face(g, e.n, 0, -s * .62, s * .24, 2);
-    const wave = Math.sin(t * 8) * .06; line(g, s * .26, -s * .3, s * .32, -s * (.6 + wave), col, s * .1);
-    if (e.k === 'gold') { circ(g, s * .3, -s * (.7 + wave), s * .2, 'rgba(255,225,110,.55)'); }
-    drawDrink(g, 'pinte', s * .3, -s * (.56 + wave), s * .3, t);
-    if (e.k === 'gold') { g.beginPath(); g.arc(0, -s * .62, s * .27, 0, 7); g.strokeStyle = MGOLD; g.lineWidth = 4; g.stroke(); tx(g, '★', -s * .3, -s * .92, s * .3, MGOLD, {sw: 3}); }
+    const col = (PERSO[e.n] && PERSO[e.n].c) || '#888', wave = Math.sin(t * 8) * .06;
+    if (e.k === 'gold') { const gl = g.createRadialGradient(0, -s * .5, 2, 0, -s * .5, s * .95); gl.addColorStop(0, 'rgba(255,220,90,.65)'); gl.addColorStop(1, 'rgba(255,220,90,0)'); g.fillStyle = gl; g.fillRect(-s, -s * 1.4, s * 2, s * 1.5); }
+    rr(g, -s * .36, -s * .42, s * .72, s * .54, s * .16, col, ink, lw);
+    line(g, s * .26, -s * .3, s * .33, -s * (.6 + wave), ink, s * .12 + lw); line(g, s * .26, -s * .3, s * .33, -s * (.6 + wave), col, s * .12);
+    dsPortrait(g, e.n, 0, -s * .63, s * .25, {col: e.k === 'gold' ? DS.gold : col});
+    cmdDrink(g, 'pinte', s * .33, -s * (.5 + wave), s * .34, t);
+    if (e.k === 'gold') dsText(g, '★', -s * .32, -s * .92, s * .32, DS.gold, {out: ink, ow: 2.5});
   }
   g.restore();
 }
@@ -1763,21 +1772,21 @@ function tapeScene(cfg, q) {
   const vis = (e, t) => t >= e.t && t < e.t + e.d && !S.hit.has(e.i);
   function hit(e, t) {
     S.hit.set(e.i, t); const p = TP_PTS[e.k], [x, y, w] = rect(e.sp); S.score += p;
-    if (p > 0) { S.combo++; pops.push({x: x + w / 2, y: y, txt: '+' + p, col: p > 1 ? MGOLD : MGOOD, t: 0}); L.snd(p > 1 ? 'ding' : 'bar'); L.vib(12); fx.burst(x + w / 2, y + H * .05, p > 1 ? 18 : 8, p > 1 ? ['#ffd84d', '#ffffff'] : ['#ffe39a', '#ffffff'], 170, .5, 300, 3);
-      if (S.combo % 5 === 0) { ban.show(`Combo ×${S.combo} !`, MGOLD, null, .8); L.snd('scale'); } }
-    else { S.combo = 0; S.flash = t; pops.push({x: x + w / 2, y: y, txt: String(p), col: MBAD, t: 0}); ban.show('Le gendarme !', MBAD, '−2', .9); L.snd('buzz'); L.vib(100); }
+    if (p > 0) { S.combo++; pops.push({x: x + w / 2, y: y, txt: '+' + p, col: p > 1 ? DS.gold : DS.good, t: 0}); L.snd(p > 1 ? 'ding' : 'bar'); L.vib(12); fx.burst(x + w / 2, y + H * .05, p > 1 ? 20 : 10, {kind: 'star', cols: p > 1 ? [DS.gold, '#ffffff'] : ['#ffe39a', '#ffffff'], sp: 180, life: .55});
+      if (S.combo % 5 === 0) { ban.show(`Combo ×${S.combo} !`, DS.gold, null, .8); L.snd('scale'); } }
+    else { S.combo = 0; S.flash = t; pops.push({x: x + w / 2, y: y, txt: String(p), col: DS.bad, t: 0}); ban.show('Le gendarme !', DS.bad, '−2', .9); L.snd('buzz'); L.vib(100); }
   }
   return {
     skin: 'ds', dur: TP_DUR + 1.2, hint: 'Tape les potes qui lèvent leur pinte, jamais les gendarmes',
     bar: t => Math.max(0, 1 - t / TP_DUR),
-    init(w, h) { W = w; H = h; E = tpPlan(cfg.seed); S = {score: 0, combo: 0, hit: new Map(), flash: -9, frz: false, end: false, miss: new Set()}; fx = mkFx(); ban = mkBanner(); pops.length = 0; },
+    init(w, h) { W = w; H = h; E = tpPlan(cfg.seed); S = {score: 0, combo: 0, hit: new Map(), flash: -9, frz: false, end: false, miss: new Set()}; fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode || t >= TP_DUR) return;
       for (const e of E) { if (!vis(e, t)) continue; const [rx, ry, rw, rh] = rect(e.sp); if (x > rx - 6 && x < rx + rw + 6 && y > ry - 6 && y < ry + rh + 6) { hit(e, t); return; } }
     },
     step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode;
-      if (!S.frz && t >= TP_FRZ) { S.frz = true; ban.show('Tournée générale !', MGOLD, 'tape tout le monde !', 1.4); L.snd('fanfare'); }
+      if (!S.frz && t >= TP_FRZ) { S.frz = true; ban.show('Tournée générale !', DS.gold, 'tape tout le monde !', 1.4); L.snd('fanfare'); }
       if (t >= TP_DUR) { if (!S.end) { S.end = true; ban.show('Fermeture !', '#fff', `${Math.max(0, S.score)} points`, 1.2); L.snd('whistle'); } if (t >= TP_DUR + 1.1) this.over = true; return; }
       if (this.mode === 'tv') return;
       if (this.mode === 'ai' && plan) for (const [i, at] of plan) if (!S.hit.has(i) && t >= at) hit(E[i], at);
@@ -1785,33 +1794,44 @@ function tapeScene(cfg, q) {
     },
     draw(g, t) {
       const dt = 1 / 60;
-      bgLayer(g, W, H, BG, 'tape', g => {
-        g.fillStyle = vgrad(g, 0, H * .2, ['#0b1430', '#1c2a55']); g.fillRect(0, 0, W, H * .2);
-        for (let i = 0; i < 40; i++) circ(g, (i * 113) % W, ((i * 71) % 100) / 100 * H * .14, (i % 3) * .5 + .6, 'rgba(255,255,255,.8)');
-        circ(g, W * .86, H * .06, W * .045, '#fff6d8'); circ(g, W * .875, H * .052, W * .04, '#1a2650');
-        g.fillStyle = vgrad(g, H * .12, H, ['#d9c9a6', '#cbb894', '#b8a37f']); g.fillRect(0, H * .12, W, H * .78);
-        for (let y = H * .14; y < H * .9; y += H * .028) for (let x = (Math.round(y) % 2) * W * .06; x < W; x += W * .12) rr(g, x, y, W * .115, H * .025, 2, null, 'rgba(120,95,60,.18)', 1);
-        rr(g, -4, H * .095, W + 8, H * .04, 2, '#7a4a2a'); rr(g, 0, H * .61, W, H * .025, 0, '#8a5a32');
-        rr(g, W * .25, H * .615, W * .5, H * .045, 4, '#2a1a10'); txf(g, 'CAFÉ MAURY', W / 2, H * .638, W * .055, '#ffd98a', {w: 800});
-        g.fillStyle = '#3a3a42'; g.fillRect(0, H * .9, W, H * .1); line(g, 0, H * .9, W, H * .9, '#8a8a90', 3);
-        for (const x of [.08, .92]) { line(g, W * x, H * .9, W * x, H * .7, '#22222a', 4); circ(g, W * x, H * .69, W * .025, '#fff3c4'); }
+      bgLayer(g, W, H, BG, 'tape2' + (dsFonts() ? 'f' : ''), g => {    // (refonte) la nuit sur la façade du Café Maury : pierre ocre, corniche, toit de tuiles, enseigne, lampadaires
+        const ink = DS.ink;
+        g.fillStyle = vgrad(g, 0, H * .2, ['#0d1636', '#24336a']); g.fillRect(0, 0, W, H * .2);
+        for (let i = 0; i < 46; i++) circ(g, (i * 113) % W, ((i * 71) % 100) / 100 * H * .14, (i % 3) * .5 + .6, `rgba(255,255,255,${.5 + (i % 4) * .12})`);
+        circ(g, W * .86, H * .058, W * .05 + 2, ink); circ(g, W * .86, H * .058, W * .05, '#fff3cf'); circ(g, W * .885, H * .05, W * .043, '#24336a'); g.beginPath(); g.arc(W * .885, H * .05, W * .043, 0, 7); g.strokeStyle = ink; g.lineWidth = 2; g.stroke();
+        // le toit de tuiles et la corniche
+        g.beginPath(); g.moveTo(-4, H * .135); g.lineTo(W * .04, H * .085); g.lineTo(W * .96, H * .085); g.lineTo(W + 4, H * .135); g.closePath(); g.fillStyle = '#b8563a'; g.fill(); g.strokeStyle = ink; g.lineWidth = 3; g.stroke();
+        for (let x = W * .05; x < W * .96; x += W * .045) line(g, x, H * .088, x - W * .01, H * .132, 'rgba(60,20,10,.35)', 1.5);
+        // la façade en pierre ocre (joints), une bande au-dessus de l'enseigne
+        rr(g, -3, H * .13, W + 6, H * .78, 0, '#e4cf9f', ink, 3);
+        for (let y = H * .16, j = 0; y < H * .9; y += H * .03, j++) { line(g, 0, y, W, y, 'rgba(140,105,60,.22)', 1); for (let x = (j % 2) * W * .06; x < W; x += W * .12) line(g, x, y, x, y + H * .03, 'rgba(140,105,60,.16)', 1); }
+        rr(g, -3, H * .125, W + 6, H * .018, 2, '#c9a86e', ink, 2.5);
+        rr(g, -3, H * .6, W + 6, H * .02, 2, '#8a5a32', ink, 2.5);
+        dsPanel(g, W * .22, H * .605, W * .56, H * .056, {fill: '#2a1a10', r: 10, lip: 4}); dsText(g, 'CAFÉ MAURY', W / 2, H * .634, W * .062, DS.gold, {out: ink, ow: 3});
+        // le trottoir, la rue
+        g.fillStyle = vgrad(g, H * .9, H, ['#4a4a55', '#33333d']); g.fillRect(0, H * .9, W, H * .1); rr(g, -3, H * .895, W + 6, H * .014, 2, '#9a9aa4', ink, 2);
+        for (let x = 0; x < W; x += W * .1) line(g, x, H * .91, x + W * .03, H, 'rgba(255,255,255,.06)', 2);
+        // les lampadaires
+        for (const x of [.08, .92]) { line(g, W * x, H * .9, W * x, H * .7, ink, 7); line(g, W * x, H * .9, W * x, H * .7, '#2c2c36', 4); rr(g, W * x - W * .03, H * .665, W * .06, H * .03, 4, '#2c2c36', ink, 2); circ(g, W * x, H * .695, W * .02 + 1.5, ink); circ(g, W * x, H * .695, W * .02, '#fff3c4'); }
+        dsGrain(g, W, H, .04);
       });
-      // les lampadaires qui éclairent la façade
-      for (const x of [.08, .92]) { const gl = g.createRadialGradient(W * x, H * .69, 4, W * x, H * .69, W * .35); gl.addColorStop(0, 'rgba(255,226,150,.35)'); gl.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = gl; g.fillRect(W * x - W * .35, H * .4, W * .7, H * .55); }
-      // les fenêtres et les volets
+      for (const x of [.08, .92]) { const gl = g.createRadialGradient(W * x, H * .69, 4, W * x, H * .69, W * .35); gl.addColorStop(0, 'rgba(255,226,150,.35)'); gl.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = gl; g.fillRect(W * x - W * .35, H * .69 - W * .35, W * .7, W * .7); }
+      // les fenêtres (encadrement de pierre, vitre, volets verts à lames), et les jardinières de géraniums
+      const ink = DS.ink;
       TP_SPOTS.forEach((sp, i) => {
         const [x, y, w, h] = rect(i), e = E.find(e2 => t >= e2.t - .25 && t < e2.t + e2.d + .3 && (!S.hit.has(e2.i) || t < S.hit.get(e2.i) + .3) && e2.sp === i);
-        rr(g, x - 5, y - 5, w + 10, h + 10, 4, '#e8dcc0', '#8a7a5a', 2);
+        rr(g, x - 7, y - 7, w + 14, h + 14, 5, '#efe2c2', ink, 2.5);
         let open = 0; if (e) { const a = clamp01((t - (e.t - .25)) / .25), endT = S.hit.has(e.i) ? S.hit.get(e.i) + .05 : e.t + e.d, b = clamp01((endT + .25 - t) / .25); open = Math.min(a, b); }
-        rr(g, x, y, w, h, 3, open > 0 ? vgrad(g, y, y + h, ['#ffd98a', '#f0a24a']) : '#2a2030');
-        if (e && open > 0) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); drawTpChar(g, e, x + w / 2, y + h, h * .95, t, open); g.restore(); if (S.hit.has(e.i)) { const k = clamp01((t - S.hit.get(e.i)) / .3); g.globalAlpha = 1 - k; rr(g, x, y, w, h, 3, e.k === 'flic' ? 'rgba(255,60,60,.5)' : 'rgba(255,255,255,.6)'); g.globalAlpha = 1; } }
-        if (i === 7) { rr(g, x + w * .48, y, 3, h, 0, 'rgba(0,0,0,.3)'); }
-        const sw = w / 2 * (1 - open * .92), col = i === 7 ? '#5a3420' : '#2f6f5a';
-        for (const side of [0, 1]) { const sx = side ? x + w - sw : x; rr(g, sx, y, sw, h, 2, col, 'rgba(0,0,0,.35)', 1.5); if (sw > 6) for (let k = 1; k < 6; k++) line(g, sx + 2, y + h * k / 6, sx + sw - 2, y + h * k / 6, 'rgba(0,0,0,.25)', 1.5); }
+        rr(g, x, y, w, h, 3, open > 0 ? vgrad(g, y, y + h, ['#ffe2a0', '#f3a54e']) : vgrad(g, y, y + h, ['#2c2a48', '#1c1a30']), ink, 2);
+        if (!open) { g.save(); rrect(g, x, y, w, h, 3); g.clip(); g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(x, y + h * .6); g.lineTo(x + w * .5, y); g.lineTo(x + w * .7, y); g.lineTo(x, y + h); g.fill(); g.restore(); }
+        if (e && open > 0) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); drawTpChar(g, e, x + w / 2, y + h, h * .95, t, open); g.restore(); if (S.hit.has(e.i)) { const k = clamp01((t - S.hit.get(e.i)) / .3); g.globalAlpha = 1 - k; dsText(g, TP_PTS[e.k] > 0 ? '✓' : '✗', x + w / 2, y + h / 2, h * .5, TP_PTS[e.k] > 0 ? DS.good : DS.bad, {out: ink, ow: 3}); g.globalAlpha = 1; } }
+        if (i === 7) line(g, x + w * .5, y, x + w * .5, y + h, 'rgba(0,0,0,.3)', 3);
+        const sw = w / 2 * (1 - open * .92), col = i === 7 ? '#6a3c22' : '#3f7a62';
+        for (const side of [0, 1]) { const sx = side ? x + w - sw : x; rr(g, sx, y, sw, h, 2, col, ink, 2); if (sw > 6) for (let k = 1; k < 6; k++) line(g, sx + 3, y + h * k / 6, sx + sw - 3, y + h * k / 6, 'rgba(10,30,20,.4)', 1.5); }
+        if (i !== 7 && TP_SPOTS[i][1] < .7) { rr(g, x - 4, y + h + 6, w + 8, H * .016, 3, '#8a5a32', ink, 2); for (let k = 0; k < 5; k++) { const fx2 = x + w * (.1 + k * .2); circ(g, fx2, y + h + 5, W * .011 + 1, ink); circ(g, fx2, y + h + 5, W * .011, k % 2 ? '#e8453c' : '#ff7aa8'); } }
       });
       if (t - S.flash < .5) { g.fillStyle = `rgba(${Math.floor(t * 8) % 2 ? '255,40,40' : '40,80,255'},${(.25 * (1 - (t - S.flash) / .5)).toFixed(2)})`; g.fillRect(0, 0, W, H); }
-      tx(g, String(Math.max(0, S.score)), W * .12, H * .055, W * .08, MGOLD); txf(g, 'points', W * .12, H * .09, W * .028, '#fff', {w: 700});
-      if (S.combo >= 2) txf(g, `combo ×${S.combo}`, W * .5, H * .06, W * .04, '#ffd98a', {w: 800});
+      if (!window.__thumbClean) { dsPill(g, W * .04, H * .035, H * .042, `${Math.max(0, S.score)} pts`, {a: 'left', fill: DS.gold}); if (S.combo >= 2) dsPill(g, W / 2, H * .035, H * .038, `combo ×${S.combo}`, {fill: DS.paper}); }
       if (!window.__thumbClean) dsLegend(g, W / 2, H * .935, H * .058, [                       // la règle, toujours sous les yeux : les potes oui, les gendarmes non
         [(gg, sz) => dsPortrait(gg, 'Nathan', 0, 0, sz * .42), 'un pote +1', '#1f6b37'],
         [(gg, sz) => { cmdDrink(gg, 'pinte', 0, sz * .42, sz * .8, t); dsText(gg, '★', sz * .3, -sz * .3, sz * .4, DS.gold, {out: DS.ink, ow: 2}); }, 'dorée +3', '#a8770c'],
