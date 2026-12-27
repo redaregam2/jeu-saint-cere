@@ -17,7 +17,7 @@ const MG_PLACE = {
   tireuse: ['Café Maury', {spot: 'cafe', az: 1.05, zoom: 1.15}], commande: ['Café Maury', {spot: 'cafe', az: 1.45, zoom: 1.2}], pong: ['Café Maury', {spot: 'cafe', az: 1.8, zoom: 1.3}],
   couvent: ['Couvent de la Visitation', {place: 'couvent', zoom: .4, az: .2, pol: .84}], nuit: ['Couvent de la Visitation', {place: 'couvent', zoom: .4, az: -.5, pol: .84}],
   golf: ['Golf de Montal', {place: 'golf', zoom: .55, near: .3, az: .3, pol: .78}],
-  memo: ['Le mur du Café Maury', {spot: 'cafe', az: 2.0, zoom: 1.2}], cache: ['Café Maury', {spot: 'cafe', az: .6, zoom: 1.2}], blindtest: ['Le Casino', {place: 'dyonisos', zoom: .5, az: .15}], babyfoot: ['Lycée Jean Lurçat', {place: 'lycee', zoom: .9, az: .45}],
+  memo: ['Le mur du Café Maury', {spot: 'cafe', az: 2.0, zoom: 1.2}], cache: ['Café Maury', {spot: 'cafe', az: .6, zoom: 1.2}], blindtest: ['Le Casino', {place: 'dyonisos', zoom: .5, az: .15}], babyfoot: ['Lycée Jean Lurçat', {place: 'lycee', zoom: .9, az: .45}], pintes: ['Café Maury', {spot: 'cafe', az: .7, zoom: 1.25}], chamboule: ['Place du Mercadial', {place: 'mercadial', zoom: .4, az: 2.4, pol: .92}], petanque: ['Vieux gymnase', {place: 'vgym', zoom: .7, az: 2.6}],
   cave: ['La cave du Dyonisos', {place: 'dyonisos', zoom: .55, az: -.4}], banda: ['Place du Mercadial', {place: 'mercadial', zoom: .45, az: .6, pol: .92}], peche: ['Le parc municipal', {place: 'jardin', zoom: .5, az: 1.4, pol: .88}],
   petard: ['Le stade', {place: 'stade', zoom: 1.1, az: -.4}], descente: ['Les Tours de Saint-Laurent', {spot: 'tours', zoom: 1.1, az: .9}], glissade: ['Café Maury', {spot: 'cafe', az: -.9, zoom: 1.2}],
   maire: ['Mairie', {place: 'mairie', zoom: 1.05, az: .35}], radeaux: ['Le Saut-Grand', {place: 'cascade', az: -.3, zoom: .85}], capsules: ['La Halle', {place: 'halle', zoom: 1.15, az: .6}],
@@ -239,18 +239,10 @@ function chBowTie(g, x, y, s, t, mood) {
   circ(g, cx, cy, s * .1 + lw * .5, ink); circ(g, cx, cy, s * .1, '#e8505a');
 }
 const chEye = (g, x, y, s, c) => { g.save(); g.strokeStyle = c; g.lineWidth = s * .15; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - s * .52, y); g.quadraticCurveTo(x, y - s * .6, x + s * .52, y); g.quadraticCurveTo(x, y + s * .6, x - s * .52, y); g.closePath(); g.stroke(); circ(g, x, y, s * .19, c); g.restore(); };
-function chaisesScene(cfg, q) {
-  let W, H, plan, S, kp, fx, ban, plan2 = null, typedAt = 0; const L = mkLoud(), BG = {}, BLC = {}, me = (q && q.n) || 'Reda';
-  const sc = y => chKd(y) * W * .135;                          // la taille d'un objet selon sa profondeur
-  const RI = () => Math.min(CH_R - 1, S.r);
-  function badge(g, c, i, k) {                                // la pastille numérotée qui saute sur chaque chaise à la correction
-    const s = sc(c.y), x = c.x * W, y = c.y * H - s * 1.12, r = Math.max(9, s * .21), p = k < .5 ? easeOut(k / .5) * 1.2 : 1.2 - .2 * clamp01((k - .5) / .5);
-    g.save(); g.translate(x, y); g.scale(p, p);
-    circ(g, 0, 3, r + 2, 'rgba(20,14,50,.3)'); circ(g, 0, 0, r + 2.2, DS.ink); circ(g, 0, 0, r, DS.gold);
-    g.beginPath(); g.ellipse(-r * .22, -r * .38, r * .52, r * .26, -.35, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
-    dsText(g, String(i), 0, 1, r * (i > 9 ? .98 : 1.12), DS.ink, {sh: false});
-    g.restore();
-  }
+// le décor de la terrasse du Café Maury (façade, tables, jardinières, parasols, store, pigeons) : partagé par les chaises
+// et « Combien de pintes ? »
+function chDecor(W, H) {
+  const BLC = {}, sc = y => chKd(y) * W * .135;
   function drawTable(g, o) {                                  // les petites tables rondes noires du Maury
     const s = sc(o.y), x = o.x * W, y = o.y * H, top = y - s * .56, ink = DS.ink, lw = Math.max(1.4, s * .028);
     dsShadow(g, x, y + 1, s * .36, s * .1, .34);
@@ -414,6 +406,20 @@ function chaisesScene(cfg, q) {
       atPigeon(g, x, y, sz, dir, -.0056);
     }
   }
+  return {sc, drawTable, drawPlant, parasol, drawCafe, blindCanvas, blind, pigeons};
+}
+function chaisesScene(cfg, q) {
+  let W, H, plan, S, kp, fx, ban, D, plan2 = null, typedAt = 0; const L = mkLoud(), BG = {}, me = (q && q.n) || 'Reda';
+  const sc = y => chKd(y) * W * .135;                          // la taille d'un objet selon sa profondeur
+  const RI = () => Math.min(CH_R - 1, S.r);
+  function badge(g, c, i, k) {                                // la pastille numérotée qui saute sur chaque chaise à la correction
+    const s = sc(c.y), x = c.x * W, y = c.y * H - s * 1.12, r = Math.max(9, s * .21), p = k < .5 ? easeOut(k / .5) * 1.2 : 1.2 - .2 * clamp01((k - .5) / .5);
+    g.save(); g.translate(x, y); g.scale(p, p);
+    circ(g, 0, 3, r + 2, 'rgba(20,14,50,.3)'); circ(g, 0, 0, r + 2.2, DS.ink); circ(g, 0, 0, r, DS.gold);
+    g.beginPath(); g.ellipse(-r * .22, -r * .38, r * .52, r * .26, -.35, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fill();
+    dsText(g, String(i), 0, 1, r * (i > 9 ? .98 : 1.12), DS.ink, {sh: false});
+    g.restore();
+  }
   const ROUND = () => plan[RI()];
   function go(ph, t) { S.ph = ph; S.phT = t; }
   function verdict(p, n, val) {
@@ -431,7 +437,7 @@ function chaisesScene(cfg, q) {
   const FIX = CH_SHOWS.reduce((a, b) => a + b, 0) + CH_R * (CH_IN + CH_REV);
   return {
     dur: FIX + CH_R * CH_ASK + .5, hint: 'Compte les chaises, puis tape le nombre', skin: 'ds',
-    init(w, h) { W = w; H = h; plan = chaisesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, typed: '', ans: [], pts: 0, ms: 0}; kp = keypad(W, H * .4, H * .52); fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
+    init(w, h) { W = w; H = h; D = chDecor(W, H); plan = chaisesPlan(cfg.seed); S = {r: 0, ph: 'in', phT: 0, typed: '', ans: [], pts: 0, ms: 0}; kp = keypad(W, H * .4, H * .52); fx = mkFx2(); ban = dsBanner(); pops.length = 0; dsFonts(); },
     down(x, y, t) {
       if (this.mode || S.ph !== 'ask') return;
       const b = kp.hit(x, y); if (!b) return;
@@ -459,16 +465,16 @@ function chaisesScene(cfg, q) {
     draw(g, t) {
       const dt = 1 / 60, e = phOf(S, t), ri = RI(), P = ROUND(), shw = chShow(ri), key = 'm' + ri, clean = !!window.__thumbClean;
       for (const kk in BG) if (kk !== key) delete BG[kk];       // une seule terrasse en mémoire à la fois
-      bgLayer(g, W, H, BG, key, x => { drawCafe(x); for (const o of P.objs) { if (o.k === 'table') drawTable(x, o); else if (o.k === 'plant') drawPlant(x, o); else chSticker(x, o.x * W, o.y * H, sc(o.y) * 1.05, o.yaw); } dsGrain(x, W, H, .045); dsVignette(x, W, H, .24); });
+      bgLayer(g, W, H, BG, key, x => { D.drawCafe(x); for (const o of P.objs) { if (o.k === 'table') D.drawTable(x, o); else if (o.k === 'plant') D.drawPlant(x, o); else chSticker(x, o.x * W, o.y * H, sc(o.y) * 1.05, o.yaw); } dsGrain(x, W, H, .045); dsVignette(x, W, H, .24); });
       const rev = S.ph === 'rev' || S.ph === 'end';
-      pigeons(g, t);
+      D.pigeons(g, t);
       let hiN = 0;
       if (rev) P.chairs.forEach((o, i) => { const at = .3 + i * Math.min(.09, 1.1 / P.n); if (e >= at) { badge(g, o, i + 1, clamp01((e - at) / .25)); hiN = i + 1; } });
       // le store : baissé à l'annonce, il remonte, redescend à la fin du temps, remonte pour la correction
       let k = 0;
       if (S.ph === 'in') k = 1; else if (S.ph === 'show') k = e < .22 ? 1 - easeOut(e / .22) : e > shw - .22 ? easeIO((e - shw + .22) / .22) : 0;
       else if (S.ph === 'ask') k = 1; else if (rev) k = 1 - easeOut(e / .3);
-      blind(g, k);
+      D.blind(g, k);
       if (S.ph === 'in') {
         const pk = e < .28 ? .55 + .55 * easeOut(e / .28) : 1.1 - .1 * clamp01((e - .28) / .15), cy = H * .4, pw = W * .78, ph = H * .2;
         g.save(); g.translate(W / 2, cy); g.scale(pk, pk);
@@ -518,9 +524,9 @@ function chaisesScene(cfg, q) {
     },
     value: () => S.pts * 100000 + Math.max(0, 99999 - S.ms), live: () => S.pts,
     scoreTxt: () => `${ic('chair')} ${S.pts} pt${S.pts > 1 ? 's' : ''}`, endTxt: v => `${Math.floor(v / 100000)} point${Math.floor(v / 100000) > 1 ? 's' : ''}`,
-    snap: t => [t, S.r, ['in', 'show', 'ask', 'rev', 'end'].indexOf(S.ph), S.phT, S.typed ? +S.typed : -1, S.pts, ...Array.from({length: CH_R}, (_, i) => S.ans[i] == null ? -2 : S.ans[i])],
+    snap: t => [t, S.r, ['in', 'show', 'ask', 'rev', 'end'].indexOf(S.ph), S.phT, S.typed ? +S.typed : -1, S.pts, ...Array.from({length: CH_R}, (_, i) => S.ans[i] == null ? -2 : S.ans[i]), S.ms],
     apply(a) {
-      const [, r, ph, phT, ty, pts, ...an] = a, was = S.ph + S.r;
+      const [, r, ph, phT, ty, pts, ...rest] = a, an = rest.slice(0, CH_R), was = S.ph + S.r; S.ms = rest[CH_R] || 0;
       S.r = r; S.ph = ['in', 'show', 'ask', 'rev', 'end'][ph] || 'in'; S.phT = phT; S.typed = ty >= 0 ? String(ty) : ''; S.ans = an.map(x => x === -2 ? undefined : x);
       if (S.ph === 'rev' && was !== 'rev' + r) { const dd = pts - S.pts; verdict(dd, ROUND().n, S.ans[r] == null || S.ans[r] < 0 ? null : S.ans[r]); }
       S.pts = pts;
