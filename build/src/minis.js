@@ -433,8 +433,15 @@ async function mgPlay(g, id, cfg, pl, title, sub, note) {
     if (need > 0) await sleep(Math.min(9000, need) + 250);
   }
   cancelAnimationFrame(mgRaf);
-  const out = vals.map(v => g.ok(v, cfg));
-  return g.fix ? g.fix(cfg, out) : out;
+  const out0 = vals.map(v => g.ok(v, cfg)), out = g.fix ? g.fix(cfg, out0) : out0;
+  // le journal de l'admin : le mini-jeu que ce téléphone vient de jouer (sa place dans la manche, le mode, solo ou en ligne)
+  if (vis && typeof mgJournal === 'function') pl.forEach((q, i) => {
+    if (q.bot || !mgMine(q)) return;
+    const ks = out.map(v => g.key(v, cfg)), sub = g.sub ? g.sub(out[i], cfg) : '';
+    mgJournal({game: id, m: 'partie', k: ks[i], txt: g.fmt(out[i], cfg) + (sub ? ' · ' + sub : ''), pn: q.n, mode: (typeof S !== 'undefined' && S && S.mode) || (typeof MODE !== 'undefined' ? MODE : ''), net: !!NET,
+      rank: 1 + ks.filter(x => x > ks[i]).length, of: pl.length});
+  });
+  return out;
 }
 function mgLanes(st) {
   let el = null;

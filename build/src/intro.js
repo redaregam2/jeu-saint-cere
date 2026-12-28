@@ -9,9 +9,10 @@ function logoHTML(pfx, cls) {
 (function homeLogo() {                                    // l'accueil : le logo se monte une seule fois, au chargement
   const go = () => {
     const img = document.querySelector('.setupcard img.logo'); if (!img) return;
-    const t = document.createElement('div'); t.innerHTML = logoHTML('h', 'logo alogo on'); const el = t.firstChild;
+    const spl = typeof SPL !== 'undefined' && SPL.on;      // l'écran de chargement a déjà joué le générique : ici le logo est posé
+    const t = document.createElement('div'); t.innerHTML = logoHTML('h', spl ? 'logo alogo splv' : 'logo alogo on'); const el = t.firstChild;
     img.replaceWith(el);
-    setTimeout(() => el.classList.remove('on'), 3600);    // ensuite il reste posé : revenir à l'accueil ne le rejoue pas
+    if (!spl) setTimeout(() => el.classList.remove('on'), 3600);    // ensuite il reste posé : revenir à l'accueil ne le rejoue pas
   };
   const start = () => requestAnimationFrame(() => requestAnimationFrame(go));   // après le premier dessin de la page
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();

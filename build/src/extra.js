@@ -162,11 +162,13 @@ async function boot3D() {
   if (auto || FAST) return;
   try {
     await import('./js/board3d.js?v=' + BUILD);
+    if (typeof SPL !== 'undefined' && SPL.on) { SPL.step(.8, 'On allume le village…'); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); }
     const colors = Object.fromEntries(NAMES.map(n => [n, PERSO[n].c]));
     const ok = await B3.init({container: $('stage'), colors, pawnColors: colors, photos: PHOTO, me: me || 'Reda', order: S ? S.players.map(p => p.n) : null,
       fac: () => (auto || behind()) ? 0 : fac(), onFail: fallback2D});
     if (!ok) return fallback2D();
     HAS3D = true; document.body.classList.add('has3d');
+    B3.hiddenBy = () => !$('setup').hidden && !document.body.classList.contains('mgfly');   // derrière l'accueil opaque, la 3D se repose
     if (S) { B3.setMe(me || 'Reda', S.players.map(p => p.n)); B3.sync(S); if ($('setup').hidden) B3.follow(S.players[S.cur].n); else B3.idleSpin(true); }
     else B3.idleSpin(true);
   } catch (e) { console.warn('3D indisponible :', e); fallback2D(); }

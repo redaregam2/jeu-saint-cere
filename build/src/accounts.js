@@ -250,6 +250,13 @@ function openArcade() {
   mgThPreload();
 }
 // le vrai match contre un bot, comme en duel (sans record)
+// le journal des mini-jeux (onglet « Mini-jeux » de l'admin) : chaque mini-jeu terminé, avec ou sans compte.
+// Sans compte, seul un numéro d'appareil tiré au hasard permet de regrouper les parties d'un même téléphone.
+const MGDEV = (() => { try { let d = localStorage.getItem('jeuSCdev'); if (!/^[a-f0-9]{6}$/.test(d || '')) { d = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); localStorage.setItem('jeuSCdev', d); } return d; } catch (e) { return ''; } })();
+function mgJournal(o) {
+  if (auto || typeof HAS_API === 'undefined' || !HAS_API) return;
+  try { api('/mg', {...o, dv: MGDEV, atok: ACCT && ACCT.tok}).catch(() => {}); } catch (e) { /* jamais bloquant */ }
+}
 async function arcadeVs(id) {
   const g = MINI[id], meN = PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda');
   const pool = Object.keys(PERSO).filter(n => n !== meN), opN = pool[Math.floor(Math.random() * pool.length)];
@@ -261,6 +268,7 @@ async function arcadeVs(id) {
   if (raw === MG_QUIT) { mgClose(); openArcade(); return; }
   if (raw === MG_AGAIN) return arcadeVs(id);
   const v = g.ok(raw, cfg), win = g.key(v, cfg) > 100, sub = g.sub(v, cfg);
+  mgJournal({game: id, m: 'defi', k: g.key(v, cfg), txt: g.fmt(v, cfg) + (sub ? ' · ' + sub : ''), vs: opN, win, pn: meN});
   if (win) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
   const again = await new Promise(res => {
     const m = mgShow(mgHead(g, 'Salle d’arcade', '') + `<div class="arcres"><span class="big">${win ? bdg('trophy', 'ye') : g.ico}</span><b>${win ? 'Gagné' : 'Perdu'} contre ${esc(opN)}</b><small>${esc(sub || '')}</small>
@@ -301,6 +309,7 @@ async function playArcade(id, replay, direct) {
   const v = g.ok(raw, cfg);
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
+  mgJournal({game: id, m: 'arcade', k, txt, best, pn: meN});
   if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1, at: Date.now()}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
   let top = null;
   if (ACCT && HAS_API) {

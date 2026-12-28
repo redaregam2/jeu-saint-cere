@@ -106,7 +106,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-28-arcade-pause'
+BUILD_ID = 'maury3d-2026-12-28-chargement-mj'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -177,7 +177,7 @@ rep("""  $('pick').innerHTML = NAMES.map(n => `<button type="button" data-n="${n
 
 # ---------------------------------------------------------------- le code ajouté (avant la salle en ligne)
 LT = {str(int(k)): [v['vide'], v['pleine']] for k, v in C2.LTX.items()}
-rep("// ---------- la salle en ligne", 'const LTXT = ' + json.dumps(LT, ensure_ascii=False) + ';\n' + open(W + 'src/ui.js').read() + '\n' + open(W + 'src/extra.js').read() + '\n' + open(W + 'src/juice.js').read() + '\n' + open(W + 'src/intro.js').read() + '\n' + open(W + 'src/book.js').read() + '\n' + open(W + 'src/album.js').read() + '\n' + open(W + 'src/admin.js').read() + '\n' + open(W + 'src/quizprop.js').read() + '\n' + open(W + 'src/minis.js').read() + '\n' + open(W + 'src/minis2.js').read() + '\n' + open(W + 'src/minitv.js').read() + '\n' + open(W + 'src/minis3.js').read() + '\n' + open(W + 'src/ds.js').read() + '\n' + open(W + 'src/minis4.js').read() + '\n' + open(W + 'src/minis5.js').read() + '\n' + open(W + 'src/minis6.js').read() + '\n' + open(W + 'src/minis7.js').read() + '\n' + open(W + 'src/minis8.js').read() + '\n' + open(W + 'src/minis10.js').read() + '\n' + open(W + 'src/minis11.js').read() + '\n' + open(W + 'src/minis12.js').read() + '\n' + open(W + 'src/minis13.js').read() + '\n' + open(W + 'src/minis14.js').read() + '\n' + open(W + 'src/minis15.js').read() + '\n' + open(W + 'src/minis16.js').read() + '\n' + open(W + 'src/minis17.js').read() + '\n' + open(W + 'src/minis18.js').read() + '\n' + open(W + 'src/minis19.js').read() + '\n' + open(W + 'src/minis20.js').read() + '\n' + open(W + 'src/minis21.js').read() + '\n' + open(W + 'src/minis22.js').read() + '\n' + open(W + 'src/minis23.js').read() + '\n' + open(W + 'src/minis24.js').read() + '\n' + open(W + 'src/minis9.js').read() + '\n' + open(W + 'src/prep.js').read() + '\n' + open(W + 'src/pwa.js').read() + "\n// ---------- la salle en ligne")
+rep("// ---------- la salle en ligne", 'const LTXT = ' + json.dumps(LT, ensure_ascii=False) + ';\n' + open(W + 'src/ui.js').read() + '\n' + open(W + 'src/extra.js').read() + '\n' + open(W + 'src/juice.js').read() + '\n' + open(W + 'src/boot.js').read() + '\n' + open(W + 'src/intro.js').read() + '\n' + open(W + 'src/book.js').read() + '\n' + open(W + 'src/album.js').read() + '\n' + open(W + 'src/admin.js').read() + '\n' + open(W + 'src/quizprop.js').read() + '\n' + open(W + 'src/minis.js').read() + '\n' + open(W + 'src/minis2.js').read() + '\n' + open(W + 'src/minitv.js').read() + '\n' + open(W + 'src/minis3.js').read() + '\n' + open(W + 'src/ds.js').read() + '\n' + open(W + 'src/minis4.js').read() + '\n' + open(W + 'src/minis5.js').read() + '\n' + open(W + 'src/minis6.js').read() + '\n' + open(W + 'src/minis7.js').read() + '\n' + open(W + 'src/minis8.js').read() + '\n' + open(W + 'src/minis10.js').read() + '\n' + open(W + 'src/minis11.js').read() + '\n' + open(W + 'src/minis12.js').read() + '\n' + open(W + 'src/minis13.js').read() + '\n' + open(W + 'src/minis14.js').read() + '\n' + open(W + 'src/minis15.js').read() + '\n' + open(W + 'src/minis16.js').read() + '\n' + open(W + 'src/minis17.js').read() + '\n' + open(W + 'src/minis18.js').read() + '\n' + open(W + 'src/minis19.js').read() + '\n' + open(W + 'src/minis20.js').read() + '\n' + open(W + 'src/minis21.js').read() + '\n' + open(W + 'src/minis22.js').read() + '\n' + open(W + 'src/minis23.js').read() + '\n' + open(W + 'src/minis24.js').read() + '\n' + open(W + 'src/minis9.js').read() + '\n' + open(W + 'src/prep.js').read() + '\n' + open(W + 'src/pwa.js').read() + "\n// ---------- la salle en ligne")
 
 # ---------------------------------------------------------------- en ligne : chacun attend le joueur dont c'est le tour (comme autour d'une vraie table)
 rep("const behind = () => FAST || (!!NET && NET.k in NET.got);",
@@ -342,7 +342,7 @@ rep("""  box.querySelectorAll('[data-leave]').forEach(b => b.addEventListener('c
 rep("(playing ? 'bot' : 'libre : bot si personne')", "(playing ? 'bot' : 'libre (bot)')")
 rep("(on ? 'un pote (connecté)' : 'un pote (pas connecté)')", "(on ? 'un pote, connecté' : 'un pote, pas connecté')")
 # ---------------------------------------------------------------- plein écran : appli installable, aide iPhone à l'arrivée
-rep("  probeApi();\n  boot3D();\n};", "  probeApi();\n  boot3D();\n  setTimeout(() => PWA.guide(), 1500);\n  if ($('installBtn')) { $('installBtn').hidden = !(PWA.iphone && !PWA.standalone()); $('installBtn').addEventListener('click', () => PWA.install()); }\n};")
+rep("  probeApi();\n  boot3D();\n};", "  const apiP = probeApi();\n  SPL.start(boot3D, apiP).then(() => setTimeout(() => PWA.guide(), 1200));\n  if ($('installBtn')) { $('installBtn').hidden = !(PWA.iphone && !PWA.standalone()); $('installBtn').addEventListener('click', () => PWA.install()); }\n};")
 # ---------------------------------------------------------------- comptes : fin de partie comptée, siège relié au compte, barre du compte
 rep("  render(); showResult(true);\n}", "  render(); showResult(true);\n  try { reportGame(); } catch (e) { /* jamais bloquant */ }\n}")
 rep("function renderOnline() {\n", "function renderOnline() {\n  try { renderAccBar(); } catch (e) { /* rien */ }\n")
@@ -455,10 +455,16 @@ i = s.index('function renderOnline() {'); i = s.index("  const link = location.o
 j = s.index("api(`/room/${code}/lobby`).catch(x => netBar(x.message)); });\n}", i) + len("api(`/room/${code}/lobby`).catch(x => netBar(x.message)); });\n}")
 s = s[:i] + "  lobbyRender(box, code, st);\n}" + s[j:]
 rep("async function probeApi() {", open(W + 'src/lobby.js').read() + "\nasync function probeApi() {")
-k = s.rindex('</style>'); s = s[:k] + open(W + 'src/tele.css').read() + '\n' + s[k:]
+k = s.rindex('</style>'); s = s[:k] + open(W + 'src/tele.css').read() + '\n' + open(W + 'src/boot.css').read() + '\n' + s[k:]
 for a, b in PAL.items():
     s = s.replace(a, b).replace(a.upper(), b)
 s = s.replace("'__LOGOANIM__'", json.dumps(open(W + 'src/logo_anim.svg').read()))   # après les couleurs : le logo garde les siennes
+# l'écran de chargement : en tout premier dans la page, pour être là dès la première image (le logo y attend son générique)
+_blogo = re.sub(r'(id="|#)lg(?=[A-Z])', r'\1blg', open(W + 'src/logo_anim.svg').read())
+rep('<body>\n', '<body>\n<div id="boot" class="wait" role="progressbar" aria-label="Chargement de Tous chez Maury !"><div class="bt-in">'
+    '<div class="bt-logo"><div class="alogo" role="img" aria-label="Tous chez Maury !">' + _blogo + '</div></div>'
+    '<div class="bt-load" aria-hidden="true"><div class="bt-pint"><div class="bt-beer"><b></b><i><s></s><s></s><s></s></i></div></div><div class="bt-txt"></div></div>'
+    '</div></div>\n<script>setTimeout(function(){var b=document.getElementById("boot");if(b&&!b.dataset.live)b.remove()},10000)</script>\n')
 ICONS = json.load(open(W + 'src/icons.json'))
 used = set(re.findall(r"""(?:\bic|\bbdg)\(['"]([a-z0-9-]+)['"]""", s)) | set(re.findall(r'data-ic="([a-z0-9-]+)"', s)) | set(ICONS['always'])
 missing = sorted(n for n in used if n not in ICONS['set'])

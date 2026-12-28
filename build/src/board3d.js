@@ -116,6 +116,8 @@ function request() { if (!scheduled && renderer && !paused) { scheduled = true; 
 function frame(t) {
   scheduled = false;
   if (paused) { lastT = 0; return; }
+  // entièrement recouverte (l'accueil est opaque) : on ne calcule ni ne dessine rien, on regarde juste à chaque image si elle redevient visible
+  if (B3.hiddenBy && B3.hiddenBy()) { lastT = 0; lastDraw = 0; scheduled = true; requestAnimationFrame(frame); return; }
   const raw = lastT ? t - lastT : 1000 / 60, dt = Math.min(.05, raw / 1000); lastT = t;
   if (raw > 3 && raw < 60) { gaps.push(raw); if (gaps.length >= 90) tuneCadence(); }
   let busy = false;

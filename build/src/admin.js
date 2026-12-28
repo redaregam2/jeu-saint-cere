@@ -37,12 +37,12 @@ const BUGREP = (() => {
 // ---------------------------------------------------------------- la page admin (#admin) : un vrai tableau de bord
 // La clé admin est choisie par le propriétaire et posée sur le serveur ; elle n'est gardée que dans ce navigateur.
 const ADMX = (() => {
-  let data = null, tab = 'bugs', timer = 0, onlyOpen = true;
+  let data = null, tab = 'bugs', timer = 0, onlyOpen = true, mgF = 'all', mgWho = '', mgMore = [], mgEnd = false;   // l'onglet mini-jeux : filtre, joueur choisi, pages en plus
   const key = () => { try { return localStorage.getItem('jeuSCadmin') || ''; } catch (e) { return ''; } };
   const accAdm = () => typeof ACCT !== 'undefined' && ACCT && ACCT.adm && ACCT.tok;   // connecté avec le compte admin : pas besoin de la clé
   function el() { let e = $('adminx'); if (!e) { e = document.createElement('div'); e.id = 'adminx'; e.hidden = true; document.body.appendChild(e); } return e; }
-  async function call(method, b) {
-    const res = await fetch('api/admin', {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key(), ...(accAdm() ? {'X-Acc-Tok': ACCT.tok} : {})}, body: b ? JSON.stringify(b) : undefined});
+  async function call(method, b, qs) {
+    const res = await fetch('api/admin' + (qs || ''), {method, headers: {'Content-Type': 'application/json', 'X-Admin-Key': key(), ...(accAdm() ? {'X-Acc-Tok': ACCT.tok} : {})}, body: b ? JSON.stringify(b) : undefined});
     const d = await res.json().catch(() => ({})); if (!res.ok) throw new Error(d.error || 'erreur ' + res.status); return d;
   }
   const close = () => { el().hidden = true; clearInterval(timer); history.replaceState(null, '', location.pathname + location.search); };
@@ -65,13 +65,59 @@ const ADMX = (() => {
     try { data = await call('GET'); } catch (e) { return login(e.message); }
     render(); clearInterval(timer); timer = setInterval(async () => { if (el().hidden) return clearInterval(timer); try { data = await call('GET'); render(true); } catch (e) { /* on réessaie */ } }, 20000);
   }
-  const TABS = [['bugs', ic('bug'), 'Bugs'], ['rooms', ic('dice-five'), 'Parties'], ['acc', ic('user'), 'Comptes'], ['album', ic('camera'), 'Album'], ['quiz', ic('question'), 'Quiz'], ['serveur', ic('hard-drives'), 'Serveur']];
+  const TABS = [['bugs', ic('bug'), 'Bugs'], ['rooms', ic('dice-five'), 'Parties'], ['mg', ic('game-controller'), 'Mini-jeux'], ['acc', ic('user'), 'Comptes'], ['album', ic('camera'), 'Album'], ['quiz', ic('question'), 'Quiz'], ['serveur', ic('hard-drives'), 'Serveur']];
   // un chiffre clé : une tuile avec son icône, qui ouvre l'onglet qui va avec
   function kpi(v, l, icon, c, t, on) { return `<button type="button" class="ax-kpi c-${c}${on ? ' on' : ''}" data-t="${t}">${bdg(icon, c)}<b>${v}</b><span>${l}</span></button>`; }
   const ibtn = (a, icon, label, cls = '') => `<button type="button" class="ax-ib ${cls}" data-a="${a}" aria-label="${label}" title="${label}">${icon}</button>`;
   const MODE_TAG = {classique: [ic('dice-five'), 'Classique', 'gr'], ultra: [ic('lightning'), 'Ultra', 'pu'], tournoi: [ic('trophy'), 'Tournoi', 'ye']};
+  // ---------- onglet Mini-jeux : l'historique de tous les mini-jeux terminés (arcade, défis, mini-jeux pendant une partie)
+  const MGM = {arcade: [ic('game-controller'), 'Arcade', 'm-pu'], defi: [ic('sword'), 'Défi', 'm-or'], partie: [ic('dice-five'), 'En partie', 'm-gr']};
+  const mgName = g => (typeof MINI !== 'undefined' && MINI[g]) ? MINI[g].name : g;
+  const mgThumb = g => { const u = typeof mgTh === 'function' ? mgTh(g) : ''; return u ? `<img src="${u}" alt="" loading="lazy">` : `<span>${(typeof MINI !== 'undefined' && MINI[g] && MINI[g].ico) || ic('game-controller')}</span>`; };
+  const mgKey = e => e.id || 'dv:' + (e.dv || '?');
+  function mgAv(e) {                                   // le compte (son avatar) ; un invité : le perso qu'il a joué, en pointillés
+    if (e.id) { const a = e.av; return `<span class="ax-mav">${(typeof PERSO !== 'undefined' && PERSO[a]) ? faceHTML(a) : `<span class="ax-emo">${a ? esc(a) : ic('user')}</span>`}</span>`; }
+    return `<span class="ax-mav guest">${(typeof PERSO !== 'undefined' && PERSO[e.pn]) ? faceHTML(e.pn) : `<span class="ax-emo">${ic('user')}</span>`}</span>`;
+  }
+  const mgWhoName = e => e.id ? (e.gone ? 'Compte supprimé' : esc(e.name)) : `Invité <small>#${esc(e.dv || '?')}</small>`;
+  const dayLbl = t => { const d = new Date(t), z = new Date(); z.setHours(0, 0, 0, 0); const k = Math.round((z - new Date(d).setHours(0, 0, 0, 0)) / 86400e3);
+    return k === 0 ? 'Aujourd’hui' : k === 1 ? 'Hier' : d.toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'}); };
+  const hm = t => new Date(t).toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+  function mgRow(e) {
+    const md = MGM[e.m] || MGM.arcade, tags = [`<span class="ax-tag ${md[2]}">${md[0]} ${md[1]}</span>`];
+    if (e.m === 'defi') tags.push(`<span class="ax-tag ${e.win ? 'play' : 'over'}">${e.win ? ic('trophy') + ' Gagné' : 'Perdu'}${e.vs ? ' contre ' + esc(e.vs) : ''}</span>`);
+    if (e.m === 'partie') {
+      const mt = MODE_TAG[e.mode]; if (mt) tags.push(`<span class="ax-tag m-${mt[2]}">${mt[0]} ${mt[1]}</span>`);
+      tags.push(`<span class="ax-tag">${e.net ? ic('wifi-high') + ' En ligne' : ic('user') + ' Solo'}</span>`);
+      if (e.rank) tags.push(`<span class="ax-tag rk ${e.rank === 1 ? 'lobby' : ''}">${e.rank === 1 ? ic('crown') + ' ' : ''}${e.rank}${e.rank === 1 ? 'ᵉʳ' : 'ᵉ'} sur ${e.of}</span>`);
+    }
+    if (e.best) tags.push(`<span class="ax-tag lobby">${ic('trophy')} Record perso</span>`);
+    return `<div class="ax-mg"><span class="ax-mth">${mgThumb(e.g)}</span>
+      <div class="ax-mi"><div class="ax-mt"><b>${esc(mgName(e.g))}</b><span class="ax-msc">${esc(e.txt)}</span></div>
+        <div class="ax-mw"><button type="button" class="ax-mwho" data-mgwho="${esc(mgKey(e))}">${mgAv(e)}<span>${mgWhoName(e)}</span></button>${tags.join('')}</div></div>
+      <span class="ax-mh">${hm(e.at)}</span></div>`;
+  }
+  function mgHTML() {
+    const st = (data.stats && data.stats.mg) || {day: 0, week: 0, who: 0, total: 0, top: []};
+    const all = [...data.mg, ...mgMore], seen = new Set(), rows = all.filter(e => { const k = e.at + e.g + mgKey(e); if (seen.has(k)) return false; seen.add(k); return true; });
+    const byWho = mgWho ? rows.filter(e => mgKey(e) === mgWho) : rows;
+    const n = m => byWho.filter(e => m === 'all' || e.m === m).length;
+    const list = byWho.filter(e => mgF === 'all' || e.m === mgF);
+    const whoE = mgWho && (rows.find(e => mgKey(e) === mgWho) || (data.accounts.find(a => a.id === mgWho) && {id: mgWho, ...data.accounts.find(a => a.id === mgWho)}));
+    let html = `<div class="ax-card ax-mgsum"><div class="ax-mn"><div><b>${st.day}</b><span>en 24 h</span></div><div><b>${st.week}</b><span>en 7 jours</span></div><div><b>${st.who}</b><span>joueur${st.who > 1 ? 's' : ''} (24 h)</span></div></div>
+      ${st.top.length ? `<p class="ax-mtl">${ic('fire')} Les plus joués cette semaine</p><div class="ax-mtop">${st.top.map(([g, c]) => `<span class="ax-mtc">${mgThumb(g)}<b>${esc(mgName(g))}</b><i>${c}</i></span>`).join('')}</div>` : ''}</div>
+      <div class="ax-bar ax-mgbar"><div class="ax-seg">${[['all', 'Tout'], ['arcade', 'Arcade'], ['defi', 'Défis'], ['partie', 'En partie']].map(([k, l]) => `<button type="button" data-mgf="${k}" class="${mgF === k ? 'on' : ''}">${l} <i>${n(k)}</i></button>`).join('')}</div>
+      ${whoE ? `<button type="button" class="ax-mwf" data-mgwho="">${mgAv(whoE)}<span>${mgWhoName(whoE)}</span>${ic('x')}</button>` : ''}</div>`;
+    if (!list.length) return html + `<div class="ax-empty">${bdg('game-controller', 'pu')}<b>Aucun mini-jeu ${mgWho || mgF !== 'all' ? 'ici' : 'pour l’instant'}</b><span>Chaque mini-jeu terminé (arcade, défi ou pendant une partie) s’affiche ici.</span></div>`;
+    let day = '';
+    for (const e of list) { const d = dayLbl(e.at); if (d !== day) { html += `${day ? '</div>' : ''}<p class="ax-day">${d}</p><div class="ax-list">`; day = d; } html += mgRow(e); }
+    html += '</div>';
+    if (!mgEnd && rows.length < st.total) html += `<button type="button" class="ax-soft ax-more" data-x="mg-more">${ic('clock-counter-clockwise')} Voir plus ancien</button>`;
+    return html;
+  }
   function body() {
     if (tab === 'serveur') return serveurHTML();
+    if (tab === 'mg') return mgHTML();
     if (tab === 'bugs') {
       const list = data.bugs.filter(b => !onlyOpen || !b.done);
       const nOpen = data.bugs.filter(b => !b.done).length, nDone = data.bugs.length - nOpen;
@@ -94,8 +140,8 @@ const ADMX = (() => {
     }
     if (tab === 'acc') {
       return `<div class="ax-list">${data.accounts.map(a => `<div class="ax-acc" data-id="${a.id}"><span class="ax-av">${av(a.av)}</span>
-        <div class="ax-who"><b>${esc(a.name)}</b><span class="ax-meta"><span>${ic('trophy')} ${a.w}/${a.g} en ligne</span><span>${ic('user')} ${a.solo} solo</span><span>${ic('clock')} ${rel(a.last)}</span></span></div>
-        ${ibtn('acc-pin', ic('key'), 'Nouveau code')}${ibtn('acc-del', ic('trash'), 'Supprimer le compte', 'bad')}</div>`).join('')}</div>` + (data.accounts.length ? '' : `<div class="ax-empty">${bdg('user', 'pu')}<b>Aucun compte</b></div>`);
+        <div class="ax-who"><b>${esc(a.name)}</b><span class="ax-meta"><span>${ic('trophy')} ${a.w}/${a.g} en ligne</span><span>${ic('user')} ${a.solo} solo</span><span>${ic('game-controller')} ${a.mg || 0} mini-jeu${(a.mg || 0) > 1 ? 'x' : ''}</span><span>${ic('clock')} ${rel(a.last)}</span></span></div>
+        ${a.mg ? `<button type="button" class="ax-ib" data-mgwho="${a.id}" aria-label="Ses mini-jeux" title="Ses mini-jeux">${ic('game-controller')}</button>` : ''}${ibtn('acc-pin', ic('key'), 'Nouveau code')}${ibtn('acc-del', ic('trash'), 'Supprimer le compte', 'bad')}</div>`).join('')}</div>` + (data.accounts.length ? '' : `<div class="ax-empty">${bdg('user', 'pu')}<b>Aucun compte</b></div>`);
     }
     if (tab === 'album') {
       return `<div class="ax-grid">${data.album.map(a => `<div class="ax-ph" data-id="${a.id}"><img src="album/${a.id}_t.jpg" alt="" loading="lazy"><div><small>${rel(a.at)}${a.online ? ' · en ligne' : ''}</small>
@@ -142,13 +188,15 @@ const ADMX = (() => {
     el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><img class="ax-logo" src="img/ui/logo.webp" alt="Tous chez Maury !"><span class="ax-badge">${ic('crown')} Admin</span><span class="sp"></span>
       <button type="button" class="ax-ib" data-x="refresh" aria-label="Actualiser" title="Actualiser">${ic('arrow-clockwise')}</button>${key() ? `<button type="button" class="ax-ib" data-x="logout" aria-label="Oublier la clé" title="Oublier la clé">${ic('door-open')}</button>` : ''}<button type="button" class="ax-ib" data-x="close" aria-label="Fermer" title="Fermer">${ic('x')}</button></header>
       <div class="ax-chips"><span>${ic('info')} ${esc(data.build)}</span><span>${ic('wifi-high')} en ligne depuis ${dur(data.up)}</span><span>${ic('memory')} ${data.mem} Mo</span></div>
-      <div class="ax-kpis">${kpi(s.playing, 'parties en cours', 'dice-five', 'gr', 'rooms')}${kpi(s.online, 'connectés', 'users-three', 'bl', 'rooms')}${kpi(s.accounts, 'comptes', 'user', 'pu', 'acc')}${kpi(s.album, 'photos', 'camera', 'or', 'album')}${kpi(s.pending, 'quiz à valider', 'question', 'ye', 'quiz', s.pending)}${kpi(s.bugs, 'bugs ouverts', 'bug', s.bugs ? 're' : 'gr', 'bugs', s.bugs)}</div>
+      <div class="ax-kpis">${kpi(s.playing, 'parties en cours', 'dice-five', 'gr', 'rooms')}${kpi(s.online, 'connectés', 'users-three', 'bl', 'rooms')}${kpi(s.mg ? s.mg.day : 0, 'mini-jeux (24 h)', 'game-controller', 'pu', 'mg')}${kpi(s.accounts, 'comptes', 'user', 'pu', 'acc')}${kpi(s.album, 'photos', 'camera', 'or', 'album')}${kpi(s.pending, 'quiz à valider', 'question', 'ye', 'quiz', s.pending)}${kpi(s.bugs, 'bugs ouverts', 'bug', s.bugs ? 're' : 'gr', 'bugs', s.bugs)}</div>
       <nav class="ax-tabs">${TABS.map(([k, icon, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${icon}<span>${l}</span>${k === 'bugs' && s.bugs ? `<i>${s.bugs}</i>` : k === 'quiz' && s.pending ? `<i>${s.pending}</i>` : k === 'serveur' && !majOk() ? '<i>!</i>' : ''}</button>`).join('')}</nav>
       <div class="ax-body t-${tab}">${body()}</div></div>`;
     if (soft) el().querySelector('.ax-body').scrollTop = y;
     else { const on = el().querySelector('.ax-tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
     el().querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
     el().querySelectorAll('[data-f]').forEach(b => b.onclick = () => { onlyOpen = b.dataset.f === 'open'; render(true); });
+    el().querySelectorAll('[data-mgf]').forEach(b => b.onclick = () => { mgF = b.dataset.mgf; render(true); });
+    el().querySelectorAll('[data-mgwho]').forEach(b => b.onclick = () => { mgWho = b.dataset.mgwho; tab = 'mg'; render(); const bd = el().querySelector('.ax-body'); if (bd) bd.scrollTop = 0; });
     el().querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       const t = b.dataset.copy; let ok = false;
       try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
@@ -162,6 +210,12 @@ const ADMX = (() => {
       if (x === 'logout') { try { localStorage.removeItem('jeuSCadmin'); } catch (e) { /* rien */ } return login(); }
       if (x === 'refresh') { b.disabled = true; try { data = await call('GET'); } catch (e) { /* rien */ } return render(true); }
       if (x === 'quiz') return QADMIN.load();
+      if (x === 'mg-more') {                          // les mini-jeux plus anciens, 300 par 300
+        const all = [...data.mg, ...mgMore], t = all.length ? Math.min(...all.map(e => e.at)) : Date.now();
+        b.disabled = true;
+        try { const d = await call('GET', null, '?mgb=' + t); if (!d.mg.length) mgEnd = true; mgMore = mgMore.concat(d.mg); } catch (e) { b.disabled = false; return; }
+        return render(true);
+      }
     });
     el().querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
       const a = b.dataset.a, box = b.closest('[data-id]'), id = box ? box.dataset.id : '';
