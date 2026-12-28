@@ -795,7 +795,8 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .rnd-m.m2{left:6%;bottom:6%;transform:rotate(5deg);animation-delay:-1.6s}.rnd-m.m3{right:5%;bottom:8%;transform:rotate(-6deg);animation-delay:-2.4s}
 @keyframes rndFlt{50%{translate:0 -4px}}
 .rnd-q{position:absolute;inset:0;z-index:2;display:grid;place-items:center;font:400 64px/1 "Lilita One";color:var(--yel);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
-.arc-rand .gtx{background:var(--yel)}
+.arc-rand .gtx{background:var(--yel);flex:1}   /* le jaune va jusqu'en bas, quelle que soit la hauteur des voisines */
+.arc-rand .gtx small{color:var(--ink);opacity:.8}
 .arc-rand .gtx small .icn{color:var(--ink)}
 /* tournoi à la carte : coché / pas coché */
 .arcg.tnsel .arct{opacity:.55;filter:grayscale(.75);transform:scale(.97)}
