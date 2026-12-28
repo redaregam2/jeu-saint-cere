@@ -19,7 +19,7 @@ const MAXP = 8;
 // les deux versions du jeu : Classique (le jeu de plateau, tel quel) et Ultra (mini-jeux, paris, événements, 11 persos)
 const MODES = {
   classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel', long: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
-  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux, paris, événements', long: 'Mini-jeux et paris, événements de manche, 11 persos.'},
+  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Un mini-jeu à chaque tour', long: 'Un mini-jeu pour tous à chaque fin de tour (🥇 +3 · 🥈 +2 · 🥉 +1), des duels avec paris, des événements, 11 persos.'},
   tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux, podium à la fin', long: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, le podium.'},
 };
 const modeOk = m => m === 'classique' || m === 'tournoi' ? m : 'ultra';

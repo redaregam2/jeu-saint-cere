@@ -106,7 +106,7 @@ rep("if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lc ? '' : 
     "if (p.n === 'Lucas') return `<span class=\"uses\"><i class=\"${p.lh ? '' : 'used'}\" title=\"hôpital\"></i></span>`;")
 
 # ---------------------------------------------------------------- partie en ligne : option « entre potes », nouvelle version
-BUILD_ID = 'maury3d-2026-12-28-arcade-hasard'
+BUILD_ID = 'maury3d-2026-12-28-ultra-mario'
 rep("const BUILD = '3fceebeb2c';", "const BUILD = '" + BUILD_ID + "';")
 rep('<meta property="og:type"', '<link rel="modulepreload" href="js/board3d.js?v=' + BUILD_ID + '">\n<link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>\n<link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>\n<meta property="og:type"')
 rep("R = mulberry(d.game.seed); me = mine;", "R = mulberry(d.game.seed); me = mine; OPTS.potes = !!(d.game.opts && d.game.opts.potes);")
@@ -253,6 +253,20 @@ rep("async function land(p) {\n  const c = p.pos, t = C[c][0];\n", "async functi
 rep("const rollVal = (p, k) => { const t = target(p, k); return val(p, t) + K.W * (ord(t) - ord(p.pos)); };",
     "const rollVal = (p, k) => { const t = target(p, k); return val(p, t) + K.W * (ord(t) - ord(p.pos)) + (S.gold && S.gold.c === t ? 8 : 0); };")
 rep("S.round++; if (S.round > 150) break; }", "S.round++; if (S.round > 150) break; await roundStart(); if (id !== runId) return; }")
+# Ultra : le mini-jeu de fin de tour, quand tout le monde a joué. On passe d'abord au tour suivant (S.cur reste un vrai joueur pour l'affichage),
+# puis on joue le mini-jeu du tour qui vient de finir : une page rechargée pendant ce mini-jeu repart au tour suivant, sans rejouer de tour.
+# La partie finit aussi sur un dernier mini-jeu : S.fin le retient (rechargée pendant ce dernier mini-jeu, la partie se termine).
+rep("""    const p = S.players[S.cur];
+    if (!p.rank) { render(); follow(p); await turn(p); if (id !== runId) return; }
+    if (S.players.every(q => q.rank)) break;
+    S.cur++;
+    if (S.cur >= S.players.length) { S.cur = 0; if (S.endRound && S.round >= S.endRound) break; S.round++; if (S.round > 150) break; await roundStart(); if (id !== runId) return; }""",
+"""    if (S.fin) break;
+    const p = S.players[S.cur];
+    if (!p.rank) { render(); follow(p); await turn(p); if (id !== runId) return; }
+    if (S.players.every(q => q.rank)) { S.fin = true; await roundMini(S.round, true); break; }
+    S.cur++;
+    if (S.cur >= S.players.length) { S.cur = 0; if (S.endRound && S.round >= S.endRound) { S.fin = true; await roundMini(S.round, true); break; } S.round++; if (S.round > 150) break; await roundMini(S.round - 1); if (id !== runId) return; await roundStart(); if (id !== runId) return; }""")
 rep("  ES.addEventListener('emote', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } juiceEmote(d.n, d.e); });",
     "  ES.addEventListener('emote', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } juiceEmote(d.n, d.e); });\n  ES.addEventListener('live', e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } liveIn(d); });")
 # ---------------------------------------------------------------- les nouveaux persos (src/roster.js) : de 2 à 8 joueurs, pouvoirs, maisons

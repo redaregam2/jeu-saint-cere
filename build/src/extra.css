@@ -220,6 +220,9 @@ body:not(.has3d) #viewbtns{display:none}
 #turnpill{left:10px;transform:none;top:calc(118px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;padding:3px 13px 3px 4px;background:#1b0f08e0;border:2px solid var(--pc,#f2b01e);box-shadow:0 4px 14px #0009}
 #turnpill .tn{font:400 11px "Titan One";background:var(--pc,#f2b01e);color:#fff;border-radius:99px;padding:3px 9px;-webkit-text-stroke:0}
 #turnpill .face{width:24px;height:24px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);flex:none}
+#turnpill .tp-mg{display:grid;place-items:center;width:24px;height:24px;margin:0 -6px 0 1px;border-radius:50%;background:#7b5cff;color:#fff;flex:none;animation:tpMg 1.6s ease-in-out infinite}
+#turnpill .tp-mg .icn{width:15px;height:15px}
+@keyframes tpMg{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
 #turnpill .face img{width:100%;height:100%;object-fit:cover;display:block}
 #turnpill b{font:400 14px "Titan One";color:#fff}
 #toast{top:calc(156px + env(safe-area-inset-top))}

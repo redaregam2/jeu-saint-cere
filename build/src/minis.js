@@ -577,11 +577,24 @@ async function duelRun(p, tgt, bet, force) {
   render(); closeT();
 }
 
-// ---------------------------------------------------------------- mini-jeu pour tous (événement de manche)
-async function miniAll(force) {
+// ---------------------------------------------------------------- le mini-jeu de fin de tour (Ultra), au rythme de Mario Party
+// Quand tout le monde a joué son tour : un mini-jeu pour tous, en même temps, chacun sur son téléphone. 🥇 +3 · 🥈 +2 · 🥉 +1
+// (à 2 joueurs, seul le 1er gagne ; à 3, les deux premiers). Les ex æquo prennent le même gain. La partie finit aussi sur un dernier mini-jeu.
+const RM_PRIZE = [3, 2, 1], RM_MED = ['🥇', '🥈', '🥉'];
+const rmPrizes = n => RM_PRIZE.slice(0, Math.max(1, Math.min(3, n - 1)));
+const rmSub = n => rmPrizes(n).map((v, i) => `${RM_MED[i]} +${v}`).join(' · ');
+async function roundMini(r, last) {
+  if (!S || S.mode !== 'ultra' || S.players.length < 2) return;
+  const T = window.MG && MG.nextRm; if (T) MG.nextRm = null;      // tests : forcer le jeu de fin de tour
+  const st = S.stat || (S.stat = {}); st.rm = (st.rm || 0) + 1;
+  await miniAll(T || null, 'fin', {r, last});
+}
+
+// ---------------------------------------------------------------- mini-jeu pour tous (le mini-jeu de fin de tour, ou l'ancien événement de manche, forcé par les tests)
+async function miniAll(force, kind, o = {}) {
   const pool = MINI_IDS.filter(x => x !== 'chifoumi'), id = force || mgPickFresh(pool), g = MINI[id]; (S.miniHist || (S.miniHist = [])).push(id);
   S.lastMini = id;
-  const pl = S.players.slice(), title = 'Tout le monde joue', sub = '1er +5 · 2e +2';
+  const fin = kind === 'fin', pl = S.players.slice(), title = fin ? (o.last ? 'Le dernier mini-jeu' : `Fin du tour ${o.r}`) : 'Tout le monde joue', sub = fin ? rmSub(pl.length) : '1er +5 · 2e +2';
   const vis = () => !auto && !behind();
   if (vis()) { await mgRoulette(id, title, sub, pool); await mgFly(id); }
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
@@ -590,6 +603,17 @@ async function miniAll(force) {
   const vals = await mgPlay(g, id, cfg, pl, title, sub);
   const ks = vals.map(v => g.key(v, cfg)), lv = [...new Set(ks)].sort((a, b) => b - a);
   const medals = ks.map(k => lv.indexOf(k));
+  if (fin) {                                              // classement « 1, 1, 3 » : les ex æquo prennent le même gain
+    const rk = ks.map(k => ks.filter(x => x > k).length), pz = rmPrizes(pl.length), won = [], lines = [];
+    pl.forEach((q, i) => { const v = pz[rk[i]] || 0; if (v) { gain(q, v, true); won.push([q, v, rk[i]]); } });
+    won.sort((a, b) => a[2] - b[2]).forEach(([q, v, r]) => lines.push(`${rankBadge(r)} ${esc(q.n)} <b class="up">+${v}</b>`));
+    const top = pl.filter((q, i) => rk[i] === 0);
+    log(null, `${o.last ? 'Dernier mini-jeu' : `Fin du tour ${o.r}`} (${g.name}) : ${won.map(([q, v]) => `${q.n} +${v}`).join(', ')}.`);
+    render();
+    if (vis()) await mgResult(g, cfg, pl, vals, top, title, sub, `<b>${esc(top.map(q => q.n).join(' et '))} ${top.length > 1 ? 'gagnent' : 'gagne'} le tour !</b>`, lines, rk);
+    mgClose(); mgFlyEnd(); render();
+    return;
+  }
   const first = pl.filter((q, i) => medals[i] === 0), second = first.length === 1 ? pl.filter((q, i) => medals[i] === 1) : [];
   const lines = [];
   for (const q of first) { gain(q, 5, true); lines.push(`${rankBadge(0)} ${esc(q.n)} <b class="up">+5</b>`); }
@@ -632,7 +656,7 @@ const EVTS = {
   patrouille: {ico: '🚓', name: 'Patrouille', d: 'Les flics tournent : pas de coup bas et pas de vol de mission pendant cette manche.', chip: 'ni vol ni coup bas', w: 2,
     ok: () => S.players.some(q => !q.rank && (q.mission || q.items.includes('coupbas')))},
   patron: {ico: '💸', name: 'Le patron régale', d: 'Le premier du classement offre 1 pinte à chacun des autres.', w: 2},
-  tous: {ico: '🎮', name: 'Mini-jeu pour tous', d: 'Tout le monde joue en même temps : le 1er prend +5, le 2e +2.', w: 3},
+  tous: {ico: '🎮', name: 'Mini-jeu pour tous', d: 'Tout le monde joue en même temps : le 1er prend +5, le 2e +2.', w: 3, ok: () => false},   // remplacé par le mini-jeu de fin de tour (on peut encore le forcer en test)
   or: {ico: '⭐', name: 'Pinte en or', d: 'Une case brille pendant deux manches : le premier qui s’y arrête prend +8.', chip: '', w: 2, ok: () => goldCands().length > 0},
 };
 const mgPrice = it => S && S.ev === 'marche' ? Math.ceil(PRICE[it] / 2) : PRICE[it];

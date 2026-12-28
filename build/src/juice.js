@@ -422,7 +422,9 @@ function renderHud() {
   if (tk && tk !== splashKey && cur.n === me && !auto && !behind()) splash('À toi !', PERSO[cur.n].c);
   else if (tk && tk !== splashKey && NET && !auto && !behind()) toast(`Au tour de ${cur.n}${cur.bot ? ' (bot)' : ''}`, 1800);
   splashKey = tk;
-  tp.innerHTML = S.over ? '<b>Fin de soirée</b>' : `<span class="tn">Tour ${S.round}</span>${faceHTML(cur.n)}<b>${cur.n === me ? 'À toi de jouer' : esc(cur.n)}</b>`;
+  // Ultra : pendant le tour du dernier joueur, une manette annonce le mini-jeu de fin de tour
+  const rmNext = S.mode === 'ultra' && !S.fin && !S.players.slice(S.cur + 1).some(q => !q.rank);
+  tp.innerHTML = S.over ? '<b>Fin de soirée</b>' : `<span class="tn">Tour ${S.round}</span>${faceHTML(cur.n)}<b>${cur.n === me ? 'À toi de jouer' : esc(cur.n)}</b>${rmNext ? `<span class="tp-mg" title="Mini-jeu pour tous à la fin de ce tour">${ic('game-controller')}</span>` : ''}`;
   // la soirée avance aussi pour la musique
   const prog = Math.max(0, ...S.players.map(p => p.rank ? 1 : (ORDX[p.pos] != null ? ORDX[p.pos] : p.pos) / 59));
   SND.mood(S.over ? 1 : Math.min(1, Math.max(0, (prog - .12) / .83)));
