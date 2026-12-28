@@ -341,6 +341,46 @@ function board() {
   return {month: mk, players: pl, arcade, recent: (ACC.recent || []).slice(0, 20)};
 }
 
+// ---------- le journal des mini-jeux (onglet « Mini-jeux » de l'admin) : chaque mini-jeu terminé, en arcade, en défi ou pendant une partie,
+// avec ou sans compte (sans compte : un petit numéro d'appareil tiré au hasard, rien d'autre). Les 4 000 derniers sont gardés.
+const MGL_F = path.join(DATA, 'minijeux.json');
+let MGL = [];
+try { MGL = JSON.parse(fs.readFileSync(MGL_F, 'utf8')); if (!Array.isArray(MGL)) MGL = []; } catch (e) { /* pas encore de journal */ }
+let mglTimer = 0;
+const saveMgl = () => { clearTimeout(mglTimer); mglTimer = setTimeout(() => fs.writeFile(MGL_F + '.tmp', JSON.stringify(MGL), e => { if (!e) fs.rename(MGL_F + '.tmp', MGL_F, () => {}); }), 1500); };
+const mglRate = new Map();          // par appareil : un mini-jeu toutes les 2 s au plus (il en dure 30) et 800 par jour
+function mgLog(b, ip) {
+  const g = String(b.game || ''), m = ['arcade', 'defi', 'partie'].includes(b.m) ? b.m : '';
+  if (!ARC.includes(g) || !m || typeof b.k !== 'number' || !isFinite(b.k) || Math.abs(b.k) > 1e9 || typeof b.txt !== 'string' || b.txt.length > 80) return [400, {error: 'mini-jeu invalide'}];
+  const a = accByTok(b.atok), dv = typeof b.dv === 'string' && /^[a-f0-9]{6}$/.test(b.dv) ? b.dv : '';
+  const t = now(), rk = ip + '|' + (a ? a.id : dv), q = mglRate.get(rk) || {t: 0, d: t, n: 0};
+  if (t - q.d > 86400e3) { q.d = t; q.n = 0; }
+  if (t - q.t < 2000 || q.n >= 800) return [429, {error: 'doucement'}];
+  q.t = t; q.n++; mglRate.set(rk, q);
+  if (mglRate.size > 5000) for (const [k, v] of mglRate) if (t - v.t > 86400e3) mglRate.delete(k);
+  const e = {at: t, g, m, k: Math.round(b.k * 1000) / 1000, txt: b.txt.slice(0, 80)};
+  if (a) { e.id = a.id; a.mgn = (a.mgn || 0) + 1; a.mgAt = t; saveAcc(); } else if (dv) e.dv = dv;
+  if (NAMES.includes(b.pn)) e.pn = b.pn;                    // le perso joué
+  if (b.best === true) e.best = 1;                          // record perso battu (arcade)
+  if (m === 'defi') { if (NAMES.includes(b.vs)) e.vs = b.vs; e.win = b.win ? 1 : 0; }
+  if (m === 'partie') {
+    if (['classique', 'ultra', 'tournoi'].includes(b.mode)) e.mode = b.mode;
+    if (b.net) e.net = 1;
+    if (Number.isInteger(b.of) && b.of >= 1 && b.of <= 8 && Number.isInteger(b.rank) && b.rank >= 1 && b.rank <= b.of) { e.rank = b.rank; e.of = b.of; }
+  }
+  MGL.unshift(e); if (MGL.length > 4000) MGL.length = 4000; saveMgl();
+  return [200, {ok: true}];
+}
+// pour l'admin : le nom et l'avatar du compte (lus au moment de l'affichage : un pseudo changé ou un compte supprimé se voient)
+function mgView(e) { if (!e.id) return e; const a = ACC.list.find(x => x.id === e.id); return a ? {...e, name: a.name, av: a.av} : {...e, gone: 1}; }
+function mgStats() {
+  const t = now(), day = MGL.filter(e => t - e.at < 86400e3), week = MGL.filter(e => t - e.at < 7 * 86400e3), by = {};
+  for (const e of week) by[e.g] = (by[e.g] || 0) + 1;
+  return {day: day.length, week: week.length, total: MGL.length, who: new Set(day.map(e => e.id || 'dv' + (e.dv || '?'))).size,
+    top: Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 8)};
+}
+
+
 
 // ---------- journal des bugs (erreurs JavaScript des joueurs + bouton « Signaler un bug ») et tableau de bord admin
 const BUG_F = path.join(DATA, 'bugs.json');
@@ -378,11 +418,11 @@ function adminView() {
     code: r.code, status: r.status, created: r.created, touched: r.touched || r.created, online: r.clients.size, roster: rosterOf(r), mode: modeOf(r),
     seated: NAMES.filter(n => r.seats && r.seats[n]), who: Object.fromEntries(Object.entries(r.acc || {}).map(([n, id]) => [n, (ACC.list.find(a => a.id === id) || {}).name]).filter(x => x[1])),
     moves: Object.keys(r.inputs || {}).length, result: r.result ? r.result.slice(0, 8).map(x => ({n: x.n, tot: x.tot})) : null}));
-  const accs = ACC.list.map(a => ({id: a.id, name: a.name, av: a.av, created: a.created, g: (a.st && a.st.g) || 0, w: (a.st && a.st.w) || 0, solo: (a.st && a.st.solo && a.st.solo.g) || 0, last: ((a.games || [])[0] || {}).at || a.created}))
+  const accs = ACC.list.map(a => ({id: a.id, name: a.name, av: a.av, created: a.created, g: (a.st && a.st.g) || 0, w: (a.st && a.st.w) || 0, solo: (a.st && a.st.solo && a.st.solo.g) || 0, mg: a.mgn || 0, last: Math.max(((a.games || [])[0] || {}).at || a.created, a.mgAt || 0)}))
     .sort((a, b) => b.last - a.last);
   return {build: BUILD_ID, up: Date.now() - T0, mem: Math.round(process.memoryUsage().rss / 1048576),
-    stats: {rooms: rooms.size, playing: rs.filter(r => r.status === 'play').length, online: [...rooms.values()].reduce((s, r) => s + r.clients.size, 0), accounts: ACC.list.length, album: album.length, pending: QS.pending.length, approved: QS.approved.length, bugs: BUGS.filter(b => !b.done).length},
-    rooms: rs, bugs: BUGS.slice(0, 250), accounts: accs, album: album.slice(0, 150).map(({key, ...a}) => a), serveur: readEtat()};
+    stats: {rooms: rooms.size, playing: rs.filter(r => r.status === 'play').length, online: [...rooms.values()].reduce((s, r) => s + r.clients.size, 0), accounts: ACC.list.length, album: album.length, pending: QS.pending.length, approved: QS.approved.length, bugs: BUGS.filter(b => !b.done).length, mg: mgStats()},
+    rooms: rs, bugs: BUGS.slice(0, 250), accounts: accs, album: album.slice(0, 150).map(({key, ...a}) => a), mg: MGL.slice(0, 300).map(mgView), serveur: readEtat()};
 }
 function adminAction(b) {
   const id = String(b.id || '');
@@ -443,6 +483,10 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, out);
     }
     if (p === '/api/acc/view' && req.method === 'GET') { const a = ACC.list.find(x => x.id === url.searchParams.get('id')); return a ? send(res, 200, {acc: pubAcc(a, true)}) : send(res, 404, {error: 'introuvable'}); }
+    if (p === '/api/mg' && req.method === 'POST') {          // un mini-jeu terminé (pour le journal de l'admin)
+      const b = await body(req, 2048), xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
+      const [code, out] = mgLog(b, xf[xf.length - 1] || req.socket.remoteAddress || '?'); return send(res, code, out);
+    }
     const acm = p.match(/^\/api\/acc\/(new|login|me|logout|edit|arcade|solo|quiz)$/);
     if (acm && req.method === 'POST') {
       const b = await body(req);
@@ -476,6 +520,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/admin') {
       if (!isAdmin(req)) return send(res, 403, {error: ADMIN ? 'clé admin incorrecte' : 'la clé admin n’est pas configurée sur le serveur'});
+      if (req.method === 'GET' && url.searchParams.has('mgb')) { const t = +url.searchParams.get('mgb') || 0; return send(res, 200, {mg: MGL.filter(e => e.at < t).slice(0, 300).map(mgView)}); }   // « Voir plus »
       if (req.method === 'GET') return send(res, 200, adminView());
       const [code, out] = adminAction(await body(req, 4096)); return send(res, code, out);
     }
