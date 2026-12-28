@@ -177,6 +177,50 @@ function mgCardHTML(g, sub, extra) {
   const th = mgTh(g);
   return `<span class="gth${th ? '' : ' noth'}"${th ? ` style="background-image:url(${th})"` : ''}>${th ? '' : `<span class="gth-ico">${MINI[g].ico}</span>`}<i class="gth-b">${MINI[g].ico}</i>${MG_MULTI.has(g) ? `<em class="gth-tag">${ic('users-three')} Tous ensemble</em>` : ''}${extra || ''}</span><span class="gtx"><b>${esc(MINI[g].name)}</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
 }
+// la carte d'une salle d'arcade : ton record, le meilleur joueur, et un bouton pour le classement du jeu
+let ARC_BOARD = null, ARC_BOARD_AT = 0;
+const arcMain = txt => String(txt || '').split(' · ')[0];                  // « 66 pts · en 30 secondes » → « 66 pts »
+function arcLines(g, r, top) {
+  const me = r ? `<span class="al me">${ic('trophy')}<i>Toi</i><b>${esc(arcMain(r.txt))}</b></span>` : `<span class="al pl">${ic('map-pin')}<i>${esc(mgWhere(g) || 'à découvrir')}</i></span>`;
+  if (!HAS_API) return me;
+  const b = top && top[0];
+  const best = top === undefined ? `<span class="al best wait">${ic('crown')}<i>…</i></span>`
+    : b ? (ACCT && b.id === ACCT.id ? `<span class="al best">${ic('crown')}<i>Le meilleur, c’est toi !</i></span>` : `<span class="al best">${ic('crown')}<i>${esc(b.name)}</i><b>${esc(arcMain(b.txt))}</b></span>`)
+    : `<span class="al best none">${ic('crown')}<i>Pas encore de record</i></span>`;
+  return me + best;
+}
+function arcCardHTML(g, r, top) {
+  const th = mgTh(g), isNew = MG_NEW.has(g) && !r;
+  return `<span class="gth${th ? '' : ' noth'}"${th ? ` style="background-image:url(${th})"` : ''}>${th ? '' : `<span class="gth-ico">${MINI[g].ico}</span>`}<i class="gth-b">${MINI[g].ico}</i>${MG_MULTI.has(g) ? `<em class="gth-tag">${ic('users-three')} Tous ensemble</em>` : ''}${isNew ? '<em class="gth-new">Nouveau</em>' : ''}${HAS_API ? `<span class="arc-i" role="button" tabindex="0" data-i="${g}" aria-label="Le classement de ${esc(MINI[g].name)}">${ic('ranking')}<em>Top</em></span>` : ''}</span>
+    <span class="gtx arcx"><b>${esc(MINI[g].name)}</b><span class="als">${arcLines(g, r, top)}</span></span>`;
+}
+// le classement d'un jeu, dans un tiroir qui monte du bas
+function arcSheet(g, recOf) {
+  const old = document.querySelector('.arc-sheet'); if (old) old.remove();
+  const G = MINI[g], gd = typeof GUIDE !== 'undefined' && GUIDE[g], r = recOf(g), top = ARC_BOARD ? ARC_BOARD[g] || [] : null;
+  const mine = ACCT && top && top.findIndex(x => x.id === ACCT.id);
+  const el = document.createElement('div'); el.className = 'arc-sheet';
+  el.innerHTML = `<div class="arc-sh" role="dialog" aria-label="Classement ${esc(G.name)}">
+    <div class="arc-sh-h">${G.ico}<div><b>${esc(G.name)}</b><small>${ic('ranking')} Le classement</small></div><button type="button" class="arc-sh-x" aria-label="Fermer">${ic('x')}</button></div>
+    ${gd && gd.goal ? `<p class="arc-sh-goal">${ic('target')} <span>Ce qui compte : <b>${esc(gd.goal)}</b></span></p>` : ''}
+    ${top === null ? '<p class="cap">Le classement n’est pas disponible pour l’instant (pas de connexion).</p>'
+      : top.length ? `<div class="arc-sh-l">${top.map((x, i) => `<div class="arw${ACCT && x.id === ACCT.id ? ' me' : ''}"><i>${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(x.av)}<span>${esc(x.name)}${ACCT && x.id === ACCT.id ? ' <em>toi</em>' : ''}</span><b>${esc(arcMain(x.txt))}</b>${x.txt.includes(' · ') ? `<small>${esc(x.txt.split(' · ').slice(1).join(' · '))}</small>` : ''}</div>`).join('')}</div>`
+      : '<p class="arc-sh-none">Personne n’a encore de record ici : à toi d’être le premier !</p>'}
+    <div class="arc-sh-me">${r ? `${ic('trophy')} <span>Ton record : <b>${esc(r.txt)}</b>${ACCT && top && mine < 0 && top.length >= 10 ? ' · pas encore dans le top 10' : ''}</span>` : `${ic('trophy')} <span>Tu n’as pas encore joué à ce jeu.</span>`}</div>
+    ${!ACCT ? '<p class="cap">Crée ton compte pour apparaître dans le classement.</p>' : ''}
+    <button type="button" class="main arc-sh-go">${ic('play')} Jouer</button></div>`;
+  document.body.appendChild(el); SND.tick();
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 180); };
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  el.querySelector('.arc-sh-x').addEventListener('click', close);
+  el.querySelector('.arc-sh-go').addEventListener('click', () => { el.remove(); playArcade(g); });
+}
+async function arcBoard(force) {                                   // le classement d'arcade du serveur (gardé une minute)
+  if (!HAS_API) return null;
+  if (!force && ARC_BOARD && Date.now() - ARC_BOARD_AT < 60e3) return ARC_BOARD;
+  try { ARC_BOARD = (await fetch('/api/board', {cache: 'no-store'}).then(x => x.json())).arcade || {}; ARC_BOARD_AT = Date.now(); } catch (e) { /* hors ligne */ }
+  return ARC_BOARD;
+}
 let ARC_F = 'all';
 const ARC_GOAL = 46;                                          // l'objectif : 46 mini-jeux (les cases grises : ceux qui arrivent)
 function openArcade() {
@@ -188,8 +232,16 @@ function openArcade() {
   const ids = all.filter(F[ARC_F][1]);
   const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
     <div class="arc-seg">${Object.entries(F).map(([k, [t, f]]) => `<button type="button" data-f="${k}" class="${k === ARC_F ? 'on' : ''}">${t}<i>${k === 'all' ? Math.max(ARC_GOAL, all.length) : all.filter(f).length}</i></button>`).join('')}</div>
-    <div class="arcg th"><button type="button" class="arct arc-rand"><span class="gth rnd"><span class="rnd-q">?</span>${ids.slice(0, 4).map((g, i) => `<i class="rnd-m m${i}" style="background-image:url(${mgTh(g)})"></i>`).join('')}</span><span class="gtx"><b>Au hasard</b><small>${ic('shuffle')} la roulette choisit</small></span></button>${ids.map(g => { const r = recOf(g); return `<button type="button" class="arct" data-g="${g}">${mgCardHTML(g, r ? ic('trophy') + ' ' + esc(r.txt) : `${ic('map-pin')} ${esc(mgWhere(g) || 'à découvrir')}`, MG_NEW.has(g) && !r ? '<em class="gth-new">Nouveau</em>' : '')}</button>`; }).join('')}${ARC_F === 'all' ? Array.from({length: Math.max(0, ARC_GOAL - all.length)}, (_, i) => `<button type="button" class="arct arc-dev" disabled aria-disabled="true"><span class="gth noth arc-dev-th"><span class="gth-ico">${ic('lock-key')}</span><em class="arc-dev-n">${all.length + i + 1}</em></span><span class="gtx"><b>Jeu en développement</b><small>${ic('hammer')} bientôt</small></span></button>`).join('') : ''}</div>`, 'arcade');
-  box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => playArcade(b.dataset.g)));
+    <div class="arcg th"><button type="button" class="arct arc-rand"><span class="gth rnd"><span class="rnd-q">?</span>${ids.slice(0, 4).map((g, i) => `<i class="rnd-m m${i}" style="background-image:url(${mgTh(g)})"></i>`).join('')}</span><span class="gtx"><b>Au hasard</b><small>${ic('shuffle')} la roulette choisit</small></span></button>${ids.map(g => { const r = recOf(g); return `<button type="button" class="arct" data-g="${g}">${arcCardHTML(g, r, ARC_BOARD ? ARC_BOARD[g] || [] : undefined)}</button>`; }).join('')}${ARC_F === 'all' ? Array.from({length: Math.max(0, ARC_GOAL - all.length)}, (_, i) => `<button type="button" class="arct arc-dev" disabled aria-disabled="true"><span class="gth noth arc-dev-th"><span class="gth-ico">${ic('lock-key')}</span><em class="arc-dev-n">${all.length + i + 1}</em></span><span class="gtx"><b>Jeu en développement</b><small>${ic('hammer')} bientôt</small></span></button>`).join('') : ''}</div>`, 'arcade');
+  box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', e => { if (e.target.closest('.arc-i')) return; playArcade(b.dataset.g); }));
+  box.querySelectorAll('.arc-i').forEach(b => {
+    const go = e => { e.preventDefault(); e.stopPropagation(); arcSheet(b.dataset.i, recOf); };
+    b.addEventListener('click', go); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go(e); });
+  });
+  if (HAS_API) arcBoard().then(B => {                                 // le meilleur de chaque jeu, dès que le serveur répond
+    if (!B || !box.isConnected) return;
+    box.querySelectorAll('.arct[data-g]').forEach(t => { const g = t.dataset.g, als = t.querySelector('.als'); if (als) als.innerHTML = arcLines(g, recOf(g), B[g] || []); });
+  });
   box.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { ARC_F = b.dataset.f; SND.tick(); openArcade(); }));
   box.querySelector('.arc-rand').addEventListener('click', async () => {      // la roulette, comme en partie, parmi les jeux affichés
     const gid = ids[Math.floor(Math.random() * ids.length)]; const el = $('panel'); if (el) el.hidden = true;
@@ -204,7 +256,11 @@ async function arcadeVs(id) {
   const R0 = R; R = Math.random; const cfg = g.cfg([{n: meN}, {n: opN, bot: true}]); R = R0;
   const head = mgHead(g, 'Salle d’arcade', `${meN} contre ${opN}`);
   await mgCount(g, 'Salle d’arcade', '');
-  const v = g.ok(await g.play(cfg, () => {}, head, {n: meN}), cfg), win = g.key(v, cfg) > 100, sub = g.sub(v, cfg);
+  let raw; MG_PAUSABLE = true;
+  try { raw = await g.play(cfg, () => {}, head, {n: meN}); } finally { MG_PAUSABLE = false; }
+  if (raw === MG_QUIT) { mgClose(); openArcade(); return; }
+  if (raw === MG_AGAIN) return arcadeVs(id);
+  const v = g.ok(raw, cfg), win = g.key(v, cfg) > 100, sub = g.sub(v, cfg);
   if (win) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
   const again = await new Promise(res => {
     const m = mgShow(mgHead(g, 'Salle d’arcade', '') + `<div class="arcres"><span class="big">${win ? bdg('trophy', 'ye') : g.ico}</span><b>${win ? 'Gagné' : 'Perdu'} contre ${esc(opN)}</b><small>${esc(sub || '')}</small>
@@ -215,7 +271,7 @@ async function arcadeVs(id) {
   if (again) return arcadeVs(id);
   mgClose(); openArcade();
 }
-async function playArcade(id, replay) {
+async function playArcade(id, replay, direct) {
   const g = MINI[id], el = $('panel'); if (el) el.hidden = true;
   const okRec = r => { if (!r) return null; const T = ARC_RESET[id]; if (!T) return r; if (r.at) return r.at > T ? r : null; return id === 'chrono' && r.v2 ? r : null; };
   const rec = () => okRec(ACCT && ACCT.ar && ACCT.ar[id]) || okRec(ARCREC[id]);
@@ -223,8 +279,8 @@ async function playArcade(id, replay) {
   // comme en partie : la caméra s'envole jusqu'au lieu du jeu (pas en « Rejouer »)
   if (!replay) await mgFly(id);
   // la règle, puis « Jouer » (ou revoir l'arrivée sur le lieu)
-  let go;
-  while ((go = await new Promise(res => {
+  let go = direct ? true : null;
+  while (!direct && (go = await new Promise(res => {
     const m = mgPrepShow(g, {kind: 'arcade', mode: 'arcade', pl: [{n: PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda')}], rec: r0, fly: mgCanFly(id), vs: !!g.vsArcade});
     m.querySelector('.pp-go').addEventListener('click', () => res(true), {once: true});
     m.querySelector('[data-back]').addEventListener('click', () => res(false), {once: true});
@@ -238,8 +294,11 @@ async function playArcade(id, replay) {
   await mgCount(g, 'Salle d’arcade', '');
   const meN = PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda');
   MG_CTX = r0 && g.ghostRec ? {list: [{q: {n: meN, bot: true}, v: g.ghostRec(r0), rec: true}], gk: -1} : null;   // ton record, en fantôme (si le jeu sait le montrer)
-  const v = g.ok(await g.play(cfg, () => {}, head, {n: meN}), cfg);
-  MG_CTX = null;
+  let raw; MG_PAUSABLE = true;
+  try { raw = await g.play(cfg, () => {}, head, {n: meN}); } finally { MG_PAUSABLE = false; MG_CTX = null; }
+  if (raw === MG_QUIT) { mgClose(); openArcade(); return; }                     // quitté en cours : rien n'est compté
+  if (raw === MG_AGAIN) return playArcade(id, true, true);                      // recommencer : tout de suite, sans repasser par la règle
+  const v = g.ok(raw, cfg);
   const k = g.key(v, cfg), sub = g.sub(v, cfg), txt = g.fmt(v, cfg) + (sub ? ' · ' + sub : '');
   const best = !r0 || k > r0.k;
   if (!okRec(ARCREC[id]) || k > ARCREC[id].k) { ARCREC[id] = {k, txt, v2: 1, at: Date.now()}; try { localStorage.setItem('jeuSCarc', JSON.stringify(ARCREC)); } catch (e) { /* rien */ } }
@@ -247,7 +306,7 @@ async function playArcade(id, replay) {
   if (ACCT && HAS_API) {
     try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); sucCheck(ACCT); } catch (e) { /* hors ligne */ }
   }
-  if (HAS_API) { try { top = (await fetch('/api/board', {cache: 'no-store'}).then(r => r.json())).arcade[id] || []; } catch (e) { top = null; } }
+  if (HAS_API) { const B = await arcBoard(true); top = B ? B[id] || [] : null; }
   if (best) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
   const again = await new Promise(res => {
     const m = mgShow(mgHead(g, 'Salle d’arcade', '') + `<div class="arcres"><span class="big">${best ? bdg('trophy', 'ye') : g.ico}</span><b>${esc(g.fmt(v, cfg))}</b><small>${esc(sub || '')}</small>

@@ -3235,6 +3235,7 @@ B3.flyTo = t => {
   let spunT = 0;                                          // un vrai tour autour du modèle : lent au départ, puis ~8°/s (~40° en tout)
   flySpin = dt => { spunT += dt; goal.az += dt * (.05 + .13 * clamp((spunT - .4) / 1.4, 0, 1)); return true; };
   anims.add(flySpin);
+  for (const sg of signs) sg.visible = false;               // le plan de cinéma : pas d'enseignes au néon qui flottent, seulement le bâtiment
   // les figurines plantées juste devant le bâtiment cacheraient tout : on les range le temps du plan
   flyHide.clear();
   // … et aussi celles qui se trouvent entre la caméra et le lieu (de près, une figurine posée sur la case voisine remplit l'écran)
@@ -3252,6 +3253,7 @@ B3.flyEnd = () => {
   if (flyCamY) { camY = 0; flyCamY = false; }
   if (!flySpin) return;
   anims.delete(flySpin); flySpin = null;
+  for (const sg of signs) sg.visible = true;
   for (const n of flyHide) if (pawns[n] && (!lastS || lastS.players.some(p => p.n === n))) pawns[n].g.visible = true;
   flyHide.clear();
   if (!B3.ok) return;

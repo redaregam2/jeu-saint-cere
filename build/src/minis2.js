@@ -3,23 +3,43 @@
 // donc les deux joueurs ont exactement le même jeu ; chaque téléphone mesure son score et envoie seulement le résultat.
 
 // ---------- le moteur commun : un canvas qui remplit l'écran, une barre de temps, le score en haut
+// En salle d'arcade (et seulement là : en partie, tout le monde joue en même temps), un bouton pause : reprendre, recommencer ou quitter.
+let MG_PAUSABLE = false;
+const MG_QUIT = {quit: 1}, MG_AGAIN = {again: 1};
 function runCanvas(head, game, send) {
+  const pausable = MG_PAUSABLE;
   return new Promise(res => {
-    const el = mgShow(head + `<div class="mg-bar"><b class="mg-sc"></b><div class="mg-time"><i></i></div></div><div class="mg-zone cv"></div><p class="mg-hint">${game.hint || ''}</p>`, 'play cvplay' + (game.skin ? ' sk-' + game.skin : ''));
+    const el = mgShow(head + `<div class="mg-bar">${pausable ? `<button type="button" class="mg-pause" aria-label="Pause">${ic('pause')}</button>` : ''}<b class="mg-sc"></b><div class="mg-time"><i></i></div></div><div class="mg-zone cv"></div><p class="mg-hint">${game.hint || ''}</p>`, 'play cvplay' + (game.skin ? ' sk-' + game.skin : ''));
     const zone = el.querySelector('.mg-zone'), sc = el.querySelector('.mg-sc'), bar = el.querySelector('.mg-time i');
     const W = zone.clientWidth || 360, H = zone.clientHeight || 480, dpr = Math.min(2, window.devicePixelRatio || 1);
     const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.cssText = `width:${W}px;height:${H}px;display:block;touch-action:none;border-radius:22px`; zone.appendChild(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
     game.init(W, H);
-    const t0 = performance.now(); let last = t0, done = false;
+    let t0 = performance.now(), last = t0, done = false, paused = 0, onVis = null;
     const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
-    cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } if (!done && game.down) game.down(...pos(e), (performance.now() - t0) / 1000); });
-    cv.addEventListener('pointermove', e => { if (!done && game.move) game.move(...pos(e)); });
-    cv.addEventListener('pointerup', e => { if (!done && game.up) game.up(...pos(e), (performance.now() - t0) / 1000); });
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } if (!done && !paused && game.down) game.down(...pos(e), (performance.now() - t0) / 1000); });
+    cv.addEventListener('pointermove', e => { if (!done && !paused && game.move) game.move(...pos(e)); });
+    cv.addEventListener('pointerup', e => { if (!done && !paused && game.up) game.up(...pos(e), (performance.now() - t0) / 1000); });
     cv.addEventListener('contextmenu', e => e.preventDefault());
+    const audio = on => { try { if (typeof BTA !== 'undefined' && BTA.ctx) { if (on) BTA.ctx.resume(); else BTA.ctx.suspend(); } } catch (e) { /* rien */ } };
+    if (pausable) {
+      const stop = r => { done = true; cancelAnimationFrame(mgRaf); document.removeEventListener('visibilitychange', onVis); audio(true); res(r); };
+      const menu = () => {
+        if (done || paused) return; paused = performance.now(); audio(false); SND.tick();
+        const ov = document.createElement('div'); ov.className = 'mg-pmenu';
+        ov.innerHTML = `<div class="mg-pbox"><b>${ic('pause')} Pause</b><button type="button" class="main" data-r>${ic('play')} Reprendre</button><button type="button" data-a>${ic('arrow-counter-clockwise')} Recommencer</button><button type="button" data-q>${ic('sign-out')} Quitter le jeu</button><small>Si tu quittes, cette partie ne compte pas.</small></div>`;
+        zone.appendChild(ov);
+        ov.querySelector('[data-r]').addEventListener('click', () => { const now = performance.now(); t0 += now - paused; last = now; paused = 0; ov.remove(); audio(true); SND.tick(); });
+        ov.querySelector('[data-a]').addEventListener('click', () => stop(MG_AGAIN));
+        ov.querySelector('[data-q]').addEventListener('click', () => stop(MG_QUIT));
+      };
+      el.querySelector('.mg-pause').addEventListener('click', menu);
+      onVis = () => { if (document.hidden) menu(); };                 // on sort de l'appli : la partie se met en pause toute seule
+      document.addEventListener('visibilitychange', onVis);
+    }
     const finish = t => {
-      if (done) return; done = true; cancelAnimationFrame(mgRaf);
+      if (done) return; done = true; cancelAnimationFrame(mgRaf); if (onVis) document.removeEventListener('visibilitychange', onVis);
       const v = game.value(t); send(game.live(), true, game.snap && game.snap(t)); vib(40); SND.stamp();
       game.draw(g, t, true);
       g.fillStyle = '#000a'; g.fillRect(0, 0, W, H);
@@ -29,6 +49,7 @@ function runCanvas(head, game, send) {
     };
     const tick = now => {
       if (done) return;
+      if (paused) { mgRaf = requestAnimationFrame(tick); return; }
       const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
       game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, Math.min(100, game.bar ? game.bar(t) * 100 : 100 - t / game.dur * 100)) + '%';

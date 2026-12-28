@@ -33,7 +33,8 @@ async function mgFly(id) {
   if (!B3.flyTo(P[1])) return;
   mgFlying = true; document.body.classList.add('mgfly');
   const g = MINI[id];
-  mgShow(`<div class="mg-fly"><div class="mf-card">${g.ico}<div><small>${ic('map-pin')} ${esc(P[0])}</small><b>${esc(g.name)}</b></div></div></div>`, 'fly');
+  const same = P[0].trim().toLowerCase() === g.name.trim().toLowerCase();                   // « La cave du Dyonisos » deux fois : une seule
+  mgShow(`<div class="mg-fly"><div class="mf-card">${g.ico}<div>${same ? '' : `<small>${ic('map-pin')} ${esc(P[0])}</small>`}<b>${esc(g.name)}</b></div></div></div>`, 'fly');
   SND.whoosh();
   await sleep(fac() === 0 ? 300 : 4000);                 // le temps de faire le tour du bâtiment en 3D
 }

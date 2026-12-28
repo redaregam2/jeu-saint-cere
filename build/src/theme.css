@@ -841,3 +841,41 @@ div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
 .gth.arc-dev-th .gth-ico .icn{width:40px;height:40px;color:#6b7088}
 .arc-dev-n{position:absolute;left:8px;top:6px;font:400 15px/1 "Lilita One";color:#6b7088;font-style:normal}
 .arct.arc-dev .gtx b{color:#6b7088}
+/* ---- les cartes de la salle d'arcade : ton record, le meilleur, et le bouton du classement */
+.gtx.arcx{padding:7px 9px 9px 10px}
+.gtx.arcx>b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gtx .als{display:flex;flex-direction:column;gap:4px;margin-top:5px;min-width:0}
+.al{display:flex;align-items:center;gap:5px;min-width:0;font:900 12px/1.2 Nunito;white-space:nowrap}
+.al .icn{width:14px;height:14px;flex:none}
+.al i{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.al b{flex:none;margin-left:auto;padding:1px 7px;border-radius:999px;font:900 12px/1.35 Nunito;white-space:nowrap}
+.al.me{color:var(--ink)}.al.me .icn{color:var(--org)}.al.me b{background:var(--ink);color:#fff}
+.al.best{color:#8a5f00}.al.best .icn{color:#e0a400}.al.best b{background:var(--yel);color:var(--ink);border:1.5px solid var(--ink);padding:0 6px}
+.al.best.none,.al.best.wait,.al.pl{color:var(--muted)}.al.pl .icn{color:var(--org)}
+.arc-i{position:absolute;right:6px;bottom:6px;z-index:2;display:flex;align-items:center;gap:3px;height:28px;padding:0 9px 0 7px;border-radius:999px;background:var(--yel);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);cursor:pointer}
+.arc-i .icn{width:15px;height:15px}.arc-i em{font:400 13px/1 "Lilita One";font-style:normal}
+.arc-i:active{transform:translateY(2px);box-shadow:none}
+@media (max-width:380px){.al,.al b{font-size:11px}.arc-i{height:25px;padding:0 7px 0 6px}.arc-i em{font-size:12px}}
+/* le tiroir du classement d'un jeu */
+.arc-sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,10,46,.6);animation:arcShF .2s ease-out both}
+.arc-sheet.out{opacity:0;transition:opacity .18s}
+.arc-sh{width:min(540px,100%);max-height:86vh;overflow:auto;background:#fff;color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:26px 26px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0006;animation:arcShU .28s cubic-bezier(.2,1.2,.4,1) both}
+.arc-sh-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.arc-sh-h>.bdg{font-size:34px;flex:none}
+.arc-sh-h>div{flex:1;min-width:0}.arc-sh-h b{display:block;font:400 22px/1.1 "Lilita One"}.arc-sh-h small{display:flex;align-items:center;gap:4px;font:800 13px Nunito;color:var(--muted)}.arc-sh-h small .icn{width:14px;height:14px}
+.arc-sh-x{flex:none;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--yel);border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);color:var(--ink)}
+.arc-sh-goal{display:flex;align-items:center;gap:7px;margin:0 0 10px;padding:8px 10px;border-radius:12px;background:#f3efe4;font:700 13.5px/1.3 Nunito}.arc-sh-goal .icn{width:16px;height:16px;flex:none;color:var(--org)}
+.arc-sh-l{display:flex;flex-direction:column;gap:6px}
+.arw{display:grid;grid-template-columns:28px 32px 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;padding:6px 8px;border-radius:14px;background:#f6f4ee;border:2px solid transparent}
+.arw>i{grid-row:1/3;font:900 14px Nunito;font-style:normal;text-align:center}.arw>.avt{grid-row:1/3;width:32px;height:32px}
+.arw>span{font:800 15px/1.2 Nunito;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arw>span em{font-style:normal;font-size:11px;background:var(--ink);color:#fff;border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.arw>b{font:400 17px "Lilita One";white-space:nowrap}
+.arw>small{grid-column:3/5;font:700 11.5px Nunito;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arw.me{background:#fff6cc;border-color:var(--ink)}
+.arw:first-child{background:#fff1b3}
+.arc-sh-none{margin:6px 0;padding:14px;border-radius:14px;background:#f6f4ee;text-align:center;font:800 14px/1.35 Nunito}
+.arc-sh-me{display:flex;align-items:center;gap:7px;margin:12px 0 4px;font:700 14px/1.3 Nunito}.arc-sh-me .icn{width:16px;height:16px;flex:none;color:var(--org)}
+.arc-sh .cap{color:var(--muted)!important;font-weight:700;margin:4px 0}
+.arc-sh-go{width:100%;margin-top:10px;min-height:52px}
+@keyframes arcShF{from{opacity:0}}@keyframes arcShU{from{transform:translateY(40px);opacity:.4}}
+/* « Nouveau » et « Tous ensemble » sur la même petite carte : le second se réduit à son icône */
+.gth:has(.gth-new) .gth-tag{font-size:0;gap:0;padding:3px 5px}
