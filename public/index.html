@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-28-arcade-hasard">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-28-ultra-mario">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -443,6 +443,9 @@ body:not(.has3d) #viewbtns{display:none}
 #turnpill{left:10px;transform:none;top:calc(118px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;padding:3px 13px 3px 4px;background:#1a2160e0;border:2px solid var(--pc,#ffc928);box-shadow:0 4px 14px #0009}
 #turnpill .tn{font:400 11px "Lilita One";background:var(--pc,#ffc928);color:#fff;border-radius:99px;padding:3px 9px;-webkit-text-stroke:0}
 #turnpill .face{width:24px;height:24px;border-radius:50%;overflow:hidden;border:2px solid var(--pc);flex:none}
+#turnpill .tp-mg{display:grid;place-items:center;width:24px;height:24px;margin:0 -6px 0 1px;border-radius:50%;background:#7b5cff;color:#fff;flex:none;animation:tpMg 1.6s ease-in-out infinite}
+#turnpill .tp-mg .icn{width:15px;height:15px}
+@keyframes tpMg{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
 #turnpill .face img{width:100%;height:100%;object-fit:cover;display:block}
 #turnpill b{font:400 14px "Lilita One";color:#fff}
 #toast{top:calc(156px + env(safe-area-inset-top))}
@@ -2544,7 +2547,7 @@ html:has(#boot) .setupcard .logo{visibility:hidden;animation:none}
     <h4>Les cases</h4><p>Lieu : on lance le marqueur, pinte vide = effet du haut, pinte pleine = effet du bas. Maison : chez toi +5 et protégé, chez un pote −3 (rien s’il n’est pas de la partie). Pinte : +3. Quiz : bonne réponse +5 et tu gardes la carte (ses points comptent à la fin). Défi : un duel sur un mini-jeu tiré à la roulette, mise de 1 à 10 ; les autres parient 1 à 3 pintes sur le gagnant. Raccourci : 14, 25, 44.</p>
     <h4>Comptes et classement</h4><p>Crée ton compte sur l’accueil (un pseudo, un avatar, un code à 4 chiffres). Tes parties en ligne comptent pour le classement et le championnat du mois (3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e) ; les parties contre les bots vont seulement sur ton profil.</p>
     <h4>Les persos</h4><p>En ligne, 11 persos et de 2 à 8 joueurs : on choisit qui joue sur l’accueil (ou dans la salle en ligne). Chacun a son pouvoir, et les nouveaux ont leur maison sur une case « Rue ». Les pouvoirs ont été réglés sur des milliers de parties simulées pour que chacun ait autant de chances de gagner.</p>
-    <h4>Mini-jeux et événements</h4><p>Vingt-cinq mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, la course de quad, les fléchettes, la piscine de Moussette, le maire a dit, les radeaux de la Bave, la pluie de capsules, le pétard du 14 Juillet, le rallye des 3 châteaux, le comptoir du Maury, les caves du Maury, le concert de la fête à Saint-Céré, la pêche à la Bave, le mur du Maury (memory), le golf de Montal (en 3D). On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun), Mini-jeu pour tous (1er +5, 2e +2) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
+    <h4>Mini-jeux et événements</h4><p>En version Ultra, chaque tour se termine par un mini-jeu pour tous, comme dans Mario Party : quand tout le monde a joué, la roulette tire un jeu, chacun joue sur son téléphone en même temps, et le 1er gagne +3 pintes, le 2e +2, le 3e +1 (à 2 joueurs seul le 1er gagne, à 3 les deux premiers). La partie se termine aussi sur un dernier mini-jeu. Quarante-quatre mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, la course de quad, les fléchettes, la piscine de Moussette, le maire a dit, les radeaux de la Bave, la pluie de capsules, le pétard du 14 Juillet, le rallye des 3 châteaux, le comptoir du Maury, les caves du Maury, le concert de la fête à Saint-Céré, la pêche à la Bave, le mur du Maury (memory), le golf de Montal (en 3D). On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
     <h4 class="tnr">Le tournoi</h4><p class="tnr">Une troisième version, sans plateau à parcourir : que des mini-jeux, en 5, 8 ou 12 manches. Les jeux sont tirés au hasard parmi tous, ou « à la carte » parmi ceux que tu as cochés (en ligne, ce sont les réglages de celui qui lance). Chaque manche rapporte des pintes au classement (5, 3, 2, 1) et fait avancer ton pion. Le dernier choisit le jeu une manche sur trois, les séries de victoires te mettent en feu, certaines manches sont spéciales et les deux dernières comptent double. Podium à la fin.</p>
     <h4>Hôpital, comico, Maurice</h4><p>Hôpital : tu passes un tour. Comico : paie 5, ou fais 5-6 au dé ; au 3e tour tu sors. Tu perds ta mission dans les deux cas. Maurice se refile dès que deux pions se croisent ; arriver avec lui coûte 5 pintes.</p>
     <h4>Boutique et missions</h4><p>2 objets maximum (plus les cartes secours). Une mission à la fois : le pari (mise doublée à la Cabane), Bexor (+10 au Château), le quad de Garo (+10 chez Garo).</p>
@@ -3728,11 +3731,12 @@ async function loop(id) {
   document.body.classList.toggle('tournoi', !!S && S.mode === 'tournoi');
   if (S && S.mode === 'tournoi') return tnLoop(id);
   while (S && !S.over && id === runId) {
+    if (S.fin) break;
     const p = S.players[S.cur];
     if (!p.rank) { render(); follow(p); await turn(p); if (id !== runId) return; }
-    if (S.players.every(q => q.rank)) break;
+    if (S.players.every(q => q.rank)) { S.fin = true; await roundMini(S.round, true); break; }
     S.cur++;
-    if (S.cur >= S.players.length) { S.cur = 0; if (S.endRound && S.round >= S.endRound) break; S.round++; if (S.round > 150) break; await roundStart(); if (id !== runId) return; }
+    if (S.cur >= S.players.length) { S.cur = 0; if (S.endRound && S.round >= S.endRound) { S.fin = true; await roundMini(S.round, true); break; } S.round++; if (S.round > 150) break; await roundMini(S.round - 1); if (id !== runId) return; await roundStart(); if (id !== runId) return; }
   }
   if (id === runId && S && !S.over) finish();
 }
@@ -4427,7 +4431,9 @@ function renderHud() {
   if (tk && tk !== splashKey && cur.n === me && !auto && !behind()) splash('À toi !', PERSO[cur.n].c);
   else if (tk && tk !== splashKey && NET && !auto && !behind()) toast(`Au tour de ${cur.n}${cur.bot ? ' (bot)' : ''}`, 1800);
   splashKey = tk;
-  tp.innerHTML = S.over ? '<b>Fin de soirée</b>' : `<span class="tn">Tour ${S.round}</span>${faceHTML(cur.n)}<b>${cur.n === me ? 'À toi de jouer' : esc(cur.n)}</b>`;
+  // Ultra : pendant le tour du dernier joueur, une manette annonce le mini-jeu de fin de tour
+  const rmNext = S.mode === 'ultra' && !S.fin && !S.players.slice(S.cur + 1).some(q => !q.rank);
+  tp.innerHTML = S.over ? '<b>Fin de soirée</b>' : `<span class="tn">Tour ${S.round}</span>${faceHTML(cur.n)}<b>${cur.n === me ? 'À toi de jouer' : esc(cur.n)}</b>${rmNext ? `<span class="tp-mg" title="Mini-jeu pour tous à la fin de ce tour">${ic('game-controller')}</span>` : ''}`;
   // la soirée avance aussi pour la musique
   const prog = Math.max(0, ...S.players.map(p => p.rank ? 1 : (ORDX[p.pos] != null ? ORDX[p.pos] : p.pos) / 59));
   SND.mood(S.over ? 1 : Math.min(1, Math.max(0, (prog - .12) / .83)));
@@ -6204,11 +6210,24 @@ async function duelRun(p, tgt, bet, force) {
   render(); closeT();
 }
 
-// ---------------------------------------------------------------- mini-jeu pour tous (événement de manche)
-async function miniAll(force) {
+// ---------------------------------------------------------------- le mini-jeu de fin de tour (Ultra), au rythme de Mario Party
+// Quand tout le monde a joué son tour : un mini-jeu pour tous, en même temps, chacun sur son téléphone. 🥇 +3 · 🥈 +2 · 🥉 +1
+// (à 2 joueurs, seul le 1er gagne ; à 3, les deux premiers). Les ex æquo prennent le même gain. La partie finit aussi sur un dernier mini-jeu.
+const RM_PRIZE = [3, 2, 1], RM_MED = ['🥇', '🥈', '🥉'];
+const rmPrizes = n => RM_PRIZE.slice(0, Math.max(1, Math.min(3, n - 1)));
+const rmSub = n => rmPrizes(n).map((v, i) => `${RM_MED[i]} +${v}`).join(' · ');
+async function roundMini(r, last) {
+  if (!S || S.mode !== 'ultra' || S.players.length < 2) return;
+  const T = window.MG && MG.nextRm; if (T) MG.nextRm = null;      // tests : forcer le jeu de fin de tour
+  const st = S.stat || (S.stat = {}); st.rm = (st.rm || 0) + 1;
+  await miniAll(T || null, 'fin', {r, last});
+}
+
+// ---------------------------------------------------------------- mini-jeu pour tous (le mini-jeu de fin de tour, ou l'ancien événement de manche, forcé par les tests)
+async function miniAll(force, kind, o = {}) {
   const pool = MINI_IDS.filter(x => x !== 'chifoumi'), id = force || mgPickFresh(pool), g = MINI[id]; (S.miniHist || (S.miniHist = [])).push(id);
   S.lastMini = id;
-  const pl = S.players.slice(), title = 'Tout le monde joue', sub = '1er +5 · 2e +2';
+  const fin = kind === 'fin', pl = S.players.slice(), title = fin ? (o.last ? 'Le dernier mini-jeu' : `Fin du tour ${o.r}`) : 'Tout le monde joue', sub = fin ? rmSub(pl.length) : '1er +5 · 2e +2';
   const vis = () => !auto && !behind();
   if (vis()) { await mgRoulette(id, title, sub, pool); await mgFly(id); }
   const list = pl.map(q => ({p: q, role: 'ready', bot: () => 1, ui: () => mgReady(g, pl, sub)}));
@@ -6217,6 +6236,17 @@ async function miniAll(force) {
   const vals = await mgPlay(g, id, cfg, pl, title, sub);
   const ks = vals.map(v => g.key(v, cfg)), lv = [...new Set(ks)].sort((a, b) => b - a);
   const medals = ks.map(k => lv.indexOf(k));
+  if (fin) {                                              // classement « 1, 1, 3 » : les ex æquo prennent le même gain
+    const rk = ks.map(k => ks.filter(x => x > k).length), pz = rmPrizes(pl.length), won = [], lines = [];
+    pl.forEach((q, i) => { const v = pz[rk[i]] || 0; if (v) { gain(q, v, true); won.push([q, v, rk[i]]); } });
+    won.sort((a, b) => a[2] - b[2]).forEach(([q, v, r]) => lines.push(`${rankBadge(r)} ${esc(q.n)} <b class="up">+${v}</b>`));
+    const top = pl.filter((q, i) => rk[i] === 0);
+    log(null, `${o.last ? 'Dernier mini-jeu' : `Fin du tour ${o.r}`} (${g.name}) : ${won.map(([q, v]) => `${q.n} +${v}`).join(', ')}.`);
+    render();
+    if (vis()) await mgResult(g, cfg, pl, vals, top, title, sub, `<b>${esc(top.map(q => q.n).join(' et '))} ${top.length > 1 ? 'gagnent' : 'gagne'} le tour !</b>`, lines, rk);
+    mgClose(); mgFlyEnd(); render();
+    return;
+  }
   const first = pl.filter((q, i) => medals[i] === 0), second = first.length === 1 ? pl.filter((q, i) => medals[i] === 1) : [];
   const lines = [];
   for (const q of first) { gain(q, 5, true); lines.push(`${rankBadge(0)} ${esc(q.n)} <b class="up">+5</b>`); }
@@ -6259,7 +6289,7 @@ const EVTS = {
   patrouille: {ico: '🚓', name: 'Patrouille', d: 'Les flics tournent : pas de coup bas et pas de vol de mission pendant cette manche.', chip: 'ni vol ni coup bas', w: 2,
     ok: () => S.players.some(q => !q.rank && (q.mission || q.items.includes('coupbas')))},
   patron: {ico: '💸', name: 'Le patron régale', d: 'Le premier du classement offre 1 pinte à chacun des autres.', w: 2},
-  tous: {ico: '🎮', name: 'Mini-jeu pour tous', d: 'Tout le monde joue en même temps : le 1er prend +5, le 2e +2.', w: 3},
+  tous: {ico: '🎮', name: 'Mini-jeu pour tous', d: 'Tout le monde joue en même temps : le 1er prend +5, le 2e +2.', w: 3, ok: () => false},   // remplacé par le mini-jeu de fin de tour (on peut encore le forcer en test)
   or: {ico: '⭐', name: 'Pinte en or', d: 'Une case brille pendant deux manches : le premier qui s’y arrête prend +8.', chip: '', w: 2, ok: () => goldCands().length > 0},
 };
 const mgPrice = it => S && S.ev === 'marche' ? Math.ceil(PRICE[it] / 2) : PRICE[it];
@@ -20538,7 +20568,7 @@ const MAXP = 8;
 // les deux versions du jeu : Classique (le jeu de plateau, tel quel) et Ultra (mini-jeux, paris, événements, 11 persos)
 const MODES = {
   classique: {name: 'Classique', ico: 'dice-five', c: 'gr', d: 'Le jeu de plateau, tel quel', long: 'Le jeu de plateau, tel quel : les 4 potes, le défi au chifoumi.'},
-  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Mini-jeux, paris, événements', long: 'Mini-jeux et paris, événements de manche, 11 persos.'},
+  ultra: {name: 'Ultra', ico: 'lightning', c: 'pu', d: 'Un mini-jeu à chaque tour', long: 'Un mini-jeu pour tous à chaque fin de tour (🥇 +3 · 🥈 +2 · 🥉 +1), des duels avec paris, des événements, 11 persos.'},
   tournoi: {name: 'Tournoi', ico: 'trophy', c: 'ye', d: 'Que des mini-jeux, podium à la fin', long: 'Que des mini-jeux à la suite : des pintes à chaque manche, une finale, le podium.'},
 };
 const modeOk = m => m === 'classique' || m === 'tournoi' ? m : 'ultra';
@@ -21366,7 +21396,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-28-arcade-hasard';
+const BUILD = 'maury3d-2026-12-28-ultra-mario';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
