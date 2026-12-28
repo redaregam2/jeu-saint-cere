@@ -618,6 +618,7 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 #adminx .ax-tabs button.on{background:var(--yel)}
 #adminx .ax-tabs i{position:absolute;top:-8px;right:-6px;font:900 11px/18px Nunito;font-style:normal;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--red);color:#fff;border:2px solid var(--ink)}
 #adminx .ax-body{flex:1;overflow-y:auto;margin:10px -12px 0;padding:4px 12px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#adminx .ax-body>*{flex-shrink:0}   /* un encart ne se tasse jamais pour tenir dans la place : c'est la colonne qui défile */
 #adminx .ax-bar{display:flex;align-items:center;gap:8px}
 #adminx .ax-seg{display:inline-flex;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:3px;gap:3px;box-shadow:0 3px 0 var(--ink)}
 #adminx .ax-seg button{border:0;box-shadow:none;border-radius:10px;padding:6px 12px;background:none}
@@ -722,6 +723,10 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 #adminx .ax-mh{align-self:start;font:900 12.5px Nunito;color:#1c1b3a8c;font-variant-numeric:tabular-nums}
 #adminx .ax-more{align-self:center;margin-top:4px}
 @media (max-width:760px){
+  /* téléphone : toute la page défile, en-tête compris (sinon il ne resterait qu'un tiers de l'écran pour les listes) */
+  #adminx{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #adminx .ax-wrap{height:auto;min-height:100%}
+  #adminx .ax-body{flex:none;overflow:visible}
   #adminx .ax-kpis{grid-template-columns:repeat(4,1fr);gap:6px}
   #adminx .ax-kpi span{font-size:10.5px}
   #adminx .ax-kpi{grid-template-columns:1fr;justify-items:start;padding:8px 10px;row-gap:3px}

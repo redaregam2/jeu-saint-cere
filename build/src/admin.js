@@ -184,19 +184,20 @@ const ADMX = (() => {
     return steps + majCard + sauvCard;
   }
   function render(soft) {
-    const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0;
+    const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0, yp = el().scrollTop;   // la liste (PC) ou toute la page (téléphone)
     el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><img class="ax-logo" src="img/ui/logo.webp" alt="Tous chez Maury !"><span class="ax-badge">${ic('crown')} Admin</span><span class="sp"></span>
       <button type="button" class="ax-ib" data-x="refresh" aria-label="Actualiser" title="Actualiser">${ic('arrow-clockwise')}</button>${key() ? `<button type="button" class="ax-ib" data-x="logout" aria-label="Oublier la clé" title="Oublier la clé">${ic('door-open')}</button>` : ''}<button type="button" class="ax-ib" data-x="close" aria-label="Fermer" title="Fermer">${ic('x')}</button></header>
       <div class="ax-chips"><span>${ic('info')} ${esc(data.build)}</span><span>${ic('wifi-high')} en ligne depuis ${dur(data.up)}</span><span>${ic('memory')} ${data.mem} Mo</span></div>
       <div class="ax-kpis">${kpi(s.playing, 'parties en cours', 'dice-five', 'gr', 'rooms')}${kpi(s.online, 'connectés', 'users-three', 'bl', 'rooms')}${kpi(s.mg ? s.mg.day : 0, 'mini-jeux (24 h)', 'game-controller', 'pu', 'mg')}${kpi(s.accounts, 'comptes', 'user', 'pu', 'acc')}${kpi(s.album, 'photos', 'camera', 'or', 'album')}${kpi(s.pending, 'quiz à valider', 'question', 'ye', 'quiz', s.pending)}${kpi(s.bugs, 'bugs ouverts', 'bug', s.bugs ? 're' : 'gr', 'bugs', s.bugs)}</div>
       <nav class="ax-tabs">${TABS.map(([k, icon, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${icon}<span>${l}</span>${k === 'bugs' && s.bugs ? `<i>${s.bugs}</i>` : k === 'quiz' && s.pending ? `<i>${s.pending}</i>` : k === 'serveur' && !majOk() ? '<i>!</i>' : ''}</button>`).join('')}</nav>
       <div class="ax-body t-${tab}">${body()}</div></div>`;
-    if (soft) el().querySelector('.ax-body').scrollTop = y;
+    if (soft) { el().querySelector('.ax-body').scrollTop = y; el().scrollTop = yp; }
     else { const on = el().querySelector('.ax-tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
     el().querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
     el().querySelectorAll('[data-f]').forEach(b => b.onclick = () => { onlyOpen = b.dataset.f === 'open'; render(true); });
     el().querySelectorAll('[data-mgf]').forEach(b => b.onclick = () => { mgF = b.dataset.mgf; render(true); });
-    el().querySelectorAll('[data-mgwho]').forEach(b => b.onclick = () => { mgWho = b.dataset.mgwho; tab = 'mg'; render(); const bd = el().querySelector('.ax-body'); if (bd) bd.scrollTop = 0; });
+    el().querySelectorAll('[data-mgwho]').forEach(b => b.onclick = () => { mgWho = b.dataset.mgwho; tab = 'mg'; render(); const bd = el().querySelector('.ax-body'), tb = el().querySelector('.ax-tabs');
+      if (bd) bd.scrollTop = 0; if (tb && el().scrollTop > tb.offsetTop) el().scrollTop = tb.offsetTop - 8; });   // téléphone : on remonte jusqu'aux onglets
     el().querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       const t = b.dataset.copy; let ok = false;
       try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
