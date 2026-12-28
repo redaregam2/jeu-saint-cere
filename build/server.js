@@ -412,8 +412,7 @@ function adminAction(b) {
 }
 // ---------- le blind test du Casino : les extraits de 30 s de Deezer (leurs liens expirent : on les redemande à chaque partie)
 const DZ = new Map();                                              // id → {at, v} (gardé 8 minutes)
-function dzTrack(id) {
-  const c = DZ.get(id); if (c && Date.now() - c.at < 8 * 60e3) return Promise.resolve(c.v);
+function dzFetch(id) {
   return new Promise(ok => {
     const rq = require('https').get('https://api.deezer.com/track/' + id, {timeout: 6000}, r => {
       let b = ''; r.setEncoding('utf8'); r.on('data', d => { b += d; if (b.length > 2e5) rq.destroy(); });
@@ -421,6 +420,15 @@ function dzTrack(id) {
     });
     rq.on('timeout', () => rq.destroy()); rq.on('error', () => ok(null));
   });
+}
+// plusieurs téléphones demandent les mêmes extraits en même temps : une seule question à Deezer par morceau, et un deuxième essai
+// si Deezer a refusé (il limite à 50 questions en 5 secondes)
+const DZP = new Map();
+function dzTrack(id) {
+  const c = DZ.get(id); if (c && Date.now() - c.at < 8 * 60e3) return Promise.resolve(c.v);
+  if (DZP.has(id)) return DZP.get(id);
+  const pr = dzFetch(id).then(v => v || new Promise(r => setTimeout(r, 1300)).then(() => dzFetch(id))).finally(() => DZP.delete(id));
+  DZP.set(id, pr); return pr;
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -611,7 +619,7 @@ const server = http.createServer(async (req, res) => {
         r.liveAt = r.liveAt || {}; const t = Date.now();
         if (t - (r.liveAt[tok] || 0) < 60) return send(res, 429, {error: 'doucement'});
         r.liveAt[tok] = t;
-        const s = typeof b.s === 'string' && b.s.length <= 400 && /^[-0-9.,e]*$/.test(b.s) ? b.s : undefined;      // l'état de la partie (mini-jeux dessinés)
+        const s = typeof b.s === 'string' && b.s.length <= 900 && /^[-0-9.,e]*$/.test(b.s) ? b.s : undefined;      // l'état de la partie (mini-jeux dessinés)
         for (const c of r.clients) sse(c.res, 'live', {gid: r.game.gid, n: me, k: b.k, v: b.v, s});
         return send(res, 200, {ok: true});
       }

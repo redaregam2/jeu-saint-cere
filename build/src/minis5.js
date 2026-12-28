@@ -169,12 +169,12 @@ function coursesScene(cfg, q) {
     },
     value: () => Math.max(0, S.pts - S.wrong) * 100000 + Math.max(0, 99999 - S.ms), live: () => Math.max(0, S.pts - S.wrong),
     scoreTxt: () => `${ic('shopping-cart-simple')} ${Math.max(0, S.pts - S.wrong)}`, endTxt: v => `${Math.floor(v / 100000)} produit${Math.floor(v / 100000) > 1 ? 's' : ''}`,
-    snap: t => [t, S.r, ['in', 'show', 'shop', 'rev', 'end'].indexOf(S.ph), S.phT, S.pts, S.wrong, S.got, S.bad],
+    snap: t => [t, S.r, ['in', 'show', 'shop', 'rev', 'end'].indexOf(S.ph), S.phT, S.pts, S.wrong, S.got, S.bad, Math.round(S.ms)],   // le temps aussi : il départage, et la télé doit afficher le même score
     apply(a) {
       const [, r, ph, phT, pts, wrong, got, bad] = a;
       if (r === S.r) { for (let i = 0; i < 9; i++) { const c = cell(i); if (got & 1 << i && !(S.got & 1 << i)) { pop(c.x, c.y - c.h * .42, '+1', DS.good); S.fly.push({i: RD().shelf[i], x: c.x, y: c.y, t: a[0]}); } if (bad & 1 << i && !(S.bad & 1 << i)) { pop(c.x, c.y - c.h * .42, '−1', DS.bad); S.shake = a[0]; } } }
       else S.fly = [];
-      S.r = r; S.ph = ['in', 'show', 'shop', 'rev', 'end'][ph] || 'in'; S.phT = phT; S.pts = pts; S.wrong = wrong; S.got = got; S.bad = bad;
+      S.r = r; S.ph = ['in', 'show', 'shop', 'rev', 'end'][ph] || 'in'; S.phT = phT; S.pts = pts; S.wrong = wrong; S.got = got; S.bad = bad; if (a[8] !== undefined) S.ms = a[8];
     },
     ai(v, salt = 1) {                                          // un bot : ses produits ET son temps, pile (les deux se voient)
       const P0 = Math.floor(v / 100000), ms = 99999 - v % 100000, r = seedR(cfg, 91 + salt), N = CO_SIZES, lo = n => 500 + n * 350, hi = 6900;

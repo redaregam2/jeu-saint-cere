@@ -25,7 +25,8 @@ function liveIn(d) { if (!d || !NET || d.gid !== NET.gid || typeof d.n !== 'stri
 const liveSt = {last: 0, q: null, tm: 0};
 function liveOut(k, v, force, s) {           // s : l'état de la partie (mini-jeux dessinés), pour que les spectateurs la voient en vrai
   if (!NET || !ROOM || !NET.mine) return;
-  liveSt.q = {k, v, s: Array.isArray(s) ? s.map(x => +(+x).toFixed(3)).join(',').slice(0, 400) : undefined};
+  const ss = Array.isArray(s) ? s.map(x => +(+x).toFixed(3)).join(',') : undefined;   // jamais coupé au milieu d'un nombre : trop long, on n'envoie pas l'état
+  liveSt.q = {k, v, s: ss && ss.length <= 900 ? ss : undefined};
   const go = () => {
     liveSt.tm = 0; const b = liveSt.q; liveSt.q = null; if (!b || !NET || !ROOM) return;
     liveSt.last = performance.now();

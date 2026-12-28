@@ -86,3 +86,10 @@ body.manette #game .wrap,body.manette #hud,body.manette #turnpill,body.manette #
 .tv-steps span{font:700 16px/1.35 Nunito}.tv-steps strong{display:block;margin-top:6px;font:400 24px "Lilita One";color:#ffe680;letter-spacing:.02em}
 .tv-phone .tv-go.small{font-size:20px;padding:12px 26px}
 .tv-phone .tv-link{font-size:14px;margin-top:4px}
+/* la télé pendant un mini-jeu : tous les joueurs côte à côte, à la hauteur de l'écran (sinon les 2 derniers passaient sous le bord) */
+body.tele #mini.tv>.mg-tv{--n:4;--tvh:calc(100vh / var(--tvz,1.6) - 215px);width:calc(var(--n) * (var(--tvh) * .576 + 6px) + (var(--n) - 1) * 10px);max-width:calc(100vw / var(--tvz,1.6) - 24px);margin:auto}
+body.tele #mini.tv>.mg-tv.n1{--n:1}
+body.tele #mini.tv>.mg-tv.n2{--n:2;grid-template-columns:repeat(2,minmax(0,1fr))}
+body.tele #mini.tv>.mg-tv.n3{--n:3;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.tele #mini.tv>.mg-tv.n4{--n:4;grid-template-columns:repeat(4,minmax(0,1fr))}
+body.tele #mini.tv>.mg-tv.n3>.tvc:last-child{grid-column:auto;width:auto}

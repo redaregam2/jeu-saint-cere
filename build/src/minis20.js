@@ -197,6 +197,7 @@ function blindScene(cfg, q) {
   const round = t => Math.max(0, Math.min(BT_N - 1, Math.floor((t - BT_GO) / BT_R)));
   const ph = t => { if (t < BT_GO) return 'intro'; if (t >= BT_GO + BT_N * BT_R) return 'end'; const u = t - btA(round(t)); return u < 0 ? 'ready' : u < BT_WIN ? 'play' : 'rev'; };
   const value = () => this_ && this_.mode === 'ai' && plan ? plan.v : S.ans.reduce((s, a, r) => s + (a && a.c === P[r].ok ? btPts(a.t) : 0), 0);
+  const shown = t => this_ && this_.mode === 'ai' && plan && ph(t) !== 'end' ? S.ans.reduce((s, a, r) => s + (a && a.c === P[r].ok ? btPts(a.t) : 0), 0) : value();   // la démo : le score monte au fil des réponses
   const btn = i => [W * .06, H * (.565 + i * .093), W * .88, H * .078];
   function rivAns(R, r) { if (R.sc) { const a = R.sc.state().ans[r]; return a || null; } if (R.a) { const c = R.a[2 + r]; return c >= 0 ? {c: Math.floor(c / 10000), t: (c % 10000) / 100} : null; } return null; }
   function stopSound(fade = .35) { const s = S && S.src; if (!s) return; S.src = null; try { const c = BTA.ctx, t = c.currentTime; s.g.gain.cancelScheduledValues(t); s.g.gain.setValueAtTime(s.g.gain.value, t); s.g.gain.linearRampToValueAtTime(0, t + fade); s.n.stop(t + fade + .05); } catch (e) { /* rien */ } }
@@ -281,7 +282,7 @@ function blindScene(cfg, q) {
         for (let i = 0; i < n; i++) { const v = d ? d[Math.min(d.length - 1, 1 + i * 2)] / 255 : (S.mute[r] || this.mode ? .15 + .1 * Math.abs(Math.sin(t * 5 + i)) : .25 + .5 * Math.abs(Math.sin(t * (6 + i % 4) + i * 1.7))), hh = H * .05 * v + 2;
           rr(g, px + i * bw + 2, py + ph2 + H * .012 + H * .05 - hh, bw - 4, hh, 2, `hsl(${40 - i * 2},90%,${55 + v * 20}%)`); } }
       // en haut : l'extrait, les points
-      if (!clean) { dsPill(g, W * .04, H * .025, H * .036, p === 'intro' ? 'Blind test' : `Extrait ${r + 1}/${BT_N}`, {a: 'left', fill: DS.paper}); dsPill(g, W * .96, H * .025, H * .036, `${value()} pts`, {a: 'right', fill: DS.gold}); }
+      if (!clean) { dsPill(g, W * .04, H * .025, H * .036, p === 'intro' ? 'Blind test' : `Extrait ${r + 1}/${BT_N}`, {a: 'left', fill: DS.paper}); dsPill(g, W * .96, H * .025, H * .036, `${shown(t)} pts`, {a: 'right', fill: DS.gold}); }
       // les 4 noms
       const a = S.ans[r];
       for (let i = 0; i < 4; i++) {
