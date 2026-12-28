@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-28-chargement-mj">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-28-admin-defile">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -2023,6 +2023,7 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 #adminx .ax-tabs button.on{background:var(--yel)}
 #adminx .ax-tabs i{position:absolute;top:-8px;right:-6px;font:900 11px/18px Nunito;font-style:normal;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--red);color:#fff;border:2px solid var(--ink)}
 #adminx .ax-body{flex:1;overflow-y:auto;margin:10px -12px 0;padding:4px 12px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#adminx .ax-body>*{flex-shrink:0}   /* un encart ne se tasse jamais pour tenir dans la place : c'est la colonne qui défile */
 #adminx .ax-bar{display:flex;align-items:center;gap:8px}
 #adminx .ax-seg{display:inline-flex;background:#fff;border:2.5px solid var(--ink);border-radius:14px;padding:3px;gap:3px;box-shadow:0 3px 0 var(--ink)}
 #adminx .ax-seg button{border:0;box-shadow:none;border-radius:10px;padding:6px 12px;background:none}
@@ -2127,6 +2128,10 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 #adminx .ax-mh{align-self:start;font:900 12.5px Nunito;color:#1c1b3a8c;font-variant-numeric:tabular-nums}
 #adminx .ax-more{align-self:center;margin-top:4px}
 @media (max-width:760px){
+  /* téléphone : toute la page défile, en-tête compris (sinon il ne resterait qu'un tiers de l'écran pour les listes) */
+  #adminx{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  #adminx .ax-wrap{height:auto;min-height:100%}
+  #adminx .ax-body{flex:none;overflow:visible}
   #adminx .ax-kpis{grid-template-columns:repeat(4,1fr);gap:6px}
   #adminx .ax-kpi span{font-size:10.5px}
   #adminx .ax-kpi{grid-template-columns:1fr;justify-items:start;padding:8px 10px;row-gap:3px}
@@ -5403,19 +5408,20 @@ const ADMX = (() => {
     return steps + majCard + sauvCard;
   }
   function render(soft) {
-    const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0;
+    const s = data.stats, y = el().querySelector('.ax-body') ? el().querySelector('.ax-body').scrollTop : 0, yp = el().scrollTop;   // la liste (PC) ou toute la page (téléphone)
     el().innerHTML = `<div class="ax-wrap"><header class="ax-head"><img class="ax-logo" src="img/ui/logo.webp" alt="Tous chez Maury !"><span class="ax-badge">${ic('crown')} Admin</span><span class="sp"></span>
       <button type="button" class="ax-ib" data-x="refresh" aria-label="Actualiser" title="Actualiser">${ic('arrow-clockwise')}</button>${key() ? `<button type="button" class="ax-ib" data-x="logout" aria-label="Oublier la clé" title="Oublier la clé">${ic('door-open')}</button>` : ''}<button type="button" class="ax-ib" data-x="close" aria-label="Fermer" title="Fermer">${ic('x')}</button></header>
       <div class="ax-chips"><span>${ic('info')} ${esc(data.build)}</span><span>${ic('wifi-high')} en ligne depuis ${dur(data.up)}</span><span>${ic('memory')} ${data.mem} Mo</span></div>
       <div class="ax-kpis">${kpi(s.playing, 'parties en cours', 'dice-five', 'gr', 'rooms')}${kpi(s.online, 'connectés', 'users-three', 'bl', 'rooms')}${kpi(s.mg ? s.mg.day : 0, 'mini-jeux (24 h)', 'game-controller', 'pu', 'mg')}${kpi(s.accounts, 'comptes', 'user', 'pu', 'acc')}${kpi(s.album, 'photos', 'camera', 'or', 'album')}${kpi(s.pending, 'quiz à valider', 'question', 'ye', 'quiz', s.pending)}${kpi(s.bugs, 'bugs ouverts', 'bug', s.bugs ? 're' : 'gr', 'bugs', s.bugs)}</div>
       <nav class="ax-tabs">${TABS.map(([k, icon, l]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${icon}<span>${l}</span>${k === 'bugs' && s.bugs ? `<i>${s.bugs}</i>` : k === 'quiz' && s.pending ? `<i>${s.pending}</i>` : k === 'serveur' && !majOk() ? '<i>!</i>' : ''}</button>`).join('')}</nav>
       <div class="ax-body t-${tab}">${body()}</div></div>`;
-    if (soft) el().querySelector('.ax-body').scrollTop = y;
+    if (soft) { el().querySelector('.ax-body').scrollTop = y; el().scrollTop = yp; }
     else { const on = el().querySelector('.ax-tabs .on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
     el().querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
     el().querySelectorAll('[data-f]').forEach(b => b.onclick = () => { onlyOpen = b.dataset.f === 'open'; render(true); });
     el().querySelectorAll('[data-mgf]').forEach(b => b.onclick = () => { mgF = b.dataset.mgf; render(true); });
-    el().querySelectorAll('[data-mgwho]').forEach(b => b.onclick = () => { mgWho = b.dataset.mgwho; tab = 'mg'; render(); const bd = el().querySelector('.ax-body'); if (bd) bd.scrollTop = 0; });
+    el().querySelectorAll('[data-mgwho]').forEach(b => b.onclick = () => { mgWho = b.dataset.mgwho; tab = 'mg'; render(); const bd = el().querySelector('.ax-body'), tb = el().querySelector('.ax-tabs');
+      if (bd) bd.scrollTop = 0; if (tb && el().scrollTop > tb.offsetTop) el().scrollTop = tb.offsetTop - 8; });   // téléphone : on remonte jusqu'aux onglets
     el().querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
       const t = b.dataset.copy; let ok = false;
       try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
@@ -21359,7 +21365,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-28-chargement-mj';
+const BUILD = 'maury3d-2026-12-28-admin-defile';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
