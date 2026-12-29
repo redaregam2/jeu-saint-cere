@@ -51,8 +51,10 @@ function runCanvas(head, game, send) {
     const tick = now => {
       if (done) return;
       if (paused) { mgRaf = requestAnimationFrame(tick); return; }
-      const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
-      game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
+      // l'heure de l'image peut tomber un poil AVANT le démarrage (ou la reprise après une pause) : jamais de temps négatif
+      const dt = Math.max(0, Math.min(.05, (now - last) / 1000)), t = Math.max(0, (now - t0) / 1000); last = Math.max(last, now);
+      try { game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false); }
+      catch (e) { if (!tick.err) { tick.err = 1; setTimeout(() => { throw e; }); } }   // un dessin raté ne fige plus le jeu (l'erreur part quand même dans les bugs de l'admin)
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, Math.min(100, game.bar ? game.bar(t) * 100 : 100 - t / game.dur * 100)) + '%';
       send(game.live(), !!game.urgent, game.snap && game.snap(t)); game.urgent = false;   // urgent : un coup à faire suivre tout de suite
       if (t >= game.dur || game.over) { finish(t); return; }

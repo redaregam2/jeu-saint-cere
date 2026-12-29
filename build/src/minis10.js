@@ -1290,7 +1290,7 @@ function attrapeScene(cfg, q) {
         const nx = P.it.find(o => plan.has(o.i) && !S.got.has(o.i) && o.land >= t - .05);
         if (nx) { const lead = nx.land - t; S.tx = lead < 1.4 ? nx.x * W : S.tx; }
       }
-      const mx = W * 2.6 * dt, d = atCl(S.tx - S.x, -mx, mx); S.v = d / dt / W; S.x = atCl(S.x + d, W * .05, W * .95);
+      const mx = W * 2.6 * dt, d = atCl(S.tx - S.x, -mx, mx); S.v = dt > 0 ? d / dt / W : 0;   // 1re image : aucun temps écoulé (sur iPhone ça arrive), pas de division par zéro S.x = atCl(S.x + d, W * .05, W * .95);
       const half = H * (t < S.xxl ? .13 : .065);
       for (const o of P.it) {
         if (S.got.has(o.i) || S.gone.has(o.i) || t < o.t) continue;
