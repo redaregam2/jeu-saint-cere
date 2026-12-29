@@ -904,6 +904,31 @@ div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
 .arc-i:active{transform:translateY(2px);box-shadow:none}
 @media (max-width:380px){.al,.al b{font-size:11px}.arc-i{height:25px;padding:0 7px 0 6px}.arc-i em{font-size:12px}}
 /* le tiroir du classement d'un jeu */
+/* le roi de l'arcade : le bandeau de la salle, la fiche du classement général, l'annonce d'une couronne prise */
+.arc-kingw{margin:10px 0 0}
+.arc-king{display:flex;align-items:center;gap:9px;width:100%;min-height:0;padding:8px 10px 8px 8px;border-radius:18px;background:linear-gradient(100deg,#fff6cc,#ffe27a);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:left}
+.arc-king.me{background:linear-gradient(100deg,#ffe27a,#ffc93a)}
+.arc-king.wait{opacity:.7}
+.arc-king .ak-c{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#ffd34a}
+.arc-king .ak-c .icn{width:21px;height:21px}
+.arc-king>.avt{flex:none;width:40px;height:40px;margin-left:-16px;border:3px solid var(--ink);border-radius:50%}
+.arc-king .ak-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.arc-king .ak-t small{font:900 11px Nunito;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+.arc-king .ak-t b{font:400 19px/1.1 "Lilita One";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-king .ak-t i{font:800 12.5px Nunito;font-style:normal;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-king .ak-go{flex:none;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--ink);color:#fff;font:900 13px Nunito}
+.arc-king .ak-go .icn{width:15px;height:15px}
+.akw{grid-template-rows:auto auto auto}
+.akw>b{display:flex;align-items:center;gap:3px}.akw>b .icn{width:16px;height:16px;color:#e0a400}
+.akw .akth{grid-column:3/5;display:flex;gap:3px;margin-top:3px;align-items:center}
+.akw .akth i{width:30px;height:20px;border-radius:5px;border:1.5px solid var(--ink);background:#ddd center/cover}
+.akw .akth em{font:900 11px Nunito;font-style:normal;color:var(--muted);margin-left:2px}
+.akw.king{background:#ffe27a}
+.arcres .arc-crown{display:flex;align-items:center;justify-content:center;gap:7px;margin:6px auto 2px;padding:8px 12px;border-radius:14px;background:#ffe27a;color:var(--ink);border:2.5px solid var(--ink);font:800 13.5px/1.3 Nunito;max-width:360px;animation:arcCrown .5s cubic-bezier(.3,1.6,.5,1) both}
+.arcres .arc-crown .icn{width:22px;height:22px;flex:none;color:#b07a00}
+.arcres .arc-crown b{display:block;font:400 17px "Lilita One"}
+@keyframes arcCrown{from{transform:scale(.6);opacity:0}}
+#boardp .arch,.arch{display:flex;align-items:center;gap:6px;margin:14px 0 6px;font:400 18px "Lilita One"}
 .arc-sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,10,46,.6);animation:arcShF .2s ease-out both}
 .arc-sheet.out{opacity:0;transition:opacity .18s}
 .arc-sh{width:min(540px,100%);max-height:86vh;overflow:auto;background:#fff;color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:26px 26px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0006;animation:arcShU .28s cubic-bezier(.2,1.2,.4,1) both}

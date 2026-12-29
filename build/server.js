@@ -337,7 +337,8 @@ function recordGame(r, res) {                               // une partie en lig
 }
 function board() {
   const mk = monthKey(), pl = ACC.list.map(a => pubAcc(a));
-  const arcade = Object.fromEntries(ARC.map(g => [g, ACC.list.filter(a => a.ar && a.ar[g]).map(a => ({id: a.id, name: a.name, av: a.av, k: a.ar[g].k, txt: a.ar[g].txt})).sort((x, y) => y.k - x.k).slice(0, 10)]));
+  // à score égal, la place revient à celui qui l'a fait en premier (la couronne ne change pas de tête sur une égalité)
+  const arcade = Object.fromEntries(ARC.map(g => [g, ACC.list.filter(a => a.ar && a.ar[g]).map(a => ({id: a.id, name: a.name, av: a.av, k: a.ar[g].k, txt: a.ar[g].txt, at: a.ar[g].at || 0})).sort((x, y) => y.k - x.k || x.at - y.at).slice(0, 10)]));
   return {month: mk, players: pl, arcade, recent: (ACC.recent || []).slice(0, 20)};
 }
 
