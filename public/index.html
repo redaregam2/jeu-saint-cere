@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-28-ultra-mario">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-29-roi-arcade">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -2312,6 +2312,31 @@ div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
 .arc-i:active{transform:translateY(2px);box-shadow:none}
 @media (max-width:380px){.al,.al b{font-size:11px}.arc-i{height:25px;padding:0 7px 0 6px}.arc-i em{font-size:12px}}
 /* le tiroir du classement d'un jeu */
+/* le roi de l'arcade : le bandeau de la salle, la fiche du classement général, l'annonce d'une couronne prise */
+.arc-kingw{margin:10px 0 0}
+.arc-king{display:flex;align-items:center;gap:9px;width:100%;min-height:0;padding:8px 10px 8px 8px;border-radius:18px;background:linear-gradient(100deg,#fff6cc,#ffe27a);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:var(--ink);text-align:left}
+.arc-king.me{background:linear-gradient(100deg,#ffe27a,#ffc93a)}
+.arc-king.wait{opacity:.7}
+.arc-king .ak-c{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#ffd23f}
+.arc-king .ak-c .icn{width:21px;height:21px}
+.arc-king>.avt{flex:none;width:40px;height:40px;margin-left:-16px;border:3px solid var(--ink);border-radius:50%}
+.arc-king .ak-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.arc-king .ak-t small{font:900 11px Nunito;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+.arc-king .ak-t b{font:400 19px/1.1 "Lilita One";overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-king .ak-t i{font:800 12.5px Nunito;font-style:normal;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arc-king .ak-go{flex:none;display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;background:var(--ink);color:#fff;font:900 13px Nunito}
+.arc-king .ak-go .icn{width:15px;height:15px}
+.akw{grid-template-rows:auto auto auto}
+.akw>b{display:flex;align-items:center;gap:3px}.akw>b .icn{width:16px;height:16px;color:#e0a400}
+.akw .akth{grid-column:3/5;display:flex;gap:3px;margin-top:3px;align-items:center}
+.akw .akth i{width:30px;height:20px;border-radius:5px;border:1.5px solid var(--ink);background:#ddd center/cover}
+.akw .akth em{font:900 11px Nunito;font-style:normal;color:var(--muted);margin-left:2px}
+.akw.king{background:#ffe27a}
+.arcres .arc-crown{display:flex;align-items:center;justify-content:center;gap:7px;margin:6px auto 2px;padding:8px 12px;border-radius:14px;background:#ffe27a;color:var(--ink);border:2.5px solid var(--ink);font:800 13.5px/1.3 Nunito;max-width:360px;animation:arcCrown .5s cubic-bezier(.3,1.6,.5,1) both}
+.arcres .arc-crown .icn{width:22px;height:22px;flex:none;color:#b07a00}
+.arcres .arc-crown b{display:block;font:400 17px "Lilita One"}
+@keyframes arcCrown{from{transform:scale(.6);opacity:0}}
+#boardp .arch,.arch{display:flex;align-items:center;gap:6px;margin:14px 0 6px;font:400 18px "Lilita One"}
 .arc-sheet{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,10,46,.6);animation:arcShF .2s ease-out both}
 .arc-sheet.out{opacity:0;transition:opacity .18s}
 .arc-sh{width:min(540px,100%);max-height:86vh;overflow:auto;background:#fff;color:var(--ink);border:3px solid var(--ink);border-bottom:0;border-radius:26px 26px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px #0006;animation:arcShU .28s cubic-bezier(.2,1.2,.4,1) both}
@@ -20915,7 +20940,12 @@ async function openBoard(tab) {
     const L = d.players.filter(a => a.st && a.st.g).sort((x, y) => y.st.w - x.st.w || y.st.w / y.st.g - x.st.w / x.st.g);
     html = (L.length ? L.map((a, i) => row(a, i, `${a.st.w} ${ic('trophy')}`, `${a.st.g} parties · ${pct(a.st.w, a.st.g)} · ${Math.round(a.st.pts / a.st.g)} pintes en moyenne`)).join('') : '<p class="cap">Pas encore de partie en ligne comptée. Créez vos comptes et lancez une partie !</p>');
   } else if (tab === 'arcade') {
-    html = MINI_IDS.filter(g => d.arcade[g]).map(g => `<div class="arcb"><div class="ah">${MINI[g].ico} <b>${esc(MINI[g].name)}</b></div>${d.arcade[g].length ? d.arcade[g].slice(0, 5).map((r, i) => `<div class="ar"><i>${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(r.av)}<span>${esc(r.name)}</span><b>${esc(r.txt)}</b></div>`).join('') : '<p class="cap">Pas encore de record.</p>'}</div>`).join('');
+    const K = arcKings(d.arcade);
+    html = `<p class="cap">${ic('crown')} Le roi de l’arcade : le plus de 🥇 1res places sur les mini-jeux, puis de 🥈 2es, puis de 🥉 3es.</p>` +
+      (K.length ? K.map(a => row(a, a.rk - 1, `${a.m[0]} ${ic('crown')}`, arcMed(a.m))).join('') : '<p class="cap">Personne n’a encore de record en arcade.</p>') +
+      `<h4 class="arch">${ic('game-controller')} Jeu par jeu</h4>`;
+    html += MINI_IDS.filter(g => d.arcade[g]).sort((x, y) => (d.arcade[y].length > 0) - (d.arcade[x].length > 0))   // les jeux qui ont un podium d'abord
+      .map(g => `<div class="arcb"><div class="ah">${MINI[g].ico} <b>${esc(MINI[g].name)}</b></div>${d.arcade[g].length ? d.arcade[g].slice(0, 5).map((r, i) => `<div class="ar"><i>${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(r.av)}<span>${esc(r.name)}</span><b>${esc(r.txt)}</b></div>`).join('') : '<p class="cap">Pas encore de record.</p>'}</div>`).join('');
   } else {
     html = d.recent.length ? `<div class="gl">${d.recent.map(gameRow).join('')}</div>` : '<p class="cap">Pas encore de partie en ligne comptée.</p>';
   }
@@ -20992,6 +21022,52 @@ function arcSheet(g, recOf) {
   el.querySelector('.arc-sh-x').addEventListener('click', close);
   el.querySelector('.arc-sh-go').addEventListener('click', () => { el.remove(); playArcade(g); });
 }
+// ---------------------------------------------------------------- le roi de l'arcade : le classement général
+// Chaque mini-jeu a son podium (les records). On compte qui a le plus de 1res places, puis de 2es, puis de 3es (comme un tableau des médailles).
+function arcKings(B) {
+  const M = new Map();
+  for (const g of arcIds()) (B && B[g] || []).slice(0, 3).forEach((x, i) => {
+    const m = M.get(x.id) || {id: x.id, name: x.name, av: x.av, m: [0, 0, 0], g1: []};
+    m.m[i]++; if (i === 0) m.g1.push(g); M.set(x.id, m);
+  });
+  const L = [...M.values()].sort((a, b) => b.m[0] - a.m[0] || b.m[1] - a.m[1] || b.m[2] - a.m[2] || a.name.localeCompare(b.name, 'fr'));
+  const same = (a, b) => a.m[0] === b.m[0] && a.m[1] === b.m[1] && a.m[2] === b.m[2];
+  L.forEach((x, i) => { x.rk = i && same(x, L[i - 1]) ? L[i - 1].rk : i + 1; });      // ex æquo : même place
+  return L;
+}
+const arcMed = m => `🥇 ${m[0]} · 🥈 ${m[1]} · 🥉 ${m[2]}`;
+const arcRk = r => r === 1 ? '1ʳᵉ' : r + 'ᵉ';
+// le bandeau en haut de la salle d'arcade : le roi, et ta place
+function arcKingHTML(B) {
+  if (!B) return '';
+  const K = arcKings(B), k = K[0], me = ACCT && K.find(x => x.id === ACCT.id);
+  if (!k) return `<button type="button" class="arc-king none"><span class="ak-c">${ic('crown')}</span><span class="ak-t"><small>Le roi de l’arcade</small><b>Personne pour l’instant</b><i>Bats un record : le premier sera roi !</i></span><span class="ak-go">${ic('ranking')}</span></button>`;
+  const kings = K.filter(x => x.rk === 1), mine = me && me.rk === 1;
+  return `<button type="button" class="arc-king${mine ? ' me' : ''}"><span class="ak-c">${ic('crown')}</span>${avHTML(k.av)}
+    <span class="ak-t"><small>${mine ? 'C’est toi le roi de l’arcade !' : kings.length > 1 ? 'Les rois de l’arcade' : 'Le roi de l’arcade'}</small><b>${esc(kings.map(x => x.name).join(' et '))}</b>
+    <i>${k.m[0]} première${k.m[0] > 1 ? 's' : ''} place${k.m[0] > 1 ? 's' : ''}${ACCT && !mine ? ` · toi : ${me ? arcRk(me.rk) : 'pas encore classé'}` : ''}</i></span>
+    <span class="ak-go">${ic('ranking')} Top</span></button>`;
+}
+function arcKingSheet() {
+  const old = document.querySelector('.arc-sheet'); if (old) old.remove();
+  const B = ARC_BOARD, K = B ? arcKings(B) : null, me = ACCT && K && K.find(x => x.id === ACCT.id);
+  const th = g => `<i title="${esc(MINI[g].name)}" style="background-image:url(${mgTh(g)})"></i>`;
+  const el = document.createElement('div'); el.className = 'arc-sheet';
+  el.innerHTML = `<div class="arc-sh" role="dialog" aria-label="Le roi de l’arcade">
+    <div class="arc-sh-h">${bdg('crown', 'ye')}<div><b>Le roi de l’arcade</b><small>${ic('ranking')} Le classement général · ${arcIds().length} mini-jeux</small></div><button type="button" class="arc-sh-x" aria-label="Fermer">${ic('x')}</button></div>
+    <p class="arc-sh-goal">${ic('crown')} <span>Chaque mini-jeu a son podium. Ce qui compte : <b>le plus de 🥇 1res places</b>, puis de 🥈 2es, puis de 🥉 3es.</span></p>
+    ${K === null ? '<p class="cap">Le classement n’est pas disponible pour l’instant (pas de connexion).</p>'
+      : K.length ? `<div class="arc-sh-l">${K.map(x => `<div class="arw akw${ACCT && x.id === ACCT.id ? ' me' : ''}${x.rk === 1 ? ' king' : ''}"><i>${x.rk <= 3 ? rankBadge(x.rk - 1) : x.rk}</i>${avHTML(x.av)}<span>${esc(x.name)}${ACCT && x.id === ACCT.id ? ' <em>toi</em>' : ''}</span><b>${x.m[0]} ${ic('crown')}</b>
+          <small>${arcMed(x.m)}</small>${x.g1.length ? `<span class="akth">${x.g1.slice(0, 7).map(th).join('')}${x.g1.length > 7 ? `<em>+${x.g1.length - 7}</em>` : ''}</span>` : ''}</div>`).join('')}</div>`
+      : '<p class="arc-sh-none">Personne n’a encore de record : bats-en un, et tu seras le premier roi de l’arcade !</p>'}
+    <div class="arc-sh-me">${ic('trophy')} <span>${!ACCT ? 'Crée ton compte pour apparaître dans le classement.' : me ? `Toi : <b>${arcRk(me.rk)}</b> · ${arcMed(me.m)}` : 'Tu n’as pas encore de médaille : finis dans le top 3 d’un mini-jeu pour entrer dans le classement.'}</span></div>
+    <button type="button" class="main arc-sh-go">${ic('game-controller')} Aux jeux !</button></div>`;
+  document.body.appendChild(el); SND.tick();
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 180); };
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  el.querySelector('.arc-sh-x').addEventListener('click', close);
+  el.querySelector('.arc-sh-go').addEventListener('click', close);
+}
 async function arcBoard(force) {                                   // le classement d'arcade du serveur (gardé une minute)
   if (!HAS_API) return null;
   if (!force && ARC_BOARD && Date.now() - ARC_BOARD_AT < 60e3) return ARC_BOARD;
@@ -21008,6 +21084,7 @@ function openArcade() {
   if (!all.some(F[ARC_F][1])) ARC_F = 'all';
   const ids = all.filter(F[ARC_F][1]);
   const box = panel(`${bdg('game-controller', 'pu')} Salle d’arcade`, `<p class="cap">Tous les mini-jeux, seul, autant de fois que tu veux. Bats tes records${ACCT ? '' : ' (crée ton compte pour apparaître dans le classement)'} !</p>
+    ${HAS_API ? `<div class="arc-kingw">${ARC_BOARD ? arcKingHTML(ARC_BOARD) : '<button type="button" class="arc-king wait"><span class="ak-c">' + ic('crown') + '</span><span class="ak-t"><small>Le roi de l’arcade</small><b>…</b></span></button>'}</div>` : ''}
     <div class="arc-seg">${Object.entries(F).map(([k, [t, f]]) => `<button type="button" data-f="${k}" class="${k === ARC_F ? 'on' : ''}">${t}<i>${k === 'all' ? Math.max(ARC_GOAL, all.length) : all.filter(f).length}</i></button>`).join('')}</div>
     <div class="arcg th"><button type="button" class="arct arc-rand"><span class="gth rnd"><span class="rnd-q">?</span>${ids.slice(0, 4).map((g, i) => `<i class="rnd-m m${i}" style="background-image:url(${mgTh(g)})"></i>`).join('')}</span><span class="gtx"><b>Au hasard</b><small>${ic('shuffle')} la roulette choisit</small><small>${ic('dice-five')} parmi ${ids.length} jeu${ids.length > 1 ? 'x' : ''}</small></span></button>${ids.map(g => { const r = recOf(g); return `<button type="button" class="arct" data-g="${g}">${arcCardHTML(g, r, ARC_BOARD ? ARC_BOARD[g] || [] : undefined)}</button>`; }).join('')}${ARC_F === 'all' ? Array.from({length: Math.max(0, ARC_GOAL - all.length)}, (_, i) => `<button type="button" class="arct arc-dev" disabled aria-disabled="true"><span class="gth noth arc-dev-th"><span class="gth-ico">${ic('lock-key')}</span><em class="arc-dev-n">${all.length + i + 1}</em></span><span class="gtx"><b>Jeu en développement</b><small>${ic('hammer')} bientôt</small></span></button>`).join('') : ''}</div>`, 'arcade');
   box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', e => { if (e.target.closest('.arc-i')) return; playArcade(b.dataset.g); }));
@@ -21018,7 +21095,10 @@ function openArcade() {
   if (HAS_API) arcBoard().then(B => {                                 // le meilleur de chaque jeu, dès que le serveur répond
     if (!B || !box.isConnected) return;
     box.querySelectorAll('.arct[data-g]').forEach(t => { const g = t.dataset.g, als = t.querySelector('.als'); if (als) als.innerHTML = arcLines(g, recOf(g), B[g] || []); });
+    const kw = box.querySelector('.arc-kingw'); if (kw) { kw.innerHTML = arcKingHTML(B); kingGo(); }
   });
+  const kingGo = () => { const k = box.querySelector('.arc-king:not(.wait)'); if (k) k.addEventListener('click', arcKingSheet); };
+  kingGo();
   box.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { ARC_F = b.dataset.f; SND.tick(); openArcade(); }));
   box.querySelector('.arc-rand').addEventListener('click', async () => {      // la roulette, comme en partie, parmi les jeux affichés
     const gid = ids[Math.floor(Math.random() * ids.length)]; const el = $('panel'); if (el) el.hidden = true;
@@ -21092,11 +21172,19 @@ async function playArcade(id, replay, direct) {
   if (ACCT && HAS_API) {
     try { const d = await accCall('arcade', {game: id, k, txt}); ACCT.ar = ACCT.ar || {}; ACCT.ar[id] = d.rec; saveAcct(ACCT); sucCheck(ACCT); } catch (e) { /* hors ligne */ }
   }
-  if (HAS_API) { const B = await arcBoard(true); top = B ? B[id] || [] : null; }
+  const B0 = ARC_BOARD, was1 = !!(ACCT && B0 && B0[id] && B0[id][0] && B0[id][0].id === ACCT.id);
+  const wasKing = !!(ACCT && B0 && arcKings(B0).some(x => x.rk === 1 && x.id === ACCT.id));
+  let crown = '';
+  if (HAS_API) { const B = await arcBoard(true); top = B ? B[id] || [] : null;
+    if (B && ACCT && top && top[0] && top[0].id === ACCT.id && !was1) {        // une 1re place prise : on le dit, avec la place au classement général
+      const me = arcKings(B).find(x => x.id === ACCT.id);
+      crown = `<p class="arc-crown">${ic('crown')} <span>${me && me.rk === 1 && !wasKing ? '<b>Tu deviens le roi de l’arcade !</b>' : '<b>Tu prends la 1re place !</b>'} ${me ? `${me.m[0]} couronne${me.m[0] > 1 ? 's' : ''} · ${arcRk(me.rk)} au classement de l’arcade` : ''}</span></p>`;
+    }
+  }
   if (best) { SND.fanfare(); vib([40, 60, 40]); } else SND.cubes(4);
   const again = await new Promise(res => {
     const m = mgShow(mgHead(g, 'Salle d’arcade', '') + `<div class="arcres"><span class="big">${best ? bdg('trophy', 'ye') : g.ico}</span><b>${esc(g.fmt(v, cfg))}</b><small>${esc(sub || '')}</small>
-      <p class="rec">${best ? (r0 ? 'Nouveau record !' : 'Premier record !') : 'Ton record : ' + esc(r0.txt)}</p>
+      <p class="rec">${best ? (r0 ? 'Nouveau record !' : 'Premier record !') : 'Ton record : ' + esc(r0.txt)}</p>${crown}
       ${top && top.length ? `<div class="arcb"><div class="ah">Les meilleurs</div>${top.slice(0, 5).map((r, i) => `<div class="ar${ACCT && r.id === ACCT.id ? ' me' : ''}"><i>${i < 3 ? rankBadge(i) : i + 1}</i>${avHTML(r.av)}<span>${esc(r.name)}</span><b>${esc(r.txt)}</b></div>`).join('')}</div>` : !ACCT && HAS_API ? '<p class="cap">Crée ton compte pour mettre ton record au classement.</p>' : ''}
       <div class="btns"><button type="button" class="main" data-again>Rejouer</button><button type="button" data-back>Les autres jeux</button></div></div>`, 'res');
     m.querySelector('[data-again]').addEventListener('click', () => res(true), {once: true});
@@ -21396,7 +21484,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-28-ultra-mario';
+const BUILD = 'maury3d-2026-12-29-roi-arcade';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
