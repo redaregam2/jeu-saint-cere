@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-29-attrape-fige">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-29-attrape-bouge">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -12901,7 +12901,8 @@ function attrapeScene(cfg, q) {
         const nx = P.it.find(o => plan.has(o.i) && !S.got.has(o.i) && o.land >= t - .05);
         if (nx) { const lead = nx.land - t; S.tx = lead < 1.4 ? nx.x * W : S.tx; }
       }
-      const mx = W * 2.6 * dt, d = atCl(S.tx - S.x, -mx, mx); S.v = dt > 0 ? d / dt / W : 0;   // 1re image : aucun temps écoulé (sur iPhone ça arrive), pas de division par zéro S.x = atCl(S.x + d, W * .05, W * .95);
+      // 1re image : aucun temps écoulé (sur iPhone ça arrive), donc pas de division par zéro pour la vitesse
+      const mx = W * 2.6 * dt, d = atCl(S.tx - S.x, -mx, mx); S.v = dt > 0 ? d / dt / W : 0; S.x = atCl(S.x + d, W * .05, W * .95);
       const half = H * (t < S.xxl ? .13 : .065);
       for (const o of P.it) {
         if (S.got.has(o.i) || S.gone.has(o.i) || t < o.t) continue;
@@ -21518,7 +21519,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-29-attrape-fige';
+const BUILD = 'maury3d-2026-12-29-attrape-bouge';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
