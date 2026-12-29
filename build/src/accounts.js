@@ -316,6 +316,7 @@ async function arcadeVs(id) {
   const g = MINI[id], meN = PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda');
   const pool = Object.keys(PERSO).filter(n => n !== meN), opN = pool[Math.floor(Math.random() * pool.length)];
   const R0 = R; R = Math.random; const cfg = g.cfg([{n: meN}, {n: opN, bot: true}]); R = R0;
+  if (g.pre) try { g.pre(cfg); } catch (e) { /* rien */ }
   const head = mgHead(g, 'Salle d’arcade', `${meN} contre ${opN}`);
   await mgCount(g, 'Salle d’arcade', '');
   let raw; MG_PAUSABLE = true;
@@ -353,6 +354,7 @@ async function playArcade(id, replay, direct) {
   if (!go) { mgClose(); openArcade(); return; }
   if (go === 'vs') return arcadeVs(id);
   const R0 = R; R = Math.random; const cfg = g.cfg ? g.cfg() : {}; R = R0;           // n'abîme pas le tirage d'une partie en cours
+  if (g.pre) try { g.pre(cfg); } catch (e) { /* rien */ }    // les extraits du blind test arrivent pendant le compte à rebours
   const head = mgHead(g, 'Salle d’arcade', r0 ? 'record : ' + r0.txt : '');
   await mgCount(g, 'Salle d’arcade', '');
   const meN = PERSO[me] ? me : (ACCT && PERSO[ACCT.av] ? ACCT.av : 'Reda');

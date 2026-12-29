@@ -183,14 +183,38 @@ function btCtx() {
   return BTA.ctx;
 }
 ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { const c = btCtx(); if (c && c.state !== 'running') c.resume().catch(() => {}); }, {capture: true, passive: true}));
+// les extraits : gardés d'une partie à l'autre (rejouer ne retélécharge rien), téléchargés deux par deux dans l'ordre des manches
+// (le 1er arrive le plus tôt possible), et réduits à leurs 13 premières secondes (on n'en écoute que 12) : deux fois et demie moins de mémoire
+const BT_BUF = new Map(), BT_KEEP = 13.2;
+let btWant = new Set();                                          // les extraits de la partie en cours : on ne télécharge plus ceux d'une partie abandonnée
+async function btFetch(c, u) {
+  if (!u) return null;
+  try {
+    const r = await fetch(u); if (!r.ok) return null; const ab = await r.arrayBuffer();
+    const b = await new Promise((ok, ko) => { const p = c.decodeAudioData(ab, ok, ko); if (p && p.then) p.then(ok, ko); });
+    const n = Math.min(b.length, Math.ceil(b.sampleRate * BT_KEEP)); if (n >= b.length) return b;
+    const o = c.createBuffer(b.numberOfChannels, n, b.sampleRate);
+    for (let ch = 0; ch < b.numberOfChannels; ch++) o.copyToChannel(b.getChannelData(ch).subarray(0, n), ch);
+    return o;
+  } catch (e) { return null; }                                    // cet extrait n'aura pas de son
+}
 async function btLoad(ids, onOne) {                                 // les liens des extraits (par notre serveur), puis les sons eux-mêmes
   const c = btCtx(); if (!c) return;
-  let map = {}; try { const r = await fetch('/api/dz?ids=' + ids.join(','), {cache: 'no-store'}); if (r.ok) map = await r.json(); } catch (e) { return; }
-  await Promise.all(ids.map(async (id, i) => {
-    const u = map[id] && map[id].p; if (!u) return;
-    try { const r = await fetch(u); if (!r.ok) return; const ab = await r.arrayBuffer(); const buf = await new Promise((ok, ko) => { const p = c.decodeAudioData(ab, ok, ko); if (p && p.then) p.then(ok, ko); }); onOne(i, buf); } catch (e) { /* cet extrait n'aura pas de son */ }
-  }));
+  btWant = new Set(ids);
+  const need = ids.filter(id => !BT_BUF.has(id));
+  if (need.length) {
+    const jobs = need.map(id => { let done; BT_BUF.set(id, new Promise(r => { done = r; })); return [id, done]; });
+    let map = {}; try { const r = await fetch('/api/dz?ids=' + need.join(','), {cache: 'no-store'}); if (r.ok) map = await r.json(); } catch (e) { /* pas de réseau */ }
+    let k = 0;
+    const lane = async () => { while (k < jobs.length) { const [id, done] = jobs[k++];
+      if (!btWant.has(id)) { BT_BUF.delete(id); done(null); continue; }        // partie abandonnée entre-temps : on laisse la place aux extraits de la nouvelle
+      const b = await btFetch(c, map[id] && map[id].p); if (!b) BT_BUF.delete(id); done(b); } };   // raté : on réessaiera la prochaine fois
+    lane(); lane();
+    for (const key of BT_BUF.keys()) { if (BT_BUF.size <= 16) break; if (!ids.includes(key)) BT_BUF.delete(key); }   // ménage : cette partie et la précédente
+  }
+  ids.forEach((id, i) => { const p = BT_BUF.get(id); if (p) p.then(b => { if (b) onOne(i, b); }); });
 }
+const btIds = cfg => btPlan(cfg.seed).map(x => BT_TR[x.tr][3]);
 function blindScene(cfg, q) {
   let W, H, S, fx, ban, plan = null, rivals = [], this_ = null, P = null, BG = null, BGk = '';
   const L = mkLoud(), me = q && q.n ? q.n : 'Reda', mcol = pcol(q), ink = DS.ink;
@@ -213,7 +237,7 @@ function blindScene(cfg, q) {
       S = {ans: P.map(() => null), buf: P.map(() => null), mute: P.map(() => false), heard: [], src: null, said: {}, now: 0, sc: 0};
       fx = mkFx2(); ban = dsBanner(); if (!this._ghost) pops.length = 0;
       rivals = mpRivals(this, q, blindScene, cfg, W, H, 7);
-      if (!this.mode && !this._ghost) { btLoad(P.map(x => BT_TR[x.tr][3]), (i, b) => { S.buf[i] = b; }); if (window.SND && SND.duck) SND.duck(0, BT_END + 3); }
+      if (!this.mode && !this._ghost) { const mine = S; btLoad(btIds(cfg), (i, b) => { mine.buf[i] = b; }); if (window.SND && SND.duck) SND.duck(0, BT_END + 3); }
       dsFonts();
     },
     down(x, y, t) {
@@ -225,6 +249,8 @@ function blindScene(cfg, q) {
         if (ok) { popTxt(bx + bw * .8, by, `+${btPts(tt)}`, DS.gold); fx.burst(bx + bw * .8, by + bh / 2, 14, {kind: 'star', cols: [DS.gold, '#ffffff'], sp: 180, life: .6}); }
         return; } }
     },
+    // on quitte, on recommence, ou l'écran se ferme : la musique s'arrête tout de suite, et celle du jeu revient
+    off() { if (this.mode || this._ghost || !S) return; stopSound(.12); if (window.SND && SND.duck) SND.duck(1); },
     step(dt, t) { mpStep(this, dt, t); },
     _step(dt, t) {
       fx.step(dt); L.quiet = !!this.mode; S.now = t;
@@ -234,6 +260,7 @@ function blindScene(cfg, q) {
       const p = ph(t), r = round(t);
       if (!this._ghost) {
         if (p === 'play' && !S.heard[r]) { S.heard[r] = 1; S.goT = t; if (!playSound(r)) S.mute[r] = true; L.snd('tok'); }
+        if (p === 'play' && S.mute[r] && !S.src && S.buf[r] && t - btA(r) < BT_WIN - 2.5 && playSound(r)) S.mute[r] = false;   // l'extrait arrive en retard (ou le son vient d'être débloqué) : on le lance quand même
         if (p === 'rev' && !S.said['r' + r]) { S.said['r' + r] = 1; const a = S.ans[r], ok = a && a.c === P[r].ok; if (!a) L.snd('quizKo'); if (ok) L.snd('fanfare'); }
         if ((p === 'ready' || p === 'end') && S.src) stopSound(.6);
         if (p === 'rev' && t - (btA(r) + BT_WIN) > 2.1 && S.src) stopSound(.5);
@@ -329,6 +356,7 @@ PLACE_GAMES.blindtest = {
   ghostRec: r => r.k,
   name: 'Le blind test du Casino', rule: 'Au Casino de Saint-Céré sont passés Aznavour, Brel, Brassens, Nougaro, Dalida, Johnny, Claude François, Polnareff, Serge Lama, Mouloudji… Huit extraits de chansons françaises (des années 40 aux années 80) : trouve qui chante parmi quatre noms (que des chanteuses quand c’est une chanteuse, que des chanteurs quand c’est un chanteur). Plus tu réponds vite, plus tu marques ; une seule réponse par extrait. Extraits musicaux : Deezer.',
   cfg: () => ({seed: Math.floor(R() * 2e9)}),
+  pre: cfg => btLoad(btIds(cfg), () => {}),             // dès que le jeu est connu (pendant le compte à rebours) : les extraits commencent à arriver
   ok: v => Math.round(mgNum(v, 0, BT_N * (100 + BT_WIN * BT_PTS), 0)), key: v => v,
   fmt: v => `${v} pts`, sub: () => `sur ${BT_N} extraits`,
   bot: () => { const sk = .4 + R() * .4; let s = 0; for (let i = 0; i < BT_N; i++) if (R() < sk) s += btPts(1.5 + R() * 8); return s; },

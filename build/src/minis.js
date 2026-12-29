@@ -68,7 +68,7 @@ async function askMany(list, hk) {
 }
 
 // ---------------------------------------------------------------- l'écran des mini-jeux (par-dessus le plateau)
-let mgRaf = 0;
+let mgRaf = 0, mgCur = null;                       // mgCur : le jeu à l'écran (pour l'arrêter proprement si l'écran se ferme)
 function mgEl() {
   let el = $('mini');
   if (!el) { el = document.createElement('div'); el.id = 'mini'; document.body.appendChild(el); }
@@ -76,7 +76,7 @@ function mgEl() {
 }
 function mg3d(hide) { window.__mgHide = hide; if (typeof HAS3D !== 'undefined' && HAS3D && typeof pause3D === 'function') pause3D(); }
 function mgShow(html, cls) { const el = mgEl(); cancelAnimationFrame(mgRaf); el.className = 'on ' + (cls || ''); el.innerHTML = html; mg3d(!/\bfly\b/.test(cls || '')); return el; }
-function mgClose() { const el = $('mini'); cancelAnimationFrame(mgRaf); if (el) { el.className = ''; el.innerHTML = ''; } mg3d(false); if (typeof mgFlyEnd === 'function') mgFlyEnd(); }
+function mgClose() { const el = $('mini'); cancelAnimationFrame(mgRaf); if (mgCur) { const c = mgCur; mgCur = null; try { if (c.off) c.off(); } catch (e) { /* rien */ } } if (el) { el.className = ''; el.innerHTML = ''; } mg3d(false); if (typeof mgFlyEnd === 'function') mgFlyEnd(); }
 const mgHead = (g, title, sub) => `<div class="mg-head"><span class="mg-ico">${g.ico}</span><div><b>${esc(g.name)}</b><small>${esc(title || '')}${sub ? ' · ' + esc(sub) : ''}</small></div></div>`;
 const mgFace = q => `<span class="mg-f" style="--pc:${PERSO[q.n].c}">${faceHTML(q.n)}<b>${esc(q.n)}</b></span>`;
 const mgWho = q => esc(q.n) + (mgMine(q) ? ' (toi)' : q.bot ? ' (bot)' : '');
@@ -422,6 +422,7 @@ async function mgCount(g, title, sub) {
 async function mgPlay(g, id, cfg, pl, title, sub, note) {
   const vis = !auto && !behind();
   const botV = pl.map(q => q.bot ? g.ok(g.bot(cfg, q), cfg) : undefined);   // tirés AVANT tout affichage : même ordre partout
+  if (vis && g.pre && pl.some(q => !q.bot && mgMine(q))) try { g.pre(cfg); } catch (e) { /* rien */ }   // ce que le jeu doit charger (les extraits du blind test) part pendant le compte à rebours
   if (vis) await mgCount(g, title, sub);
   const st = {g, id, cfg, pl, botV, fin: [], t0: performance.now(), gk: NET ? NET.k : 0, head: mgHead(g, title, sub), note};
   const hk = vis ? (pl.length <= 4 ? mgTv(st) : mgLanes(st)) : {};      // jusqu'à 4 joueurs : un mini-écran chacun

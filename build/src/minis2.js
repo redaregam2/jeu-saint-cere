@@ -15,8 +15,9 @@ function runCanvas(head, game, send) {
     const cv = document.createElement('canvas'); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.cssText = `width:${W}px;height:${H}px;display:block;touch-action:none;border-radius:22px`; zone.appendChild(cv);
     const g = cv.getContext('2d'); g.scale(dpr, dpr);
-    game.init(W, H);
+    game.init(W, H); mgCur = game;
     let t0 = performance.now(), last = t0, done = false, paused = 0, onVis = null;
+    const off = () => { if (mgCur === game) mgCur = null; try { if (game.off) game.off(); } catch (e) { /* rien */ } };   // le jeu s'arrête : sa musique aussi
     const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
     cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* rien */ } if (!done && !paused && game.down) game.down(...pos(e), (performance.now() - t0) / 1000); });
     cv.addEventListener('pointermove', e => { if (!done && !paused && game.move) game.move(...pos(e)); });
@@ -24,7 +25,7 @@ function runCanvas(head, game, send) {
     cv.addEventListener('contextmenu', e => e.preventDefault());
     const audio = on => { try { if (typeof BTA !== 'undefined' && BTA.ctx) { if (on) BTA.ctx.resume(); else BTA.ctx.suspend(); } } catch (e) { /* rien */ } };
     if (pausable) {
-      const stop = r => { done = true; cancelAnimationFrame(mgRaf); document.removeEventListener('visibilitychange', onVis); audio(true); res(r); };
+      const stop = r => { done = true; cancelAnimationFrame(mgRaf); document.removeEventListener('visibilitychange', onVis); off(); audio(true); res(r); };
       const menu = () => {
         if (done || paused) return; paused = performance.now(); audio(false); SND.tick();
         const ov = document.createElement('div'); ov.className = 'mg-pmenu';
@@ -39,7 +40,7 @@ function runCanvas(head, game, send) {
       document.addEventListener('visibilitychange', onVis);
     }
     const finish = t => {
-      if (done) return; done = true; cancelAnimationFrame(mgRaf); if (onVis) document.removeEventListener('visibilitychange', onVis);
+      if (done) return; done = true; cancelAnimationFrame(mgRaf); if (onVis) document.removeEventListener('visibilitychange', onVis); off();
       const v = game.value(t); send(game.live(), true, game.snap && game.snap(t)); vib(40); SND.stamp();
       game.draw(g, t, true);
       g.fillStyle = '#000a'; g.fillRect(0, 0, W, H);
