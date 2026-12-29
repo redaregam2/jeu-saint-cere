@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-29-blindtest-son">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-29-attrape-fige">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -6450,8 +6450,10 @@ function runCanvas(head, game, send) {
     const tick = now => {
       if (done) return;
       if (paused) { mgRaf = requestAnimationFrame(tick); return; }
-      const dt = Math.min(.05, (now - last) / 1000), t = (now - t0) / 1000; last = now;
-      game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false);
+      // l'heure de l'image peut tomber un poil AVANT le démarrage (ou la reprise après une pause) : jamais de temps négatif
+      const dt = Math.max(0, Math.min(.05, (now - last) / 1000)), t = Math.max(0, (now - t0) / 1000); last = Math.max(last, now);
+      try { game.step(dt, t); g.clearRect(0, 0, W, H); game.draw(g, t, false); }
+      catch (e) { if (!tick.err) { tick.err = 1; setTimeout(() => { throw e; }); } }   // un dessin raté ne fige plus le jeu (l'erreur part quand même dans les bugs de l'admin)
       { const st = game.scoreTxt(); if (st !== sc._t) { sc._t = st; sc.innerHTML = st; } } bar.style.width = Math.max(0, Math.min(100, game.bar ? game.bar(t) * 100 : 100 - t / game.dur * 100)) + '%';
       send(game.live(), !!game.urgent, game.snap && game.snap(t)); game.urgent = false;   // urgent : un coup à faire suivre tout de suite
       if (t >= game.dur || game.over) { finish(t); return; }
@@ -12899,7 +12901,7 @@ function attrapeScene(cfg, q) {
         const nx = P.it.find(o => plan.has(o.i) && !S.got.has(o.i) && o.land >= t - .05);
         if (nx) { const lead = nx.land - t; S.tx = lead < 1.4 ? nx.x * W : S.tx; }
       }
-      const mx = W * 2.6 * dt, d = atCl(S.tx - S.x, -mx, mx); S.v = d / dt / W; S.x = atCl(S.x + d, W * .05, W * .95);
+      const mx = W * 2.6 * dt, d = atCl(S.tx - S.x, -mx, mx); S.v = dt > 0 ? d / dt / W : 0;   // 1re image : aucun temps écoulé (sur iPhone ça arrive), pas de division par zéro S.x = atCl(S.x + d, W * .05, W * .95);
       const half = H * (t < S.xxl ? .13 : .065);
       for (const o of P.it) {
         if (S.got.has(o.i) || S.gone.has(o.i) || t < o.t) continue;
@@ -21516,7 +21518,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-29-blindtest-son';
+const BUILD = 'maury3d-2026-12-29-attrape-fige';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
