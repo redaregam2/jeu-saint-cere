@@ -39,7 +39,7 @@ function teleIntro(msg, force) {
     <h1>${ic('television')} Mode télé</h1><p>La télé montre le plateau, les mini-jeux et met l’ambiance.<br>Les téléphones servent de manettes.</p>
     <button type="button" class="tv-go" id="tvGo" autofocus>${ic('play')}<span>Commencer</span></button>
     ${msg ? `<p class="tv-err">${esc(msg)}</p>` : ''}<button type="button" class="tv-link" id="tvOut">Retour au jeu normal</button></div>`;
-  const go = $('tvGo'); go.focus();
+  const go = $('tvGo'); go.focus(); teleNav();
   go.addEventListener('click', async () => {
     go.disabled = true; SND.unlock();
     try { const d = await api('/room', {mode: typeof MODE !== 'undefined' ? MODE : 'ultra', tv: true}); location.hash = 'salle=' + d.code; }
@@ -59,25 +59,69 @@ function teleLobby() {
   if (st === 'connecting') { el.innerHTML = `<div class="tv-intro"><h1>Connexion à la salle ${esc(code)}…</h1></div>`; return true; }
   if (st === 'gone') { el.innerHTML = `<div class="tv-intro"><h1>Cette salle n’existe plus.</h1><button type="button" class="tv-go" id="tvNew" autofocus>${ic('arrow-counter-clockwise')}<span>Nouvelle salle</span></button></div>`; $('tvNew').addEventListener('click', () => { history.replaceState(null, '', location.pathname + '#tele'); ROOM = null; teleIntro(); }); $('tvNew').focus(); return true; }
   const link = location.origin + location.pathname + '#salle=' + code, ro = ROOM.roster || CLASSIC;
+  // la télé règle tout elle-même (version, joueurs, manches), à la souris ou à la télécommande : le serveur la reconnaît comme chef
+  const md = modeOk(ROOM.mode), o = netOpts(), mx = maxOf(md), chefN = ROOM.chefN;
   const card = n => {
     const v = ROOM.seats[n], who = ROOM.who && ROOM.who[n], on = ROOM.online[n];
-    return `<div class="tv-p${v ? ' in' : ''}${v && !on ? ' off' : ''}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<b>${esc(n)}</b><span>${v ? (who ? esc(who) : 'un pote') + (on ? '' : ' · pas connecté') : 'libre : un bot jouera'}</span>${v ? `<i class="tv-ok">${ic('check')}</i>` : ''}</div>`;
+    const rm = !v && ro.length > 2 ? `<button type="button" class="tv-x" data-k="rm-${esc(n)}" data-rm="${esc(n)}" title="Retirer ${esc(n)}" aria-label="Retirer ${esc(n)} de la partie">${ic('x')}</button>` : '';
+    return `<div class="tv-p${v ? ' in' : ''}${v && !on ? ' off' : ''}${n === chefN ? ' chef' : ''}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<b>${esc(n)}${n === chefN ? ` <i class="tv-crown" title="Chef de la salle">${ic('crown')}</i>` : ''}</b><span>${v ? (who ? esc(who) : 'un pote') + (on ? '' : ' · pas connecté') : 'libre : un bot jouera'}</span>${v ? `<i class="tv-ok">${ic('check')}</i>` : ''}${rm}</div>`;
   };
   const nIn = ro.filter(n => ROOM.seats[n]).length;
+  const TVM = {classique: 'le plateau, les 4 potes', ultra: 'mini-jeux, paris, événements', tournoi: 'que des mini-jeux, comme l’arcade'};
+  const modes = `<div class="tv-modes">${Object.keys(MODES).map(k => `<button type="button" class="tv-m${k === md ? ' on' : ''}" data-k="m-${k}" data-rmode="${k}" aria-pressed="${k === md}">${bdg(MODES[k].ico, MODES[k].c)}<span><b>${MODES[k].name}</b><small>${TVM[k]}</small></span></button>`).join('')}</div>`;
+  const opt = md === 'tournoi'
+    ? `<div class="tv-opt"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" class="tv-c${k === o.tn ? ' on' : ''}" data-k="tn-${k}" data-tn="${k}" aria-pressed="${k === o.tn}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}<em>${o.pool ? `${ic('hand-pointing')} ${o.pool.length} jeu${o.pool.length > 1 ? 'x' : ''} choisi${o.pool.length > 1 ? 's' : ''}` : `${ic('shuffle')} jeux au hasard`}</em></div>`
+    : `<div class="tv-opt"><button type="button" class="tv-c tv-tog${o.potes ? ' on' : ''}" data-k="potes" data-potes aria-pressed="${o.potes}"><i class="tv-box">${o.potes ? ic('check') : ''}</i>Questions « entre potes »</button></div>`;
+  const adds = ro.length < mx ? poolOf(md).filter(n => !ro.includes(n)) : [];
+  const add = adds.length ? `<div class="tv-add"><span>${ic('plus')} Ajouter</span>${adds.map(n => `<button type="button" class="tv-addp" data-k="add-${esc(n)}" data-add="${esc(n)}" style="--pc:${PERSO[n].c}" aria-label="Ajouter ${esc(n)}">${faceHTML(n)}<b>${esc(n)}</b></button>`).join('')}</div>` : '';
+  const fk = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.k : '';   // la télécommande garde sa place
   el.innerHTML = `<div class="tv-lobby">
     <div class="tv-join"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
       <div class="tv-qr">${teleQR(link, 300)}</div>
       <p class="tv-scan">Scanne avec ton téléphone<br>pour prendre ton perso</p>
       <div class="tv-code"><span>ou tape le code sur <b>${esc(location.host)}</b></span><b>${esc(code)}</b></div></div>
     <div class="tv-side">
-      <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : ROOM.mode === 'tournoi' ? 'trophy' : 'lightning')}</span><div><b>${ROOM.mode === 'tournoi' ? 'Le tournoi' : 'Version ' + (ROOM.mode === 'classique' ? 'Classique' : 'Ultra')}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : ROOM.mode === 'tournoi' ? 'que des mini-jeux, podium à la fin' : 'mini-jeux, paris, événements'}</small></div></div>
+      ${modes}${opt}
       <h2>${ro.length} joueurs · ${nIn ? `${nIn} sur leur téléphone` : 'en attente des téléphones…'}</h2>
       <div class="tv-ps n${ro.length}">${ro.map(card).join('')}</div>
-      <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, ${ROOM.chefN ? `<b>${esc(ROOM.chefN)}</b> (le chef) lance la partie depuis son téléphone…` : 'le premier qui prend son perso devient le chef et lance la partie…'}</p>
-        <button type="button" class="tv-go small" id="tvStart">${ic('play')}<span>… ou d’ici</span></button></div>
+      ${add}
+      <div class="tv-foot"><button type="button" class="tv-go" id="tvStart" data-k="start">${ic('play')}<span>${md === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</span></button>
+        <p>${ic('game-controller')} Tout se règle ici (souris ou télécommande)${chefN ? `, ou sur le téléphone de <b>${esc(chefN)}</b>, le chef` : ', ou sur le téléphone du premier qui prend son perso (il devient le chef)'}. Places libres : des bots.</p></div>
     </div></div>`;
+  if (fk) { const f = el.querySelector(`[data-k="${CSS.escape(fk)}"]`) || $('tvStart'); f.focus({preventScroll: true}); }
+  const fail = x => netBar(x.message);
+  el.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { if (b.classList.contains('on')) return; SND.tick(); api(`/room/${code}/mode`, {mode: b.dataset.rmode}).catch(fail); }));
+  el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { SND.tick(); api(`/room/${code}/roster`, {n: b.dataset.rm, on: false}).catch(fail); }));
+  el.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { SND.select(b.dataset.add); api(`/room/${code}/roster`, {n: b.dataset.add, on: true}).catch(fail); }));
+  el.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => netOptsSet({...o, tn: +b.dataset.tn})));
+  el.querySelector('[data-potes]')?.addEventListener('click', () => netOptsSet({...o, potes: !o.potes}));
   $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: netOpts()}).catch(x => { netBar(x.message); renderOnline(); }); });
+  teleNav();
   return true;
+}
+// la télécommande : les flèches passent d'un bouton à l'autre (le plus proche dans la direction), OK appuie
+let teleNavOn = false;
+function teleNav() {
+  if (teleNavOn) return; teleNavOn = true;
+  document.addEventListener('keydown', e => {
+    const el = $('tele'), dir = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (!dir || !TELE || !el || el.hidden) return;
+    const bs = [...el.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent); if (!bs.length) return;
+    e.preventDefault();
+    const a = document.activeElement; if (!bs.includes(a)) { ($('tvStart') || bs[0]).focus(); return; }
+    const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // d'abord les boutons sur la même ligne (ou la même colonne), puis les autres
+    let best = null, bd = Infinity;
+    for (const b of bs) {
+      if (b === a) continue;
+      const q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+      const along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * dir[1] + dy * dir[0]);
+      if (along <= 4) continue;
+      const lined = dir[0] ? q.bottom > r.top + 2 && q.top < r.bottom - 2 : q.right > r.left + 2 && q.left < r.right - 2;
+      const d = (lined ? 0 : 1e5) + along + across * 2.5; if (d < bd) { bd = d; best = b; }
+    }
+    if (best) best.focus();
+  });
 }
 // ---------------------------------------------------------------- 3. les téléphones quand une télé est là : silence, et une note dans la salle
 let teleHush = false;

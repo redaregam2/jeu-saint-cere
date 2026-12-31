@@ -21,7 +21,7 @@ function lobbyRender(box, code, st) {
   const stale = playing && ROOM.game.ver !== BUILD;
   const over = playing && typeof S !== 'undefined' && S && S.over && NET;
   const chef = !!ROOM.chef, chefN = ROOM.chefN, ro = ROOM.roster || CLASSIC, o = netOpts();
-  const chefTxt = chefN ? `<b style="color:${PERSO[chefN].c}">${esc(chefN)}</b>` : '<b>le créateur de la salle</b>';
+  const chefTxt = chefN ? `<b style="color:${PERSO[chefN].c}">${esc(chefN)}</b>` : ROOM.tv ? '<b>le premier qui prend son perso</b>' : '<b>le créateur de la salle</b>';
   // le chef arrive dans une salle neuve : ses réglages habituels (manches, jeux) deviennent ceux de la salle
   if (chef && lob && !ROOM.opts && lobbyOptsSent !== code) { lobbyOptsSent = code; netOptsSet({potes: false, tn: TN_N, pool: tnMyPool()}); }
   const seat = n => {
@@ -46,9 +46,10 @@ function lobbyRender(box, code, st) {
   } else if (chef) {
     actions.push(`${ROOM.mode !== 'tournoi' ? `<label class="opt"><input type="checkbox" id="potesNet"${o.potes ? ' checked' : ''}> Ajouter les questions « entre potes »</label>` : ''}<div class="btns"><button type="button" class="main" id="go">${ROOM.mode === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</button></div><p class="cap">Les places libres seront jouées par des bots.</p>`);
   } else {
-    actions.push(`<div class="lb-wait">${ic('crown')}<span>On attend ${chefTxt} : c’est le chef qui lance la partie.${mySeat ? '' : '<br><small>Prends un perso en attendant !</small>'}</span></div>`);
+    actions.push(!chefN && ROOM.tv && !mySeat ? `<div class="lb-wait">${ic('crown')}<span>Prends ton perso : le premier arrivé devient le chef et lance la partie.<br><small>On peut aussi tout régler et lancer depuis la télé.</small></span></div>`
+      : `<div class="lb-wait">${ic('crown')}<span>On attend ${chefTxt} : c’est le chef qui lance la partie${ROOM.tv ? ' (ou la télé)' : ''}.${mySeat ? '' : '<br><small>Prends un perso en attendant !</small>'}</span></div>`);
   }
-  const chefBar = lob ? `<div class="lb-chef${chef ? ' me' : ''}">${ic('crown')}<span>${chef ? '<b>Tu es le chef de la salle</b>Tu choisis la version, les joueurs et les réglages, puis tu lances.' : `<b>${chefN ? `<em style="color:${PERSO[chefN].c}">${esc(chefN)}</em>` : 'Le créateur de la salle'} est le chef de la salle</b><small>C’est lui qui règle et lance la partie. Toi, prends ton perso.</small>`}</span></div>` : '';
+  const chefBar = lob ? `<div class="lb-chef${chef ? ' me' : ''}">${ic('crown')}<span>${chef ? '<b>Tu es le chef de la salle</b>Tu choisis la version, les joueurs et les réglages, puis tu lances.' : (!chefN && ROOM.tv ? `<b>Pas encore de chef</b><small>Le premier qui prend son perso devient le chef : il choisit la version et les joueurs. La télé peut aussi tout régler.</small>` : `<b>${chefN ? `<em style="color:${PERSO[chefN].c}">${esc(chefN)}</em>` : 'Le créateur de la salle'} est le chef de la salle</b><small>C’est lui qui règle et lance la partie${ROOM.tv ? ' (la télé aussi)' : ''}. Toi, prends ton perso.</small>`)}</span></div>` : '';
   box.innerHTML = `<h3>Partie en ligne</h3>
     <div class="bigcode"><span>Code de la partie</span><b>${esc(code)}</b><small>Donne ce code à tes potes : ils le tapent sur l’accueil, dans « Rejoindre ».</small></div>
     <div class="share"><input type="text" readonly value="${esc(link)}" aria-label="Lien de la salle"><button type="button" id="copy">Copier le lien</button></div>

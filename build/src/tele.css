@@ -41,8 +41,44 @@
 .tv-p.off{opacity:.8}
 .tv-ok{position:absolute;right:1.6vh;top:50%;transform:translateY(-50%);width:4.6vh;height:4.6vh;border-radius:50%;background:#36c46a;display:grid;place-items:center;font-size:2.8vh;color:#fff}
 @keyframes tvpop{from{transform:scale(.9)}to{transform:none}}
-.tv-foot{display:flex;align-items:center;gap:2.4vh;flex-wrap:wrap}
-.tv-foot p{font:600 2.4vh Nunito;margin:0;opacity:.9}
+.tv-foot{display:flex;align-items:center;gap:2.4vh}
+.tv-foot p{font:600 2.1vh/1.3 Nunito;margin:0;opacity:.88;flex:1;min-width:0}.tv-foot p .icn{width:2.4vh;height:2.4vh;vertical-align:-.4vh;color:#ffe680}
+.tv-foot .tv-go{margin:0;flex:none;font-size:3.4vh;padding:1.3vh 4vh}
+/* les réglages sur la télé (souris ou télécommande) */
+#tele button{cursor:pointer;font-family:inherit}
+#tele button:focus-visible{outline:.6vh solid #7cf0ff;outline-offset:.4vh}
+.tv-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4vh}
+.tv-m{display:flex;align-items:center;gap:1.4vh;text-align:left;background:#0d0b33aa;color:#fff;border:.4vh solid #ffffff30;border-radius:2.2vh;padding:1.2vh 1.6vh;transition:transform .15s,background .2s}
+.tv-m .bdg{width:5.6vh;height:5.6vh;border-radius:1.5vh;flex:none;font-size:3.2vh}.tv-m .bdg .icn{width:3.2vh;height:3.2vh}
+.tv-m b{display:block;font:400 3vh/1 "Lilita One"}.tv-m small{display:block;font:700 1.7vh/1.2 Nunito;opacity:.85;margin-top:.4vh}
+.tv-m.on{background:linear-gradient(#ffe680,#ffc928);color:#1c1b3a;border-color:#fff;box-shadow:0 .7vh 0 #b8860b}
+.tv-m:hover:not(.on){background:#2a2070}
+.tv-opt{display:flex;align-items:center;gap:1.2vh;flex-wrap:wrap;font:700 2.1vh Nunito;margin-top:-.6vh}
+.tv-opt>span{display:flex;align-items:center;gap:.8vh;opacity:.9}.tv-opt .icn{width:2.6vh;height:2.6vh;color:#ffe680}
+.tv-opt em{font-style:normal;display:flex;align-items:center;gap:.8vh;opacity:.85;margin-left:1vh}
+.tv-c{display:inline-flex;align-items:baseline;gap:.6vh;background:#0d0b33aa;color:#fff;border:.3vh solid #ffffff38;border-radius:99px;padding:.7vh 2vh;font:400 2.6vh "Lilita One"}
+.tv-c small{font:700 1.5vh Nunito;opacity:.8}
+.tv-c.on{background:#ffc928;color:#1c1b3a;border-color:#fff}
+.tv-tog{align-items:center;font:700 2.1vh Nunito}
+.tv-box{width:2.6vh;height:2.6vh;border-radius:.6vh;border:.3vh solid currentColor;display:grid;place-items:center;font-style:normal}.tv-box .icn{width:2vh;height:2vh;color:inherit}
+.tv-x{position:absolute;top:50%;right:1.4vh;transform:translateY(-50%);width:4.6vh;height:4.6vh;border-radius:50%;border:.3vh solid #ffffff60;background:#ffffff1c;color:#fff;display:grid;place-items:center;padding:0}
+.tv-x .icn{width:2.4vh;height:2.4vh}.tv-x:hover,.tv-x:focus-visible{background:#e0475b;border-color:#fff}
+.tv-p:has(.tv-x){opacity:.8}
+.tv-crown{font-style:normal;color:#ffe680}.tv-crown .icn{width:2.6vh;height:2.6vh;vertical-align:-.3vh}
+.tv-add{display:flex;align-items:center;gap:1vh;flex-wrap:wrap}
+.tv-add>span{display:flex;align-items:center;gap:.6vh;font:400 2.4vh "Lilita One";margin-right:.4vh}.tv-add>span .icn{width:2.4vh;height:2.4vh;color:#ffe680}
+.tv-addp{display:inline-flex;align-items:center;gap:.8vh;background:#0d0b33aa;color:#fff;border:.3vh solid color-mix(in srgb,var(--pc) 70%,#fff);border-radius:99px;padding:.4vh 1.6vh .4vh .4vh}
+.tv-addp>*:first-child{width:4.4vh;height:4.4vh;border-radius:50%;overflow:hidden;flex:none}.tv-addp>*:first-child img{width:100%;height:100%;object-fit:cover}
+.tv-addp b{font:400 2.2vh "Lilita One"}
+.tv-addp:hover{background:color-mix(in srgb,var(--pc) 45%,#0d0b33)}
+/* plus de 4 joueurs : 3 colonnes, des cartes plus petites */
+.tv-ps.n5,.tv-ps.n6,.tv-ps.n7,.tv-ps.n8{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vh}
+.tv-ps.n5 .tv-p,.tv-ps.n6 .tv-p,.tv-ps.n7 .tv-p,.tv-ps.n8 .tv-p{padding:1vh 1.4vh;column-gap:1.4vh}
+.tv-ps.n5 .tv-p>*:first-child,.tv-ps.n6 .tv-p>*:first-child,.tv-ps.n7 .tv-p>*:first-child,.tv-ps.n8 .tv-p>*:first-child{width:6.6vh;height:6.6vh}
+.tv-ps.n5 .tv-p b,.tv-ps.n6 .tv-p b,.tv-ps.n7 .tv-p b,.tv-ps.n8 .tv-p b{font-size:2.6vh}
+.tv-ps.n5 .tv-p span,.tv-ps.n6 .tv-p span,.tv-ps.n7 .tv-p span,.tv-ps.n8 .tv-p span{font-size:1.6vh}
+.tv-p .tv-ok{right:1.4vh}
+.tv-side{gap:2vh}
 /* la partie sur la télé : tout l'habillage en plus grand, rien à toucher */
 body.tele #hud,body.tele #turnpill,body.tele #race,body.tele .table,body.tele #toast,body.tele #splash,body.tele #cutin,body.tele #emobar,body.tele #podium,body.tele #mini,body.tele #netbar{zoom:var(--tvz,1.6)}
 @media (min-width:2400px){body.tele{--tvz:2.2}}
