@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2026-12-29-attrape-bouge">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2027-01-01-tele-reglages">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -2403,8 +2403,44 @@ div.tno-strip b{font:900 12px Nunito;margin-left:6px;color:var(--ink)}
 .tv-p.off{opacity:.8}
 .tv-ok{position:absolute;right:1.6vh;top:50%;transform:translateY(-50%);width:4.6vh;height:4.6vh;border-radius:50%;background:#36c46a;display:grid;place-items:center;font-size:2.8vh;color:#fff}
 @keyframes tvpop{from{transform:scale(.9)}to{transform:none}}
-.tv-foot{display:flex;align-items:center;gap:2.4vh;flex-wrap:wrap}
-.tv-foot p{font:600 2.4vh Nunito;margin:0;opacity:.9}
+.tv-foot{display:flex;align-items:center;gap:2.4vh}
+.tv-foot p{font:600 2.1vh/1.3 Nunito;margin:0;opacity:.88;flex:1;min-width:0}.tv-foot p .icn{width:2.4vh;height:2.4vh;vertical-align:-.4vh;color:#ffe680}
+.tv-foot .tv-go{margin:0;flex:none;font-size:3.4vh;padding:1.3vh 4vh}
+/* les réglages sur la télé (souris ou télécommande) */
+#tele button{cursor:pointer;font-family:inherit}
+#tele button:focus-visible{outline:.6vh solid #7cf0ff;outline-offset:.4vh}
+.tv-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4vh}
+.tv-m{display:flex;align-items:center;gap:1.4vh;text-align:left;background:#0d0b33aa;color:#fff;border:.4vh solid #ffffff30;border-radius:2.2vh;padding:1.2vh 1.6vh;transition:transform .15s,background .2s}
+.tv-m .bdg{width:5.6vh;height:5.6vh;border-radius:1.5vh;flex:none;font-size:3.2vh}.tv-m .bdg .icn{width:3.2vh;height:3.2vh}
+.tv-m b{display:block;font:400 3vh/1 "Lilita One"}.tv-m small{display:block;font:700 1.7vh/1.2 Nunito;opacity:.85;margin-top:.4vh}
+.tv-m.on{background:linear-gradient(#ffe680,#ffc928);color:#1c1b3a;border-color:#fff;box-shadow:0 .7vh 0 #b8860b}
+.tv-m:hover:not(.on){background:#2a2070}
+.tv-opt{display:flex;align-items:center;gap:1.2vh;flex-wrap:wrap;font:700 2.1vh Nunito;margin-top:-.6vh}
+.tv-opt>span{display:flex;align-items:center;gap:.8vh;opacity:.9}.tv-opt .icn{width:2.6vh;height:2.6vh;color:#ffe680}
+.tv-opt em{font-style:normal;display:flex;align-items:center;gap:.8vh;opacity:.85;margin-left:1vh}
+.tv-c{display:inline-flex;align-items:baseline;gap:.6vh;background:#0d0b33aa;color:#fff;border:.3vh solid #ffffff38;border-radius:99px;padding:.7vh 2vh;font:400 2.6vh "Lilita One"}
+.tv-c small{font:700 1.5vh Nunito;opacity:.8}
+.tv-c.on{background:#ffc928;color:#1c1b3a;border-color:#fff}
+.tv-tog{align-items:center;font:700 2.1vh Nunito}
+.tv-box{width:2.6vh;height:2.6vh;border-radius:.6vh;border:.3vh solid currentColor;display:grid;place-items:center;font-style:normal}.tv-box .icn{width:2vh;height:2vh;color:inherit}
+.tv-x{position:absolute;top:50%;right:1.4vh;transform:translateY(-50%);width:4.6vh;height:4.6vh;border-radius:50%;border:.3vh solid #ffffff60;background:#ffffff1c;color:#fff;display:grid;place-items:center;padding:0}
+.tv-x .icn{width:2.4vh;height:2.4vh}.tv-x:hover,.tv-x:focus-visible{background:#e0475b;border-color:#fff}
+.tv-p:has(.tv-x){opacity:.8}
+.tv-crown{font-style:normal;color:#ffe680}.tv-crown .icn{width:2.6vh;height:2.6vh;vertical-align:-.3vh}
+.tv-add{display:flex;align-items:center;gap:1vh;flex-wrap:wrap}
+.tv-add>span{display:flex;align-items:center;gap:.6vh;font:400 2.4vh "Lilita One";margin-right:.4vh}.tv-add>span .icn{width:2.4vh;height:2.4vh;color:#ffe680}
+.tv-addp{display:inline-flex;align-items:center;gap:.8vh;background:#0d0b33aa;color:#fff;border:.3vh solid color-mix(in srgb,var(--pc) 70%,#fff);border-radius:99px;padding:.4vh 1.6vh .4vh .4vh}
+.tv-addp>*:first-child{width:4.4vh;height:4.4vh;border-radius:50%;overflow:hidden;flex:none}.tv-addp>*:first-child img{width:100%;height:100%;object-fit:cover}
+.tv-addp b{font:400 2.2vh "Lilita One"}
+.tv-addp:hover{background:color-mix(in srgb,var(--pc) 45%,#0d0b33)}
+/* plus de 4 joueurs : 3 colonnes, des cartes plus petites */
+.tv-ps.n5,.tv-ps.n6,.tv-ps.n7,.tv-ps.n8{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vh}
+.tv-ps.n5 .tv-p,.tv-ps.n6 .tv-p,.tv-ps.n7 .tv-p,.tv-ps.n8 .tv-p{padding:1vh 1.4vh;column-gap:1.4vh}
+.tv-ps.n5 .tv-p>*:first-child,.tv-ps.n6 .tv-p>*:first-child,.tv-ps.n7 .tv-p>*:first-child,.tv-ps.n8 .tv-p>*:first-child{width:6.6vh;height:6.6vh}
+.tv-ps.n5 .tv-p b,.tv-ps.n6 .tv-p b,.tv-ps.n7 .tv-p b,.tv-ps.n8 .tv-p b{font-size:2.6vh}
+.tv-ps.n5 .tv-p span,.tv-ps.n6 .tv-p span,.tv-ps.n7 .tv-p span,.tv-ps.n8 .tv-p span{font-size:1.6vh}
+.tv-p .tv-ok{right:1.4vh}
+.tv-side{gap:2vh}
 /* la partie sur la télé : tout l'habillage en plus grand, rien à toucher */
 body.tele #hud,body.tele #turnpill,body.tele #race,body.tele .table,body.tele #toast,body.tele #splash,body.tele #cutin,body.tele #emobar,body.tele #podium,body.tele #mini,body.tele #netbar{zoom:var(--tvz,1.6)}
 @media (min-width:2400px){body.tele{--tvz:2.2}}
@@ -21519,7 +21555,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2026-12-29-attrape-bouge';
+const BUILD = 'maury3d-2027-01-01-tele-reglages';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
@@ -21663,7 +21699,7 @@ function teleIntro(msg, force) {
     <h1>${ic('television')} Mode télé</h1><p>La télé montre le plateau, les mini-jeux et met l’ambiance.<br>Les téléphones servent de manettes.</p>
     <button type="button" class="tv-go" id="tvGo" autofocus>${ic('play')}<span>Commencer</span></button>
     ${msg ? `<p class="tv-err">${esc(msg)}</p>` : ''}<button type="button" class="tv-link" id="tvOut">Retour au jeu normal</button></div>`;
-  const go = $('tvGo'); go.focus();
+  const go = $('tvGo'); go.focus(); teleNav();
   go.addEventListener('click', async () => {
     go.disabled = true; SND.unlock();
     try { const d = await api('/room', {mode: typeof MODE !== 'undefined' ? MODE : 'ultra', tv: true}); location.hash = 'salle=' + d.code; }
@@ -21683,25 +21719,69 @@ function teleLobby() {
   if (st === 'connecting') { el.innerHTML = `<div class="tv-intro"><h1>Connexion à la salle ${esc(code)}…</h1></div>`; return true; }
   if (st === 'gone') { el.innerHTML = `<div class="tv-intro"><h1>Cette salle n’existe plus.</h1><button type="button" class="tv-go" id="tvNew" autofocus>${ic('arrow-counter-clockwise')}<span>Nouvelle salle</span></button></div>`; $('tvNew').addEventListener('click', () => { history.replaceState(null, '', location.pathname + '#tele'); ROOM = null; teleIntro(); }); $('tvNew').focus(); return true; }
   const link = location.origin + location.pathname + '#salle=' + code, ro = ROOM.roster || CLASSIC;
+  // la télé règle tout elle-même (version, joueurs, manches), à la souris ou à la télécommande : le serveur la reconnaît comme chef
+  const md = modeOk(ROOM.mode), o = netOpts(), mx = maxOf(md), chefN = ROOM.chefN;
   const card = n => {
     const v = ROOM.seats[n], who = ROOM.who && ROOM.who[n], on = ROOM.online[n];
-    return `<div class="tv-p${v ? ' in' : ''}${v && !on ? ' off' : ''}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<b>${esc(n)}</b><span>${v ? (who ? esc(who) : 'un pote') + (on ? '' : ' · pas connecté') : 'libre : un bot jouera'}</span>${v ? `<i class="tv-ok">${ic('check')}</i>` : ''}</div>`;
+    const rm = !v && ro.length > 2 ? `<button type="button" class="tv-x" data-k="rm-${esc(n)}" data-rm="${esc(n)}" title="Retirer ${esc(n)}" aria-label="Retirer ${esc(n)} de la partie">${ic('x')}</button>` : '';
+    return `<div class="tv-p${v ? ' in' : ''}${v && !on ? ' off' : ''}${n === chefN ? ' chef' : ''}" style="--pc:${PERSO[n].c}">${faceHTML(n)}<b>${esc(n)}${n === chefN ? ` <i class="tv-crown" title="Chef de la salle">${ic('crown')}</i>` : ''}</b><span>${v ? (who ? esc(who) : 'un pote') + (on ? '' : ' · pas connecté') : 'libre : un bot jouera'}</span>${v ? `<i class="tv-ok">${ic('check')}</i>` : ''}${rm}</div>`;
   };
   const nIn = ro.filter(n => ROOM.seats[n]).length;
+  const TVM = {classique: 'le plateau, les 4 potes', ultra: 'mini-jeux, paris, événements', tournoi: 'que des mini-jeux, comme l’arcade'};
+  const modes = `<div class="tv-modes">${Object.keys(MODES).map(k => `<button type="button" class="tv-m${k === md ? ' on' : ''}" data-k="m-${k}" data-rmode="${k}" aria-pressed="${k === md}">${bdg(MODES[k].ico, MODES[k].c)}<span><b>${MODES[k].name}</b><small>${TVM[k]}</small></span></button>`).join('')}</div>`;
+  const opt = md === 'tournoi'
+    ? `<div class="tv-opt"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" class="tv-c${k === o.tn ? ' on' : ''}" data-k="tn-${k}" data-tn="${k}" aria-pressed="${k === o.tn}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}<em>${o.pool ? `${ic('hand-pointing')} ${o.pool.length} jeu${o.pool.length > 1 ? 'x' : ''} choisi${o.pool.length > 1 ? 's' : ''}` : `${ic('shuffle')} jeux au hasard`}</em></div>`
+    : `<div class="tv-opt"><button type="button" class="tv-c tv-tog${o.potes ? ' on' : ''}" data-k="potes" data-potes aria-pressed="${o.potes}"><i class="tv-box">${o.potes ? ic('check') : ''}</i>Questions « entre potes »</button></div>`;
+  const adds = ro.length < mx ? poolOf(md).filter(n => !ro.includes(n)) : [];
+  const add = adds.length ? `<div class="tv-add"><span>${ic('plus')} Ajouter</span>${adds.map(n => `<button type="button" class="tv-addp" data-k="add-${esc(n)}" data-add="${esc(n)}" style="--pc:${PERSO[n].c}" aria-label="Ajouter ${esc(n)}">${faceHTML(n)}<b>${esc(n)}</b></button>`).join('')}</div>` : '';
+  const fk = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.k : '';   // la télécommande garde sa place
   el.innerHTML = `<div class="tv-lobby">
     <div class="tv-join"><img class="tv-logo" src="img/ui/logo.webp" alt="Tous chez Maury !">
       <div class="tv-qr">${teleQR(link, 300)}</div>
       <p class="tv-scan">Scanne avec ton téléphone<br>pour prendre ton perso</p>
       <div class="tv-code"><span>ou tape le code sur <b>${esc(location.host)}</b></span><b>${esc(code)}</b></div></div>
     <div class="tv-side">
-      <div class="tv-mode"><span>${ic(ROOM.mode === 'classique' ? 'dice-five' : ROOM.mode === 'tournoi' ? 'trophy' : 'lightning')}</span><div><b>${ROOM.mode === 'tournoi' ? 'Le tournoi' : 'Version ' + (ROOM.mode === 'classique' ? 'Classique' : 'Ultra')}</b><small>${ROOM.mode === 'classique' ? 'le plateau tel quel, les 4 potes' : ROOM.mode === 'tournoi' ? 'que des mini-jeux, podium à la fin' : 'mini-jeux, paris, événements'}</small></div></div>
+      ${modes}${opt}
       <h2>${ro.length} joueurs · ${nIn ? `${nIn} sur leur téléphone` : 'en attente des téléphones…'}</h2>
       <div class="tv-ps n${ro.length}">${ro.map(card).join('')}</div>
-      <div class="tv-foot"><p>${ic('device-mobile')} Quand tout le monde est prêt, ${ROOM.chefN ? `<b>${esc(ROOM.chefN)}</b> (le chef) lance la partie depuis son téléphone…` : 'le premier qui prend son perso devient le chef et lance la partie…'}</p>
-        <button type="button" class="tv-go small" id="tvStart">${ic('play')}<span>… ou d’ici</span></button></div>
+      ${add}
+      <div class="tv-foot"><button type="button" class="tv-go" id="tvStart" data-k="start">${ic('play')}<span>${md === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</span></button>
+        <p>${ic('game-controller')} Tout se règle ici (souris ou télécommande)${chefN ? `, ou sur le téléphone de <b>${esc(chefN)}</b>, le chef` : ', ou sur le téléphone du premier qui prend son perso (il devient le chef)'}. Places libres : des bots.</p></div>
     </div></div>`;
+  if (fk) { const f = el.querySelector(`[data-k="${CSS.escape(fk)}"]`) || $('tvStart'); f.focus({preventScroll: true}); }
+  const fail = x => netBar(x.message);
+  el.querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { if (b.classList.contains('on')) return; SND.tick(); api(`/room/${code}/mode`, {mode: b.dataset.rmode}).catch(fail); }));
+  el.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { SND.tick(); api(`/room/${code}/roster`, {n: b.dataset.rm, on: false}).catch(fail); }));
+  el.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => { SND.select(b.dataset.add); api(`/room/${code}/roster`, {n: b.dataset.add, on: true}).catch(fail); }));
+  el.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => netOptsSet({...o, tn: +b.dataset.tn})));
+  el.querySelector('[data-potes]')?.addEventListener('click', () => netOptsSet({...o, potes: !o.potes}));
   $('tvStart').addEventListener('click', e => { e.currentTarget.disabled = true; api(`/room/${code}/start`, {ver: BUILD, opts: netOpts()}).catch(x => { netBar(x.message); renderOnline(); }); });
+  teleNav();
   return true;
+}
+// la télécommande : les flèches passent d'un bouton à l'autre (le plus proche dans la direction), OK appuie
+let teleNavOn = false;
+function teleNav() {
+  if (teleNavOn) return; teleNavOn = true;
+  document.addEventListener('keydown', e => {
+    const el = $('tele'), dir = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (!dir || !TELE || !el || el.hidden) return;
+    const bs = [...el.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent); if (!bs.length) return;
+    e.preventDefault();
+    const a = document.activeElement; if (!bs.includes(a)) { ($('tvStart') || bs[0]).focus(); return; }
+    const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // d'abord les boutons sur la même ligne (ou la même colonne), puis les autres
+    let best = null, bd = Infinity;
+    for (const b of bs) {
+      if (b === a) continue;
+      const q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+      const along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * dir[1] + dy * dir[0]);
+      if (along <= 4) continue;
+      const lined = dir[0] ? q.bottom > r.top + 2 && q.top < r.bottom - 2 : q.right > r.left + 2 && q.left < r.right - 2;
+      const d = (lined ? 0 : 1e5) + along + across * 2.5; if (d < bd) { bd = d; best = b; }
+    }
+    if (best) best.focus();
+  });
 }
 // ---------------------------------------------------------------- 3. les téléphones quand une télé est là : silence, et une note dans la salle
 let teleHush = false;
@@ -21783,7 +21863,7 @@ function lobbyRender(box, code, st) {
   const stale = playing && ROOM.game.ver !== BUILD;
   const over = playing && typeof S !== 'undefined' && S && S.over && NET;
   const chef = !!ROOM.chef, chefN = ROOM.chefN, ro = ROOM.roster || CLASSIC, o = netOpts();
-  const chefTxt = chefN ? `<b style="color:${PERSO[chefN].c}">${esc(chefN)}</b>` : '<b>le créateur de la salle</b>';
+  const chefTxt = chefN ? `<b style="color:${PERSO[chefN].c}">${esc(chefN)}</b>` : ROOM.tv ? '<b>le premier qui prend son perso</b>' : '<b>le créateur de la salle</b>';
   // le chef arrive dans une salle neuve : ses réglages habituels (manches, jeux) deviennent ceux de la salle
   if (chef && lob && !ROOM.opts && lobbyOptsSent !== code) { lobbyOptsSent = code; netOptsSet({potes: false, tn: TN_N, pool: tnMyPool()}); }
   const seat = n => {
@@ -21808,9 +21888,10 @@ function lobbyRender(box, code, st) {
   } else if (chef) {
     actions.push(`${ROOM.mode !== 'tournoi' ? `<label class="opt"><input type="checkbox" id="potesNet"${o.potes ? ' checked' : ''}> Ajouter les questions « entre potes »</label>` : ''}<div class="btns"><button type="button" class="main" id="go">${ROOM.mode === 'tournoi' ? 'Lancer le tournoi' : 'Lancer la partie'}</button></div><p class="cap">Les places libres seront jouées par des bots.</p>`);
   } else {
-    actions.push(`<div class="lb-wait">${ic('crown')}<span>On attend ${chefTxt} : c’est le chef qui lance la partie.${mySeat ? '' : '<br><small>Prends un perso en attendant !</small>'}</span></div>`);
+    actions.push(!chefN && ROOM.tv && !mySeat ? `<div class="lb-wait">${ic('crown')}<span>Prends ton perso : le premier arrivé devient le chef et lance la partie.<br><small>On peut aussi tout régler et lancer depuis la télé.</small></span></div>`
+      : `<div class="lb-wait">${ic('crown')}<span>On attend ${chefTxt} : c’est le chef qui lance la partie${ROOM.tv ? ' (ou la télé)' : ''}.${mySeat ? '' : '<br><small>Prends un perso en attendant !</small>'}</span></div>`);
   }
-  const chefBar = lob ? `<div class="lb-chef${chef ? ' me' : ''}">${ic('crown')}<span>${chef ? '<b>Tu es le chef de la salle</b>Tu choisis la version, les joueurs et les réglages, puis tu lances.' : `<b>${chefN ? `<em style="color:${PERSO[chefN].c}">${esc(chefN)}</em>` : 'Le créateur de la salle'} est le chef de la salle</b><small>C’est lui qui règle et lance la partie. Toi, prends ton perso.</small>`}</span></div>` : '';
+  const chefBar = lob ? `<div class="lb-chef${chef ? ' me' : ''}">${ic('crown')}<span>${chef ? '<b>Tu es le chef de la salle</b>Tu choisis la version, les joueurs et les réglages, puis tu lances.' : (!chefN && ROOM.tv ? `<b>Pas encore de chef</b><small>Le premier qui prend son perso devient le chef : il choisit la version et les joueurs. La télé peut aussi tout régler.</small>` : `<b>${chefN ? `<em style="color:${PERSO[chefN].c}">${esc(chefN)}</em>` : 'Le créateur de la salle'} est le chef de la salle</b><small>C’est lui qui règle et lance la partie${ROOM.tv ? ' (la télé aussi)' : ''}. Toi, prends ton perso.</small>`)}</span></div>` : '';
   box.innerHTML = `<h3>Partie en ligne</h3>
     <div class="bigcode"><span>Code de la partie</span><b>${esc(code)}</b><small>Donne ce code à tes potes : ils le tapent sur l’accueil, dans « Rejoindre ».</small></div>
     <div class="share"><input type="text" readonly value="${esc(link)}" aria-label="Lien de la salle"><button type="button" id="copy">Copier le lien</button></div>
