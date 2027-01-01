@@ -53,7 +53,7 @@ function chefOf(r) {
 const isChef = (r, tok) => !!tok && (tok === chefOf(r) || (!!r.tv && tok === r.tv));   // la télé peut toujours lancer
 const chefName = r => { const t = chefOf(r); return NAMES.find(n => r.seats[n] && r.seats[n] === t) || null; };
 const notChef = (res, r, what) => send(res, 403, {error: `C’est ${chefName(r) || 'le chef de la salle'} qui ${what}`});
-const cleanOpts = o => ({potes: !!(o && o.potes === true), tn: o && [5, 8, 12].includes(o.tn) ? o.tn : 8,
+const cleanOpts = o => ({potes: !!(o && o.potes === true), tn: o && [5, 8, 12, 25].includes(o.tn) ? o.tn : 8,
   pool: o && Array.isArray(o.pool) ? o.pool.filter(x => typeof x === 'string' && /^[a-z0-9]{2,16}$/.test(x)).slice(0, 40) : null});
 const view = (r, tok) => ({
   code: r.code, status: r.status, host: r.host === tok, chef: isChef(r, tok), chefN: chefName(r), opts: r.opts || null, roster: rosterOf(r), mode: modeOf(r), tv: !!r.tv && online(r, r.tv), tvMe: !!r.tv && r.tv === tok,

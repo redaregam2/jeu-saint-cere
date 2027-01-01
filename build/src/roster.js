@@ -156,7 +156,7 @@ function tnOptHTML(o, ro) {
   const pool = o.pool && o.pool.length ? o.pool : null, n = pool ? pool.length : 0;
   const strip = tag => `<${tag}${tag === 'button' ? ' type="button" aria-label="Changer les jeux"' : ''} class="tno-strip">${pool.slice(0, 10).map(g => `<i style="background-image:url(${mgTh(g)})"></i>`).join('')}${n > 10 ? `<b>+${n - 10}</b>` : ''}${tag === 'button' ? `<em>${ic('pencil-simple')}</em>` : ''}</${tag}>`;
   if (ro) return `<div class="tno-sum">${ic('flag-checkered')} <b>${o.tn} manches</b> · ${pool ? `${ic('hand-pointing')} <b>${n} jeu${n > 1 ? 'x' : ''} choisi${n > 1 ? 's' : ''}</b>` : `${ic('shuffle')} jeux <b>au hasard</b>`}</div>${pool ? strip('div') : ''}`;
-  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === o.tn ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}</div>
+  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === o.tn ? 'on' : ''}">${k}<small>${TN_LBL[k]}</small></button>`).join('')}</div>
     <div class="tno-r"><span>${ic('game-controller')} Les jeux</span><button type="button" data-tsel="hasard" class="tsel${pool ? '' : ' on'}">${ic('shuffle')}<small>Au hasard</small></button><button type="button" data-tsel="carte" class="tsel${pool ? ' on' : ''}">${ic('hand-pointing')}<small>À la carte${pool ? ` · ${n}` : ''}</small></button></div>
     ${pool ? strip('button') : ''}`;
 }

@@ -815,6 +815,8 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .tno-r{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .tno-r>span{display:flex;align-items:center;gap:6px;font:900 13px Nunito;min-width:86px}
 .tno-r>span svg,.tno-r>span .icn{width:18px;height:18px}
+/* 4 longueurs de tournoi (jusqu'au marathon de 25) : l'intitulé au-dessus, les 4 boutons sur une ligne */
+.tno-r:has([data-tn]){row-gap:6px}.tno-r:has([data-tn])>span{flex-basis:100%;justify-content:center;min-width:0}
 .tnopt button.tsel{font:900 13px/1 Nunito;flex-direction:row;gap:6px;padding:8px 12px}
 .tnopt button.tsel small{font:900 13px/1 Nunito;margin:0;opacity:1}
 .tnopt button.tsel .icn{width:17px;height:17px}

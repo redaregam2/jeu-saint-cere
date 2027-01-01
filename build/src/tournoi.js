@@ -6,7 +6,8 @@
 //  · des manches spéciales tirées au sort : Pinte en or, Tout ou rien, Remontada ;
 //  · la finale (les deux dernières manches) compte double. Puis le podium.
 // Tout passe par R() et par les choix enregistrés (askP, askMany) : en ligne, chaque téléphone joue exactement le même tournoi.
-const TN_LEN = [5, 8, 12], TN_ONLINE = 8, TN_FIN = 2;
+const TN_LEN = [5, 8, 12, 25], TN_ONLINE = 8, TN_FIN = 2;
+const TN_LBL = {5: 'express', 8: 'normal', 12: 'long', 25: 'marathon'};
 let TN_N = 8; try { const v = +localStorage.getItem('jeuSCtn'); if (TN_LEN.includes(v)) TN_N = v; } catch (e) { /* rien */ }
 // les jeux du tournoi : « au hasard » (tous) ou « à la carte » (ceux qu'on a cochés), gardés sur le téléphone
 const tnAllIds = () => MINI_IDS.filter(x => x !== 'chifoumi' && MINI[x]);
