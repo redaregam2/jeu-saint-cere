@@ -8,7 +8,7 @@
 <meta name="description" content="Tous chez Maury ! — le jeu de la soirée à Saint-Céré, en ligne.">
 <link rel="icon" href="img/ui/icon.png">
 <link rel="apple-touch-icon" href="img/ui/app-180.png">
-<link rel="modulepreload" href="js/board3d.js?v=maury3d-2027-01-01-tele-reglages">
+<link rel="modulepreload" href="js/board3d.js?v=maury3d-2027-01-01-tournoi25">
 <link rel="preload" as="fetch" href="data/terrain.bin?v=3" crossorigin>
 <link rel="preload" as="fetch" href="data/relief.json?v=22" crossorigin>
 <meta property="og:type" content="website">
@@ -2223,6 +2223,8 @@ span.avt{flex:0 0 auto!important;aspect-ratio:1/1}
 .tno-r{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .tno-r>span{display:flex;align-items:center;gap:6px;font:900 13px Nunito;min-width:86px}
 .tno-r>span svg,.tno-r>span .icn{width:18px;height:18px}
+/* 4 longueurs de tournoi (jusqu'au marathon de 25) : l'intitulé au-dessus, les 4 boutons sur une ligne */
+.tno-r:has([data-tn]){row-gap:6px}.tno-r:has([data-tn])>span{flex-basis:100%;justify-content:center;min-width:0}
 .tnopt button.tsel{font:900 13px/1 Nunito;flex-direction:row;gap:6px;padding:8px 12px}
 .tnopt button.tsel small{font:900 13px/1 Nunito;margin:0;opacity:1}
 .tnopt button.tsel .icn{width:17px;height:17px}
@@ -2609,7 +2611,7 @@ html:has(#boot) .setupcard .logo{visibility:hidden;animation:none}
     <h4>Comptes et classement</h4><p>Crée ton compte sur l’accueil (un pseudo, un avatar, un code à 4 chiffres). Tes parties en ligne comptent pour le classement et le championnat du mois (3 points pour une victoire, 2 pour la 2e place, 1 pour la 3e) ; les parties contre les bots vont seulement sur ton profil.</p>
     <h4>Les persos</h4><p>En ligne, 11 persos et de 2 à 8 joueurs : on choisit qui joue sur l’accueil (ou dans la salle en ligne). Chacun a son pouvoir, et les nouveaux ont leur maison sur une case « Rue ». Les pouvoirs ont été réglés sur des milliers de parties simulées pour que chacun ait autant de chances de gagner.</p>
     <h4>Mini-jeux et événements</h4><p>En version Ultra, chaque tour se termine par un mini-jeu pour tous, comme dans Mario Party : quand tout le monde a joué, la roulette tire un jeu, chacun joue sur son téléphone en même temps, et le 1er gagne +3 pintes, le 2e +2, le 3e +1 (à 2 joueurs seul le 1er gagne, à 3 les deux premiers). La partie se termine aussi sur un dernier mini-jeu. Quarante-quatre mini-jeux sur le téléphone, de la tireuse au beer pong en passant par la course de quad. Dans certains, tout le monde est sur le même écran : la corde à sauter, la course en sac, la course de quad, les fléchettes, la piscine de Moussette, le maire a dit, les radeaux de la Bave, la pluie de capsules, le pétard du 14 Juillet, le rallye des 3 châteaux, le comptoir du Maury, les caves du Maury, le concert de la fête à Saint-Céré, la pêche à la Bave, le mur du Maury (memory), le golf de Montal (en 3D). On peut tous les rejouer seul dans la salle d’arcade, depuis l’accueil, pour battre son record. En duel, les deux joueurs jouent en même temps, et les autres suivent en direct et parient sur le gagnant. À peu près une manche sur quatre, un événement tombe au hasard : Happy hour (pintes gagnées ×2), Marché du dimanche (boutique −50 %), Patrouille (ni vol ni coup bas), Le patron régale (le 1er offre 1 pinte à chacun) ou Pinte en or (+8 sur une case à portée de dé du plus de joueurs possible, pendant deux manches). En version Classique, rien de tout ça : le défi se joue au chifoumi, comme sur le plateau.</p>
-    <h4 class="tnr">Le tournoi</h4><p class="tnr">Une troisième version, sans plateau à parcourir : que des mini-jeux, en 5, 8 ou 12 manches. Les jeux sont tirés au hasard parmi tous, ou « à la carte » parmi ceux que tu as cochés (en ligne, ce sont les réglages de celui qui lance). Chaque manche rapporte des pintes au classement (5, 3, 2, 1) et fait avancer ton pion. Le dernier choisit le jeu une manche sur trois, les séries de victoires te mettent en feu, certaines manches sont spéciales et les deux dernières comptent double. Podium à la fin.</p>
+    <h4 class="tnr">Le tournoi</h4><p class="tnr">Une troisième version, sans plateau à parcourir : que des mini-jeux, en 5, 8, 12 ou 25 manches (le marathon). Les jeux sont tirés au hasard parmi tous, ou « à la carte » parmi ceux que tu as cochés (en ligne, ce sont les réglages du chef ou de la télé). Chaque manche rapporte des pintes au classement (5, 3, 2, 1) et fait avancer ton pion. Le dernier choisit le jeu une manche sur trois, les séries de victoires te mettent en feu, certaines manches sont spéciales et les deux dernières comptent double. Podium à la fin.</p>
     <h4>Hôpital, comico, Maurice</h4><p>Hôpital : tu passes un tour. Comico : paie 5, ou fais 5-6 au dé ; au 3e tour tu sors. Tu perds ta mission dans les deux cas. Maurice se refile dès que deux pions se croisent ; arriver avec lui coûte 5 pintes.</p>
     <h4>Boutique et missions</h4><p>2 objets maximum (plus les cartes secours). Une mission à la fois : le pari (mise doublée à la Cabane), Bexor (+10 au Château), le quad de Garo (+10 chez Garo).</p>
     <h4>Fin de soirée</h4><p>Arrivée : +20, +12, +6, +3. Décompte : pintes + Barathon (5 par sous-bock) + points des cartes quiz + 10 par trophée (2 visibles, 2 cachés).</p>
@@ -20799,7 +20801,7 @@ function tnOptHTML(o, ro) {
   const pool = o.pool && o.pool.length ? o.pool : null, n = pool ? pool.length : 0;
   const strip = tag => `<${tag}${tag === 'button' ? ' type="button" aria-label="Changer les jeux"' : ''} class="tno-strip">${pool.slice(0, 10).map(g => `<i style="background-image:url(${mgTh(g)})"></i>`).join('')}${n > 10 ? `<b>+${n - 10}</b>` : ''}${tag === 'button' ? `<em>${ic('pencil-simple')}</em>` : ''}</${tag}>`;
   if (ro) return `<div class="tno-sum">${ic('flag-checkered')} <b>${o.tn} manches</b> · ${pool ? `${ic('hand-pointing')} <b>${n} jeu${n > 1 ? 'x' : ''} choisi${n > 1 ? 's' : ''}</b>` : `${ic('shuffle')} jeux <b>au hasard</b>`}</div>${pool ? strip('div') : ''}`;
-  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === o.tn ? 'on' : ''}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}</div>
+  return `<div class="tno-r"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" data-tn="${k}" class="${k === o.tn ? 'on' : ''}">${k}<small>${TN_LBL[k]}</small></button>`).join('')}</div>
     <div class="tno-r"><span>${ic('game-controller')} Les jeux</span><button type="button" data-tsel="hasard" class="tsel${pool ? '' : ' on'}">${ic('shuffle')}<small>Au hasard</small></button><button type="button" data-tsel="carte" class="tsel${pool ? ' on' : ''}">${ic('hand-pointing')}<small>À la carte${pool ? ` · ${n}` : ''}</small></button></div>
     ${pool ? strip('button') : ''}`;
 }
@@ -21376,7 +21378,8 @@ function sucRefresh(delay = 0) {
 //  · des manches spéciales tirées au sort : Pinte en or, Tout ou rien, Remontada ;
 //  · la finale (les deux dernières manches) compte double. Puis le podium.
 // Tout passe par R() et par les choix enregistrés (askP, askMany) : en ligne, chaque téléphone joue exactement le même tournoi.
-const TN_LEN = [5, 8, 12], TN_ONLINE = 8, TN_FIN = 2;
+const TN_LEN = [5, 8, 12, 25], TN_ONLINE = 8, TN_FIN = 2;
+const TN_LBL = {5: 'express', 8: 'normal', 12: 'long', 25: 'marathon'};
 let TN_N = 8; try { const v = +localStorage.getItem('jeuSCtn'); if (TN_LEN.includes(v)) TN_N = v; } catch (e) { /* rien */ }
 // les jeux du tournoi : « au hasard » (tous) ou « à la carte » (ceux qu'on a cochés), gardés sur le téléphone
 const tnAllIds = () => MINI_IDS.filter(x => x !== 'chifoumi' && MINI[x]);
@@ -21555,7 +21558,7 @@ window.TN = {end: () => tnEnd(runId)};
 function tnTitles() { return []; }
 
 // ---------- la salle en ligne (servie par le VPS : ailleurs, ce bloc reste éteint)
-const BUILD = 'maury3d-2027-01-01-tele-reglages';
+const BUILD = 'maury3d-2027-01-01-tournoi25';
 let ROOM = null, ES = null, HAS_API = false;
 const TOK = (() => {
   try { let t = localStorage.getItem('jeuSC_tok'); if (!t) { t = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('jeuSC_tok', t); } return t; }
@@ -21730,7 +21733,7 @@ function teleLobby() {
   const TVM = {classique: 'le plateau, les 4 potes', ultra: 'mini-jeux, paris, événements', tournoi: 'que des mini-jeux, comme l’arcade'};
   const modes = `<div class="tv-modes">${Object.keys(MODES).map(k => `<button type="button" class="tv-m${k === md ? ' on' : ''}" data-k="m-${k}" data-rmode="${k}" aria-pressed="${k === md}">${bdg(MODES[k].ico, MODES[k].c)}<span><b>${MODES[k].name}</b><small>${TVM[k]}</small></span></button>`).join('')}</div>`;
   const opt = md === 'tournoi'
-    ? `<div class="tv-opt"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" class="tv-c${k === o.tn ? ' on' : ''}" data-k="tn-${k}" data-tn="${k}" aria-pressed="${k === o.tn}">${k}<small>${k === 5 ? 'express' : k === 8 ? 'normal' : 'long'}</small></button>`).join('')}<em>${o.pool ? `${ic('hand-pointing')} ${o.pool.length} jeu${o.pool.length > 1 ? 'x' : ''} choisi${o.pool.length > 1 ? 's' : ''}` : `${ic('shuffle')} jeux au hasard`}</em></div>`
+    ? `<div class="tv-opt"><span>${ic('flag-checkered')} Manches</span>${TN_LEN.map(k => `<button type="button" class="tv-c${k === o.tn ? ' on' : ''}" data-k="tn-${k}" data-tn="${k}" aria-pressed="${k === o.tn}">${k}<small>${TN_LBL[k]}</small></button>`).join('')}<em>${o.pool ? `${ic('hand-pointing')} ${o.pool.length} jeu${o.pool.length > 1 ? 'x' : ''} choisi${o.pool.length > 1 ? 's' : ''}` : `${ic('shuffle')} jeux au hasard`}</em></div>`
     : `<div class="tv-opt"><button type="button" class="tv-c tv-tog${o.potes ? ' on' : ''}" data-k="potes" data-potes aria-pressed="${o.potes}"><i class="tv-box">${o.potes ? ic('check') : ''}</i>Questions « entre potes »</button></div>`;
   const adds = ro.length < mx ? poolOf(md).filter(n => !ro.includes(n)) : [];
   const add = adds.length ? `<div class="tv-add"><span>${ic('plus')} Ajouter</span>${adds.map(n => `<button type="button" class="tv-addp" data-k="add-${esc(n)}" data-add="${esc(n)}" style="--pc:${PERSO[n].c}" aria-label="Ajouter ${esc(n)}">${faceHTML(n)}<b>${esc(n)}</b></button>`).join('')}</div>` : '';
